@@ -20,8 +20,8 @@ best proposed there as well.
 ## openOMSI's changes
 
 New versions of openOMSI are merged into `main`, keeping their authors and history, when they fit
-the goals above. The pull requests of openOMSI that ClassicOMSI carries before openOMSI has merged
-them are listed in the [README](README.md#changes-over-openomsi).
+the goals above. The pull requests of openOMSI that ClassicOMSI carries before openOMSI has merged them
+are listed in the [changelog](CHANGELOG.md).
 
 ## Releases
 

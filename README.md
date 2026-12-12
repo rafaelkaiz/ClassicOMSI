@@ -20,20 +20,8 @@ and aiming for stability.**
 > report its problems in [its own Issues](https://github.com/rafaelkaiz/ClassicOMSI/issues), not to
 > openOMSI.
 
-## Changes over openOMSI
-
-ClassicOMSI starts from openOMSI 0.3.60 and already includes these pull requests of openOMSI:
-
-| Pull request | What it does | Author |
-| --- | --- | --- |
-| [openOMSI #4769](https://github.com/openOMSI-org/openOMSI/pull/4769) | bus stop signs show their whole text | [@rafaelkaiz](https://github.com/rafaelkaiz) |
-| [openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763) | OMSI 2's road physics drives onto kerbs and bounces off stop kerbs as `Omsi.exe` does | [@flnbrt](https://github.com/flnbrt) |
-| [openOMSI #4771](https://github.com/openOMSI-org/openOMSI/pull/4771) | rain drops stay behind the solid screens in the cab | [@rafaelkaiz](https://github.com/rafaelkaiz) |
-| [openOMSI #4773](https://github.com/openOMSI-org/openOMSI/pull/4773) | a repaint's `[setvar]` values are applied after `{init}`, as OMSI 2 does | [@rafaelkaiz](https://github.com/rafaelkaiz) |
-| [openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759) | trams raise their pantograph to the wire on Poznan Tram and Golczewo | [@yazouv](https://github.com/yazouv) |
-| [openOMSI #4693](https://github.com/openOMSI-org/openOMSI/pull/4693) | a mod installed again while it is switched off is on again with all its files, and can be switched off again | [@yazouv](https://github.com/yazouv) |
-
-It also has its own name, logos and colour, and its own settings folder (`~/.classicomsi`), so it can
+ClassicOMSI starts from openOMSI 0.3.60; what it changes is in the [changelog](CHANGELOG.md). It has its
+own name, logos and colour, and its own settings folder (`~/.classicomsi`), so it can
 be installed beside openOMSI. Mods, saved situations and the formats openOMSI adds to OMSI 2 work in
 both.
 
