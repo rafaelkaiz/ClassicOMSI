@@ -114,7 +114,7 @@ impl TrafficSim {
     /// 0x688a58 derives) holds a car whose front has not reached the light's path yet, at
     /// the path's start; once its front is on the path the light no longer holds it.
     /// There is no choice at yellow: the car brakes for it as for red, and one too close
-    /// to stop goes on only because its front gets over the line first. (openOMSI had a
+    /// to stop goes on only because its front gets over the line first. (ClassicOMSI had a
     /// comfortable stop at yellow with a random few going on, a memory that carried a car
     /// that went on yellow through the red, and a car that could not stop at 6.4 m/s² ran
     /// the red - AI cars ran red lights, #818.) The light of the lane the car is on does

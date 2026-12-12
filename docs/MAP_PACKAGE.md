@@ -5,14 +5,14 @@ ships with the map. The navigator and the city map draw it under the roads, with
 regions, icons, lines and relief. This page is for map authors and for people who write tools
 that make packages.
 
-> **Note:** A map needs no package. openOMSI draws every map's own picture from its tiles the
+> **Note:** A map needs no package. ClassicOMSI draws every map's own picture from its tiles the
 > first time the map is driven: ground, water, woods, trees, paved surfaces, rail and tram tracks,
 > and houses. A package adds what lies **outside** the map's tiles (the real town around it,
 > rivers, borders), plus named streets, regions, icons and lines. Inside the tiles, the map's own
 > layers are drawn over the package. The map's own layers are cached in
-> `~/.openomsi/cache/mapgen`; `OMSI_NO_MAP_CACHE=1` makes the game read them again.
+> `~/.classicomsi/cache/mapgen`; `OMSI_NO_MAP_CACHE=1` makes the game read them again.
 
-openOMSI computes nothing from a package. It opens the files, picks the chunks near the camera
+ClassicOMSI computes nothing from a package. It opens the files, picks the chunks near the camera
 and draws them. All the work (data sources, georeferencing, triangulation) is done beforehand by
 the package maker's tool. Omsi.exe ignores the folder, so a map made for both games loses nothing.
 
@@ -112,7 +112,7 @@ objects:
 - `x = tile_column × grid + position_in_tile` (east)
 - `y = tile_row × grid + position_in_tile` (north)
 
-openOMSI converts them to its own game metres with the grid it uses for the map. That is why the
+ClassicOMSI converts them to its own game metres with the grid it uses for the map. That is why the
 manifest states `grid`: a `[worldcoordinates]` map's grid is not 300 m. No latitude or longitude
 is stored, so a map may be bent, shortened or fictional.
 

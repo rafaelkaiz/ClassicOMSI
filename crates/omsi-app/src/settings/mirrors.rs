@@ -1,9 +1,9 @@
-//! The player's own set-up of each bus's mirrors (`~/.openomsi/mirrors.cfg`).
+//! The player's own set-up of each bus's mirrors (`~/.classicomsi/mirrors.cfg`).
 
 use super::Settings;
 
 /// The player's own turn of a bus's mirrors (degrees yaw, pitch per `[add_camera_reflexion]`),
-/// kept per `.bus` file in `~/.openomsi/mirrors.cfg` as `<bus file>|<mirror>=<yaw>,<pitch>`.
+/// kept per `.bus` file in `~/.classicomsi/mirrors.cfg` as `<bus file>|<mirror>=<yaw>,<pitch>`.
 #[rustfmt::skip]
 pub fn mirror_offsets(bus: &std::path::Path) -> Vec<[f32; 2]> {
     let key = bus.to_string_lossy().to_ascii_lowercase();

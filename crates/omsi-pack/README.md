@@ -1,6 +1,6 @@
 # `omsi-pack`
 
-`omsi-pack` defines the opt-in `.oopp` directory format used by openOMSI.
+`omsi-pack` defines the opt-in `.oopp` directory format used by ClassicOMSI.
 An ordinary map remains a normal OMSI folder/archive. A publisher pack adds a signed manifest;
 protected packs also split each asset into authenticated chunks.
 
@@ -53,7 +53,7 @@ removed after the publisher tool has stopped.
 The publisher signs an entitlement binding the exact canonical manifest hash, publisher signing
 key, pack ID/version, content-key ID, licence ID when the pack has one, and expiry. It contains the 32-byte pack key, so it is a
 bearer secret: deliver the file confidentially. Anyone who copies it can unlock the same pack.
-openOMSI stores the signed envelope in the macOS Keychain or user-scoped Windows DPAPI storage
+ClassicOMSI stores the signed envelope in the macOS Keychain or user-scoped Windows DPAPI storage
 and rechecks its signature, expiry and manifest binding whenever the pack opens. An expired or
 invalid entitlement fails closed. Revocation cannot remove a key already unlocked for indefinite
 offline playback.

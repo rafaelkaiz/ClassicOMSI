@@ -76,7 +76,7 @@ pub fn data_dir() -> PathBuf {
     // (made once: asked for dozens of times a second - the launcher's frames, its polls - and
     // made each time, two system calls for a folder that was there)
     static MADE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
-    let d = omsi_cfg::folders::user_dir().unwrap_or_else(|| home().join(".openomsi"));
+    let d = omsi_cfg::folders::user_dir().unwrap_or_else(|| home().join(".classicomsi"));
     let mut made = MADE.lock().unwrap_or_else(|e| e.into_inner());
     if made.as_ref() != Some(&d) && std::fs::create_dir_all(&d).is_ok() {
         *made = Some(d.clone());
@@ -104,9 +104,9 @@ fn find_game(configured: &str) -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             cands.push(dir.join(if cfg!(windows) {
-                "openomsi.exe"
+                "classicomsi.exe"
             } else {
-                "openomsi"
+                "classicomsi"
             }));
         }
     }
@@ -117,28 +117,28 @@ fn find_game(configured: &str) -> Option<PathBuf> {
             .file_stem()
             .map(|s| s.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
-        if stem == "openomsi" {
+        if stem == "classicomsi" {
             cands.push(c);
         }
     }
-    if let Some(p) = std::env::var_os("OPENOMSI_BIN") {
+    if let Some(p) = std::env::var_os("CLASSICOMSI_BIN") {
         cands.push(PathBuf::from(p));
     }
     if let Ok(exe) = std::env::current_exe() {
         for a in exe.ancestors().skip(1).take(7) {
-            cands.push(a.join("openomsi"));
-            cands.push(a.join("openomsi.exe"));
-            cands.push(a.join("target").join("release").join("openomsi"));
-            cands.push(a.join("target").join("release").join("openomsi.exe"));
-            cands.push(a.join("Resources").join("openomsi"));
+            cands.push(a.join("classicomsi"));
+            cands.push(a.join("classicomsi.exe"));
+            cands.push(a.join("target").join("release").join("classicomsi"));
+            cands.push(a.join("target").join("release").join("classicomsi.exe"));
+            cands.push(a.join("Resources").join("classicomsi"));
         }
     }
     if let Ok(cwd) = std::env::current_dir() {
         for a in cwd.ancestors().take(4) {
-            cands.push(a.join("target").join("release").join("openomsi"));
+            cands.push(a.join("target").join("release").join("classicomsi"));
         }
     }
-    cands.push(data_dir().join("openomsi"));
+    cands.push(data_dir().join("classicomsi"));
     cands.into_iter().find(|p| p.is_file())
 }
 
@@ -156,7 +156,7 @@ fn find_root(configured: &str) -> Option<PathBuf> {
     if let Some(p) = omsi_cfg::flags::OMSI_ROOT.live_os() {
         first.push(PathBuf::from(p));
     }
-    if let Ok(t) = std::fs::read_to_string(home().join(".openomsi-root")) {
+    if let Ok(t) = std::fs::read_to_string(home().join(".classicomsi-root")) {
         first.push(PathBuf::from(t.trim()));
     }
     // searching the disk costs a moment: once per process is enough (until the settings
@@ -171,7 +171,7 @@ fn find_root(configured: &str) -> Option<PathBuf> {
     if let Some(p) = &r {
         // the game finds it the same way next time
         let _ = std::fs::write(
-            home().join(".openomsi-root"),
+            home().join(".classicomsi-root"),
             p.to_string_lossy().as_bytes(),
         );
     }
@@ -240,7 +240,7 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     {
         v["anisotropy"] = json!(af.clamp(1, 16));
     }
-    // (`texmemlimit`, OMSI's texture budget, is not taken: openOMSI's video memory bounds
+    // (`texmemlimit`, OMSI's texture budget, is not taken: ClassicOMSI's video memory bounds
     // everything on the card, and the stock 401 would leave it 401 MB)
     if let Some(x) = num("performance_refltexsize") {
         v["mirror_size"] = json!(1i64 << (x as i64).clamp(6, 11));
@@ -505,7 +505,7 @@ pub fn upscaler_word(s: &str) -> &'static str {
 /// (Vehicles, maps, Sceneryobjects ...). Installed mods live here; the game searches it
 /// before the original installation.
 pub fn content_dir() -> Option<PathBuf> {
-    // the same rules as the game: $OMSI_CONTENT or the folder openomsi-folders.cfg names,
+    // the same rules as the game: $OMSI_CONTENT or the folder classicomsi-folders.cfg names,
     // else the folder of the game binary (beside the bundle when the binary sits inside a
     // macOS .app)
     let dir = match omsi_cfg::folders::content_override() {
@@ -1670,7 +1670,7 @@ fn shared_depot_names() -> Vec<String> {
     names
 }
 
-/// One line into ~/.openomsi/launcher.log.
+/// One line into ~/.classicomsi/launcher.log.
 fn log_line(line: &str) {
     use std::io::Write;
     let p = data_dir().join("launcher.log");
@@ -3047,7 +3047,7 @@ pub fn delete_profile(name: &str) -> Result<()> {
 mod profile_cleanup_tests;
 
 // ---------------------------------------------------------------------------------------
-// key bindings: the newer of ~/.openomsi/Inputs/keyboard.cfg and the content folder's once
+// key bindings: the newer of ~/.classicomsi/Inputs/keyboard.cfg and the content folder's once
 // the page has saved one (the game reads that first), else the original installation's,
 // which is never written
 
@@ -3116,7 +3116,7 @@ pub fn save_keybindings(v: &Value) -> Result<()> {
 }
 
 // ---------------------------------------------------------------------------------------
-// settings (the game's ~/.openomsi/settings.cfg)
+// settings (the game's ~/.classicomsi/settings.cfg)
 
 pub fn get_settings() -> Result<Value> {
     let text = std::fs::read_to_string(data_dir().join("settings.cfg")).ok();
@@ -3537,7 +3537,7 @@ fn graphics_and_interface_defaults(v: &mut Value) {
     v["volumetric_fog"] = json!(true);
     v["ground_bump"] = json!(false);
     v["pause_quick_actions"] = json!("default");
-    // (the interface theme's id: "openomsi" is openOMSI's own look)
+    // (the interface theme's id: "openomsi" is ClassicOMSI's own look)
     v["ui_theme_pack"] = json!("openomsi");
     v["ui_theme"] = json!("dark");
     v["road_glare"] = json!(1.0);
@@ -3714,7 +3714,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
     ] {
         v[k] = d;
     }
-    // openOMSI's own: what passengers say, OMSI's route arrows, getting up from the seat
+    // ClassicOMSI's own: what passengers say, OMSI's route arrows, getting up from the seat
     for (k, d) in [
         ("pax_voices", json!("all")),
         ("nav_ai", json!(true)),
@@ -4929,7 +4929,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             .unwrap_or("vanilla_plus"),
     );
     let text = format!(
-        "# openOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nground_bump={}\nexact_fare={}\nenhanced={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nview_distance={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\n",
+        "# ClassicOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nground_bump={}\nexact_fare={}\nenhanced={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nview_distance={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\n",
         n("msaa", 2),
         n("anisotropy", 8),
         b("ssao", true),
@@ -5726,7 +5726,7 @@ pub fn check_join(text: &str) -> Value {
 // ---------------------------------------------------------------------------------------
 // small services for the window
 
-/// How the desktop launcher (`openomsi-launcher-app`) ends when it cannot show its window,
+/// How the desktop launcher (`classicomsi-launcher-app`) ends when it cannot show its window,
 /// read by the game's start guard (omsi-guard's `launcher_link`), which then tells the player
 /// what to do and offers the game's own menu instead. A panic still ends it with Rust's 101.
 pub mod launcher_exit {
@@ -5736,15 +5736,15 @@ pub mod launcher_exit {
     pub const WEBVIEW_MISSING: i32 = 4;
     /// Set by a launcher started on its own when it hands the failure to the game program:
     /// what went wrong, in English, for the guard's message.
-    pub const FAILED_ENV: &str = "OPENOMSI_LAUNCHER_FAILED";
+    pub const FAILED_ENV: &str = "CLASSICOMSI_LAUNCHER_FAILED";
 }
 
-/// The launcher's log: ~/.openomsi/launcher.log (on Windows in the openOMSI data folder).
+/// The launcher's log: ~/.classicomsi/launcher.log (on Windows in the ClassicOMSI data folder).
 pub fn launcher_log_path() -> std::path::PathBuf {
     data_dir().join("launcher.log")
 }
 
-/// A line into ~/.openomsi/launcher.log. The log is kept below 1 MB: past that the old part
+/// A line into ~/.classicomsi/launcher.log. The log is kept below 1 MB: past that the old part
 /// becomes launcher.log.old, so the lines of the last starts are always there to attach.
 pub fn log_to_file(line: &str) {
     use std::io::Write;

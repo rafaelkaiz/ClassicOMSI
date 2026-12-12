@@ -148,7 +148,7 @@ mod tests {
     #[test]
     fn loading_with_room_keeps_the_budget() {
         let path =
-            std::env::temp_dir().join(format!("openomsi-loading-budget-{}", std::process::id()));
+            std::env::temp_dir().join(format!("classicomsi-loading-budget-{}", std::process::id()));
         std::fs::create_dir_all(&path).unwrap();
         std::fs::write(path.join("global.cfg"), "[name]\nLoading budget\n").unwrap();
         let world = crate::World::open(&path, &path.join("global.cfg"), 20261204).unwrap();

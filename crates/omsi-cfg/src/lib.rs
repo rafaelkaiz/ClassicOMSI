@@ -380,7 +380,7 @@ impl<'a> CfgReader<'a> {
 
     /// `n` integers, then any further whole-number lines that follow at once (a blank line,
     /// a keyword or anything else ends the list): OMSI's fixed-length lists read as always,
-    /// and a file may give more (openOMSI: `[illumination_interior]` with more than four
+    /// and a file may give more (ClassicOMSI: `[illumination_interior]` with more than four
     /// lamps).
     pub fn i32_list(&mut self, n: usize) -> Vec<i32> {
         let mut v: Vec<i32> = (0..n).map(|_| self.i32()).collect();
@@ -1030,9 +1030,9 @@ pub fn resolve_path(base: &Path, rel: &str) -> PathBuf {
     cur
 }
 
-/// What an installation of the original OMSI 2 must have for openOMSI to run on it: the
+/// What an installation of the original OMSI 2 must have for ClassicOMSI to run on it: the
 /// game and the stock content every player gets (both stock maps, the buses, people, fonts,
-/// weather, inputs). A folder without them (openOMSI's own content folder, a mod pack, a
+/// weather, inputs). A folder without them (ClassicOMSI's own content folder, a mod pack, a
 /// half-copied installation) is not a base to play on - everybody plays on the same original
 /// content.
 pub const ORIGINAL_ESSENTIALS: &[&str] = &[
@@ -1062,15 +1062,15 @@ pub fn original_keyboard_cfg(root: &Path) -> PathBuf {
 }
 
 /// The essentials (see [`ORIGINAL_ESSENTIALS`]) that `root` lacks; empty for a complete
-/// original installation. openOMSI's content folder never counts as one.
+/// original installation. ClassicOMSI's content folder never counts as one.
 pub fn missing_original_essentials(root: &Path) -> Vec<String> {
-    // (a folder with Omsi.exe in it is the game's, even marked: openOMSI unpacked into the OMSI
+    // (a folder with Omsi.exe in it is the game's, even marked: ClassicOMSI unpacked into the OMSI
     // folder made it its content folder once - see `content_folder_of` - and every start after
     // that said the game was not there)
     let marked = root.join(CONTENT_MARKER).exists() || root.join(LEGACY_CONTENT_MARKER).exists();
     if marked && resolve_existing(root, &["Omsi.exe"]).is_none() {
         return vec![format!(
-            "{} (this is the openOMSI content folder, not the original game)",
+            "{} (this is the ClassicOMSI content folder, not the original game)",
             root.display()
         )];
     }
@@ -1085,8 +1085,8 @@ pub fn missing_original_essentials(root: &Path) -> Vec<String> {
         .collect()
 }
 
-/// The top-level content folders openOMSI recognises. Most use OMSI 2's original spelling;
-/// `HOFs` is an openOMSI extension for depot files shared by every vehicle. A content
+/// The top-level content folders ClassicOMSI recognises. Most use OMSI 2's original spelling;
+/// `HOFs` is a ClassicOMSI extension for depot files shared by every vehicle. A content
 /// folder is laid out with these names, so the mod installer and mounted archives can merge
 /// them into the same virtual installation.
 pub const CONTENT_FOLDERS: &[&str] = &[
@@ -1111,37 +1111,20 @@ pub const CONTENT_FOLDERS: &[&str] = &[
     "Sounds",
 ];
 
-/// Marker file of an openOMSI content folder (so it is never mistaken for the OMSI 2
+/// Marker file of a ClassicOMSI content folder (so it is never mistaken for the OMSI 2
 /// installation itself).
-pub const CONTENT_MARKER: &str = ".openomsi-content";
-/// The marker of a content folder made before the project was called openOMSI.
+pub const CONTENT_MARKER: &str = ".classicomsi-content";
+/// The marker of a content folder made before openOMSI had its name.
 pub const LEGACY_CONTENT_MARKER: &str = ".omsi-rewrite-content";
 
-/// Move the data of a version from before the rename (`~/.omsi-rewrite`,
-/// `~/.omsi-rewrite-root`) to its new place (`~/.openomsi`, `~/.openomsi-root`), once.
-/// (First thing at the start of every program: an unusable `HOME` is dropped here, see
-/// [`drop_unusable_home`].)
+/// First thing at the start of every program: an unusable `HOME` is dropped, see
+/// [`drop_unusable_home`]. (The data of openOMSI, `~/.openomsi`, is left to openOMSI.)
 pub fn migrate_legacy_data_dir() {
     drop_unusable_home();
-    let Some(home) = std::env::var_os("HOME")
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map(std::path::PathBuf::from)
-    else {
-        return;
-    };
-    for (old, new) in [
-        (".omsi-rewrite", ".openomsi"),
-        (".omsi-rewrite-root", ".openomsi-root"),
-    ] {
-        let (old, new) = (home.join(old), home.join(new));
-        if old.exists() && !new.exists() {
-            let _ = std::fs::rename(&old, &new);
-        }
-    }
 }
 
 /// On Windows a `HOME` variable some other program set for itself (a Unix-style path, a
-/// network drive that is not connected) is no folder to keep openOMSI's data in: the
+/// network drive that is not connected) is no folder to keep ClassicOMSI's data in: the
 /// launcher's settings went nowhere, and the OMSI folder chosen under Setup was forgotten
 /// as soon as it was saved - the lists stayed empty. Such a `HOME` is dropped for this
 /// program (and the game it starts), which then uses `USERPROFILE` as without one.
@@ -1154,26 +1137,26 @@ pub fn drop_unusable_home() {
     };
     let p = std::path::PathBuf::from(&h);
     let usable =
-        p.is_absolute() && p.is_dir() && std::fs::create_dir_all(p.join(".openomsi")).is_ok();
+        p.is_absolute() && p.is_dir() && std::fs::create_dir_all(p.join(".classicomsi")).is_ok();
     if !usable && std::env::var_os("USERPROFILE").is_some() {
         unsafe { std::env::remove_var("HOME") };
     }
 }
 
-/// openOMSI's content folder for a program in `dir`: that folder - unless it is the original
-/// OMSI 2 folder itself (openOMSI unpacked into it), which openOMSI never writes to: then the
-/// `openOMSI` folder inside it.
+/// ClassicOMSI's content folder for a program in `dir`: that folder - unless it is the original
+/// OMSI 2 folder itself (ClassicOMSI unpacked into it), which ClassicOMSI never writes to: then the
+/// `ClassicOMSI` folder inside it.
 pub fn content_folder_of(dir: &Path) -> PathBuf {
     if resolve_existing(dir, &["Omsi.exe"]).is_some() && resolve_existing(dir, &["maps"]).is_some()
     {
-        dir.join("openOMSI")
+        dir.join("ClassicOMSI")
     } else {
         dir.to_path_buf()
     }
 }
 
 /// A folder of programs - macOS's `/Applications` or `~/Applications`, where an
-/// openOMSI.app is usually copied to - is no place for the content folder: the game laid
+/// ClassicOMSI.app is usually copied to - is no place for the content folder: the game laid
 /// OMSI's folders (Vehicles, maps, Mods ...) out among the user's applications (#1043). The
 /// content folder then lives in the user's data folder instead - unless content was already
 /// installed there by an older version, which then stays where the player put it.
@@ -1212,7 +1195,7 @@ fn holds_content(dir: &Path) -> bool {
 
 /// Check if a directory is writable by attempting to create and remove a probe file.
 pub fn is_writable(dir: &Path) -> bool {
-    let probe = dir.join(".openomsi-write-test");
+    let probe = dir.join(".classicomsi-write-test");
     let ok = std::fs::write(&probe, b"x").is_ok();
     let _ = std::fs::remove_file(&probe);
     ok
@@ -1220,7 +1203,7 @@ pub fn is_writable(dir: &Path) -> bool {
 
 /// The game's own content folder, where it writes what it makes (drivers, saves, journeys):
 /// `OMSI_CONTENT`, else the content folder beside the program (beside an .app bundle) when it
-/// may be written, else `~/.openomsi/content`.
+/// may be written, else `~/.classicomsi/content`.
 pub fn content_dir() -> Option<PathBuf> {
     if let Some(d) = folders::content_override() {
         return Some(d);
@@ -1303,7 +1286,7 @@ fn sibling_installs(here: &Path) -> Vec<PathBuf> {
         .flatten()
         .map(|e| e.path())
         .filter(|d| {
-            ["openomsi", "openomsi.exe", "openOMSI.app"]
+            ["classicomsi", "classicomsi.exe", "ClassicOMSI.app"]
                 .iter()
                 .any(|p| d.join(p).exists())
         })
@@ -1372,7 +1355,7 @@ pub fn ensure_content_layout(dir: &Path) -> std::io::Result<()> {
     if !marker.exists() {
         std::fs::write(
             &marker,
-            "This folder holds openOMSI's own content and installed mods, laid out like the original game.\nDrop a mod folder or zip into Mods/ and the launcher sorts it into place.\n",
+            "This folder holds ClassicOMSI's own content and installed mods, laid out like the original game.\nDrop a mod folder or zip into Mods/ and the launcher sorts it into place.\n",
         )?;
     }
     let readme = dir.join("Mods").join("README.txt");

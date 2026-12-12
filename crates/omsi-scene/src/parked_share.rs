@@ -3,7 +3,7 @@
 //! Omsi.exe has no count of parked cars: as a tile comes in it fills each car park space
 //! (an object of type 7) with a chance of `[AIMaxCountParked]` percent (FUN_0079c8b8,
 //! 0x79c909: `Random(100) < AIMaxCountParked`), so the cars stand evenly over the map,
-//! wherever the driver gets to. openOMSI's "at most N" kept the first N it placed: the
+//! wherever the driver gets to. ClassicOMSI's "at most N" kept the first N it placed: the
 //! tiles of the start took them all, and a tile that came in while they stood there stayed
 //! empty after the start's tiles had gone again (#4098, #2808). The cap is now turned into
 //! such a chance per space - N over the spaces the loaded area has (the tiles in range

@@ -3,7 +3,7 @@
 //! The page asks `steam_status` about twice a second while it is open. A sign-in
 //! (`steam_login`) and a download (`steam_download`) run on threads of their own; the status
 //! says where they are: the QR code to show, "scanned", how far the download is. The sign-in
-//! is kept in `~/.openomsi/steam.json` (readable by the player alone) for the next time.
+//! is kept in `~/.classicomsi/steam.json` (readable by the player alone) for the next time.
 
 use omsi_launcher_lib as core;
 use omsi_steam::{Depot, LoginEvent, OMSI2_APP, Progress, Session, auth};
@@ -129,7 +129,7 @@ pub fn login() -> Answer {
         std::thread::Builder::new()
             .name("steam sign-in".into())
             .spawn(move || {
-                let device = format!("openOMSI on {}", std::env::consts::OS);
+                let device = format!("ClassicOMSI on {}", std::env::consts::OS);
                 let r = omsi_steam::qr_login(&device, &cancel, |e| match e {
                     LoginEvent::Code(url) => {
                         let svg = omsi_steam::qr_svg(url).ok();

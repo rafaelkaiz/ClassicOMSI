@@ -69,7 +69,7 @@ pub(crate) fn optional_pipeline<T>(
     }
 }
 /// The file that remembers, per graphics adapter, the reduced renderer that worked there
-/// (`~/.openomsi/gpu-fallback.cfg`, lines `adapter|msaa|basic@<version>[+norain][+rt]`: the
+/// (`~/.classicomsi/gpu-fallback.cfg`, lines `adapter|msaa|basic@<version>[+norain][+rt]`: the
 /// game's version that found the full set failing, see `build_with_fallbacks`, and `+rt` when
 /// the ray tracing was on then; older lines have no version).
 pub(crate) fn fallback_path() -> Option<std::path::PathBuf> {
@@ -109,7 +109,7 @@ pub(crate) fn parse_fallbacks(text: &str) -> Vec<FallbackLine> {
 
 /// The game's version, for the remembered fallbacks.
 pub(crate) fn game_version() -> &'static str {
-    option_env!("OPENOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+    option_env!("CLASSICOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
 }
 
 /// The reduced renderer (MSAA, basic pipelines) that worked on adapter `name` before, and

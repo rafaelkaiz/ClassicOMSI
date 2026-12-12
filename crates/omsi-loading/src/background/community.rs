@@ -89,7 +89,7 @@ fn photo_agent() -> ureq::Agent {
         .try_proxy_from_env(true)
         .timeout_connect(Duration::from_secs(1))
         .timeout(Duration::from_secs(2))
-        .user_agent("openOMSI/loading-photos");
+        .user_agent("ClassicOMSI/loading-photos");
 
     // Some proxies use a CA explicitly supplied by the operator. Keep the public
     // trust roots and use the configured bundle only for this photo client.

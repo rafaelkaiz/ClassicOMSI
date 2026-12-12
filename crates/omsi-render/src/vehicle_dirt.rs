@@ -1,4 +1,4 @@
-//! The road dirt on the vehicles near the camera (openOMSI, #1386, the `procedural_dirt`
+//! The road dirt on the vehicles near the camera (ClassicOMSI, #1386, the `procedural_dirt`
 //! setting): what each has gathered where (`omsi_sim::vehicle::RoadDirt`) and the shape it
 //! is laid out on - its box and its wheels - which the enhanced picture's scene shader
 //! (enhanced/03_surface.wgsl `road_dirt`) lays over the vehicle's outside. It goes in the

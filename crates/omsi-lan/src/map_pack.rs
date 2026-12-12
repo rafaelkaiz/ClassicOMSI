@@ -194,10 +194,10 @@ fn place(src: &Path, dst: &Path, out: &mut Packed) -> Result<u64> {
     Ok(data.len() as u64)
 }
 
-/// What was packed, beside it (`openomsi-map-pack.txt`): the map, the sizes, what is missing.
+/// What was packed, beside it (`classicomsi-map-pack.txt`): the map, the sizes, what is missing.
 fn write_report(to: &Path, cfg: &str, p: &Packed) -> Result<()> {
     let mut text = format!(
-        "openOMSI map pack\nmap = {cfg}\nfiles = {}\nbytes = {}\nlinked = {}\ncopied = {}\nkept = {}\n",
+        "ClassicOMSI map pack\nmap = {cfg}\nfiles = {}\nbytes = {}\nlinked = {}\ncopied = {}\nkept = {}\n",
         p.files, p.bytes, p.linked, p.copied, p.kept
     );
     if !p.missing.is_empty() {
@@ -211,7 +211,7 @@ fn write_report(to: &Path, cfg: &str, p: &Packed) -> Result<()> {
         }
     }
     let name = format!(
-        "openomsi-map-pack-{}.txt",
+        "classicomsi-map-pack-{}.txt",
         cfg.split('/')
             .nth(1)
             .unwrap_or("map")

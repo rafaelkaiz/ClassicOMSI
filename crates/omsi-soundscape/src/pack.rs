@@ -71,7 +71,7 @@ impl Pack {
     }
 
     /// Where the pack is looked for: `OMSI_AMBIENCE_DIR`, then `ambience` beside the program
-    /// (and in the macOS bundle's resources), then in the user's openOMSI folder.
+    /// (and in the macOS bundle's resources), then in the user's ClassicOMSI folder.
     pub fn find() -> Option<Pack> {
         Pack::dirs().iter().find_map(|d| Pack::load(d))
     }
@@ -92,14 +92,14 @@ impl Pack {
         dirs
     }
 
-    /// Where a downloaded pack goes: the user's openOMSI folder.
+    /// Where a downloaded pack goes: the user's ClassicOMSI folder.
     pub fn user_dir() -> Option<PathBuf> {
         omsi_cfg::folders::user_dir().map(|d| d.join("ambience"))
     }
 
     /// Fetch the recordings in the background when there are none yet (a computer, the
     /// ambience on): the release asset `ambience-1` of the project, checked and unpacked into
-    /// the user's openOMSI folder. They play from the next drive on.
+    /// the user's ClassicOMSI folder. They play from the next drive on.
     pub fn fetch_if_missing() {
         static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
         if cfg!(target_os = "android")
@@ -110,7 +110,7 @@ impl Pack {
         }
         let Some(dir) = Pack::user_dir() else { return };
         let part = dir.with_extension("zip.part");
-        // (another openOMSI process - the launcher, the game - is fetching it now)
+        // (another ClassicOMSI process - the launcher, the game - is fetching it now)
         if std::fs::metadata(&part)
             .and_then(|m| m.modified())
             .ok()

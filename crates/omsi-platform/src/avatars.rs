@@ -65,7 +65,7 @@ pub fn clips(dir: &Path) -> Vec<ClipFile> {
 }
 
 /// Where the pack is looked for: `OMSI_AVATARS_DIR`, then `avatars` beside the program (and
-/// in the macOS bundle's resources), then in the user's openOMSI folder.
+/// in the macOS bundle's resources), then in the user's ClassicOMSI folder.
 fn dirs() -> Vec<PathBuf> {
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(d) = omsi_cfg::flags::OMSI_AVATARS_DIR.var() {
@@ -175,7 +175,7 @@ pub fn fetching() -> bool {
 static FETCHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Fetch the pack in the background when there is none yet: the release asset `avatars-2`
-/// of the project, checked and unpacked into the user's openOMSI folder. The avatars are
+/// of the project, checked and unpacked into the user's ClassicOMSI folder. The avatars are
 /// drawn from the next drive on.
 pub fn fetch_if_missing() {
     static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -187,7 +187,7 @@ pub fn fetch_if_missing() {
     }
     let Some(dir) = user_dir() else { return };
     let part = dir.with_extension("zip.part");
-    // (another openOMSI process - the launcher, the game - is fetching it now)
+    // (another ClassicOMSI process - the launcher, the game - is fetching it now)
     if std::fs::metadata(&part)
         .and_then(|m| m.modified())
         .ok()

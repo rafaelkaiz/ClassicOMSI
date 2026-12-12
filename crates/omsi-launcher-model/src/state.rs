@@ -82,7 +82,7 @@ pub enum Msg {
     Crashed(String),
 }
 
-/// A server in the Multiplayer page's list (`~/.openomsi/servers.json`), as the player
+/// A server in the Multiplayer page's list (`~/.classicomsi/servers.json`), as the player
 /// added it: its address (`https://….trycloudflare.com`, `http://host:port`) and a name of
 /// their own (empty: the server's).
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -177,7 +177,7 @@ fn servers_path() -> std::path::PathBuf {
     core::data_dir().join("servers.json")
 }
 
-/// The duty as it is remembered between launches (`~/.openomsi/launcher-duty.json`).
+/// The duty as it is remembered between launches (`~/.classicomsi/launcher-duty.json`).
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(default)]
 pub struct Choice {
@@ -354,7 +354,7 @@ pub struct State {
     /// (see `crash_of`), for the dialog that asks to report it.
     pub crash: Option<(String, String)>,
     /// Windows: the desktop launcher could not open for want of WebView2 and opened this one
-    /// instead (`OPENOMSI_NO_WEBVIEW`): the dialog that offers to install it, with how the
+    /// instead (`CLASSICOMSI_NO_WEBVIEW`): the dialog that offers to install it, with how the
     /// install goes ("", "busy", "done" or the error).
     pub webview: Option<std::sync::Arc<std::sync::Mutex<String>>>,
     /// A game started from here was sent away by its server (kicked, banned) or turned away
@@ -449,7 +449,7 @@ impl State {
             launch_hold: None,
             launched_pid: None,
             crash: None,
-            webview: (cfg!(windows) && std::env::var_os("OPENOMSI_NO_WEBVIEW").is_some())
+            webview: (cfg!(windows) && std::env::var_os("CLASSICOMSI_NO_WEBVIEW").is_some())
                 .then(|| std::sync::Arc::new(std::sync::Mutex::new(String::new()))),
             disconnected: None,
             jobs: Vec::new(),
@@ -1320,17 +1320,17 @@ pub fn root_problem(root: &str) -> String {
             "The folder {root} does not exist: choose the folder of the original OMSI 2 (with Omsi.exe, maps and Vehicles in it) under Setup."
         )
     } else if missing.iter().any(|m| m.contains("content folder"))
-        || p.join("openomsi.exe").exists()
-        || p.join("openomsi").is_file()
+        || p.join("classicomsi.exe").exists()
+        || p.join("classicomsi").is_file()
     {
         format!(
-            "The folder {root} is openOMSI's own folder, not OMSI 2's: choose the folder of the original game (with Omsi.exe in it) under Setup."
+            "The folder {root} is ClassicOMSI's own folder, not OMSI 2's: choose the folder of the original game (with Omsi.exe in it) under Setup."
         )
     } else if missing.is_empty() {
         String::new()
     } else {
         format!(
-            "The folder {root} is not a complete OMSI 2 - it lacks {}. openOMSI plays on the original's stock content: choose the folder of a complete installation under Setup.",
+            "The folder {root} is not a complete OMSI 2 - it lacks {}. ClassicOMSI plays on the original's stock content: choose the folder of a complete installation under Setup.",
             missing
                 .iter()
                 .take(3)

@@ -40,7 +40,7 @@ fn walker() -> OnFoot {
 fn reboarding_restores_the_look_but_a_new_bus_starts_fresh() {
     use clap::Parser;
 
-    let mut app = crate::assemble_app(crate::Args::parse_from(["openomsi"]), Default::default());
+    let mut app = crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
     let new_bus = || {
         crate::spawn::test_player(
             crate::schedule::tests::script_test_vehicle("", "", ""),
@@ -344,7 +344,7 @@ fn g_on_foot_sits_down_unless_it_is_the_get_up_chord() {
 #[test]
 fn foot_key_keeps_screenshot_chord_and_rebound_pause() {
     let mut app = crate::assemble_app(
-        <crate::cli::Args as clap::Parser>::parse_from(["openomsi"]),
+        <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]),
         Default::default(),
     );
     app.session.on_foot = Some(walker());
@@ -386,7 +386,7 @@ fn walker_pose_follows_moving_bus() {
     use omsi_sim::people::{PeopleSim, remote_bus_id};
 
     let mut app = crate::assemble_app(
-        <crate::cli::Args as clap::Parser>::parse_from(["openomsi"]),
+        <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]),
         Default::default(),
     );
 

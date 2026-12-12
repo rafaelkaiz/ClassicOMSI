@@ -216,7 +216,7 @@ pub(super) fn material_extra(
     }
 }
 
-/// `[matl_emissive]` and its companions of a slot (openOMSI, see `omsi_model::Emission`) as
+/// `[matl_emissive]` and its companions of a slot (ClassicOMSI, see `omsi_model::Emission`) as
 /// the renderer draws them: the last slot command that has them counts. Its colour is the
 /// temperature's (`[matl_emissive_kelvin]`) where one is given, else the sRGB colour made
 /// linear; with `[matl_emissive_nits]` the colour is taken at a luminance of 1 and the light
@@ -272,7 +272,7 @@ pub(super) fn mesh_pbr(
     pbr
 }
 
-/// The PBR factors of a slot's commands (openOMSI `[matl_basecolor]`, `[matl_metallic]`,
+/// The PBR factors of a slot's commands (ClassicOMSI `[matl_basecolor]`, `[matl_metallic]`,
 /// `[matl_roughness]`, `[matl_normal_strength]`, `[matl_occlusion_strength]`, see
 /// `omsi_render::PbrFactors`): the last of each counts, as with the other commands. The
 /// base colour is written in sRGB, as a colour picker shows it; the renderer takes it linear.
@@ -291,7 +291,7 @@ pub(super) fn pbr_factors(ov: &[&MaterialDef]) -> omsi_render::PbrFactors {
     }
 }
 
-/// `[led_glow_effect] <0..1>` of a slot (an openOMSI extension, see
+/// `[led_glow_effect] <0..1>` of a slot (a ClassicOMSI extension, see
 /// `MaterialExtra::led_glow`): the last of its commands counts, as with the others.
 pub(super) fn led_glow_effect(ov: &[&MaterialDef]) -> Option<f32> {
     ov.iter().rev().find_map(|o| o.led_glow)
@@ -307,7 +307,7 @@ pub(super) fn apply_led_glow_effect(extra: &mut MaterialExtra, ov: &[&MaterialDe
     }
 }
 
-/// `[matl_glow] <texture> <value>` (an openOMSI extension, see `MaterialExtra::glow`): the
+/// `[matl_glow] <texture> <value>` (a ClassicOMSI extension, see `MaterialExtra::glow`): the
 /// mask a slot's commands bind in the light map's slot. A `[matl_lightmap]` of the slot keeps
 /// that slot, and the glow is left out; the last `[matl_glow]` of the slot counts, as the
 /// other `[matl_*]` commands do.

@@ -810,7 +810,7 @@ mod flash_action_tests {
     #[test]
     fn a_game_action_taps_the_flash_and_leaves_no_held_high_beam() {
         let mut app = crate::assemble_app(
-            <crate::cli::Args as clap::Parser>::parse_from(["openomsi"]),
+            <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]),
             Default::default(),
         );
         let vehicle = crate::schedule::tests::script_test_vehicle(

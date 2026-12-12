@@ -145,7 +145,7 @@ impl RemotePanel {
                     RowAlign::Start,
                 ));
                 c.push(note(&tr("Use it only on a network you trust, such as your home Wi-Fi: what it sends is not encrypted."), pal));
-                c.push(note(&tr("A device that does not connect: allow openOMSI in this computer's firewall, and check that both are on the same network."), pal));
+                c.push(note(&tr("A device that does not connect: allow ClassicOMSI in this computer's firewall, and check that both are on the same network."), pal));
                 c.push(divider());
                 c.push(note(&tr("A second monitor: the navigator's map and the timetable in a browser window, to move onto the other monitor (F11: full screen)."), pal));
                 c.push(grow_row(vec![button(

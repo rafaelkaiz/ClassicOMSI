@@ -395,7 +395,8 @@ mod tests {
     fn the_labels_come_out_of_a_map_s_folder() {
         // (a map as the game reads it: `global.cfg` beside a `TTData` folder, one stop used by
         // one line and one stop nobody calls at)
-        let dir = std::env::temp_dir().join(format!("openomsi-stop-labels-{}", std::process::id()));
+        let dir =
+            std::env::temp_dir().join(format!("classicomsi-stop-labels-{}", std::process::id()));
         let tt = dir.join("TTData");
         std::fs::create_dir_all(&tt).unwrap();
         std::fs::write(dir.join("global.cfg"), "[name]\nLabel town\n").unwrap();

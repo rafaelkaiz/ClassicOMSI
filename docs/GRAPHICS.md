@@ -1,6 +1,6 @@
 # Graphics
 
-How openOMSI draws the picture: the graphics modes, the quality presets, what each option costs,
+How ClassicOMSI draws the picture: the graphics modes, the quality presets, what each option costs,
 upscaling with DLSS, FSR and MetalFX, the graphics API, and the mirror panels. Every setting with
 its default is listed in [Launcher and settings](LAUNCHER.md#graphics-settings).
 
@@ -10,9 +10,9 @@ Choose the mode in **Settings → Graphics → Graphics** (`graphics` in `settin
 
 | Mode | What it draws |
 | --- | --- |
-| **Vanilla** (`vanilla`) | as OMSI 2 draws it by default: sun shadows off, no ambient occlusion, detail grain, snow cover or rain drops of openOMSI's own |
+| **Vanilla** (`vanilla`) | as OMSI 2 draws it by default: sun shadows off, no ambient occlusion, detail grain, snow cover or rain drops of ClassicOMSI's own |
 | **Vanilla+** (`vanilla_plus`, default) | the same renderer with those extras |
-| **Enhanced** (`enhanced`) | openOMSI's physically based renderer |
+| **Enhanced** (`enhanced`) | ClassicOMSI's physically based renderer |
 | **Enhanced + Real-Time Ray Tracing** | Enhanced with hardware ray tracing (the old name: Enhanced+) |
 
 `--enhanced` and `--enhanced-plus` choose a mode for one game from the command line. A settings
@@ -291,8 +291,8 @@ picture is drawn without it.
 
 ### NVIDIA DLSS
 
-DLSS is offered only when NVIDIA's DLLs are beside `openomsi.exe`. They are not part of the
-openOMSI download. On Windows with an RTX card:
+DLSS is offered only when NVIDIA's DLLs are beside `classicomsi.exe`. They are not part of the
+ClassicOMSI download. On Windows with an RTX card:
 
 1. Open **Settings → Graphics**. Under **NVIDIA DLSS runtime (optional)**, read NVIDIA's licences
    (the buttons open them).
@@ -311,7 +311,7 @@ as MIT-licensed. FSR 3 is offered on any vendor's card where the runtime support
 
 ### Licensing
 
-openOMSI's own source, DLSS and FSR integration included, is AGPLv3. NVIDIA's and AMD's
+ClassicOMSI's own source, DLSS and FSR integration included, is AGPLv3. NVIDIA's and AMD's
 binaries keep their own licences; installing NVIDIA's DLLs yourself gives you only the rights
 NVIDIA grants. Details: [Upscaler licensing](UPSCALER_THIRD_PARTY_LICENSING.md)
 and [NVIDIA DLL license scope](NVIDIA_DLL_LICENSE_SCOPE.md). DLSS and FSR 3 still need testing
@@ -353,12 +353,12 @@ game asks for first. The others follow, so a machine without it still starts.
 | Mac, iPhone, iPad | always Metal |
 
 After a lost device on Vulkan, *Automatic* keeps to DirectX 12 on that machine until the next
-version, or until `~/.openomsi/vulkan-lost` is deleted.
+version, or until `~/.classicomsi/vulkan-lost` is deleted.
 
 **ANGLE (DirectX 11)** (Windows) runs OpenGL ES through Google's ANGLE on the card's DirectX 11
 driver. It is for chips whose DirectX 12, Vulkan and OpenGL drivers are missing or broken (Intel
 HD Graphics 2000–4000, AMD Radeon HD 5000/6000). It is tried last, and only when `libEGL.dll` and
-`libGLESv2.dll` are beside `openomsi.exe`. The Windows x64 package ships them (there is no ARM64
+`libGLESv2.dll` are beside `classicomsi.exe`. The Windows x64 package ships them (there is no ARM64
 build). With ANGLE the log names the adapter `ANGLE (…Direct3D11…)`.
 
 ## Memory and distances
@@ -408,7 +408,7 @@ its side).
 | `C` | show another mirror in it |
 
 Outside the editor the panels are only pictures; mouse and keys work as always. The layout is
-kept per bus in `~/.openomsi/mirror_hud.cfg`; mirror turns and fields of view per bus in
+kept per bus in `~/.classicomsi/mirror_hud.cfg`; mirror turns and fields of view per bus in
 `mirrors.cfg`. **Settings → Camera → Mirror panels on the screen** gives a bus without a layout
 its first panels.
 

@@ -1,7 +1,7 @@
 //! The paper timetable in the driver's cab.
 //!
 //! Stock vehicle models show this through `[matl_freetex] file_schedule`. OMSI supplies the
-//! bitmap named by that string; openOMSI makes it from the player's current duty and keeps
+//! bitmap named by that string; ClassicOMSI makes it from the player's current duty and keeps
 //! it in its own cache so the original installation remains read-only.
 
 use ab_glyph::{Font as _, FontVec, PxScale, ScaleFont};
@@ -128,7 +128,7 @@ pub fn trust_cache_dir() {
 
 fn cache_dir() -> Result<PathBuf> {
     let dir = omsi_cfg::folders::user_dir()
-        .ok_or_else(|| anyhow!("cannot locate the openOMSI user data folder"))?
+        .ok_or_else(|| anyhow!("cannot locate the ClassicOMSI user data folder"))?
         .join("cache")
         .join("schedules");
     // (the bus is handed the sheet by its full path, outside the content folders)
@@ -230,7 +230,7 @@ fn typewriter_font(lines: &[String]) -> Option<FontAtlas> {
     }
     Some(FontAtlas::new(
         Font {
-            name: "openOMSI timetable".into(),
+            name: "ClassicOMSI timetable".into(),
             height: line_height as i32,
             gap: 0,
             chars,

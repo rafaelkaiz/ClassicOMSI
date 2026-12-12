@@ -247,7 +247,7 @@ mod tests {
     #[test]
     fn round_trip() {
         let mut inner = Writer::new();
-        inner.str(1, "openOMSI");
+        inner.str(1, "ClassicOMSI");
         let mut w = Writer::new();
         w.uint(1, 300)
             .int32(2, -5)
@@ -261,7 +261,7 @@ mod tests {
         assert_eq!(m.i32(2), -5);
         assert_eq!(m.u64(3), u64::MAX - 1);
         assert_eq!(m.f32(4), 1.5);
-        assert_eq!(m.msg(5).unwrap().str(1), "openOMSI");
+        assert_eq!(m.msg(5).unwrap().str(1), "ClassicOMSI");
         assert_eq!(m.u32s(6).unwrap(), vec![7, 8]);
         assert_eq!(m.i32_or(9, 2), 2);
     }

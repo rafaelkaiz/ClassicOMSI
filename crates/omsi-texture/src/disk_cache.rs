@@ -94,7 +94,7 @@ impl DiskCache {
                     return None;
                 }
                 if cfg!(target_os = "ios") {
-                    let container = PathBuf::from(std::env::var_os("OPENOMSI_CONTAINER")?);
+                    let container = PathBuf::from(std::env::var_os("CLASSICOMSI_CONTAINER")?);
                     return container.is_absolute().then(|| {
                         DiskCache::new(
                             container.join("Library").join("Caches").join("textures"),

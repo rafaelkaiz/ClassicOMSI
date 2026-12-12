@@ -16,7 +16,7 @@
 //! starts, a trigger plays nothing, a `(T.F.)` sound neither (0x74f2e8 tests +0x34) -
 //! until it comes near enough again.
 //!
-//! For the stock 100/200 settings openOMSI grows the pack budget with nearby
+//! For the stock 100/200 settings ClassicOMSI grows the pack budget with nearby
 //! demand (up to 512 entries, or 1024 for large player vehicles). Explicit
 //! custom limits are retained. All packs are charged in full; no category quota.
 //!

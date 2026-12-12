@@ -83,7 +83,7 @@ mod tests;
 /// `PAX_Exit<n>_Req`): Omsi.exe's eight, and eight more for buses with more doors than
 /// that (#719). A cabin's entries and exits past the eighth that the scripts give no
 /// variables of their own open with the eighth, as in Omsi.exe, and ask through the eighth's
-/// `_Req` (openOMSI's choice: Omsi.exe's request arrays have eight slots and lose them).
+/// `_Req` (ClassicOMSI's choice: Omsi.exe's request arrays have eight slots and lose them).
 pub const PAX_DOORS: usize = 16;
 
 /// Motion state handed to `VehicleInstance::update_ai`.
@@ -210,7 +210,7 @@ pub struct VehicleInstance {
     /// How dirty the body is (0..1). OMSI reports it to the model as `Dirt_Norm`, where
     /// it scales the alpha of the dirt overlay; the bus wash clears it.
     pub dirt: f32,
-    /// The road dirt on the body by where it lands (openOMSI, #1386; see `RoadDirt`): the
+    /// The road dirt on the body by where it lands (ClassicOMSI, #1386; see `RoadDirt`): the
     /// enhanced picture's `procedural_dirt`. The bus wash clears it with `dirt`.
     pub road_dirt: RoadDirt,
     /// Whether the enhanced picture lays the road dirt on this vehicle now (set each frame by

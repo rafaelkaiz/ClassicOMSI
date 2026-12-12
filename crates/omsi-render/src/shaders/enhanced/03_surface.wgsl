@@ -234,7 +234,7 @@ fn blackbody(kelvin: f32) -> vec3<f32> {
     return rgb / max(dot(rgb, vec3<f32>(0.2126, 0.7152, 0.0722)), 1e-6);
 }
 
-// [matl_emissive] (openOMSI, `EmissionLight`): the material's own light, in HDR - it blooms
+// [matl_emissive] (ClassicOMSI, `EmissionLight`): the material's own light, in HDR - it blooms
 // by its brightness (post.wgsl) and keeps its colour however bright. `buv` is where its
 // texture is read (the light map's coordinate, the slot it rides in), `base` the diffuse
 // texture's colour it shines through without one, `slot` the instance's slot value (the
@@ -261,7 +261,7 @@ fn emission_light(buv: vec2<f32>, base: vec3<f32>, slot: f32, pre: f32) -> vec3<
     return col * map * level * scale;
 }
 
-// The road dirt on a vehicle's outside (openOMSI #1386, vehicle_dirt.rs): rgb its colour,
+// The road dirt on a vehicle's outside (ClassicOMSI #1386, vehicle_dirt.rs): rgb its colour,
 // a how much of the surface it covers (0..1), for a point `world` of a vehicle's part with
 // the normal `n` (`pane`: a window, dirty on both faces). Every picture lays it (Vanilla and
 // Vanilla+ in scene/09_vanilla.wgsl `shade_vanilla`, Enhanced in `shade`). The vehicle is the

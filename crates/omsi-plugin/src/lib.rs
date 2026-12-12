@@ -1,7 +1,7 @@
 //! OMSI plugins, driven the way OMSI drives them:
 //!
 //! * the original finds every `*.opl` under `<OMSI>\plugins` (recursively) and reads
-//!   `[dll]` (the library, relative to `plugins\`; openOMSI also looks beside the .opl), `[varlist]`, `[stringvarlist]`,
+//!   `[dll]` (the library, relative to `plugins\`; ClassicOMSI also looks beside the .opl), `[varlist]`, `[stringvarlist]`,
 //!   `[systemvarlist]` and `[triggers]` - each a count, then that many names.
 //! * the original loads the library and looks up `PluginStart`, `PluginFinalize` (both
 //!   required: without them the plugin is not loaded) and `AccessVariable`,
@@ -19,7 +19,7 @@
 //!   the trigger fires - or coming up - `<trigger>_off`). Names nobody knows are skipped.
 //!   All are `stdcall`; the index is the position in the plugin's own list (a Word).
 //!
-//! openOMSI adds one optional procedure OMSI does not have: `AccessScriptTexture(index,
+//! ClassicOMSI adds one optional procedure OMSI does not have: `AccessScriptTexture(index,
 //! width, height: Integer; pixels: Pointer; var write: Boolean)`, called after the
 //! triggers for each entry of the `.opl`'s `[scripttexturelist]` (a count, then that many
 //! `[scripttexture]` numbers of the player's vehicle, 0-based as `[useScriptTexture]`).
@@ -77,7 +77,7 @@ pub struct Opl {
     pub string_vars: Vec<String>,
     pub system_vars: Vec<String>,
     pub triggers: Vec<String>,
-    /// `[scripttexturelist]` (openOMSI only): numbers of the vehicle's script textures,
+    /// `[scripttexturelist]` (ClassicOMSI only): numbers of the vehicle's script textures,
     /// as written (an entry that is no number is skipped, keeping the others' positions).
     pub script_textures: Vec<String>,
 }
@@ -218,7 +218,7 @@ pub struct Frame {
     pub tickets: Vec<TicketCall>,
 }
 
-/// One call of `AccessTicketRequest` (openOMSI only):
+/// One call of `AccessTicketRequest` (ClassicOMSI only):
 ///
 /// ```pascal
 /// procedure AccessTicketRequest(person: Cardinal; age: Single;
@@ -357,11 +357,11 @@ pub struct Procs {
     pub trigger: bool,
     pub system: bool,
     pub string: bool,
-    /// `AccessScriptTexture` (openOMSI only).
+    /// `AccessScriptTexture` (ClassicOMSI only).
     pub texture: bool,
-    /// `AccessScriptTexturePointer` (openOMSI only).
+    /// `AccessScriptTexturePointer` (ClassicOMSI only).
     pub pointer: bool,
-    /// `AccessTicketRequest` (openOMSI only).
+    /// `AccessTicketRequest` (ClassicOMSI only).
     pub ticket: bool,
 }
 
@@ -995,7 +995,7 @@ pub struct HostConfig {
     pub off: Vec<String>,
     /// Where the session's [`status::Report`] goes (None: nowhere).
     pub status_file: Option<PathBuf>,
-    /// The player's consent to full access (`~/.openomsi/native-plugins.txt`, see [`native`];
+    /// The player's consent to full access (`~/.classicomsi/native-plugins.txt`, see [`native`];
     /// None: none is kept, and only this session's answers count).
     pub full_access_file: Option<PathBuf>,
 }
@@ -1003,7 +1003,7 @@ pub struct HostConfig {
 impl HostConfig {
     /// The host next to the running program and, off Windows, `wine` from the path; the
     /// plugins switched off in the launcher and where the session's status goes, both in
-    /// `~/.openomsi` (`omsi_lan::data_dir`, the launcher's `data_dir`).
+    /// `~/.classicomsi` (`omsi_lan::data_dir`, the launcher's `data_dir`).
     pub fn detect() -> HostConfig {
         let exe_dir = std::env::current_exe()
             .ok()
@@ -1068,7 +1068,7 @@ impl Plugin {
         let dll = library_path(opl_path, plugins_dir, &opl.dll)
             .ok_or_else(|| format!("{} not found", opl.dll))?;
         if patches_omsi_exe(&dll) {
-            return Err("it patches the code of OMSI.exe, which openOMSI does not run".into());
+            return Err("it patches the code of OMSI.exe, which ClassicOMSI does not run".into());
         }
         let (backend, procs) = match Library::load(&dll) {
             Ok(lib) => {

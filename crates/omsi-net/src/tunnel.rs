@@ -59,7 +59,7 @@ pub fn find_cloudflared() -> Option<PathBuf> {
         .or(own)
 }
 
-/// The game's own folder for the tools it fetches (`~/.openomsi/bin`).
+/// The game's own folder for the tools it fetches (`~/.classicomsi/bin`).
 fn own_dir() -> Option<PathBuf> {
     Some(omsi_cfg::folders::user_dir()?.join("bin"))
 }
@@ -236,7 +236,7 @@ impl Drop for Tunnel {
     }
 }
 
-/// Where the running tunnel's process id is kept (`~/.openomsi/cloudflared.pid`).
+/// Where the running tunnel's process id is kept (`~/.classicomsi/cloudflared.pid`).
 fn pid_file() -> Option<std::path::PathBuf> {
     omsi_cfg::folders::user_dir().map(|d| d.join("cloudflared.pid"))
 }

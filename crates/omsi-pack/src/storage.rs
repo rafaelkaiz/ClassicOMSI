@@ -236,7 +236,7 @@ fn windows_key_path(scope: &str) -> Result<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .ok_or(PackError::SecureStorageUnavailable)?;
-    let dir = base.join("openOMSI/protected-keys");
+    let dir = base.join("ClassicOMSI/protected-keys");
     fs::create_dir_all(&dir)?;
     Ok(dir.join(format!("{scope}.dpapi")))
 }

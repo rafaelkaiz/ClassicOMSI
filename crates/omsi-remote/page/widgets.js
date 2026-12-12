@@ -559,7 +559,7 @@ const int = (v, lo, hi) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.min(h
 
 function normalize(l) {
   if (!l || l.v !== 1 || !Array.isArray(l.pages)) return null;
-  const out = { v: 1, theme: ["night", "cockpit", "day", "amber", "contrast"].includes(l.theme) ? l.theme : "night", accent: /^#[0-9a-f]{3,8}$/i.test(l.accent || "") ? l.accent : "#f5a623", skins: l.skins === true, pages: [] };
+  const out = { v: 1, theme: ["night", "cockpit", "day", "amber", "contrast"].includes(l.theme) ? l.theme : "night", accent: /^#[0-9a-f]{3,8}$/i.test(l.accent || "") ? l.accent : "#3dbb63", skins: l.skins === true, pages: [] };
   for (const p of l.pages.slice(0, 12)) {
     if (!p || !Array.isArray(p.widgets)) continue;
     const grid = {};
@@ -653,7 +653,7 @@ function secondScreenLayout() {
     at(widget("display", { show: "nextStop" }), [8, 1, 4, 1], [0, 8, 4, 1]),
     at(widget("stops", {}), [8, 2, 4, 5], [0, 9, 4, 4]),
   ];
-  return { v: 1, theme: "night", accent: "#f5a623", pages: [{ name: "Second screen", widgets, grid: { l: [12, 7], p: [4, 13] } }] };
+  return { v: 1, theme: "night", accent: "#3dbb63", pages: [{ name: "Second screen", widgets, grid: { l: [12, 7], p: [4, 13] } }] };
 }
 
 function defaultLayout(state) {
@@ -700,5 +700,5 @@ function defaultLayout(state) {
   ];
   for (const o of ["l", "p"]) pages[1].grid[o][1] = pack(buttons, pages[1].grid[o][0], o, 1);
   for (const w of buttons) delete w.sz;
-  return { v: 1, theme: "night", accent: "#f5a623", pages };
+  return { v: 1, theme: "night", accent: "#3dbb63", pages };
 }

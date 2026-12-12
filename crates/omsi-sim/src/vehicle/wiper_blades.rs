@@ -1,4 +1,4 @@
-//! A vehicle's wiper blades and the field each has swept (openOMSI): the player's glass
+//! A vehicle's wiper blades and the field each has swept (ClassicOMSI): the player's glass
 //! clears its rain where they pass (`omsi_scene::window_wipers`), and every vehicle's road
 //! dirt is wiped off the glass they have swept (#1386, `WiperSweep`, the picture's
 //! `road_dirt`).

@@ -1,6 +1,6 @@
 # PBR materials
 
-openOMSI can draw content with physically based materials: a normal map for fine relief, and
+ClassicOMSI can draw content with physically based materials: a normal map for fine relief, and
 roughness, metalness and ambient occlusion maps for how a surface reflects light. This page is
 for modders who want to add these maps to buses, objects and splines.
 
@@ -73,7 +73,7 @@ only to terrain; road splines and crossings need a supplied normal map to get th
 A material can also be given its PBR values as numbers, for surfaces that are the same all
 over (a polished reflector, a rubber seal, a painted rail), without making texture files. Put
 the keywords after the `[matl]` they belong to in the model `.cfg`, one value per line, as the
-other `[matl_*]` commands. OMSI 2 does not know these keywords and skips them; every openOMSI
+other `[matl_*]` commands. OMSI 2 does not know these keywords and skips them; every ClassicOMSI
 renderer draws them all.
 
 ```

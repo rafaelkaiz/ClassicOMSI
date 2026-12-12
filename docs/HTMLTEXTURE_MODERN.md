@@ -82,7 +82,7 @@ omsi.update = ({ vehicle }) => {
 
 A page without the `<meta>` line always runs on the classic engine. A larger example, a page
 written as a small site with modules and classes, is in `docs/examples/htmltexture/site/` in the
-openOMSI repository.
+ClassicOMSI repository.
 
 > **Tip:** To compare both engines on existing pages, `OMSI_HTML_ENGINE=modern` runs every page on
 > the modern engine (see [Debug flags](DEBUG_FLAGS.md)).

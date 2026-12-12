@@ -1,4 +1,4 @@
-//! A native openOMSI plugin in Rust: full access, the whole plugin API by name, and the
+//! A native ClassicOMSI plugin in Rust: full access, the whole plugin API by name, and the
 //! machine's own files, threads and network as any program has them.
 //!
 //! Build it with `cargo build -p omsi-native-demo-plugin --release`, copy the library to the

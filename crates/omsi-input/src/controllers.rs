@@ -43,7 +43,7 @@ pub enum Func {
     Brake,
     Clutch,
     ThrottleBrake,
-    /// The driver's head turned left and right, up and down (#454; openOMSI's own: OMSI's
+    /// The driver's head turned left and right, up and down (#454; ClassicOMSI's own: OMSI's
     /// file has the five above, numbered 0 to 4).
     LookX,
     LookY,
@@ -1257,7 +1257,7 @@ pub fn window_handle(window: &winit::window::Window) -> Option<isize> {
     None
 }
 
-/// Save to `~/.openomsi/Inputs`. The original OMSI installation is read-only.
+/// Save to `~/.classicomsi/Inputs`. The original OMSI installation is read-only.
 pub fn save_cfg(devices: &[DeviceCfg]) -> Result<std::path::PathBuf, String> {
     let path = omsi_cfg::own_input("gamectrler.cfg")
         .ok_or("No home folder was found to keep the controllers in")?;

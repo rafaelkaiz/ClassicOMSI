@@ -21,7 +21,7 @@ fn game(vars: &[&str], strs: &[&str]) -> Game {
 }
 
 /// A plugins folder with one Lua plugin, and the player's consent file beside it (outside the
-/// plugins folder, as `~/.openomsi` is).
+/// plugins folder, as `~/.classicomsi` is).
 struct Setup {
     plugins: PathBuf,
     trust: PathBuf,

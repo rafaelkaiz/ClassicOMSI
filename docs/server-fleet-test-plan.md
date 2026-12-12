@@ -4,7 +4,7 @@ The test plan for server-owned fleets: buses a multiplayer server publishes and 
 
 **Summary**
 
-- Branch: `test/server-fleet-auto-sync` in `isaacsa2/openOMSI`.
+- Branch: `test/server-fleet-auto-sync` in `isaacsa2/ClassicOMSI`.
 - The automated tests simulate real launcher selection and a **local authenticated TCP mods server**. They do not render a bus, contact a live VPS or prove performance.
 - Not yet proven: recursive dependencies of complicated `.cti [item]` repaints, live `FLEETINFO`, renderer performance. Keep the PR in Draft until the live gate passes.
 

@@ -10,7 +10,7 @@ const EMBEDDED_SHEET: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark.png
 const EMBEDDED_TIMINGS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/mark-frames.json"));
 const INK: [u8; 3] = [245, 245, 245];
 const MUTED: [u8; 3] = [167, 169, 174];
-const ACCENT: [u8; 3] = [255, 139, 39];
+const ACCENT: [u8; 3] = [61, 187, 99];
 const FOOT: [u8; 3] = [132, 139, 149];
 const VEIL: [u8; 3] = [5, 7, 9];
 
@@ -45,7 +45,7 @@ impl Canvas {
             backdrop_key: None,
             backdrop_credit: None,
             previous_backdrop: None,
-            font: FontRef::try_from_slice(INTER).expect("embedded openOMSI font"),
+            font: FontRef::try_from_slice(INTER).expect("embedded ClassicOMSI font"),
             wordmark,
             mark,
             tips: crate::tips::Tips::new(translate),
@@ -167,7 +167,7 @@ impl Canvas {
                 );
             } else {
                 let size = 4.0 * unit;
-                let text = "openOMSI";
+                let text = "ClassicOMSI";
                 let text_width = text_width(&self.font, text, size);
                 draw_text(
                     &mut self.backdrop,
@@ -734,7 +734,7 @@ mod resolution_tests {
     #[test]
     fn sprite_edges_mix_alpha_without_sampling_other_frames() {
         let source =
-            RgbaImage::from_raw(3, 1, vec![255, 139, 39, 255, 0, 0, 0, 0, 0, 255, 0, 255]).unwrap();
+            RgbaImage::from_raw(3, 1, vec![61, 187, 99, 255, 0, 0, 0, 0, 0, 255, 0, 255]).unwrap();
         let frame = Frame {
             x: 0,
             y: 0,
@@ -744,7 +744,7 @@ mod resolution_tests {
         };
         let mut output = RgbaImage::from_pixel(3, 1, Rgba([0, 0, 0, 255]));
         blit(&mut output, &source, frame, 0.0, 0.0, 3.0, 1.0);
-        assert_eq!(output.get_pixel(1, 0).0, [128, 70, 20, 255]);
+        assert_eq!(output.get_pixel(1, 0).0, [31, 94, 50, 255]);
         assert_eq!(output.get_pixel(2, 0).0, [0, 0, 0, 255]);
     }
 }

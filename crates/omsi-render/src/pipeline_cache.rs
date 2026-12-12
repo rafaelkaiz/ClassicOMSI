@@ -1,4 +1,4 @@
-//! The driver's compiled pipelines kept between runs (`~/.openomsi/cache/pipelines-*.bin`).
+//! The driver's compiled pipelines kept between runs (`~/.classicomsi/cache/pipelines-*.bin`).
 //!
 //! Vulkan, OpenGL (including ANGLE) and supported Direct3D 12 adapters expose
 //! `PIPELINE_CACHE` through the wgpu fork. DX12 retains compiled FXC/DXC shaders

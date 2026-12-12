@@ -1,4 +1,4 @@
-//! The geometry of collision damage (openOMSI's realistic damage): the dents pushed into a
+//! The geometry of collision damage (ClassicOMSI's realistic damage): the dents pushed into a
 //! body mesh, the cracks laid over a broken pane and the scratches laid over the paint.
 //! Shared by both renderers; the simulation decides what is hit and how hard
 //! (`omsi_sim::vehicle::damage`).

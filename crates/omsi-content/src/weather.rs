@@ -24,7 +24,7 @@ pub struct Weather {
     pub ground_wet: [f32; 3],
     pub snow: bool,
     pub snow_on_road: bool,
-    /// The clouds are only drawn, no part of the weather: openOMSI's few fair-weather
+    /// The clouds are only drawn, no part of the weather: ClassicOMSI's few fair-weather
     /// cumulus in a sky that no weather was chosen for. Omsi.exe's daylight (the street
     /// lamps, `Envir_Brightness`) sees the clear sky the weather is.
     pub decorative_clouds: bool,
@@ -38,7 +38,7 @@ impl Weather {
     pub fn parse(f: &CfgFile) -> Weather {
         // What Omsi.exe's loader (0x753554) starts from before it reads the file: 50 km of
         // visibility at a density of 1, no clouds ("-1") at 500 m, nothing falling. (A file
-        // without one of these blocks kept openOMSI's zeros: a visibility of nothing.)
+        // without one of these blocks kept ClassicOMSI's zeros: a visibility of nothing.)
         let mut w = Weather {
             path: f.path.clone(),
             pressure: 1013.0,

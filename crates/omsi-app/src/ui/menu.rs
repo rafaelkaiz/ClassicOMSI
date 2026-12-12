@@ -3,13 +3,13 @@
 use super::*;
 
 // ---------------------------------------------------------------------------------------
-// the game menu and its lists: flat near-black greys and one amber accent, as the launcher
+// the game menu and its lists: flat near-black greys and one green accent, as the launcher
 
-/// openOMSI's colour `c`, or the palette's in force (Light, a theme pack: `themes`) in its
+/// ClassicOMSI's colour `c`, or the palette's in force (Light, a theme pack: `themes`) in its
 /// place - for the inks as for the fills, so a text and what it is drawn on share one look.
 fn own(c: [u8; 4], themed: impl Fn(omsi_ui::theme::Palette) -> omsi_ui::Color) -> [u8; 4] {
     let p = omsi_ui::theme::th();
-    if p == omsi_ui::theme::Palette::OPENOMSI {
+    if p == omsi_ui::theme::Palette::CLASSICOMSI {
         c
     } else {
         omsi_ui::theme::rgba8(themed(p))
@@ -31,7 +31,7 @@ pub(super) fn border() -> [u8; 4] {
     own([255, 255, 255, 15], |p| p.edge)
 }
 pub(super) fn accent() -> [u8; 4] {
-    own([232, 160, 48, 255], |p| p.accent)
+    own([61, 187, 99, 255], |p| p.accent)
 }
 pub(super) fn accent_soft() -> [u8; 4] {
     fade(self::accent(), 34.0 / 255.0)
@@ -57,7 +57,7 @@ pub(super) fn chip_fill() -> [u8; 4] {
     own([31, 31, 31, 255], |p| p.field)
 }
 /// A switch's track when off, a slider's empty track, their knob (the launcher's; a theme's
-/// tracks are its text a little over its panel, as openOMSI's greys are on its own).
+/// tracks are its text a little over its panel, as ClassicOMSI's greys are on its own).
 pub(super) fn track_off() -> [u8; 4] {
     own([62, 62, 62, 255], |p| p.panel.mix(p.text, 0.19))
 }
@@ -79,10 +79,10 @@ pub(super) fn dim() -> [u8; 4] {
 }
 /// The accent's fill under the mouse, and the ink on it (the launcher's primary button).
 pub(super) fn accent_hot() -> [u8; 4] {
-    own([246, 182, 84, 255], |p| p.accent_hover)
+    own([88, 203, 122, 255], |p| p.accent_hover)
 }
 pub(super) fn on_accent() -> [u8; 4] {
-    txt(own([18, 14, 8, 0], |p| p.accent_ink))
+    txt(own([6, 23, 12, 0], |p| p.accent_ink))
 }
 /// Text colours (alpha 0: no outline on the flat panel).
 pub(super) fn white() -> [u8; 4] {
@@ -96,7 +96,7 @@ pub(super) fn muted() -> [u8; 4] {
 }
 /// The accent as a text: lighter on a dark panel, darker on a light one.
 pub(super) fn amber() -> [u8; 4] {
-    txt(own([255, 200, 110, 0], |p| if bright(p.panel) { p.accent.darken(0.2) } else { p.accent.lighten(0.35) }))
+    txt(own([150, 226, 172, 0], |p| if bright(p.panel) { p.accent.darken(0.2) } else { p.accent.lighten(0.35) }))
 }
 
 /// Whether `c` is a light colour (the panel of a light look).
@@ -274,7 +274,7 @@ impl Ui {
         let left = x + (PAD + TEXT_IN) * s;
         // (the game's name in the accent; the list names above are in capitals)
         // (as the launcher's section headings: small bold capitals, dim; the title bold)
-        let eyebrow = if sub.is_empty() { "OPENOMSI".to_string() } else { sub.to_uppercase() };
+        let eyebrow = if sub.is_empty() { "CLASSICOMSI".to_string() } else { sub.to_uppercase() };
         let room = w - (PAD + TEXT_IN) * 2.0 * s;
         let eyebrow = clip_bold(&self.text, &eyebrow, 11.0 * s, room);
         let e = self.text.label(r, scene, &eyebrow, (11.0 * s) as u32 | BOLD, self::dim());
@@ -801,7 +801,7 @@ impl Ui {
         self.text.rounded(r, scene, [rail_w - 1.0, 0.0, rail_w, f.height], 0.0, self::edge());
         // the game's name and version, as at the top of the launcher's rail
         let bx = 24.0 * s + cut;
-        let name_w = self.put(r, scene, "openOMSI", (20.0 * s) as u32 | BOLD, self::white(), bx, 34.0 * s);
+        let name_w = self.put(r, scene, "ClassicOMSI", (20.0 * s) as u32 | BOLD, self::white(), bx, 34.0 * s);
         self.put(r, scene, crate::startup::VERSION, (12.0 * s) as u32, self::muted(), bx, 54.0 * s);
         // what state the game is in, a small amber tag beside the name
         let tag = if f.paused { "PAUSED" } else { "MENU" };
@@ -859,7 +859,7 @@ impl Ui {
             let (ink, icon_ink) = if primary {
                 // the launcher's primary button: amber, dark bold text, lighter under the mouse
                 self.text.rounded(r, scene, rect, 6.0 * s, mix(self::accent(), self::accent_hot(), glow));
-                ([18, 14, 8, 0], [18, 14, 8, 255])
+                ([6, 23, 12, 0], [18, 14, 8, 255])
             } else {
                 if glow > 0.0 {
                     let fill = if danger { self::lit_danger() } else if chosen { self::selected() } else { self::lit() };
@@ -890,7 +890,7 @@ impl Ui {
                 right -= icon_px as f32;
             } else if primary && keys {
                 // ("Resume" shows the key that does the same)
-                let left = self.chip(r, scene, "Esc", (11.0 * s) as u32, [18, 14, 8, 0], [255, 214, 150, 255], false, right + 4.0 * s, cy, s);
+                let left = self.chip(r, scene, "Esc", (11.0 * s) as u32, [6, 23, 12, 0], [255, 214, 150, 255], false, right + 4.0 * s, cy, s);
                 right = left - 6.0 * s;
             } else if off {
                 let cw = self.put_right(r, scene, "No active route", (11.0 * s) as u32, self::off_hint(), right, cy);
@@ -1226,14 +1226,14 @@ mod tests {
         (l(a) - l(b)).abs()
     }
 
-    /// openOMSI's own look is drawn with the colours it always had.
+    /// ClassicOMSI's own look is drawn with the colours it always had.
     #[test]
     fn the_own_look_keeps_its_colours() {
-        with_palette(Palette::OPENOMSI, || {
+        with_palette(Palette::CLASSICOMSI, || {
             assert_eq!(self::white(), [236, 236, 236, 0]);
             assert_eq!(self::selected(), [44, 44, 44, 255]);
             assert_eq!(self::rail(), [18, 18, 18, 255]);
-            assert_eq!(self::amber(), [255, 200, 110, 0]);
+            assert_eq!(self::amber(), [150, 226, 172, 0]);
         });
     }
 

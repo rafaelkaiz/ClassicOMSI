@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
-Name=openOMSI
+Name=ClassicOMSI
 Comment=Bus simulator compatible with OMSI 2 maps and mods
-Exec=openomsi
-Icon=openomsi
+Exec=classicomsi
+Icon=classicomsi
 Categories=Game;Simulation;
 Terminal=false

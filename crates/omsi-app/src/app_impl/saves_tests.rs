@@ -7,13 +7,13 @@ use winit::keyboard::KeyCode;
 
 fn app() -> crate::App {
     crate::assemble_app(
-        <crate::cli::Args as clap::Parser>::parse_from(["openomsi"]),
+        <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]),
         crate::settings::Settings::default(),
     )
 }
 
 fn temp(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("openomsi-saves-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("classicomsi-saves-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir

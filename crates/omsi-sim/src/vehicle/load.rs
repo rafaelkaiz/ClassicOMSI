@@ -1,4 +1,4 @@
-//! The people aboard as part of the vehicle's weight (openOMSI, the `passenger_mass` setting,
+//! The people aboard as part of the vehicle's weight (ClassicOMSI, the `passenger_mass` setting,
 //! #4014; see `rigid::load` and `people::load`).
 
 use super::*;

@@ -1,5 +1,8 @@
 # Contributors
 
+ClassicOMSI is a fork of openOMSI, maintained by [@rafaelkaiz](https://github.com/rafaelkaiz). The pages below are
+openOMSI's own list: the people whose work ClassicOMSI is built on. Their roles are roles in openOMSI, not here.
+
 The original openOMSI codebase was created by usonskyyyy. We thank everyone who has contributed to the project, including through code, documentation, translations, testing and bug reports.
 
 ## Project leadership and maintainers

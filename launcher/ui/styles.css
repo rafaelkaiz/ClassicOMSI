@@ -1,5 +1,5 @@
-/* openOMSI launcher. Calm and readable: neutral graphite surfaces, one accent (the amber of a
-   destination sign) for the main action and the current choice, Inter for every text, tabular
+/* ClassicOMSI launcher. Calm and readable: neutral graphite surfaces, one accent (a calm green,
+   the project colour) for the main action and the current choice, Inter for every text, tabular
    figures wherever times and numbers line up. No glow, no glass, no gradients but the dimming
    under pictures. */
 
@@ -23,15 +23,15 @@
   --text: #ededed;
   --text-2: #b8b8b8;
   --muted: #8a8a8a;
-  --accent: #e8a030;
-  --accent-hover: #f0ad45;
-  --accent-text: #1a1206;
-  --accent-soft: rgba(232, 160, 48, 0.14);
+  --accent: #3dbb63;
+  --accent-hover: #58cb7a;
+  --accent-text: #06170c;
+  --accent-soft: rgba(61, 187, 99, 0.14);
   --ok: #4cb782;
   --warn: #e0a43a;
   --danger: #e5534b;
   --danger-soft: rgba(229, 83, 75, 0.14);
-  --focus: rgba(232, 160, 48, 0.55);
+  --focus: rgba(61, 187, 99, 0.55);
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   --radius: 8px;
   --radius-sm: 6px;
@@ -51,11 +51,11 @@
   --text: #17181b;
   --text-2: #43474e;
   --muted: #6d727b;
-  --accent: #d98b00;
-  --accent-hover: #c47e00;
+  --accent: #1e8e45;
+  --accent-hover: #187a3a;
   --accent-text: #ffffff;
-  --accent-soft: rgba(217, 139, 0, 0.12);
-  --focus: rgba(217, 139, 0, 0.45);
+  --accent-soft: rgba(30, 142, 69, 0.12);
+  --focus: rgba(30, 142, 69, 0.45);
   --shadow: 0 10px 30px rgba(20, 22, 26, 0.12);
   color-scheme: light;
 }

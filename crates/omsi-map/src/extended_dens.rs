@@ -1,4 +1,4 @@
-//! `extended_trafficdens.txt`: openOMSI's own traffic and passenger density curves by day of the
+//! `extended_trafficdens.txt`: ClassicOMSI's own traffic and passenger density curves by day of the
 //! week and holiday status (#2206). OMSI 2 has one passenger curve for every day
 //! (`global.cfg`) and road curves for Monday to Friday, Saturday and Sunday
 //! (`unsched_trafficdens.txt`); this file gives a curve to each of the 16 days a map's

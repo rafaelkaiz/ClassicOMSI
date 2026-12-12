@@ -8,7 +8,7 @@ information screen, a ticket machine, a road sign. It replaces OMSI 2's pixel-by
 
 ## Which engine
 
-openOMSI has two HTML engines. Both use the same `[htmltexture]` setup and the same
+ClassicOMSI has two HTML engines. Both use the same `[htmltexture]` setup and the same
 `window.omsi` API described on this page.
 
 | | Classic engine (default) | Modern engine (opt-in) |
@@ -27,7 +27,7 @@ engine.
 ## Minimal example
 
 A speed display on a bus. A working demo page is in `docs/examples/htmltexture/demo.html` in
-the openOMSI repository.
+the ClassicOMSI repository.
 
 ### 1. The model.cfg
 

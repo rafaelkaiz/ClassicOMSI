@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""openOMSI benchmark runner for the consolidated upstream PR #4761 (Windows, Python 3.8+, standard library only).
+"""ClassicOMSI benchmark runner for the consolidated upstream PR #4761 (Windows, Python 3.8+, standard library only).
 
 Every measured run gets 120 seconds of play measured by the game's own profiler, after the map
 has loaded and after the profiler's 15-second warm-up. The runner watches the game log for the
 first frame of play and closes the window itself once that much has been measured, then checks
 the profile's measured_seconds. --exit-after is only a safety stop.
 
-Nothing here writes to the player's own openOMSI profile: each build and API gets its own
+Nothing here writes to the player's own ClassicOMSI profile: each build and API gets its own
 isolated HOME inside the session folder, started from a read-only copy of the player's settings.
 """
 
@@ -32,8 +32,8 @@ import zipfile
 from pathlib import Path
 
 SCRIPT_VERSION = "final-12"
-REPO = "openOMSI-org/openOMSI"
-FORK = "isaacsa2/openOMSI"
+REPO = "rafaelkaiz/ClassicOMSI"
+FORK = "isaacsa2/ClassicOMSI"
 API = "https://api.github.com/repos/"
 # label -> (repository of the pull request, number). #4642 moved to the fork as #439; #440 and
 # #441 are its Vulkan A/B builds (main's wgpu revision; main's unconditional shadow gathers).
@@ -92,7 +92,7 @@ DEFAULT_MODES = ("vanilla_plus",)
 VIEWS = ("driver", "outside")
 # The settings preset next to this script (the player's settings to benchmark with), used as the
 # base settings when --base-settings is not given.
-PRESET_FILE = "openomsi_benchmark_preset.cfg"
+PRESET_FILE = "classicomsi_benchmark_preset.cfg"
 WARMUP_S = 15.0
 MEASURE_S = 120.0
 SMOKE_MEASURE_S = 20.0
@@ -193,7 +193,7 @@ def log(msg):
 # GitHub: exact builds and their provenance
 
 def api_json(path, repo=REPO, allow_404=False):
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "openomsi-benchmark",
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "classicomsi-benchmark",
                "X-GitHub-Api-Version": "2022-11-28"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
@@ -267,7 +267,7 @@ def resolve_main(allow_older=False):
                             main_head_at_selection=head, commits_behind_main=cmp_.get("ahead_by"), **art)
         if len(runs) < 100:
             break
-    raise RuntimeError("No unexpired Windows x64 artifact on main. Pass --exe main=<path to openomsi.exe>.")
+    raise RuntimeError("No unexpired Windows x64 artifact on main. Pass --exe main=<path to classicomsi.exe>.")
 
 
 
@@ -323,7 +323,7 @@ def resolve_pr(label, allow_stale):
 
 def download(src, target):
     url = src["url"]
-    headers = {"User-Agent": "openomsi-benchmark"}
+    headers = {"User-Agent": "classicomsi-benchmark"}
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token and src.get("api_url"):
         url = src["api_url"]
@@ -429,19 +429,19 @@ def acquire_build(src, cache):
     zip_sha = download(src, archive)
     outer = folder / "artifact"
     extract_safe(archive, outer)
-    exes = [p for p in outer.rglob("openomsi.exe")]
+    exes = [p for p in outer.rglob("classicomsi.exe")]
     if exes:
         if len(exes) != 1:
-            raise RuntimeError(f"Several openomsi.exe in the artifact: {exes}")
+            raise RuntimeError(f"Several classicomsi.exe in the artifact: {exes}")
         exe = exes[0]
         package = None
     else:
         package = game_package(outer)
         game = folder / "game"
         extract_safe(package, game)
-        found = [p for p in game.rglob("openomsi.exe")]
+        found = [p for p in game.rglob("classicomsi.exe")]
         if len(found) != 1:
-            raise RuntimeError(f"Expected one openomsi.exe in {package.name}, found {len(found)}")
+            raise RuntimeError(f"Expected one classicomsi.exe in {package.name}, found {len(found)}")
         exe = found[0]
     prov = dict(source=src, archive_sha256=zip_sha, package=package.name if package else None,
                 exe_relative=str(exe.relative_to(folder)), exe_sha256=sha256_file(exe), downloaded_at=stamp())
@@ -453,9 +453,9 @@ def acquire_build(src, cache):
 def local_build(label, path):
     p = Path(path).expanduser().resolve()
     if p.is_dir():
-        found = list(p.rglob("openomsi.exe"))
+        found = list(p.rglob("classicomsi.exe"))
         if len(found) != 1:
-            raise RuntimeError(f"{label}: expected one openomsi.exe under {p}, found {len(found)}")
+            raise RuntimeError(f"{label}: expected one classicomsi.exe under {p}, found {len(found)}")
         p = found[0]
     if not p.is_file():
         raise RuntimeError(f"{label}: {p} does not exist")
@@ -607,7 +607,7 @@ def requested_settings(base, c, args):
 
 
 def write_cfg(path, values):
-    lines = ["# openOMSI benchmark settings: the player's settings with the benchmark's keys set"]
+    lines = ["# ClassicOMSI benchmark settings: the player's settings with the benchmark's keys set"]
     lines += [f"{k}={v}" for k, v in values.items()]
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
@@ -700,9 +700,9 @@ def keep_awake(on):
 def running_games():
     if not IS_WIN:
         return []
-    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq openomsi.exe", "/FO", "CSV", "/NH"],
+    r = subprocess.run(["tasklist", "/FI", "IMAGENAME eq classicomsi.exe", "/FO", "CSV", "/NH"],
                        capture_output=True, text=True)
-    return [l for l in r.stdout.splitlines() if "openomsi.exe" in l.lower()]
+    return [l for l in r.stdout.splitlines() if "classicomsi.exe" in l.lower()]
 
 
 SAMPLER = r'''param([int]$GamePid,[int]$Period,[string]$OutputFile)
@@ -747,7 +747,7 @@ def capture_hardware(out):
 # Log parsing
 
 RX = {
-    "build": re.compile(r"openOMSI (\S+), build ([0-9a-f]{7,40}[^\r\n]*)"),
+    "build": re.compile(r"ClassicOMSI (\S+), build ([0-9a-f]{7,40}[^\r\n]*)"),
     "adapter": re.compile(r"graphics adapter: (.+?) \((\w+), (\w+), (\d+) MB of its own\)"),
     "renderer": re.compile(r"renderer: (.+?) \((\w+)\), (\S+), (\d+)x MSAA"),
     "seed": re.compile(r"script random seed (\d+)"),
@@ -1092,7 +1092,7 @@ def validate(c, args, prov, profile, con, watch, req, eff, measure_s, exe_ok):
     if watch.get("exit_code") not in (0, None) and watch["status"] == "exited":
         bad("nonzero_exit", f"exit code {watch['exit_code']}")
     if not exe_ok:
-        bad("exe_changed", "openomsi.exe changed during the run (an update?)")
+        bad("exe_changed", "classicomsi.exe changed during the run (an update?)")
     adapter = con.get("adapter") or ""
     if not re.search(args.adapter_regex, adapter, re.I) or (con.get("adapter_vram_mb") or 0) < args.adapter_min_vram_mb:
         bad("adapter_mismatch", f"adapter {adapter!r} with {con.get('adapter_vram_mb')} MB, expected /{args.adapter_regex}/ "
@@ -1184,7 +1184,7 @@ def run_case(c, n, total, args, session, state, builds, base_cfg, calib, prime=F
     run_dir.mkdir(parents=True)
     home = session / "homes" / home_key(c)
     req = requested_settings(base_cfg, c, args)
-    write_cfg(home / ".openomsi" / "settings.cfg", req)
+    write_cfg(home / ".classicomsi" / "settings.cfg", req)
     write_cfg(run_dir / "settings-requested.cfg", req)
     measure_s = SMOKE_MEASURE_S if args.smoke else MEASURE_S
     script = steps = None
@@ -1207,7 +1207,7 @@ def run_case(c, n, total, args, session, state, builds, base_cfg, calib, prime=F
     log(f"{'PRIME' if prime else 'RUN  '} {n}/{total} {c['id']}" + (f" (attempt {idx})" if not prime else ""))
     others = running_games()
     if others:
-        raise RuntimeError("Another openomsi.exe is running. Close it first: " + "; ".join(others))
+        raise RuntimeError("Another classicomsi.exe is running. Close it first: " + "; ".join(others))
     watch = launch_and_watch(argv, env, run_dir, run_dir / "console.log", args, close_after, c["backend"],
                              None if prime else run_dir / "memory.jsonl")
     exe_ok = sha256_file(exe) == exe_before
@@ -1215,7 +1215,7 @@ def run_case(c, n, total, args, session, state, builds, base_cfg, calib, prime=F
     con = parse_console(text)
     if con.get("map_ready_s"):
         calib[prime_key(c)] = con["map_ready_s"]
-    eff_path = home / ".openomsi" / "settings.cfg"
+    eff_path = home / ".classicomsi" / "settings.cfg"
     if eff_path.exists():
         shutil.copy2(str(eff_path), str(run_dir / "settings-effective.cfg"))
     eff = dict(read_cfg(eff_path))
@@ -1275,7 +1275,7 @@ def shot_run(c, meta, args, builds, base_cfg, session):
     shot_dir.mkdir(exist_ok=True)
     home = session / "homes" / home_key(c)
     req = requested_settings(base_cfg, c, args)
-    write_cfg(home / ".openomsi" / "settings.cfg", req)
+    write_cfg(home / ".classicomsi" / "settings.cfg", req)
     script, steps = shot_script(ready, shot_dir, c["view"])
     close_after = steps[-1][0] - ready + 4.0
     argv = game_argv(Path(prov["exe_path"]), c, args, args.load_timeout + close_after + 60)
@@ -1460,7 +1460,7 @@ def write_report(session):
                           fps_values_base=[r["fps"] for r in ar], fps_values_cand=[r["fps"] for r in br]))
     save_json(session / "results.json", dict(script=SCRIPT_VERSION, session=sess, builds=builds, runs=rows,
                                              final_runs=[r["id"] for r in final], comparisons=comps))
-    L = ["# openOMSI benchmark: upstream PRs against main and release", "",
+    L = ["# ClassicOMSI benchmark: upstream PRs against main and release", "",
          f"Script {SCRIPT_VERSION}. Generated {stamp()}. Raw numbers only: no conclusion is drawn here.", "",
          "## Method", "",
          f"- Measured window: {sess.get('measure_s')} s of play per run, counted by the game's profiler after the map "
@@ -1655,18 +1655,18 @@ def parse_args():
     p.add_argument("--pressure-video-mb", type=int, default=900)
     p.add_argument("--pressure-texture-mb", type=int, default=300)
     p.add_argument("--exe", action="append", default=[], metavar="BUILD=PATH",
-                   help="use a local openomsi.exe (or its folder) instead of downloading, e.g. --exe main=D:\\builds\\main")
+                   help="use a local classicomsi.exe (or its folder) instead of downloading, e.g. --exe main=D:\\builds\\main")
     p.add_argument("--plan-only", action="store_true", help="print the case list without network requests or launching")
     p.add_argument("--strict-builds", action="store_true", help="stop instead of deferring a build with unavailable CI")
     p.add_argument("--allow-older-main", action="store_true", help="explicitly allow a successful ancestor build of main")
     p.add_argument("--release-tag", help="select a published release tag instead of GitHub's latest release")
     p.add_argument("--allow-stale-pr", action="store_true",
                    help="benchmark a PR head even if the fork branch has newer commits")
-    p.add_argument("--cache", type=Path, default=Path.home() / "Downloads" / "openOMSI-benchmark-builds")
-    p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "openOMSI-benchmarks")
+    p.add_argument("--cache", type=Path, default=Path.home() / "Downloads" / "ClassicOMSI-benchmark-builds")
+    p.add_argument("--out", type=Path, default=Path.home() / "Downloads" / "ClassicOMSI-benchmarks")
     p.add_argument("--base-settings", type=Path, default=None,
                    help=f"the settings to benchmark with, read only (default: {PRESET_FILE} next to this script, "
-                        "else %%USERPROFILE%%\\.openomsi\\settings.cfg)")
+                        "else %%USERPROFILE%%\\.classicomsi\\settings.cfg)")
     p.add_argument("--resume", type=Path, help="continue an interrupted session folder")
     p.add_argument("--retry-invalid", action="store_true", help="with --resume: run every case without an ok result again")
     p.add_argument("--max-attempts", type=int, default=2)
@@ -1687,7 +1687,7 @@ def parse_args():
     args = p.parse_args()
     if args.base_settings is None:
         preset = Path(__file__).resolve().parent / PRESET_FILE
-        args.base_settings = preset if preset.is_file() else Path.home() / ".openomsi" / "settings.cfg"
+        args.base_settings = preset if preset.is_file() else Path.home() / ".classicomsi" / "settings.cfg"
     return args
 
 

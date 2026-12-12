@@ -279,7 +279,7 @@ mod tests {
     #[test]
     fn the_same_file_named_otherwise_is_one_onlyone_sound() {
         let _g = globals();
-        let root = std::env::temp_dir().join(format!("openomsi-onlyone-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("classicomsi-onlyone-{}", std::process::id()));
         let sound = root.join("fireworks").join("sound");
         let model = root.join("fireworks").join("model");
         std::fs::create_dir_all(&sound).unwrap();

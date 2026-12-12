@@ -1,6 +1,6 @@
 //! Signing in: a QR code the Steam mobile app scans (`Authentication.BeginAuthSessionViaQR`),
 //! then a logon with the refresh token it gives. The player's password and Steam Guard codes
-//! never pass through openOMSI; the token is kept to log on again without a new code.
+//! never pass through ClassicOMSI; the token is kept to log on again without a new code.
 
 use crate::cm::{Cm, PROTOCOL_VERSION, emsg};
 use crate::proto::{Msg, Writer};
@@ -44,7 +44,7 @@ pub enum Poll {
     Done(Account),
 }
 
-/// Starts a QR sign-in; `device` is the name the Steam app shows ("openOMSI on ...").
+/// Starts a QR sign-in; `device` is the name the Steam app shows ("ClassicOMSI on ...").
 pub fn begin_qr(cm: &mut Cm, device: &str) -> Result<QrLogin> {
     let mut details = Writer::new();
     details
@@ -210,13 +210,13 @@ impl std::fmt::Display for LogonError {
 
 impl std::error::Error for LogonError {}
 
-/// Where the sign-in is kept by default: `~/.openomsi/steam.json`.
+/// Where the sign-in is kept by default: `~/.classicomsi/steam.json`.
 pub fn default_account_path() -> PathBuf {
     let home = std::env::var_os("HOME")
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map(PathBuf::from)
         .unwrap_or_default();
-    home.join(".openomsi").join("steam.json")
+    home.join(".classicomsi").join("steam.json")
 }
 
 pub fn load_account(path: &Path) -> Result<Option<Account>> {

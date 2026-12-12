@@ -97,7 +97,7 @@ fn take(env: &mut JNIEnv, s: &JString) -> String {
 /// "1" and the JSON answer, or "0" and the error.
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
-pub extern "system" fn Java_org_openomsi_game_LauncherBridge_call<'a>(
+pub extern "system" fn Java_org_classicomsi_game_LauncherBridge_call<'a>(
     mut env: JNIEnv<'a>,
     class: JClass<'a>,
     cmd: JString<'a>,
@@ -125,7 +125,7 @@ pub extern "system" fn Java_org_openomsi_game_LauncherBridge_call<'a>(
 /// the bytes after a 1, or a 0 and the error's text.
 #[unsafe(no_mangle)]
 #[rustfmt::skip]
-pub extern "system" fn Java_org_openomsi_game_LauncherBridge_bytes<'a>(
+pub extern "system" fn Java_org_classicomsi_game_LauncherBridge_bytes<'a>(
     mut env: JNIEnv<'a>,
     class: JClass<'a>,
     cmd: JString<'a>,

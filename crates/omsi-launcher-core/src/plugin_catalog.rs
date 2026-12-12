@@ -132,7 +132,7 @@ pub fn version(v: &str) -> Option<(u64, u64, u64)> {
 pub fn parse(text: &str) -> Result<Vec<Entry>> {
     let c: Catalog = serde_json::from_str(text).context("the plugin catalog cannot be read")?;
     if c.version > VERSION {
-        bail!("the plugin catalog is newer than this launcher: update openOMSI to see it");
+        bail!("the plugin catalog is newer than this launcher: update ClassicOMSI to see it");
     }
     let mut out: Vec<Entry> = Vec::new();
     for v in c.plugins {
@@ -337,7 +337,7 @@ mod tests {
         Entry {
             id: "speed-warning".into(),
             name: "Speed warning".into(),
-            author: "openOMSI".into(),
+            author: "ClassicOMSI".into(),
             version: version.into(),
             description: "Warns".into(),
             license: "MIT".into(),

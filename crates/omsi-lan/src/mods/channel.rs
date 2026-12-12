@@ -47,7 +47,7 @@ pub(crate) fn proven(session: u64, client: &str, host: &str, public: &str, sig: 
     }
 }
 /// What a host tells a game of the old protocol.
-pub(crate) const OLD_PEER: &str = "ERR the host's openOMSI sends its mods encrypted (OMSIMODS/3): update openOMSI to join with them";
+pub(crate) const OLD_PEER: &str = "ERR the host's ClassicOMSI sends its mods encrypted (OMSIMODS/3): update ClassicOMSI to join with them";
 
 /// The most plain bytes one frame carries.
 const FRAME: usize = 64 * 1024;

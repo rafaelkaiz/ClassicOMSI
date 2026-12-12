@@ -6,7 +6,7 @@ The same list is in [`plugin-api.json`](plugin-api.json), for editors, SDKs and 
 
 ## Reading this reference
 
-Each function shows its call, what it returns, what it does, its parameters, the openOMSI version that added it, and the permission it needs (if any). `[name]` is an optional argument.
+Each function shows its call, what it returns, what it does, its parameters, the ClassicOMSI version that added it, and the permission it needs (if any). `[name]` is an optional argument.
 
 ```lua
 local x, y, z, heading = omsi.position()   -- several results are several values
@@ -21,7 +21,7 @@ These rules hold for every function:
 - **A wrong argument is an error** that names the function and the argument: `omsi.var: argument 1 (name) must be a string, not table`. Catch it with `pcall` where it can happen.
 - **Units:** metres; map coordinates x east, y north, z up; headings in degrees clockwise from north; speeds in km/h; times in seconds (clock times: seconds since midnight).
 - **Lists start at 1**, except the arguments and `index` fields of the game data getters and the HOF, which keep OMSI's zero-based numbering.
-- **Newer functions** come with newer openOMSI versions. `omsi.game.has("weather.set")` tells whether the running game has one.
+- **Newer functions** come with newer ClassicOMSI versions. `omsi.game.has("weather.set")` tells whether the running game has one.
 
 ### Permissions
 
@@ -58,7 +58,7 @@ These are part of the Lua binding, not of the registry:
 
 ### Other languages
 
-A WebAssembly plugin calls the same functions by the same names, without `omsi.`: `openomsi.call("ui.set", ...)` with the arguments and the result as JSON. The Rust SDK of the [openOMSI Development Tools](https://github.com/openOMSI-org/openOMSI-Development-Tools) wraps every function in a typed call. Events, timers and watches work the same way.
+A WebAssembly plugin calls the same functions by the same names, without `omsi.`: `openomsi.call("ui.set", ...)` with the arguments and the result as JSON. The Rust SDK of the [ClassicOMSI Development Tools](https://github.com/openOMSI-org/openOMSI-Development-Tools) wraps every function in a typed call. Events, timers and watches work the same way.
 
 ## Player's bus
 
@@ -2502,7 +2502,7 @@ end)
 
 `omsi.ui.set_theme(id)` → true, or false and the reason
 
-Switches the game's interface to theme `id` (`""` or `"openomsi"`: openOMSI's own look), as if the player chose it in Options › Interface: it is kept for the next start. Ask the player first; they can switch back there.
+Switches the game's interface to theme `id` (`""` or `"openomsi"`: ClassicOMSI's own look), as if the player chose it in Options › Interface: it is kept for the next start. Ask the player first; they can switch back there.
 
 Parameters: `id` string.
 
@@ -2526,7 +2526,7 @@ Parameters: `panel` string; `on` bool, optional.
 
 `omsi.ui.theme()` → string
 
-The id of the interface theme in use (`""`: openOMSI's own look).
+The id of the interface theme in use (`""`: ClassicOMSI's own look).
 
 *Since 0.3.42.*
 
@@ -2534,7 +2534,7 @@ The id of the interface theme in use (`""`: openOMSI's own look).
 
 `omsi.ui.themes()` → list of tables
 
-The game's interface themes: each `{ id, name }`, openOMSI's own look first (its id `""`). A theme is a folder with a `theme.json` (`Themes/<id>/`, or a plugin's own folder: see docs/THEMES.md).
+The game's interface themes: each `{ id, name }`, ClassicOMSI's own look first (its id `""`). A theme is a folder with a `theme.json` (`Themes/<id>/`, or a plugin's own folder: see docs/THEMES.md).
 
 *Since 0.3.42.*
 
@@ -3742,7 +3742,7 @@ Frames a second now.
 
 `omsi.game.has(name)` → boolean
 
-Whether this game has an API function (`"weather.set"`): for a plugin that should also run in an older openOMSI.
+Whether this game has an API function (`"weather.set"`): for a plugin that should also run in an older ClassicOMSI.
 
 Parameters: `name` string.
 
@@ -3837,7 +3837,7 @@ What the game is doing: `map`, `clock` (seconds since midnight), `day`, `year`, 
 | `traffic` | number of AI vehicles |
 | `speed` | km/h |
 | `delay` | seconds, late positive |
-| `version` | openOMSI's version |
+| `version` | ClassicOMSI's version |
 | `situation` | the situation file the game started from; `nil` for a new game |
 
 With a bus:

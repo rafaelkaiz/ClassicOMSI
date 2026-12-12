@@ -3,14 +3,14 @@
 //! files, what became of it in the last session (loaded, a syntax error, switched off for its
 //! errors), and the settings it declared with `plugin.settings`.
 //!
-//! The game reads the same files: `~/.openomsi/plugins-off.txt` (one path a line) before it
-//! loads the plugins, and writes `~/.openomsi/plugins-status.json` after (see
+//! The game reads the same files: `~/.classicomsi/plugins-off.txt` (one path a line) before it
+//! loads the plugins, and writes `~/.classicomsi/plugins-status.json` after (see
 //! `omsi_plugin::status`); a plugin's settings are its data folder's `settings.json`, and
 //! `settings.schema.json` beside it says what they are.
 //!
 //! Full access (`omsi_plugin::native`): a plugin that asks for it is reported with the
 //! fingerprint of its code; the player gives it here for exactly that code, as a line
-//! `<plugin> <fingerprint>` of `~/.openomsi/native-plugins.txt`, and takes it away by removing
+//! `<plugin> <fingerprint>` of `~/.classicomsi/native-plugins.txt`, and takes it away by removing
 //! the line. A plugin the game has not checked yet cannot be given it here.
 
 use anyhow::{Result, anyhow};

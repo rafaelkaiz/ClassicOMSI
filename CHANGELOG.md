@@ -1,10 +1,17 @@
 # Changelog
 
-Releases are started by hand from `main` as the beta `MAJOR.MINOR.PATCH`, and tested betas are
-promoted to stable releases (see [docs/VERSIONING.md](docs/VERSIONING.md)); the downloads are on the
-[Releases](https://github.com/openOMSI-org/openOMSI/releases) page.
+ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
+ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
 ## Unreleased
+
+**The first version of ClassicOMSI**, based on openOMSI 0.3.60.
+
+### Changes
+
+- **A name, logos and colour of its own**: ClassicOMSI is green. Its settings are in `~/.classicomsi` and it
+  installs beside openOMSI, so both can be used on one computer.
+- **No connection to openOMSI's "playing now" counter, Discord application or updates.**
 
 ### Fixes
 
@@ -15,6 +22,12 @@ promoted to stable releases (see [docs/VERSIONING.md](docs/VERSIONING.md)); the 
   stop's kerb on its right bounces off it, and a face met across the wheel's path is driven onto.
   Collisions with objects are unchanged, and the realistic model (development only) keeps its own
   kerbs and walls.
+- **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
+  displays off at the start no longer appears with them on.
+- **Rain drops stay behind solid screens** in the cab.
+- **Bus stop signs show their whole text.**
+- **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo.
+- **A mod installed again while it is switched off** is on again with all its files, and can be switched off again.
 
 ## 0.3.60
 

@@ -122,16 +122,16 @@ pub struct MaterialDef {
     /// (the `Led glow` setting's 16 levels: the shader's strength is `value * 0.25`, so 6 is
     /// as bright as that setting's default and 20 brighter than its top). The mask takes the
     /// light map's slot: a slot with a `[matl_lightmap]` keeps that and has no glow. An
-    /// openOMSI extension: Omsi.exe does not know the keyword, and the classic picture draws
+    /// ClassicOMSI extension: Omsi.exe does not know the keyword, and the classic picture draws
     /// the material as if it were not there.
     pub glow: Option<(String, f32)>,
-    /// `[led_glow_effect] <value>` (openOMSI): how much of an LED panel's glow the slot
+    /// `[led_glow_effect] <value>` (ClassicOMSI): how much of an LED panel's glow the slot
     /// gets, 0..1 - 0 none (a flipdot or an LCD the automatic guess took for LED dots),
     /// 1 the full `Led glow` setting. The modeller's word replaces the guess the enhanced
     /// picture otherwise makes from the slot's `\S:n` mask and white light map.
     pub led_glow: Option<f32>,
     pub allcolor: Option<[f32; 14]>,
-    /// PBR factors (openOMSI, see docs/PBR.md): Omsi.exe does not know these keywords and
+    /// PBR factors (ClassicOMSI, see docs/PBR.md): Omsi.exe does not know these keywords and
     /// the classic picture ignores them; the enhanced one takes them as glTF takes its
     /// material factors. `[matl_basecolor] r g b`: a colour (sRGB, 0..1) the texture is
     /// multiplied with - the whole colour of a slot without a texture.
@@ -145,10 +145,10 @@ pub struct MaterialDef {
     pub normal_strength: Option<f32>,
     /// `[matl_occlusion_strength] <0..1>`: how much of an occlusion map counts (0 none).
     pub occlusion_strength: Option<f32>,
-    /// `[matl_emissive]` and its companions (openOMSI, see [`Emission`]): the slot gives off
+    /// `[matl_emissive]` and its companions (ClassicOMSI, see [`Emission`]): the slot gives off
     /// light of its own. The classic picture ignores them.
     pub emission: Option<Emission>,
-    /// `[matl_nodirt]` (openOMSI): the slot takes none of the enhanced picture's road dirt -
+    /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the enhanced picture's road dirt -
     /// a destination display, a chrome strip, a logo. OMSI 2 skips the keyword.
     pub no_dirt: bool,
 }
@@ -302,7 +302,7 @@ pub struct MeshDef {
     pub animations: Vec<Animation>,
     /// `[visible] var value`: the mesh's last plain condition (what the original reads).
     pub visible: Option<(String, f32)>,
-    /// Every visibility condition of the mesh (openOMSI, #729): the mesh is shown when all
+    /// Every visibility condition of the mesh (ClassicOMSI, #729): the mesh is shown when all
     /// conditions of any one group hold. Several `[visible]` and `[visible_range] var min
     /// max` blocks of a mesh make one group (all must hold; with plain `[visible]` blocks
     /// alone the last one counts, as in the original), a variable written with `!`
@@ -317,7 +317,7 @@ pub struct MeshDef {
     pub light_enh: Vec<LightEnh>,
     pub light_enh_2: Vec<LightEnh2>,
     pub no_distance_check: bool,
-    /// `[light_emitter_interior]` (openOMSI): the mesh's light-mapped (or night-mapped) parts
+    /// `[light_emitter_interior]` (ClassicOMSI): the mesh's light-mapped (or night-mapped) parts
     /// light the saloon - interior lamps are made from where its texture glows
     /// (omsi-sim `vehicle::light_emitters`).
     pub light_emitter_interior: Option<LightEmitterInterior>,
@@ -364,7 +364,7 @@ pub struct HtmlTextureDef {
     /// is by default, drawn unlit at its own brightness, which is what a bus's own panel is.
     /// The slots that take their picture from this page are drawn lit with it, wherever
     /// they are - a scenery object's and a vehicle's alike (`Model::html_page_lit`). An
-    /// openOMSI extension: Omsi.exe knows neither part, and draws such a slot unlit.
+    /// ClassicOMSI extension: Omsi.exe knows neither part, and draws such a slot unlit.
     pub lit: bool,
 }
 
@@ -395,7 +395,7 @@ pub struct Spotlight {
     pub values: [f32; 12],
 }
 
-/// `[spotlight_2]` (openOMSI): a `[spotlight]`'s twelve numbers, then the variable that
+/// `[spotlight_2]` (ClassicOMSI): a `[spotlight]`'s twelve numbers, then the variable that
 /// switches it (0 off, 1 full, a constant too) and a flag: 0 (or none) puts a twin lamp on
 /// the other side of the vehicle, mirrored across its axis, 1 keeps the one lamp.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -1077,7 +1077,7 @@ impl Model {
                 }
             }
             "visible" | "visible_range" => {
-                // (`var !`: the condition negated, an openOMSI extension like the range)
+                // (`var !`: the condition negated, a ClassicOMSI extension like the range)
                 let line = r.str().trim().to_string();
                 let not = line.ends_with('!');
                 let v = line.trim_end_matches('!').trim().to_string();
@@ -1111,7 +1111,7 @@ impl Model {
                     m.illumination = v;
                 }
             }
-            // (OMSI's four lamps, and openOMSI takes as many more as the lines that follow
+            // (OMSI's four lamps, and ClassicOMSI takes as many more as the lines that follow
             // give)
             "illumination_interior" => {
                 let v: Vec<i32> = r.i32_list(4);
@@ -1855,7 +1855,7 @@ mod tests {
         assert!(a.envmap.is_some());
     }
 
-    /// The PBR factors (openOMSI) of a `[matl]`, each on its own line, and a `[matl_item]`
+    /// The PBR factors (ClassicOMSI) of a `[matl]`, each on its own line, and a `[matl_item]`
     /// taking those it leaves unset from its slot.
     #[test]
     fn pbr_factors_are_read_and_inherited() {
@@ -1883,7 +1883,7 @@ mod tests {
         assert!(p.base_color.is_none() && p.metallic.is_none() && p.roughness.is_none());
     }
 
-    /// `[matl_nodirt]` (openOMSI) marks its slot; a `[matl_item]` keeps its slot's.
+    /// `[matl_nodirt]` (ClassicOMSI) marks its slot; a `[matl_item]` keeps its slot's.
     #[test]
     fn matl_nodirt_marks_the_slot() {
         let m = Model::parse(&omsi_cfg::CfgFile::from_str(

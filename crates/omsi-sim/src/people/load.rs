@@ -1,4 +1,4 @@
-//! What the people aboard a bus weigh (openOMSI, the `passenger_mass` setting, #4014): each
+//! What the people aboard a bus weigh (ClassicOMSI, the `passenger_mass` setting, #4014): each
 //! rider's weight and where they stand or sit, by the bus's sections, for the physics to
 //! carry. Off by default: the bus then weighs what its file says, whoever rides.
 

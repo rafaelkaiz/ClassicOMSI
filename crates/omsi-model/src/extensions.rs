@@ -1,10 +1,10 @@
-//! openOMSI's own additions to the model vocabulary that need more than a line of the
+//! ClassicOMSI's own additions to the model vocabulary that need more than a line of the
 //! keyword handler: `[spotlight_cookie]`, and the tidying of `[illumination_interior]`.
 
 use super::{LightEmitterInterior, Model};
 use omsi_cfg::CfgReader;
 
-/// `[spotlight_cookie]` (openOMSI): a lamp whose beam is a picture - how strong and in what
+/// `[spotlight_cookie]` (ClassicOMSI): a lamp whose beam is a picture - how strong and in what
 /// colour it shines every way within the field the picture covers (see docs/FORMATS.md).
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct SpotlightCookie {
@@ -30,7 +30,7 @@ pub struct SpotlightCookie {
     pub yaw: Option<String>,
     pub pitch: Option<String>,
     /// A twin lamp across the vehicle's axis is wanted (the flag of the Sobol layout; the
-    /// openOMSI layout has one lamp per block).
+    /// ClassicOMSI layout has one lamp per block).
     pub mirrored: bool,
 }
 
@@ -45,12 +45,12 @@ fn numeric(s: &str) -> bool {
 }
 
 /// The switching line of the Sobol layout is a variable name or a literal number (a constant
-/// switch); both are valid and must not send the block to the openOMSI parser.
+/// switch); both are valid and must not send the block to the ClassicOMSI parser.
 fn is_switch(s: &str) -> bool {
     !s.trim().is_empty()
 }
 
-/// The two layouts share the position and direction. In openOMSI's own layout the next five
+/// The two layouts share the position and direction. In ClassicOMSI's own layout the next five
 /// lines are red, green, blue, range, width (then height, picture and variable). In Sobol's
 /// buses they are range, variable, mirror flag, picture, fade: its line 3 is a flag of 0 or 1
 /// and its line 4 a picture name. That is enough to tell them apart without the bus's name.
@@ -77,12 +77,12 @@ impl SpotlightCookie {
         if sobol_layout(&lines) {
             return Self::read_sobol(r, pos, dir);
         }
-        Self::read_openomsi(r, pos, dir)
+        Self::read_classicomsi(r, pos, dir)
     }
 
-    /// openOMSI's own layout: rgb, range, two angles, picture, variable and optional fade,
+    /// ClassicOMSI's own layout: rgb, range, two angles, picture, variable and optional fade,
     /// yaw and pitch (in that order).
-    fn read_openomsi(r: &mut CfgReader, pos: [f32; 3], dir: [f32; 3]) -> SpotlightCookie {
+    fn read_classicomsi(r: &mut CfgReader, pos: [f32; 3], dir: [f32; 3]) -> SpotlightCookie {
         let color = r.f32s::<3>();
         let range = r.f32();
         let width = r.f32();
@@ -122,7 +122,7 @@ impl SpotlightCookie {
     }
 
     /// Sobol's layout: range, variable, a mirror flag, picture and fade, then optional pitch
-    /// and yaw (in that order - the opposite of openOMSI's offsets).
+    /// and yaw (in that order - the opposite of ClassicOMSI's offsets).
     fn read_sobol(r: &mut CfgReader, pos: [f32; 3], dir: [f32; 3]) -> SpotlightCookie {
         let range = r.f32();
         let variable = r.word().to_string();

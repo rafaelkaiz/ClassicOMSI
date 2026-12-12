@@ -68,7 +68,7 @@ function More() {
       ${item('addons', 'Add-ons', 'globe')}
       ${item('plugins', 'Plugins', 'power')}
     </div>
-    <p class="m-foot">openOMSI ${s.boot?.version || ''}</p>
+    <p class="m-foot">ClassicOMSI ${s.boot?.version || ''}</p>
   </div>`;
 }
 

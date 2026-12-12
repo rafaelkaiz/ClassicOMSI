@@ -5,9 +5,9 @@
 set -eu
 cd "$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)"
 dist="${1:-dist/windows}"
-out="${2:-out/openOMSI-setup.exe}"
-version="${OPENOMSI_VERSION:-$(sh scripts/version.sh 2>/dev/null || echo 0.0.0)}"
-[ -f "$dist/openomsi.exe" ] || { echo "No openomsi.exe in $dist; build the game first." >&2; exit 1; }
+out="${2:-out/ClassicOMSI-setup.exe}"
+version="${CLASSICOMSI_VERSION:-$(sh scripts/version.sh 2>/dev/null || echo 0.0.0)}"
+[ -f "$dist/classicomsi.exe" ] || { echo "No classicomsi.exe in $dist; build the game first." >&2; exit 1; }
 
 compiler="${ISCC:-}"
 if [ -z "$compiler" ]; then
@@ -37,5 +37,5 @@ base=${base%.exe}
   "/DVersion=$version" \
   "/DOutputDir=$(native "$(dirname "$out")")" \
   "/DOutputName=$base" \
-  "/DIconFile=$(native assets/icons/app/openomsi.ico)" \
+  "/DIconFile=$(native assets/icons/app/classicomsi.ico)" \
   scripts/windows/installer.iss

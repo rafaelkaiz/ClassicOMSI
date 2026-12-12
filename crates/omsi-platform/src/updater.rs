@@ -1,4 +1,4 @@
-//! Updates from the project's GitHub releases (github.com/openOMSI-org/openOMSI).
+//! Updates from the project's GitHub releases (github.com/rafaelkaiz/ClassicOMSI).
 //!
 //! A release a maintainer starts from main publishes `v<MAJOR.MINOR.PATCH>` with one archive
 //! per platform (see .github/workflows/release.yml). The launcher asks the GitHub API for the
@@ -9,19 +9,19 @@
 //!
 //! * **Windows, macOS, Linux**: the archive is downloaded (and checked against the release's
 //!   signed manifest, see `signed`: a SHA-256 per file, signed with the project's key built
-//!   into the program), unpacked into `.openomsi-update` beside the program, and every
+//!   into the program), unpacked into `.classicomsi-update` beside the program, and every
 //!   program file it holds takes the place of the old one: the old one is renamed to
 //!   `*.old-update` first (Windows lets a running .exe be renamed, not overwritten) and put
 //!   back if anything fails. On macOS the running `.app` bundle is the one replaced,
 //!   whatever the user named it. Files an earlier update installed that the new archive no
-//!   longer has go as well (`.openomsi-files` lists them); nothing else in the folder - the
+//!   longer has go as well (`.classicomsi-files` lists them); nothing else in the folder - the
 //!   mods, the content - is touched. Then the new launcher is started and this one ends; the
 //!   next start deletes the `*.old-update` files.
 //! * **Android**: the APK is downloaded and handed to the system's package installer
 //!   (`OmsiActivity.installApk`, a PackageInstaller session). The system asks the player;
 //!   Cancel comes back as an error here, Update replaces the app (ending this process). The
 //!   new app starts itself again where Android lets it (before Android 10), else it puts up
-//!   a card "Updated to openOMSI x.y.z" that opens it (`OmsiActivity.Updated`).
+//!   a card "Updated to ClassicOMSI x.y.z" that opens it (`OmsiActivity.Updated`).
 //!
 //! The network is not taken for granted: every request is tried again after a pause when it
 //! fails (a timeout, a dropped connection, a 5xx), a download that breaks off goes on where it
@@ -56,19 +56,19 @@ mod unpack;
 pub use unpack::unpack;
 
 /// The project on GitHub.
-pub const REPO: &str = "openOMSI-org/openOMSI";
-pub const REPO_URL: &str = "https://github.com/openOMSI-org/openOMSI";
-const LATEST_API: &str = "https://api.github.com/repos/openOMSI-org/openOMSI/releases/latest";
+pub const REPO: &str = "rafaelkaiz/ClassicOMSI";
+pub const REPO_URL: &str = "https://github.com/rafaelkaiz/ClassicOMSI";
+const LATEST_API: &str = "https://api.github.com/repos/rafaelkaiz/ClassicOMSI/releases/latest";
 const RELEASES_API: &str =
-    "https://api.github.com/repos/openOMSI-org/openOMSI/releases?per_page=100";
+    "https://api.github.com/repos/rafaelkaiz/ClassicOMSI/releases?per_page=100";
 const RELEASE_PAGES: u32 = 5;
-const NEWEST_API: &str = "https://api.github.com/repos/openOMSI-org/openOMSI/releases?per_page=10";
+const NEWEST_API: &str = "https://api.github.com/repos/rafaelkaiz/ClassicOMSI/releases?per_page=10";
 pub const FIRST_SELF_TESTED: &str = "0.2.32";
 
 /// A build the App Store delivers (every iPhone and iPad build, and a Mac build made with
-/// `OPENOMSI_STORE=1`): the store installs its updates, and a store app may not fetch and run
+/// `CLASSICOMSI_STORE=1`): the store installs its updates, and a store app may not fetch and run
 /// a program of its own, so no release is ever looked for or offered.
-pub const STORE_BUILD: bool = cfg!(target_os = "ios") || option_env!("OPENOMSI_STORE").is_some();
+pub const STORE_BUILD: bool = cfg!(target_os = "ios") || option_env!("CLASSICOMSI_STORE").is_some();
 
 /// A release newer than this build, with the file for this platform.
 #[derive(Clone, Debug, PartialEq)]
@@ -226,7 +226,7 @@ impl Updater {
             if let Err(e) = result {
                 log::warn!("update to {}: {e:#}", r.version);
                 *lock(&status) =
-                    Status::Failed(format!("openOMSI was not updated to {}: {e}", r.version));
+                    Status::Failed(format!("ClassicOMSI was not updated to {}: {e}", r.version));
             }
         });
     }
@@ -265,7 +265,7 @@ impl Updater {
                 Err(e) => {
                     log::warn!("update {}: background download: {e:#}", r.version);
                     *lock(&status) = Status::Failed(format!(
-                        "openOMSI {} could not be downloaded: {e}.",
+                        "ClassicOMSI {} could not be downloaded: {e}.",
                         r.version
                     ));
                 }
@@ -279,9 +279,9 @@ impl Updater {
         #[cfg(target_os = "android")]
         if let Status::WaitingForInstaller(r) = self.status() {
             match crate::android::hooks().and_then(|h| (h.install_status)()) {
-                Some((3, _)) => self.set(Status::Failed(format!("openOMSI was not updated to {}: the installation was cancelled.", r.version))),
-                Some((4, msg)) => self.set(Status::Failed(format!("openOMSI was not updated to {}: {}", r.version, if msg.is_empty() { "the system's installer refused the package." } else { msg.as_str() }))),
-                Some((6, _)) => self.set(Status::Failed(format!("openOMSI was not updated to {}: installing apps was not allowed for openOMSI (Settings → Apps → openOMSI → Install unknown apps).", r.version))),
+                Some((3, _)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: the installation was cancelled.", r.version))),
+                Some((4, msg)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: {}", r.version, if msg.is_empty() { "the system's installer refused the package." } else { msg.as_str() }))),
+                Some((6, _)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: installing apps was not allowed for ClassicOMSI (Settings → Apps → ClassicOMSI → Install unknown apps).", r.version))),
                 // (2, success: the system ends this process; the new app asks to be opened again)
                 _ => {}
             }
@@ -353,7 +353,7 @@ pub fn asset_name(version: &str) -> Option<String> {
     } else {
         return None;
     };
-    Some(format!("openOMSI-{version}-{suffix}"))
+    Some(format!("ClassicOMSI-{version}-{suffix}"))
 }
 
 // --- the release ----------------------------------------------------------------------------
@@ -365,7 +365,7 @@ pub fn agent() -> ureq::Agent {
     let b = ureq::AgentBuilder::new()
         .timeout_connect(std::time::Duration::from_secs(20))
         .timeout_read(std::time::Duration::from_secs(30))
-        .user_agent(&format!("openOMSI/{} (updater)", current_version()));
+        .user_agent(&format!("ClassicOMSI/{} (updater)", current_version()));
     // (through the proxy the system is set to use, #1000)
     match crate::proxy::system_proxy().and_then(|p| {
         ureq::Proxy::new(&p)
@@ -880,7 +880,7 @@ fn download(r: &Release, to: &Path, status: &Mutex<Status>) -> anyhow::Result<()
         .is_some_and(|age| age < std::time::Duration::from_secs(15))
     {
         anyhow::bail!(
-            "another download of openOMSI {} is under way; try again in a moment",
+            "another download of ClassicOMSI {} is under way; try again in a moment",
             r.version
         );
     }
@@ -1010,12 +1010,12 @@ fn download_and_install(r: &Release, status: &Mutex<Status>) -> anyhow::Result<(
         if !writable(&place.dir) {
             if cfg!(windows) {
                 anyhow::bail!(
-                    "the folder {} cannot be written. Put openOMSI in a folder of yours (or start it once as administrator) and update again",
+                    "the folder {} cannot be written. Put ClassicOMSI in a folder of yours (or start it once as administrator) and update again",
                     short_path(&place.dir)
                 );
             }
             anyhow::bail!(
-                "the folder {} cannot be written. Put openOMSI in a folder of yours and update again",
+                "the folder {} cannot be written. Put ClassicOMSI in a folder of yours and update again",
                 short_path(&place.dir)
             );
         }
@@ -1057,7 +1057,7 @@ fn download_and_install(r: &Release, status: &Mutex<Status>) -> anyhow::Result<(
     #[cfg(target_os = "ios")]
     {
         let _ = file;
-        anyhow::bail!("openOMSI {} comes from the App Store", r.version)
+        anyhow::bail!("ClassicOMSI {} comes from the App Store", r.version)
     }
 }
 
@@ -1074,7 +1074,7 @@ pub struct Place {
 /// The installation this process runs from (refused for a development build).
 pub fn install_place() -> anyhow::Result<Place> {
     // (taken once: on Linux `current_exe` follows the running file, so after the swap it
-    // named `openomsi.old-update` - the old program, started again as "the new launcher" -
+    // named `classicomsi.old-update` - the old program, started again as "the new launcher" -
     // and after a second swap a deleted file that could not be started at all, #811)
     static EXE: std::sync::OnceLock<Option<PathBuf>> = std::sync::OnceLock::new();
     let exe = EXE
@@ -1094,7 +1094,7 @@ pub fn install_place() -> anyhow::Result<Place> {
     // (macOS runs an app opened straight from Downloads from a read-only copy elsewhere)
     if exe.to_string_lossy().contains("/AppTranslocation/") {
         anyhow::bail!(
-            "macOS runs openOMSI from a temporary read-only copy. Move openOMSI.app into your Applications folder (or any folder), start it from there and update again"
+            "macOS runs ClassicOMSI from a temporary read-only copy. Move ClassicOMSI.app into your Applications folder (or any folder), start it from there and update again"
         );
     }
     let bundle = exe
@@ -1115,7 +1115,7 @@ pub fn install_place() -> anyhow::Result<Place> {
 }
 
 /// The program's own path from what the system says the running file is: on Linux that
-/// follows a rename (`openomsi.old-update`) and an unlinked file (`... (deleted)`), but the
+/// follows a rename (`classicomsi.old-update`) and an unlinked file (`... (deleted)`), but the
 /// program to start is the one at the original name.
 fn program_path(exe: &Path) -> PathBuf {
     let mut s = exe.to_string_lossy().to_string();
@@ -1123,7 +1123,7 @@ fn program_path(exe: &Path) -> PathBuf {
         s = t.to_string();
     }
     while let Some(t) = s.strip_suffix(OLD) {
-        // (`openomsi.exe.2.old-update`: put aside beside an older one, see `aside_of`)
+        // (`classicomsi.exe.2.old-update`: put aside beside an older one, see `aside_of`)
         s = match t.rsplit_once('.') {
             Some((head, n))
                 if !head.is_empty() && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) =>
@@ -1153,7 +1153,7 @@ fn short_path(p: &Path) -> String {
 
 /// Whether files can be put into `dir` (the check before anything is downloaded).
 fn writable(dir: &Path) -> bool {
-    let probe = dir.join(".openomsi-write-test");
+    let probe = dir.join(".classicomsi-write-test");
     let ok = std::fs::write(&probe, b"").is_ok();
     let _ = std::fs::remove_file(&probe);
     ok
@@ -1180,8 +1180,8 @@ fn in_cargo_target_dir(exe: &Path) -> bool {
         .any(|d| std::fs::read_to_string(d.join("CACHEDIR.TAG")).is_ok_and(|t| t.contains("cargo")))
 }
 
-const STAGING: &str = ".openomsi-update";
-pub(crate) const MANIFEST: &str = ".openomsi-files";
+const STAGING: &str = ".classicomsi-update";
+pub(crate) const MANIFEST: &str = ".classicomsi-files";
 const OLD: &str = ".old-update";
 
 fn old_of(p: &Path) -> PathBuf {
@@ -1225,7 +1225,7 @@ pub(crate) fn target_of(name: &str, place: &Place) -> PathBuf {
 
 /// Put the program files of the release archive `zip` into the installation at `place`,
 /// once its program has passed its self-test. The files it replaces stay beside it as
-/// `*.old-update`, with the version they belong to (`.openomsi-previous`), until the new
+/// `*.old-update`, with the version they belong to (`.classicomsi-previous`), until the new
 /// version has started well once (`cleanup_after_update`): until then the start guard can
 /// go back to them (`recovery::rollback`).
 pub fn install_archive(
@@ -1279,10 +1279,10 @@ pub(crate) fn install_archive_checked(
     // a program must be among them: a wrong archive must not replace anything
     let has_program = items.iter().any(|n| {
         let l = n.to_ascii_lowercase();
-        l == "openomsi" || l == "openomsi.exe" || l.ends_with(".app")
+        l == "classicomsi" || l == "classicomsi.exe" || l.ends_with(".app")
     });
     if !has_program {
-        anyhow::bail!("the update archive holds no openOMSI program");
+        anyhow::bail!("the update archive holds no ClassicOMSI program");
     }
     // the new program must start before it replaces the old one: a build that cannot even
     // be loaded here (a library missing, a broken file) stops now, with nothing replaced
@@ -1479,11 +1479,11 @@ pub fn open_url(url: &str) {
         // (the Swift app's UIApplication.open, linked into the same program, see omsi-app's
         // `apple.rs`)
         unsafe extern "C" {
-            fn openomsi_swift_open_url(url: *const std::ffi::c_char);
+            fn classicomsi_swift_open_url(url: *const std::ffi::c_char);
         }
         if let Ok(u) = std::ffi::CString::new(url) {
             // SAFETY: a nul-terminated string the call only reads
-            unsafe { openomsi_swift_open_url(u.as_ptr()) }
+            unsafe { classicomsi_swift_open_url(u.as_ptr()) }
         }
     }
     #[cfg(all(

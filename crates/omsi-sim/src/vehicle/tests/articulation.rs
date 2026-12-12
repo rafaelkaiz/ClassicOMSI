@@ -533,7 +533,7 @@ fn o530g_mod_bellows_bend_and_survive_an_ai_load() {
         .os()
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| {
-            std::path::PathBuf::from("/Users/savva/OMSI 2 Source Code/openOMSI/target/release")
+            std::path::PathBuf::from("/Users/savva/OMSI 2 Source Code/ClassicOMSI/target/release")
         });
     let bus = content.join("Vehicles/MB_O530_Facelift/MB_O530GFL EL 3D Main.bus");
     let trail = content.join("Vehicles/MB_O530_Facelift/MB_O530GFL EL 3D Trail.bus");

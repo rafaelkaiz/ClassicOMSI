@@ -1,6 +1,6 @@
 # Trolleybuses
 
-openOMSI has its own trolleybus simulation: a real two-wire overhead line on the map, and real
+ClassicOMSI has its own trolleybus simulation: a real two-wire overhead line on the map, and real
 poles and a real electric drive on the vehicle. This page is the reference for map makers and
 vehicle modders. It describes two small text formats:
 
@@ -9,7 +9,7 @@ vehicle modders. It describes two small text formats:
 
 OMSI 2 has no overhead wire of its own. Its trolleybus add-ons carry a plugin DLL that reads the
 bus's position from Omsi.exe's memory and moves fake poles over wires that are only meshes. That
-cannot run in openOMSI. Existing add-ons still work: a map's wire splines are read as the wire
+cannot run in ClassicOMSI. Existing add-ons still work: a map's wire splines are read as the wire
 when there is no `trolley.txt`, and a bus with `cp_SHTANGALEV` / `cp_SHTANGAPRAV` pole meshes gets
 poles without a `[trolley_pole]` block. How that works is in [Real trolleybus add-ons](TROLLEY_MODS.md).
 
@@ -869,7 +869,7 @@ An offscreen test run (see [Command line](COMMAND_LINE.md)):
 
 ```bash
 OMSI_TROLLEY_FILE=trolley.txt OMSI_TROLLEY_UP=1 OMSI_DEBUG_TROLLEY=1 OMSI_AUTOPILOT=40 \
-  openomsi --map maps/<map>/global.cfg --bus Vehicles/<bus>.bus --offscreen out.png \
+  classicomsi --map maps/<map>/global.cfg --bus Vehicles/<bus>.bus --offscreen out.png \
   --drive 30 --spawn x,y,heading --view outside --snapshots 14.5
 ```
 

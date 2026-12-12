@@ -3,7 +3,7 @@
 This page explains how a map's timetable works: lines, tours and trips, which of them run on a
 given day, chrono scenarios, which vehicle drives a tour, and how a bus finds its destination
 display. It is for map makers, and for players who want to know why a tour runs or does not.
-openOMSI reads the same files as OMSI 2 and follows its rules.
+ClassicOMSI reads the same files as OMSI 2 and follows its rules.
 
 For routes on rails without tours, see [Routes without tours](TRANSPORT_FORMATS.md#routescfg).
 
@@ -96,7 +96,7 @@ Busses
 
 ### The other TTData files
 
-These files are normally written by the timetable editor. openOMSI reads them as OMSI 2 does.
+These files are normally written by the timetable editor. ClassicOMSI reads them as OMSI 2 does.
 
 | File | Contents |
 | --- | --- |
@@ -239,7 +239,7 @@ A bus's destinations, stops and route codes come from its `.hof` files. The game
 * The hof name must match a hof's `[name]` exactly, including case.
 * Without a match, the bus uses the first hof of its folder.
 
-openOMSI adds two things to this:
+ClassicOMSI adds two things to this:
 
 * When the bus's own folder has no hof of the depot's name, the game also looks for it in the
   other vehicle folders. So the bus shows the map's termini and stops instead of its own first
@@ -262,7 +262,7 @@ Coupled parts (an articulated bus's trailer, for example) get the same call.
 
 ## Details
 
-These are fixes openOMSI made so that timetables behave as in OMSI 2:
+These are fixes ClassicOMSI made so that timetables behave as in OMSI 2:
 
 * `[deactivate_lines]` is read as a count followed by names. Before, the count was taken for a
   line name, so lines such as "1", "2" or "17" disappeared.

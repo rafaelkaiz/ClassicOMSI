@@ -21,7 +21,7 @@ pub struct Camera {
     pub pitch: f32,
     /// `[add_camera_reflexion_2]` extra parameter.
     pub extra: Option<f32>,
-    /// `[add_camera_reflexion_static]` (openOMSI): a camera for a screen (CCTV), not a mirror
+    /// `[add_camera_reflexion_static]` (ClassicOMSI): a camera for a screen (CCTV), not a mirror
     /// - it looks where its yaw and pitch point, whoever looks at its picture.
     pub fixed: bool,
 }
@@ -55,7 +55,7 @@ impl Default for Axle {
     }
 }
 
-/// How an axle's strut works (an openOMSI extension; OMSI 2 knows one kind, the coil spring with
+/// How an axle's strut works (a ClassicOMSI extension; OMSI 2 knows one kind, the coil spring with
 /// a damper, which is what an axle without a `[suspension]` block gets).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SuspensionKind {
@@ -229,7 +229,7 @@ pub struct Vehicle {
     pub mass: f32,
     pub moment_of_inertia: [f32; 3],
     pub bounding_box: Option<[f32; 6]>,
-    /// The road dirt of the enhanced picture (openOMSI, #1386; OMSI 2 skips the keywords):
+    /// The road dirt of the enhanced picture (ClassicOMSI, #1386; OMSI 2 skips the keywords):
     /// `[procedural_dirt_off]` - this vehicle gathers none and keeps its own dirt textures
     /// whatever the setting; `[procedural_dirt_rate] <factor>` - how fast it gathers it
     /// (1 as any vehicle, 0 never); `[procedural_dirt_box]` - the box the dirt is laid out on,
@@ -237,7 +237,7 @@ pub struct Vehicle {
     pub procedural_dirt_off: bool,
     pub procedural_dirt_rate: Option<f32>,
     pub procedural_dirt_box: Option<[f32; 6]>,
-    /// The `[damage_*]` keywords of the realistic damage (openOMSI; OMSI 2 skips them), see
+    /// The `[damage_*]` keywords of the realistic damage (ClassicOMSI; OMSI 2 skips them), see
     /// `damage_spec`.
     pub damage: crate::damage_spec::DamageSpec,
     /// `[cog]`: centre of gravity (x right, y forward, z up) of the physics object.
@@ -249,16 +249,16 @@ pub struct Vehicle {
     pub inv_min_turn_radius: f32,
     pub ai_delta_height: f32,
     pub axles: Vec<Axle>,
-    /// `[suspension]` blocks (openOMSI): the kind of strut per axle.
+    /// `[suspension]` blocks (ClassicOMSI): the kind of strut per axle.
     pub suspensions: Vec<Suspension>,
-    /// `[rail_traction]`, `[rail_brake]` and `[rail_coupler]` (openOMSI): the traction curve, the
+    /// `[rail_traction]`, `[rail_brake]` and `[rail_coupler]` (ClassicOMSI): the traction curve, the
     /// brake system and the couplers of a rail vehicle (see `rail_spec`).
     pub rail_traction: Option<crate::rail_spec::RailTraction>,
     pub rail_brake: Option<crate::rail_spec::RailBrake>,
     pub rail_coupler: Option<crate::rail_spec::RailCoupler>,
     /// `[rail_power]`: where the vehicle gets its current (`Auto`: from its shape).
     pub rail_power: crate::rail_spec::PowerKind,
-    /// `[vehicle_script]` (openOMSI): Lua (`.lua`) or compiled (`.oop`) scripts that belong to the
+    /// `[vehicle_script]` (ClassicOMSI): Lua (`.lua`) or compiled (`.oop`) scripts that belong to the
     /// vehicle and run while it is the player's, with the plugin API (see `omsi_plugin`).
     pub script_files: Vec<PathBuf>,
     pub attachments: Vec<Attachment>,
@@ -272,15 +272,15 @@ pub struct Vehicle {
     pub control_cable_back: Vec<ControlCable>,
     pub rowdy_factor: Option<(f32, f32)>,
     pub boogies: Option<f32>,
-    /// `[rail_class]` (an openOMSI extension): `tram`, `metro` or `train`, when the file's
+    /// `[rail_class]` (a ClassicOMSI extension): `tram`, `metro` or `train`, when the file's
     /// shape does not tell.
     pub rail_class: Option<String>,
     /// The modes the file declares with `[bus_transport]`, `[tram_transport]`,
-    /// `[railway_transport]`, `[metro_transport]` and `[trolleybus_transport]` (openOMSI
+    /// `[railway_transport]`, `[metro_transport]` and `[trolleybus_transport]` (ClassicOMSI
     /// keywords); empty when it declares none (`omsi_sim::transport::modes_of` then works
     /// the mode out from the file's shape).
     pub transport: omsi_cfg::transport::ModeSet,
-    /// `[pantograph_var]` / `[pantograph_trigger]` (openOMSI keywords): the script variable that
+    /// `[pantograph_var]` / `[pantograph_trigger]` (ClassicOMSI keywords): the script variable that
     /// says the pantograph is raised (1) or down (0), and the mouse-event trigger that toggles it.
     /// Without them a rail vehicle's pantograph is found by its mesh (see the game's
     /// `detect_pantograph`).
@@ -291,7 +291,7 @@ pub struct Vehicle {
     pub sinus: Option<[f32; 4]>,
     pub rail_body_osc: Option<[f32; 7]>,
     pub contact_shoes: Vec<[f32; 6]>,
-    /// openOMSI's trolleybus gear: `[trolley_pole]`, `[trolley_rheostat]`, `[trolley_async]`
+    /// ClassicOMSI's trolleybus gear: `[trolley_pole]`, `[trolley_rheostat]`, `[trolley_async]`
     /// and the like (see `omsi_trolley::TrolleyDef`).
     pub trolley: omsi_trolley::TrolleyDef,
     pub ai_brake_performance: Option<[f32; 5]>,
@@ -1141,7 +1141,7 @@ mod tests {
         assert_eq!(v.bounding_box, Some([2.62, 12.2, 3.4, 0.0, -0.3, 1.7]));
     }
 
-    /// The road dirt's keywords (openOMSI): off, its rate and its own box; none of them,
+    /// The road dirt's keywords (ClassicOMSI): off, its rate and its own box; none of them,
     /// the vehicle as any other.
     #[test]
     fn procedural_dirt_keywords() {

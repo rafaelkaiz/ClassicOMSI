@@ -1,6 +1,6 @@
 # Optional onward passenger connections — experimental
 
-MIT-licensed source reference: Mayconrib808/OpenOmsi-BBS 0.3.45-coop.15-2.2.1.8 (credit retained).
+MIT-licensed source reference: Mayconrib808/ClassicOmsi-BBS 0.3.45-coop.15-2.2.1.8 (credit retained).
 
 Implementation:
 - `passenger_connections=0` by default; `passenger_transfer_percent=20` is inert until enabled.
@@ -14,4 +14,4 @@ Implementation:
 - Synthetic tests cover identity/type retention, two transfers, immediate reboarding exclusion, missing service/ground and the disabled path leaving RNG untouched. Native/launcher settings and host/join/server gates are tested separately.
 - Before final review: test real maps (including overpasses, barriers and streamed tiles), Windows gameplay captures, low-end frame times/memory and all supported platforms. Multiplayer remains disabled; authority handback and synchronization are outside this PR.
 
-The eligibility scan checks destinations and available services before it samples walkable terrain or performs collision tests, reducing terrain work at busy interchanges. Ordinary connection diagnostics run at debug level. No measured FPS, p99 frame-time or memory benchmark is available yet; a real-map benchmark at 100% is still required.\n\nThe original MIT copyright and permission notice are retained in [MAYCON-LICENSE.txt](MAYCON-LICENSE.txt). Source: https://github.com/Mayconrib808/OpenOmsi-BBS.
+The eligibility scan checks destinations and available services before it samples walkable terrain or performs collision tests, reducing terrain work at busy interchanges. Ordinary connection diagnostics run at debug level. No measured FPS, p99 frame-time or memory benchmark is available yet; a real-map benchmark at 100% is still required.\n\nThe original MIT copyright and permission notice are retained in [MAYCON-LICENSE.txt](MAYCON-LICENSE.txt). Source: https://github.com/Mayconrib808/ClassicOmsi-BBS.

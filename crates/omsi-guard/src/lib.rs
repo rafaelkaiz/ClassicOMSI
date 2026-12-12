@@ -100,12 +100,14 @@ fn self_test() -> i32 {
             .unwrap_or(false);
     if ok {
         println!(
-            "openomsi {version} build {} self-test ok",
+            "classicomsi {version} build {} self-test ok",
             omsi_platform::BUILD
         );
         0
     } else {
-        println!("openomsi {version}: self-test failed (the program's own folder cannot be read)");
+        println!(
+            "classicomsi {version}: self-test failed (the program's own folder cannot be read)"
+        );
         1
     }
 }

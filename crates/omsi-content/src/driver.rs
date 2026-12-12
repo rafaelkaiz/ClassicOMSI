@@ -28,7 +28,7 @@ impl Driver {
         let mut t = String::from(
             "-----------------------\r\nDriver File\r\n-----------------------\r\n\r\n",
         );
-        t.push_str("Created with openOMSI\r\n\r\n");
+        t.push_str("Created with ClassicOMSI\r\n\r\n");
         t.push_str(&format!(
             "[ident]\r\n{}\r\n{}\r\n{}\r\n{}\r\n\r\n",
             self.name,
@@ -116,7 +116,7 @@ impl Driver {
     /// the original): the driving penalty P (0..1), passengers who stepped in
     /// without a complaint, tickets asked for, points for selling them (2 for the right
     /// change, 1 for the wrong), passengers who stepped in. Values that cannot be those (an
-    /// older openOMSI file kept averages there) are set back to zero.
+    /// older ClassicOMSI file kept averages there) are set back to zero.
     fn check_ratings(&mut self) {
         let [p, content, asked, points, stepped] = self.rating;
         let ok = (0.0..=1.0).contains(&p)

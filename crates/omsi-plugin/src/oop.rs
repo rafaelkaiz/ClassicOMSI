@@ -1,4 +1,4 @@
-//! Compiled plugins: `plugins/*.oop`, made by `oopc` of the openOMSI Development Tools.
+//! Compiled plugins: `plugins/*.oop`, made by `oopc` of the ClassicOMSI Development Tools.
 //!
 //! A `.oop` holds build output only - a stripped WebAssembly module, or Lua compiled into one
 //! obfuscated chunk - encrypted and, when its author signed it, signed (the format is the
@@ -45,11 +45,11 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
         return Err("larger than 512 MB".into());
     }
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    let oop = Oop::read(&bytes).map_err(|e| format!("not a usable .oop (damaged, changed after it was built, or made for another openOMSI): {e}"))?;
+    let oop = Oop::read(&bytes).map_err(|e| format!("not a usable .oop (damaged, changed after it was built, or made for another ClassicOMSI): {e}"))?;
     let h = oop.header().clone();
     if h.api_abi > crate::wasm::ABI as u32 {
         return Err(format!(
-            "made for plugin API {}, this openOMSI has {} - update openOMSI",
+            "made for plugin API {}, this ClassicOMSI has {} - update ClassicOMSI",
             h.api_abi,
             crate::wasm::ABI
         ));
@@ -110,7 +110,7 @@ pub fn load(path: &Path) -> Result<Loaded, String> {
             }))
         }
         other => Err(format!(
-            "a plugin of kind {} this openOMSI does not know - update openOMSI",
+            "a plugin of kind {} this ClassicOMSI does not know - update ClassicOMSI",
             other.as_str()
         )),
     }

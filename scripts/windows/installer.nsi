@@ -11,7 +11,7 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 ${UnStrLoc}
 
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\openOMSI"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\ClassicOMSI"
 ; the WebView2 runtime's client key of Microsoft's updater (the same for every installation)
 !define WEBVIEW2_KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 ; OMSI 2 on Steam (app 252530)
@@ -21,14 +21,14 @@ Var Omsi2Dir
 Var Omsi2Field
 Var Omsi2Browse
 
-Name "openOMSI"
+Name "ClassicOMSI"
 OutFile "${OUT}"
-InstallDir "$LOCALAPPDATA\Programs\openOMSI"
+InstallDir "$LOCALAPPDATA\Programs\ClassicOMSI"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
-BrandingText "openOMSI ${VERSION}"
+BrandingText "ClassicOMSI ${VERSION}"
 
-!define MUI_ICON "assets\icons\app\openomsi.ico"
-!define MUI_UNICON "assets\icons\app\openomsi.ico"
+!define MUI_ICON "assets\icons\app\classicomsi.ico"
+!define MUI_UNICON "assets\icons\app\classicomsi.ico"
 !define MUI_BGCOLOR 121212
 !define MUI_TEXTCOLOR EDEDED
 !define MUI_HEADERIMAGE
@@ -38,7 +38,7 @@ BrandingText "openOMSI ${VERSION}"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "assets\icons\app\installer-sidebar.bmp"
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "assets\icons\app\installer-sidebar.bmp"
 !define MUI_ABORTWARNING
-!define MUI_FINISHPAGE_RUN "$INSTDIR\openomsi.exe"
+!define MUI_FINISHPAGE_RUN "$INSTDIR\classicomsi.exe"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
@@ -80,7 +80,7 @@ Page custom Omsi2Page Omsi2Leave
 
 !include "scripts\windows\installer-strings.nsh"
 
-Section "!openOMSI" SecGame
+Section "!ClassicOMSI" SecGame
   SectionIn RO
   SetOutPath "$INSTDIR"
   File "${DIST}\*.*"
@@ -88,16 +88,16 @@ Section "!openOMSI" SecGame
   ; the OMSI 2 folder the player chose: the game and the launcher look there first
   ; (an empty choice leaves it to their own search: Steam libraries, the usual folders)
   ${If} $Omsi2Dir != ""
-    FileOpen $0 "$PROFILE\.openomsi-root" w
+    FileOpen $0 "$PROFILE\.classicomsi-root" w
     ${IfNot} ${Errors}
       FileWrite $0 "$Omsi2Dir"
       FileClose $0
     ${EndIf}
   ${EndIf}
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "openOMSI"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\openomsi.exe"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "openOMSI"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/openOMSI-org/openOMSI"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "ClassicOMSI"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\classicomsi.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "ClassicOMSI"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "URLInfoAbout" "https://github.com/rafaelkaiz/ClassicOMSI"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
@@ -105,11 +105,11 @@ Section "!openOMSI" SecGame
 SectionEnd
 
 Section "$(SEC_STARTMENU)" SecStartMenu
-  CreateShortcut "$SMPROGRAMS\openOMSI.lnk" "$INSTDIR\openomsi.exe"
+  CreateShortcut "$SMPROGRAMS\ClassicOMSI.lnk" "$INSTDIR\classicomsi.exe"
 SectionEnd
 
 Section "$(SEC_DESKTOP)" SecDesktop
-  CreateShortcut "$DESKTOP\openOMSI.lnk" "$INSTDIR\openomsi.exe"
+  CreateShortcut "$DESKTOP\ClassicOMSI.lnk" "$INSTDIR\classicomsi.exe"
 SectionEnd
 
 ; The launcher draws its window with Microsoft Edge WebView2 (part of Windows 11 and of an
@@ -171,7 +171,7 @@ Function .onInit
   ${GetOptions} $CMDLINE "/OMSI2=" $Omsi2Dir
   ${If} $Omsi2Dir == ""
     ClearErrors
-    FileOpen $0 "$PROFILE\.openomsi-root" r
+    FileOpen $0 "$PROFILE\.classicomsi-root" r
     ${IfNot} ${Errors}
       FileRead $0 $Omsi2Dir
       FileClose $0
@@ -187,8 +187,8 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-; OMSI 2's folder: openOMSI plays its maps and buses. Optional - without it the game starts
-; with what openOMSI brings and finds OMSI 2 itself once it is installed.
+; OMSI 2's folder: ClassicOMSI plays its maps and buses. Optional - without it the game starts
+; with what ClassicOMSI brings and finds OMSI 2 itself once it is installed.
 Function Omsi2Page
   !insertmacro MUI_HEADER_TEXT "$(OMSI2_TITLE)" "$(OMSI2_SUBTITLE)"
   nsDialogs::Create 1018
@@ -234,7 +234,7 @@ FunctionEnd
 Section "Uninstall"
   !include "${UNINSTALL_LIST}"
   ClearErrors
-  FileOpen $0 "$INSTDIR\.openomsi-files" r
+  FileOpen $0 "$INSTDIR\.classicomsi-files" r
   IfErrors manifest_done
   manifest_next:
     ClearErrors
@@ -273,12 +273,12 @@ Section "Uninstall"
   Delete "$INSTDIR\NVIDIA-Streamline-NOTICE.txt"
   Delete "$INSTDIR\*.old-update"
   Delete "$INSTDIR\*.bad-update"
-  Delete "$INSTDIR\.openomsi-files"
-  Delete "$INSTDIR\.openomsi-previous"
-  RMDir /r "$INSTDIR\.openomsi-update"
+  Delete "$INSTDIR\.classicomsi-files"
+  Delete "$INSTDIR\.classicomsi-previous"
+  RMDir /r "$INSTDIR\.classicomsi-update"
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\openOMSI.lnk"
-  Delete "$DESKTOP\openOMSI.lnk"
+  Delete "$SMPROGRAMS\ClassicOMSI.lnk"
+  Delete "$DESKTOP\ClassicOMSI.lnk"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd

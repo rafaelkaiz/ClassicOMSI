@@ -64,7 +64,7 @@ pub struct SplineTexture {
     /// `[scaleTexByLength]` after this texture: its v runs over the whole spline, however
     /// long (the sagging wires), instead of per metre.
     pub scale_by_length: bool,
-    /// `[wet]` (openOMSI) after this texture: it is a sealed road surface that keeps a
+    /// `[wet]` (ClassicOMSI) after this texture: it is a sealed road surface that keeps a
     /// water film in the rain even where the spline has no `[path]`.
     pub wet: bool,
 }

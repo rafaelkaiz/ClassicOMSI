@@ -137,8 +137,8 @@ their own Tomorrow.io API key.
 ### Setting it up
 
 1. Get a Tomorrow.io API key for your account.
-2. Save it as plain text in `~/.openomsi/tomorrow-api-key.txt` (on Windows
-   `%USERPROFILE%\.openomsi\tomorrow-api-key.txt`).
+2. Save it as plain text in `~/.classicomsi/tomorrow-api-key.txt` (on Windows
+   `%USERPROFILE%\.classicomsi\tomorrow-api-key.txt`).
 3. Put the map author's `openomsi_weather.cfg` beside the map's `global.cfg`, or make one with the
    editor (see [For map authors](#for-map-authors)). OMSI 2 ignores the file; `global.cfg` is not
    changed.
@@ -151,7 +151,7 @@ Or start with `--weather tomorrow`.
 - Only the active area's coordinates and your API key go to Tomorrow.io, never your position.
   Never put a key into a map config, a shared preset or a bug report.
 - Only the active area is fetched (Tomorrow.io's metric Realtime endpoint). Places at the same
-  coordinates share a cache across areas, maps and restarts, kept in `~/.openomsi/weather-cache`.
+  coordinates share a cache across areas, maps and restarts, kept in `~/.classicomsi/weather-cache`.
 - At most one new request every 180 s, 20 an hour and 450 a day, counting failed ones. Check your
   [account's allowance](https://support.tomorrow.io/hc/en-us/articles/20273728362644-Free-API-Plan-Rate-Limits);
   other programs using the same key are not counted here.
@@ -175,8 +175,8 @@ multiplayer a joining player follows the host and fetches nothing.
 
 ### For map authors
 
-Use the independent [community weather editor](https://openomsi.mxnticek.eu/weather/)
-([English](https://openomsi.mxnticek.eu/en/weather/)):
+Use the independent [community weather editor](https://classicomsi.mxnticek.eu/weather/)
+([English](https://classicomsi.mxnticek.eu/en/weather/)):
 
 1. Select your map's `global.cfg`. The editor reads it locally in your browser.
 2. Create areas, assign spawn points to them and enter `latitude;longitude`. Several spawn points
@@ -186,7 +186,7 @@ Use the independent [community weather editor](https://openomsi.mxnticek.eu/weat
    other versions). Other maps use GPS by hand, or the optional online search after your consent.
 4. Export `openomsi_weather.cfg` beside `global.cfg`, and reload the map after editing.
 
-The website is maintained separately from openOMSI; the game reads only the exported file. The
+The website is maintained separately from ClassicOMSI; the game reads only the exported file. The
 optional place search sends place names and the country to its provider, and needs no
 Tomorrow.io key. Game X/Y coordinates are not latitude and longitude.
 

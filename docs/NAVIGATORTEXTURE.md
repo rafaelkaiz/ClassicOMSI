@@ -1,10 +1,10 @@
 # Navigator textures
 
-A bus can have its own GPS screen in the cockpit. The mod models the screen, and openOMSI draws
+A bus can have its own GPS screen in the cockpit. The mod models the screen, and ClassicOMSI draws
 the navigator's small map on it: the route, the next turn, the next stop, the speed and the speed
 limit. This page is for vehicle modders.
 
-This is an openOMSI extension. Omsi.exe has no navigator and leaves the slot an empty script
+This is a ClassicOMSI extension. Omsi.exe has no navigator and leaves the slot an empty script
 texture.
 
 ## Example

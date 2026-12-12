@@ -1,10 +1,10 @@
 # Radio
 
-openOMSI plays internet radio through the bus's own radio, with no plugin needed. This page says
+ClassicOMSI plays internet radio through the bus's own radio, with no plugin needed. This page says
 which buses play it, how to set your stations, and what to do when nothing plays.
 
 OMSI 2 plays no music itself: a bus's radio only sets variables that radio plugins turn into
-sound. openOMSI reads those variables and plays the stream.
+sound. ClassicOMSI reads those variables and plays the stream.
 
 ## Which buses
 
@@ -20,7 +20,7 @@ when the stream names it.
 
 ## Your stations
 
-`~/.openomsi/radio.cfg` (on Windows `C:\Users\<you>\.openomsi\radio.cfg`) is written with a few
+`~/.classicomsi/radio.cfg` (on Windows `C:\Users\<you>\.classicomsi\radio.cfg`) is written with a few
 stations the first time the game starts. One station a line; the first line is on the first
 button:
 
@@ -92,7 +92,7 @@ With all three at 0 the stream plays untouched.
 
 ## When nothing plays
 
-Look in `~/.openomsi/game.log`:
+Look in `~/.classicomsi/game.log`:
 
 | Log line | Meaning |
 | --- | --- |

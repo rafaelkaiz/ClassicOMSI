@@ -1,6 +1,6 @@
 {
-  "name": "openOMSI Remote",
-  "short_name": "openOMSI",
+  "name": "ClassicOMSI Remote",
+  "short_name": "ClassicOMSI",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",

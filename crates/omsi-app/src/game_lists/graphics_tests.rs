@@ -3,11 +3,11 @@ use serde_json::json;
 
 #[test]
 fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
-    const CHILD: &str = "OPENOMSI_FRAME_LIMIT_TEST_CHILD";
+    const CHILD: &str = "CLASSICOMSI_FRAME_LIMIT_TEST_CHILD";
     const TEST: &str = "game_lists::graphics::graphics_confirm_tests::closing_settings_with_a_new_frame_limit_offers_apply_or_cancel";
     if std::env::var_os(CHILD).is_none() {
         let home =
-            std::env::temp_dir().join(format!("openomsi-frame-limit-{}", std::process::id()));
+            std::env::temp_dir().join(format!("classicomsi-frame-limit-{}", std::process::id()));
         let output = std::process::Command::new(std::env::current_exe().unwrap())
             .args(["--exact", TEST])
             .env(CHILD, "1")
@@ -44,7 +44,7 @@ fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
             saved["max_fps"] = json!(60);
             omsi_launcher_lib::save_settings(&saved).unwrap();
             let mut app =
-                crate::assemble_app(crate::Args::parse_from(["openomsi"]), Default::default());
+                crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
             app.settings.max_fps = 60;
             app.open_game_menu();
             app.open_list(options.clone());
@@ -81,7 +81,7 @@ fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
         }
     }
 
-    let mut app = crate::assemble_app(crate::Args::parse_from(["openomsi"]), Default::default());
+    let mut app = crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
     app.settings.max_fps = 45;
     app.paused = false;
     app.open_game_menu();

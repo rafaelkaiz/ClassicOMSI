@@ -117,12 +117,12 @@ pub fn web_bases(target: &str) -> Vec<String> {
     out
 }
 
-/// Does an openOMSI server answer at the web address `base` within `within`? (A joining
+/// Does a ClassicOMSI server answer at the web address `base` within `within`? (A joining
 /// game tries a server's direct address this way before it gives up its tunnel for it.)
 pub fn reachable(base: &str, within: std::time::Duration) -> bool {
     let agent = ureq::AgentBuilder::new()
         .timeout(within)
-        .user_agent("openOMSI")
+        .user_agent("ClassicOMSI")
         .build();
     agent
         .get(&format!("{}/status", base.trim_end_matches('/')))

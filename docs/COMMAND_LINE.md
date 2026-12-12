@@ -1,6 +1,6 @@
 # Command line
 
-Every command-line flag of the game program (`openomsi`, `openomsi.exe`), and the developer tools
+Every command-line flag of the game program (`classicomsi`, `classicomsi.exe`), and the developer tools
 inside the game window. You need this for shortcuts that skip the launcher, scripted test runs,
 offscreen screenshots and dedicated servers. For everyday play the launcher does all of it.
 
@@ -8,10 +8,10 @@ offscreen screenshots and dedicated servers. For everyday play the launcher does
 
 | Command | What happens |
 | --- | --- |
-| `openomsi` | opens the launcher |
-| `openomsi --menu` | the in-game start menu instead of the launcher |
-| `openomsi --map … --bus …` (any flags) | starts a drive with what the flags say |
-| `openomsi --no-menu …` | starts a drive with neither launcher nor menu; the command line defines everything |
+| `classicomsi` | opens the launcher |
+| `classicomsi --menu` | the in-game start menu instead of the launcher |
+| `classicomsi --map … --bus …` (any flags) | starts a drive with what the flags say |
+| `classicomsi --no-menu …` | starts a drive with neither launcher nor menu; the command line defines everything |
 
 The in-game start menu asks for map, vehicle, time, traffic, passengers, timetable, weather and
 date. Arrow keys change values, `Enter` starts, `Esc` quits.
@@ -21,7 +21,7 @@ The launcher starts the game with a full command line; **Drive → Show the comm
 Example:
 
 ```bash
-openomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
+classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
   --bus Vehicles/MAN_SD200/MAN_SD80.bus --time 07:30 --date 1989-01-15 \
   --traffic 40 --schedule --line 76 --tour 1 --passengers --autostart
 ```
@@ -58,7 +58,7 @@ openomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 | `--plate "B-AB 1234"` | the number plate |
 | `--number <n>` | the fleet number from its `[number]` list |
 | `--hof <name>` | the depot file (default: the map's depot group) |
-| `--depot <bus>` | a bus of your depot (`~/.openomsi/depot.json`): its wear is restored and saved at the end |
+| `--depot <bus>` | a bus of your depot (`~/.classicomsi/depot.json`): its wear is restored and saved at the end |
 | `--driver <file.odr>` | the driver's personnel file, e.g. `Drivers/OMSI-Fan.odr`; the run is added to it |
 | `--autostart` | put the bus into service, as `Shift+U` does. With `--situation` it only types the next trips into the IBIS |
 | `--comfortable-cabin-on-start` | the cabin at 22 °C at the start (saved situations keep their own) |
@@ -142,15 +142,15 @@ These render to a file instead of opening a window, for tests and screenshots.
 Example:
 
 ```bash
-openomsi --offscreen shot.png --bus Vehicles/MAN_SD200/MAN_SD80.bus --drive 10 --snapshots 4,8
+classicomsi --offscreen shot.png --bus Vehicles/MAN_SD200/MAN_SD80.bus --drive 10 --snapshots 4,8
 ```
 
 ## Tools
 
 | Command | What it does |
 | --- | --- |
-| `openomsi --check <file or folder> [--root <folder>] [--deep]` | load content as the game does and print every warning as JSON (see below) |
-| `openomsi --export-diagnostics <file.zip>` | write a support package and end, without starting the game |
+| `classicomsi --check <file or folder> [--root <folder>] [--deep]` | load content as the game does and print every warning as JSON (see below) |
+| `classicomsi --export-diagnostics <file.zip>` | write a support package and end, without starting the game |
 
 ### Checking content
 
@@ -168,8 +168,8 @@ window opens. The launcher's **Model test** uses the same check (see
 The launcher's data side runs from a terminal too:
 
 ```bash
-openomsi-launcher --cli lines '{"map":"maps/Grundorf/global.cfg","date":"1989-05-30"}'
-openomsi-launcher --cli install '{"path":"/path/to/mod.7z","mode":"auto"}'
+classicomsi-launcher --cli lines '{"map":"maps/Grundorf/global.cfg","date":"1989-05-30"}'
+classicomsi-launcher --cli install '{"path":"/path/to/mod.7z","mode":"auto"}'
 ```
 
 Its commands: `config`, `maps`, `vehicles`, `weather`, `lines`, `ibis`, `profiles`, `profile`,
@@ -189,7 +189,7 @@ works the panel where it is over it, and the cab everywhere else.
 
 | Page | What it does |
 | --- | --- |
-| **Variables** | search the bus's script variables (`$` first: string variables) with their values. A click puts one on the watch list, kept per bus in `~/.openomsi/devtools/<bus file>.watch`. **Set** a watched variable once, or **Hold** it every frame until *Let go* or the panel closes |
+| **Variables** | search the bus's script variables (`$` first: string variables) with their values. A click puts one on the watch list, kept per bus in `~/.classicomsi/devtools/<bus file>.watch`. **Set** a watched variable once, or **Hold** it every frame until *Let go* or the panel closes |
 | **Overlays** | draw over the picture: paths and their points (entries, exits), seats and standing places, bounding boxes, axles and wheels, interior lights with their variables, ticket and stamper points, mirrors, centre of gravity, views; for every part of an articulated bus |
 | **Mirrors** | move, turn and widen each mirror while you look. *Copy the block* copies its `[add_camera_reflexion_2]` block to paste into the `.bus` (also shown and logged) |
 | **Files** | changed bus files are read again within a second while the panel is open (or on its button) |
@@ -225,7 +225,7 @@ close the game, it writes a summary: frame-time percentiles and the number of fr
 writes the summary to a file.
 
 ```bash
-OMSI_PROFILE=1 openomsi --map maps/Grundorf/global.cfg --bus Vehicles/MAN_SD200/MAN_SD80.bus --exit-after 120
+OMSI_PROFILE=1 classicomsi --map maps/Grundorf/global.cfg --bus Vehicles/MAN_SD200/MAN_SD80.bus --exit-after 120
 ```
 
 ## Environment variables
@@ -237,9 +237,9 @@ never need one. A few that matter outside testing:
 | --- | --- |
 | `OMSI_ROOT` | the OMSI 2 folder |
 | `OMSI_CONTENT` | another content folder |
-| `OMSI_USER_DIR` | another settings folder (instead of `~/.openomsi`) |
+| `OMSI_USER_DIR` | another settings folder (instead of `~/.classicomsi`) |
 | `OMSI_CONTENT_ZIP` | archives read in place, separated like `PATH` |
 | `OMSI_NO_UPDATE=1` | no update checks |
-| `OMSI_NO_PRESENCE=1` | not counted on the website's "playing now" |
+| `OMSI_NO_PRESENCE=1` | no "playing now" service, even with `OMSI_PRESENCE_URL` |
 
 Every variable is in [Environment variables](DEBUG_FLAGS.md).

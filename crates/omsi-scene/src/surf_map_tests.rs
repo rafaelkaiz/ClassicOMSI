@@ -11,7 +11,7 @@ fn bmp(red: u8) -> Vec<u8> {
 
 #[test]
 fn surf_map_beside_a_texture_in_a_mounted_archive() {
-    let dir = std::env::temp_dir().join(format!("openomsi-surf-zip-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("classicomsi-surf-zip-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let zip_path = dir.join("roads.zip");
     let mut z = zip::ZipWriter::new(std::fs::File::create(&zip_path).unwrap());
@@ -38,7 +38,7 @@ fn surf_map_beside_a_texture_in_a_mounted_archive() {
 /// picture left the road smooth (#3502).
 #[test]
 fn surf_map_is_found_in_an_earlier_texture_folder_than_its_picture() {
-    let dir = std::env::temp_dir().join(format!("openomsi-surf-folders-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("classicomsi-surf-folders-{}", std::process::id()));
     let local = dir.join("Splines/RoadPack/texture");
     let global = dir.join("Texture");
     std::fs::create_dir_all(&local).unwrap();

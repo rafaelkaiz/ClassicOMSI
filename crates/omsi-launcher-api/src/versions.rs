@@ -144,7 +144,7 @@ pub fn swapped() -> bool {
 
 pub fn list() -> Answer {
     if !available() {
-        return Err("openOMSI is installed by the store here".into());
+        return Err("ClassicOMSI is installed by the store here".into());
     }
     let listed = updater::releases().map_err(err)?;
     let broken = recovery::listed_broken();
@@ -195,7 +195,7 @@ fn busy(s: &Status) -> bool {
 
 pub fn install(version: String) -> Answer {
     if !available() {
-        return Err("openOMSI is installed by the store here".into());
+        return Err("ClassicOMSI is installed by the store here".into());
     }
     let (release, latest) = {
         let listed = lock(&LISTED);
@@ -215,7 +215,7 @@ pub fn install(version: String) -> Answer {
         return Err("Did not start on this computer".into());
     }
     if core::list_instances().iter().any(|i| i.running) {
-        return Err("Close the game first: openOMSI cannot be replaced while it runs.".into());
+        return Err("Close the game first: ClassicOMSI cannot be replaced while it runs.".into());
     }
     let mut job = lock(&JOB);
     if job.as_ref().is_some_and(|j| busy(&j.updater.status())) {
@@ -258,15 +258,15 @@ pub fn status() -> Answer {
 
 fn reason(e: &str) -> &str {
     e.split_once(": ")
-        .filter(|(head, _)| head.starts_with("openOMSI was not updated to"))
+        .filter(|(head, _)| head.starts_with("ClassicOMSI was not updated to"))
         .map_or(e, |(_, why)| why)
 }
 
 fn program(place: &updater::Place) -> PathBuf {
     let game = place.exe.with_file_name(if cfg!(windows) {
-        "openomsi.exe"
+        "classicomsi.exe"
     } else {
-        "openomsi"
+        "classicomsi"
     });
     if game.is_file() {
         game
@@ -293,7 +293,7 @@ pub fn restart(p: &dyn Platform) -> Answer {
         .spawn()
         .map_err(err)?;
     core::log_to_file(&format!(
-        "launcher: openOMSI {version} installed, {} starts",
+        "launcher: ClassicOMSI {version} installed, {} starts",
         exe.display()
     ));
     p.quit();
@@ -352,7 +352,7 @@ mod tests {
     #[test]
     fn a_failure_says_why_once() {
         assert_eq!(
-            reason("openOMSI was not updated to 0.2.33: the download stopped at 5 of 9 bytes"),
+            reason("ClassicOMSI was not updated to 0.2.33: the download stopped at 5 of 9 bytes"),
             "the download stopped at 5 of 9 bytes"
         );
         assert_eq!(

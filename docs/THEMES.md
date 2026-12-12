@@ -14,12 +14,12 @@ The HUD, the navigator and the cockpit keep their own look. The navigator follow
 ## Choose a theme
 
 1. In the game, open **Esc → Options → Interface**.
-2. Pick a theme under **Theme pack**. openOMSI's own look is the first entry.
+2. Pick a theme under **Theme pack**. ClassicOMSI's own look is the first entry.
 3. The theme applies from the loading screen of the next start.
 
-The choice is saved as `ui_theme_pack` in `settings.cfg`. If a theme cannot be read, openOMSI keeps its own look and `game.log` says why.
+The choice is saved as `ui_theme_pack` in `settings.cfg`. If a theme cannot be read, ClassicOMSI keeps its own look and `game.log` says why.
 
-A theme is laid over openOMSI's light or dark look, whichever you chose under **Interface theme** (`ui_theme`). A theme that sets all its surfaces and text colours looks the same in both. A theme with only a few colours (an accent alone) is the light or dark look with its accent.
+A theme is laid over ClassicOMSI's light or dark look, whichever you chose under **Interface theme** (`ui_theme`). A theme that sets all its surfaces and text colours looks the same in both. A theme with only a few colours (an accent alone) is the light or dark look with its accent.
 
 ## Make a theme
 
@@ -50,7 +50,7 @@ A theme is laid over openOMSI's light or dark look, whichever you chose under **
 }
 ```
 
-Everything is optional. What a theme leaves out stays openOMSI's (light or dark, as chosen).
+Everything is optional. What a theme leaves out stays ClassicOMSI's (light or dark, as chosen).
 
 ### Where themes are found
 
@@ -68,9 +68,9 @@ Everything is optional. What a theme leaves out stays openOMSI's (light or dark,
 | Key | What it sets |
 |---|---|
 | `name` | The theme's name in the options, at most 40 characters. Without it: the id. |
-| `title` | The name at the top of the pause menu, beside `logo`, above openOMSI's version. At most 40 characters. |
+| `title` | The name at the top of the pause menu, beside `logo`, above ClassicOMSI's version. At most 40 characters. |
 | `colors` | Colours by name (see [Colours](#colours)). |
-| `radius` | Panel corners, 0 to 24 points. openOMSI's own is 8. |
+| `radius` | Panel corners, 0 to 24 points. ClassicOMSI's own is 8. |
 | `glass` | Frosted glass panels: `true` for the defaults, or an object (see [Glass](#glass)). |
 | `loading` | The loading screen: `background`, `text`, `logo` and `progress`. |
 | `logo` | The logo at the top of the pause menu (see [Logos](#logos)). |
@@ -128,7 +128,7 @@ The pause menu's `logo` is drawn one of two ways:
 
 `progress` values:
 
-- `"bar"` (default): openOMSI's striped bar along the bottom, in the theme's accent.
+- `"bar"` (default): ClassicOMSI's striped bar along the bottom, in the theme's accent.
 - `"stroke"`: the logo is the bar. Its path with `id="progress"` is drawn along as loading goes on, over a faint track of the whole path. Use one `<path ... />` without its own dash pattern: a ring, a line.
 - `"fill"`: the logo fills from the left as loading goes on, faint and grey beyond.
 
@@ -152,8 +152,8 @@ A plugin can bring a theme in its own folder (`plugins/<name>/theme.json`) and c
 
 | Function | What it does |
 |---|---|
-| `omsi.ui.themes()` | Lists the themes, each `{ id, name }`; openOMSI's own look first (id `""`) |
-| `omsi.ui.theme()` | The theme in use (`""`: openOMSI's own) |
+| `omsi.ui.themes()` | Lists the themes, each `{ id, name }`; ClassicOMSI's own look first (id `""`) |
+| `omsi.ui.theme()` | The theme in use (`""`: ClassicOMSI's own) |
 | `omsi.ui.set_theme(id)` | Switches to a theme, as if the player chose it |
 
-A plugin should switch at most once, and only away from openOMSI's own look. The player can always switch back in the options. See [Plugin API reference](PLUGIN_API.md) and [Writing plugins](PLUGINS.md).
+A plugin should switch at most once, and only away from ClassicOMSI's own look. The player can always switch back in the options. See [Plugin API reference](PLUGIN_API.md) and [Writing plugins](PLUGINS.md).

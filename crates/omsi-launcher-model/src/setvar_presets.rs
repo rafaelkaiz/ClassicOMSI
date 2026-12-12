@@ -208,7 +208,7 @@ impl Presets {
     }
 }
 
-/// Where the game and the launchers keep the presets (`~/.openomsi`).
+/// Where the game and the launchers keep the presets (`~/.classicomsi`).
 pub fn path() -> std::path::PathBuf {
     omsi_launcher_lib::data_dir().join("setvar_presets.json")
 }

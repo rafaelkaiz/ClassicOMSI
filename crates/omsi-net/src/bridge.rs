@@ -314,7 +314,7 @@ fn relay_loop(
     let agent = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(5))
         .timeout_read(Duration::from_secs(8))
-        .user_agent("openOMSI")
+        .user_agent("ClassicOMSI")
         .build();
     let (mine, theirs) = if host {
         (topic(session), format!("{}-c", topic(session)))
@@ -520,7 +520,7 @@ pub fn post_tunnel(key: &crate::hostkey::HostKey, url: &str) {
     }
     let agent = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(6))
-        .user_agent("openOMSI")
+        .user_agent("ClassicOMSI")
         .build();
     let post = key.seal("relay", &format!("W {} {url}", crate::hostkey::now()));
     if let Err(e) = agent
@@ -540,7 +540,7 @@ pub fn lookup_tunnel(session: u64) -> Option<String> {
     }
     let agent = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(8))
-        .user_agent("openOMSI")
+        .user_agent("ClassicOMSI")
         .build();
     let body = agent
         .get(&format!("{RELAY}/{}/json?poll=1&since=6h", topic(session)))
@@ -702,7 +702,7 @@ fn upnp_forward(port: u16) -> Option<(SocketAddr, Mapping)> {
     soap(
         "AddPortMapping",
         &format!(
-            "<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>UDP</NewProtocol><NewInternalPort>{port}</NewInternalPort><NewInternalClient>{me}</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>openOMSI</NewPortMappingDescription><NewLeaseDuration>{LEASE}</NewLeaseDuration>"
+            "<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>UDP</NewProtocol><NewInternalPort>{port}</NewInternalPort><NewInternalClient>{me}</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>ClassicOMSI</NewPortMappingDescription><NewLeaseDuration>{LEASE}</NewLeaseDuration>"
         ),
     )?;
     // the same port over TCP: the host's mods go to the joining players that way (with the
@@ -710,7 +710,7 @@ fn upnp_forward(port: u16) -> Option<(SocketAddr, Mapping)> {
     let _ = soap(
         "AddPortMapping",
         &format!(
-            "<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>TCP</NewProtocol><NewInternalPort>{port}</NewInternalPort><NewInternalClient>{me}</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>openOMSI mods</NewPortMappingDescription><NewLeaseDuration>{LEASE}</NewLeaseDuration>"
+            "<NewRemoteHost></NewRemoteHost><NewExternalPort>{port}</NewExternalPort><NewProtocol>TCP</NewProtocol><NewInternalPort>{port}</NewInternalPort><NewInternalClient>{me}</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>ClassicOMSI mods</NewPortMappingDescription><NewLeaseDuration>{LEASE}</NewLeaseDuration>"
         ),
     );
     let mapping = Mapping {

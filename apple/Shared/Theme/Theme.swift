@@ -2,15 +2,15 @@ import CoreText
 import SwiftUI
 
 /// The launcher's look, as the desktop launcher has it (`launcher/ui/styles.css`): calm,
-/// neutral graphite surfaces without outlines, one amber accent (the amber of a destination
-/// sign) for the main action, the current choice and the active page, Inter for every text,
+/// neutral graphite surfaces without outlines, one green accent (the colour of the project
+/// itself) for the main action, the current choice and the active page, Inter for every text,
 /// tabular figures wherever times and numbers line up. No glass, no glow, no gradients but the
 /// dimming under pictures; the system's own bars (the tab bar) stay as the system draws them.
 enum Theme {
-    static let accent = Color(hex: 0xE8A030)
-    static let accentHover = Color(hex: 0xF0AD45)
-    static let accentText = Color(hex: 0x1A1206)
-    static let accentSoft = Color(hex: 0xE8A030).opacity(0.14)
+    static let accent = Color(hex: 0x3DBB63)
+    static let accentHover = Color(hex: 0x58CB7A)
+    static let accentText = Color(hex: 0x06170C)
+    static let accentSoft = Color(hex: 0x3DBB63).opacity(0.14)
     static let ok = Color(hex: 0x4CB782)
     static let warn = Color(hex: 0xE0A43A)
     static let danger = Color(hex: 0xE5534B)
@@ -42,11 +42,11 @@ enum Theme {
     // --- Inter -----------------------------------------------------------------------------
 
     /// Inter (the variable font, bundled with its licence) for the whole process: from the
-    /// app's resources, or from `OPENOMSI_FONTS` (the screenshot tool, which has no bundle).
+    /// app's resources, or from `CLASSICOMSI_FONTS` (the screenshot tool, which has no bundle).
     static func registerFonts() {
         var urls: [URL] = []
         if let u = Bundle.main.url(forResource: "InterVariable", withExtension: "ttf") { urls.append(u) }
-        if let dir = ProcessInfo.processInfo.environment["OPENOMSI_FONTS"] {
+        if let dir = ProcessInfo.processInfo.environment["CLASSICOMSI_FONTS"] {
             urls.append(URL(fileURLWithPath: dir).appendingPathComponent("InterVariable.ttf"))
         }
         for u in urls where FileManager.default.fileExists(atPath: u.path) {

@@ -40,18 +40,18 @@ mod tests {
             super::latch_release("blinker_warn_toggle"),
             "blinker_warn_toggle"
         );
-        let text = "[ctrl]\r\nAER0 Truck Simulator Gear\r\n0\r\n\r\n[buttons]\r\n2\r\nblinker_warn_toggle\r\n0\r\n\r\n0\r\n\r\n[openOMSI.Latching]\r\n1\r\n";
+        let text = "[ctrl]\r\nAER0 Truck Simulator Gear\r\n0\r\n\r\n[buttons]\r\n2\r\nblinker_warn_toggle\r\n0\r\n\r\n0\r\n\r\n[ClassicOMSI.Latching]\r\n1\r\n";
         let devices = super::parse_cfg(text);
         assert_eq!(devices[0].latching, vec![0]);
         let again = super::parse_cfg(&super::cfg_text(&devices));
         assert_eq!(again[0].latching, vec![0]);
         assert_eq!(again[0].buttons, devices[0].buttons);
-        assert!(super::cfg_text(&devices).contains("[openOMSI.Latching]\r\n1\r\n"));
+        assert!(super::cfg_text(&devices).contains("[ClassicOMSI.Latching]\r\n1\r\n"));
     }
 
     #[test]
     fn look_axes_are_kept_in_the_file_and_rest_at_the_centre() {
-        // (openOMSI's own numbers after OMSI's five, written back as read)
+        // (ClassicOMSI's own numbers after OMSI's five, written back as read)
         for f in [super::Func::LookX, super::Func::LookY] {
             assert_eq!(super::Func::from_code(super::Func::code(Some(f))), Some(f));
         }

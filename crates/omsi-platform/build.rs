@@ -22,8 +22,8 @@ fn main() {
         "cargo:rustc-env=OMSI_BUILD={hash}{} {date}",
         if dirty { "+" } else { "" }
     );
-    println!("cargo:rustc-env=OPENOMSI_VERSION={}", version(&git));
-    println!("cargo:rerun-if-env-changed=OPENOMSI_VERSION");
+    println!("cargo:rustc-env=CLASSICOMSI_VERSION={}", version(&git));
+    println!("cargo:rerun-if-env-changed=CLASSICOMSI_VERSION");
     println!("cargo:rerun-if-changed=../../VERSION");
     println!("cargo:rerun-if-changed=../../.git/HEAD");
     println!("cargo:rerun-if-changed=../../.git/index");
@@ -31,9 +31,9 @@ fn main() {
 
 /// `MAJOR.MINOR` from the VERSION file, then the release tagged on this commit, or one more
 /// than the last release of that `MAJOR.MINOR` (as scripts/version.sh; the CI passes its
-/// result in `OPENOMSI_VERSION`).
+/// result in `CLASSICOMSI_VERSION`).
 fn version(git: &dyn Fn(&[&str]) -> Option<String>) -> String {
-    if let Ok(v) = std::env::var("OPENOMSI_VERSION") {
+    if let Ok(v) = std::env::var("CLASSICOMSI_VERSION") {
         if !v.trim().is_empty() {
             return v.trim().to_string();
         }

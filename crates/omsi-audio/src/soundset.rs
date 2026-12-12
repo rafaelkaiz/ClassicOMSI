@@ -114,7 +114,7 @@ impl CurveInput {
 }
 
 /// The words a sound file's name carries when the vehicle marks none of its entries with
-/// `[traction]` (`sound.cfg`'s keyword, openOMSI's own): the motor's loops of the electric
+/// `[traction]` (`sound.cfg`'s keyword, ClassicOMSI's own): the motor's loops of the electric
 /// buses, trams and trolleybuses (`traction_loop.wav`, `Fahrmotor.wav`, `inverter.wav` ...).
 const TRACTION_WORDS: [&str; 7] = [
     "motor",
@@ -340,7 +340,7 @@ impl SoundSet {
             })
             .collect::<Vec<_>>();
         // a vehicle file that marks none of its entries guesses its traction sounds by their
-        // file names (`[traction]` is openOMSI's own keyword, #3336)
+        // file names (`[traction]` is ClassicOMSI's own keyword, #3336)
         let mut sounds = sounds;
         if !sounds.iter().any(|s| s.traction) {
             for s in &mut sounds {

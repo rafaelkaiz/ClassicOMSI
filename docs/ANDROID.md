@@ -1,6 +1,6 @@
-# openOMSI on Android
+# ClassicOMSI on Android
 
-openOMSI runs on Android phones and tablets. It is the same game as on a computer: the same renderer, simulation, scripts, maps, buses and mods. This page explains how to install it, how the touch controls work and where the files go.
+ClassicOMSI runs on Android phones and tablets. It is the same game as on a computer: the same renderer, simulation, scripts, maps, buses and mods. This page explains how to install it, how the touch controls work and where the files go.
 
 ## Requirements
 
@@ -11,18 +11,18 @@ openOMSI runs on Android phones and tablets. It is the same game as on a compute
 | Graphics | OpenGL ES 3 (Vulkan 1.1 preferred when supported; wgpu checks actual adapter capabilities) |
 | OMSI 2 | A complete copy of a PC installation of OMSI 2 |
 
-openOMSI does not include OMSI 2's content. You copy your own OMSI 2 folder onto the device.
+ClassicOMSI does not include OMSI 2's content. You copy your own OMSI 2 folder onto the device.
 
 ## Install
 
-1. Download the APK. The newest stable one is always at `releases/latest/download/openOMSI-android.apk` on the project's GitHub page.
+1. Download the APK. The newest stable one is always at `releases/latest/download/ClassicOMSI-android.apk` on the project's GitHub page.
 2. Open the APK. When Android asks, allow installing apps from this source.
-3. Start openOMSI. When Android asks, allow **access to all files**.
-   If you missed it: **Android Settings → Apps → openOMSI → Permissions → Files and media → Allow management of all files**.
+3. Start ClassicOMSI. When Android asks, allow **access to all files**.
+   If you missed it: **Android Settings → Apps → ClassicOMSI → Permissions → Files and media → Allow management of all files**.
    The game reads thousands of OMSI 2 files by path. Without this permission it can only read its own folder.
 4. Copy the **whole OMSI 2 folder** from a PC onto the device: the folder that holds `Omsi.exe`, `maps` and `Vehicles`. Use a USB cable, a file manager or a USB stick.
-   Put it at `openOMSI/OMSI 2` in the internal storage.
-5. Open the launcher. openOMSI finds the folder by itself if it lies in `openOMSI/`, `Download/`, `Games/` or at the top of the internal storage.
+   Put it at `ClassicOMSI/OMSI 2` in the internal storage.
+5. Open the launcher. ClassicOMSI finds the folder by itself if it lies in `ClassicOMSI/`, `Download/`, `Games/` or at the top of the internal storage.
    Anywhere else: open **Setup → Browse**, pick the folder, then **Use this folder → Save**.
 
 > **Note:** The microphone permission is asked only when you first switch on voice chat. The microphone is used only while a talk button is held.
@@ -31,9 +31,9 @@ openOMSI does not include OMSI 2's content. You copy your own OMSI 2 folder onto
 
 Maps and buses work exactly as on a computer. There are three ways to add mods:
 
-- Copy mod folders or `.zip`, `.7z` and `.rar` files into `openOMSI/Mods`. They are installed the next time the launcher opens.
+- Copy mod folders or `.zip`, `.7z` and `.rar` files into `ClassicOMSI/Mods`. They are installed the next time the launcher opens.
 - On the launcher's **Mods** page, use **Choose a folder** or **Choose an archive**.
-- Put `.zip` archives into `openOMSI/Archives`. They are used in place, without unpacking.
+- Put `.zip` archives into `ClassicOMSI/Archives`. They are used in place, without unpacking.
 
 See [Mods](MODS.md) for priorities and the rest of mod handling.
 
@@ -164,18 +164,18 @@ The wheel's turn follows **Wheel rotation** and **Full lock at** on the same pag
 
 | What | Where |
 |---|---|
-| Content folder | `openOMSI/` in the internal storage |
-| OMSI 2 | Usually `openOMSI/OMSI 2` |
-| Mods to install | `openOMSI/Mods` |
-| Archives used in place | `openOMSI/Archives` |
-| Screenshots | `openOMSI/Screenshots` |
-| Crash report | `openOMSI/crash.log` |
-| Switches for testing | `openOMSI/env.txt` |
+| Content folder | `ClassicOMSI/` in the internal storage |
+| OMSI 2 | Usually `ClassicOMSI/OMSI 2` |
+| Mods to install | `ClassicOMSI/Mods` |
+| Archives used in place | `ClassicOMSI/Archives` |
+| Screenshots | `ClassicOMSI/Screenshots` |
+| Crash report | `ClassicOMSI/crash.log` |
+| Switches for testing | `ClassicOMSI/env.txt` |
 | Settings, profiles, sessions, `game.log` | The app's private folder |
 
-If openOMSI cannot write to the internal storage (no permission yet), it uses its own folder under `Android/data/` instead.
+If ClassicOMSI cannot write to the internal storage (no permission yet), it uses its own folder under `Android/data/` instead.
 
-**Gallery apps.** Every folder in `openOMSI/` except `Screenshots`, and the OMSI 2 folder wherever it is, gets an empty `.nomedia` file. This keeps the thousands of textures out of gallery apps. They are game content, not photos: deleting them turns buses white. A gallery that listed them before may need a while, or a restart of the device, to forget them.
+**Gallery apps.** Every folder in `ClassicOMSI/` except `Screenshots`, and the OMSI 2 folder wherever it is, gets an empty `.nomedia` file. This keeps the thousands of textures out of gallery apps. They are game content, not photos: deleting them turns buses white. A gallery that listed them before may need a while, or a restart of the device, to forget them.
 
 ## Graphics on a phone
 
@@ -198,8 +198,8 @@ Everything can be changed on the launcher's **Settings** page. When the frame ra
 
 1. When the launcher starts, it looks for a newer release. Choose the channel (Stable or Beta) under **Settings → General → Updates**.
 2. Press **Update now**. The launcher downloads the APK and hands it to Android's installer.
-3. The first time, Android asks you to allow openOMSI to install apps.
-4. Android asks "Do you want to update this app?". **Update** replaces openOMSI and starts it again. **Cancel** returns to the launcher, not updated.
+3. The first time, Android asks you to allow ClassicOMSI to install apps.
+4. Android asks "Do you want to update this app?". **Update** replaces ClassicOMSI and starts it again. **Cancel** returns to the launcher, not updated.
 
 The APK must be signed with the same key as the installed app. Release builds are.
 
@@ -207,10 +207,10 @@ If a start crashed before the launcher appeared, the next start looks for an upd
 
 ## Troubleshooting
 
-- **Logs:** `game.log` is in the app's private folder; with a computer attached, `adb logcat -s openOMSI` shows the same lines live.
-- **Crashes:** see `openOMSI/crash.log`.
-- **Black picture or grey previews on Adreno 6xx to 8xx chips:** these drivers can corrupt the shader cache. After a run on such a chip, openOMSI throws the cache away and builds the shaders again on the next start. That start takes longer.
-- **Testing switches:** `openOMSI/env.txt` takes the `OMSI_*` switches a computer takes from its environment, one `NAME=value` per line. For example `OMSI_UPDATE_URL=file:///sdcard/…/release.json` tries an update from a local release description. See [Environment variables](DEBUG_FLAGS.md).
+- **Logs:** `game.log` is in the app's private folder; with a computer attached, `adb logcat -s ClassicOMSI` shows the same lines live.
+- **Crashes:** see `ClassicOMSI/crash.log`.
+- **Black picture or grey previews on Adreno 6xx to 8xx chips:** these drivers can corrupt the shader cache. After a run on such a chip, ClassicOMSI throws the cache away and builds the shaders again on the next start. That start takes longer.
+- **Testing switches:** `ClassicOMSI/env.txt` takes the `OMSI_*` switches a computer takes from its environment, one `NAME=value` per line. For example `OMSI_UPDATE_URL=file:///sdcard/…/release.json` tries an update from a local release description. See [Environment variables](DEBUG_FLAGS.md).
 
 For anything else, see [Troubleshooting](TROUBLESHOOTING.md).
 
@@ -223,7 +223,7 @@ rustup target add aarch64-linux-android
 # the Android SDK command line tools, e.g. with Homebrew on a Mac:
 brew install --cask android-commandlinetools
 sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;28.2.13676358" "platform-tools"
-scripts/build-android.sh            # → dist/android/openOMSI-<version>.apk
+scripts/build-android.sh            # → dist/android/ClassicOMSI-<version>.apk
 scripts/build-android.sh install    # ... and adb install it on the attached phone
 ```
 
@@ -241,19 +241,19 @@ The launcher is the desktop launcher's page (`launcher/ui`, phone layout in `js/
 - `OMSI_TOUCH=1` shows the touch controls in the game window.
 - `OMSI_INPUT` drives them with `touch down|move|up x,y[,finger]` (logical pixels). Example: press the accelerator for two seconds and save a picture with the controls on it:
   ```bash
-  OMSI_TOUCH=1 OMSI_INPUT="t=8 touch down 1500,700; t=10 touch up 1500,700; t=11 shot touch.png" openomsi
+  OMSI_TOUCH=1 OMSI_INPUT="t=8 touch down 1500,700; t=10 touch up 1500,700; t=11 shot touch.png" classicomsi
   ```
 - `OMSI_MOBILE=1` gives the game the phone's screen cut-outs.
 - A phone-sized picture without a window on screen:
   ```bash
-  OMSI_HIDDEN_WINDOW=1 OMSI_BACKGROUND=1 OMSI_TOUCH=1 OMSI_INPUT="t=7 shot phone.png" openomsi --size 360x800 --exit-after 12
+  OMSI_HIDDEN_WINDOW=1 OMSI_BACKGROUND=1 OMSI_TOUCH=1 OMSI_INPUT="t=7 shot phone.png" classicomsi --size 360x800 --exit-after 12
   ```
   Sizes worth checking: 360x800, 412x915, 820x1180 and 800x360.
 - Photo mode: `OMSI_INPUT="t=7 photo"`, then touch the buttons.
-- The bus preview's cost per picture (drawing, read-back, JPEG) is in the `ms` of the launcher service's `frame` answer: run `openomsi --launcher-service` and send one JSON request per line.
+- The bus preview's cost per picture (drawing, read-back, JPEG) is in the `ms` of the launcher service's `frame` answer: run `classicomsi --launcher-service` and send one JSON request per line.
 
 ### Releases
 
-Every release (started by hand from main) builds the APK in GitHub Actions (the `android` job of `.github/workflows/release.yml`). It is attached as `openOMSI-<version>-android-arm64.apk` and as `openOMSI-android.apk`.
+Every release (started by hand from main) builds the APK in GitHub Actions (the `android` job of `.github/workflows/release.yml`). It is attached as `ClassicOMSI-<version>-android-arm64.apk` and as `ClassicOMSI-android.apk`.
 
 Set the repository secret `ANDROID_KEYSTORE_B64` (`base64 < android/debug.keystore`). Then every release is signed with the same key and installs over the previous one.

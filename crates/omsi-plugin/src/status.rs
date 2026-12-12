@@ -4,7 +4,7 @@
 
 use std::path::{Path, PathBuf};
 
-/// In the game's data folder (`~/.openomsi`): the plugins the player switched off in the
+/// In the game's data folder (`~/.classicomsi`): the plugins the player switched off in the
 /// launcher, one name a line ([`key`]): [`plugin_key`] or [`opl_key`], or a bare stem an
 /// older launcher wrote ([`is_off`]).
 pub const OFF_FILE: &str = "plugins-off.txt";
@@ -23,7 +23,7 @@ pub fn read_off(dir: &Path) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The game's data folder (`~/.openomsi`), where [`OFF_FILE`] and [`STATUS_FILE`] are.
+/// The game's data folder (`~/.classicomsi`), where [`OFF_FILE`] and [`STATUS_FILE`] are.
 pub fn game_data() -> Option<PathBuf> {
     omsi_cfg::folders::user_dir()
 }

@@ -1,4 +1,4 @@
-//! The road dirt a vehicle gathers as it drives (openOMSI, #1386): what its wheels throw up
+//! The road dirt a vehicle gathers as it drives (ClassicOMSI, #1386): what its wheels throw up
 //! from a wet road, the film the air behind it lays on its back, the dust of dry roads and
 //! the slush and salt of a winter road, each by how far and how fast it drove in what weather,
 //! and what the rain washes off again. Every picture (Vanilla, Vanilla+, Enhanced) lays it

@@ -17,12 +17,12 @@ pub struct DeviceCfg {
     pub buttons: Vec<(String, String)>,
     /// `[FFScale]`: steering forces (centering and drag), then vibration strength.
     pub ff_scale: Option<(f32, f32)>,
-    /// `[openOMSI.FFTuning]`: how this wheel's steering force is weighted (None: the
+    /// `[ClassicOMSI.FFTuning]`: how this wheel's steering force is weighted (None: the
     /// defaults, and nothing written).
     pub ff_tune: Option<FfTune>,
     /// Motor polarity for this device; None uses the existing global setting.
     pub ff_invert: Option<bool>,
-    /// `[openOMSI.Latching]`: the buttons (from 0) that are latching switches - a turn signal
+    /// `[ClassicOMSI.Latching]`: the buttons (from 0) that are latching switches - a turn signal
     /// lever, a lit hazard button - and switch back when they come out.
     pub latching: Vec<usize>,
     pub more: Vec<(usize, String)>,
@@ -57,7 +57,7 @@ impl DeviceCfg {
     }
 }
 
-/// The `gamectrler.cfg` in use: the newer of `~/.openomsi/Inputs`' (written by the launcher)
+/// The `gamectrler.cfg` in use: the newer of `~/.classicomsi/Inputs`' (written by the launcher)
 /// and the content folder's, before OMSI 2's own.
 pub fn cfg_path(root: &Path) -> PathBuf {
     omsi_cfg::input_in_use("gamectrler.cfg")
@@ -75,7 +75,7 @@ pub fn read_cfg_checked(root: &Path) -> Result<Vec<DeviceCfg>, String> {
     let text = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut devices = parse_cfg(&omsi_cfg::codepage::decode(&text));
     // An inherited OMSI file can contain 0/0 FFScale on a wheel. Keep its axis and
-    // button bindings, but use openOMSI's 100/100 default until our own file is saved.
+    // button bindings, but use ClassicOMSI's 100/100 default until our own file is saved.
     let original = root.join("Inputs").join("gamectrler.cfg");
     let from_original = path == original
         || std::fs::canonicalize(&path)
@@ -151,7 +151,7 @@ pub fn parse_cfg(text: &str) -> Vec<DeviceCfg> {
                 }
                 i += 3;
             }
-            "[openOMSI.Latching]" => {
+            "[ClassicOMSI.Latching]" => {
                 if let Some(d) = out.last_mut() {
                     // (button numbers as the launcher shows them, from 1)
                     d.latching = lines
@@ -163,7 +163,7 @@ pub fn parse_cfg(text: &str) -> Vec<DeviceCfg> {
                 }
                 i += 2;
             }
-            "[openOMSI.MoreActions]" => {
+            "[ClassicOMSI.MoreActions]" => {
                 let n: usize = lines
                     .get(i + 1)
                     .and_then(|v| v.parse().ok())
@@ -182,7 +182,7 @@ pub fn parse_cfg(text: &str) -> Vec<DeviceCfg> {
                 }
                 i += 2 + n * 2;
             }
-            "[openOMSI.FFTuning]" => {
+            "[ClassicOMSI.FFTuning]" => {
                 // centring, damping, parking, min_force, smoothing: as many as are there
                 // before the next blank line or section, the rest (and a NaN) at their defaults
                 let given: Vec<f32> = lines[i + 1..]
@@ -202,7 +202,7 @@ pub fn parse_cfg(text: &str) -> Vec<DeviceCfg> {
                 }
                 i += 1 + given.len();
             }
-            "[openOMSI.WheelAxis]" => {
+            "[ClassicOMSI.WheelAxis]" => {
                 if let Some(d) = out.last_mut() {
                     d.wheel_axis = lines.get(i + 1).and_then(|v| wheel_axis(v.parse().ok()?));
                 }
@@ -211,7 +211,7 @@ pub fn parse_cfg(text: &str) -> Vec<DeviceCfg> {
                     i += 1;
                 }
             }
-            "[openOMSI.FFInvert]" => {
+            "[ClassicOMSI.FFInvert]" => {
                 if let Some(d) = out.last_mut() {
                     d.ff_invert = lines.get(i + 1).and_then(|v| match *v {
                         "0" => Some(false),
@@ -269,23 +269,29 @@ pub fn cfg_text(devices: &[DeviceCfg]) -> String {
             .map(tune_lines)
             .filter(|l| *l != tune_lines(FfTune::default()))
         {
-            t.push_str(&format!("[openOMSI.FFTuning]\r\n{lines}\r\n"));
+            t.push_str(&format!("[ClassicOMSI.FFTuning]\r\n{lines}\r\n"));
         }
         if let Some(axis) = d.wheel_axis {
-            t.push_str(&format!("[openOMSI.WheelAxis]\r\n{axis}\r\n\r\n"));
+            t.push_str(&format!("[ClassicOMSI.WheelAxis]\r\n{axis}\r\n\r\n"));
         }
         if let Some(invert) = d.ff_invert {
-            t.push_str(&format!("[openOMSI.FFInvert]\r\n{}\r\n\r\n", invert as u8));
+            t.push_str(&format!(
+                "[ClassicOMSI.FFInvert]\r\n{}\r\n\r\n",
+                invert as u8
+            ));
         }
         if !d.latching.is_empty() {
             let numbers: Vec<String> = d.latching.iter().map(|b| (b + 1).to_string()).collect();
             t.push_str(&format!(
-                "[openOMSI.Latching]\r\n{}\r\n\r\n",
+                "[ClassicOMSI.Latching]\r\n{}\r\n\r\n",
                 numbers.join(" ")
             ));
         }
         if !d.more.is_empty() {
-            t.push_str(&format!("[openOMSI.MoreActions]\r\n{}\r\n", d.more.len()));
+            t.push_str(&format!(
+                "[ClassicOMSI.MoreActions]\r\n{}\r\n",
+                d.more.len()
+            ));
             for (b, action) in &d.more {
                 t.push_str(&format!("{}\r\n{action}\r\n", b + 1));
             }

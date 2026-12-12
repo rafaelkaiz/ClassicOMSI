@@ -6,10 +6,10 @@ fn example() -> ProcessPrompt {
         id: 7,
         kind: Default::default(),
         plugin: "Example plugin".into(),
-        entry: "C:/Games/openOMSI/Plugins/Example/main.lua".into(),
-        file: "C:/Games/openOMSI/Plugins/Example/RenderHelper.exe".into(),
+        entry: "C:/Games/ClassicOMSI/Plugins/Example/main.lua".into(),
+        file: "C:/Games/ClassicOMSI/Plugins/Example/RenderHelper.exe".into(),
         args: vec!["--render".into(), "dashboard".into()],
-        cwd: Some("C:/Games/openOMSI".into()),
+        cwd: Some("C:/Games/ClassicOMSI".into()),
     }
 }
 
@@ -172,7 +172,7 @@ fn collapsed_summary_hides_paths_and_arguments_but_keeps_the_warning() {
                 && text.contains("Always allow remembers")
         );
         let details = dialog::content(&prompt, true, str::to_owned);
-        assert!(details.contains("C:/Games/openOMSI/Plugins/Example/RenderHelper.exe"));
+        assert!(details.contains("C:/Games/ClassicOMSI/Plugins/Example/RenderHelper.exe"));
         assert!(details.contains(&format!("{:?}", prompt.args)));
     }
     prompt.plugin = "Literal {app} {count}\n\u{202e}".into();
@@ -221,8 +221,8 @@ fn full_access_text_is_localized_and_names_the_risk() {
         id: 8,
         kind: PromptKind::FullAccess,
         plugin: "Example plugin".into(),
-        entry: "C:/Games/openOMSI/Plugins/Example/main.lua".into(),
-        file: "C:/Games/openOMSI/Plugins/Example/main.lua".into(),
+        entry: "C:/Games/ClassicOMSI/Plugins/Example/main.lua".into(),
+        file: "C:/Games/ClassicOMSI/Plugins/Example/main.lua".into(),
         args: vec!["sha256:00ff".into()],
         cwd: None,
     };

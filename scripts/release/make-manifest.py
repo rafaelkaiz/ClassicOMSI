@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The signed manifest of a release (see crates/omsi-platform/src/updater/signed.rs).
 
-    make-manifest.py <version> <folder of the release files> > openOMSI-<version>-manifest.json
+    make-manifest.py <version> <folder of the release files> > ClassicOMSI-<version>-manifest.json
 
 Every file of the folder with its size and SHA-256; for a .zip also the SHA-256 of every
 file in it, as the updater unpacks it: folders, links, macOS' __MACOSX folder and ._ files
@@ -53,7 +53,7 @@ def main():
     assets = {}
     for name in sorted(os.listdir(folder)):
         path = os.path.join(folder, name)
-        if not os.path.isfile(path) or name.startswith("openOMSI-" + version + "-manifest"):
+        if not os.path.isfile(path) or name.startswith("ClassicOMSI-" + version + "-manifest"):
             continue
         with open(path, "rb") as f:
             entry = {"size": os.path.getsize(path), "sha256": sha256_of(f.read)}

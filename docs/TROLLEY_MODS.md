@@ -1,6 +1,6 @@
 # OMSI 2 trolleybus add-ons
 
-How openOMSI runs trolleybus add-ons made for OMSI 2, which carry no wire logic of their own.
+How ClassicOMSI runs trolleybus add-ons made for OMSI 2, which carry no wire logic of their own.
 This page is for modders who want to know what the game reads from such content, and how to make
 an existing trolleybus or map work well. The native formats are in
 [Trolleybuses](TROLLEYBUS.md).
@@ -16,7 +16,7 @@ These findings come from reading three real add-ons:
 | Bronitsyn, by liaz677 | A fictional trolleybus town, route 1 | - |
 
 None of them has a plugin, a DLL or a script that touches the overhead wire. In these add-ons
-**the trolleybus is a bus with decoration**. Everything that makes it electric in openOMSI comes
+**the trolleybus is a bus with decoration**. Everything that makes it electric in ClassicOMSI comes
 from the game, worked out from what the files do say.
 
 ### The buses
@@ -69,7 +69,7 @@ Bronitsyn draws its wire with **splines**, not with an object per span:
 * The map ships a `Vehicles/Ziu` folder with two `.bus` files that borrow the ZiU add-on's models,
   and the map's `.hof` files.
 
-## What openOMSI does with it
+## What ClassicOMSI does with it
 
 ### The wire from the map's splines
 

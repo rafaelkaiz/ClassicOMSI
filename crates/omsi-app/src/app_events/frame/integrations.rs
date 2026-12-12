@@ -269,7 +269,7 @@ mod tests {
     #[test]
     fn commands_preserved_while_paused_until_unpaused() {
         use clap::Parser;
-        let mut app = crate::assemble_app(Args::parse_from(["openomsi"]), Default::default());
+        let mut app = crate::assemble_app(Args::parse_from(["classicomsi"]), Default::default());
         app.net.remotes.plugin_commands.push("/cmd 1".into());
         app.paused = true;
         app.sync_plugin_commands(true);

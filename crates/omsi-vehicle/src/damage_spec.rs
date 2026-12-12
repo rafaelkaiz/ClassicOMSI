@@ -1,4 +1,4 @@
-//! How a vehicle takes damage in openOMSI's realistic damage (the `realistic_damage`
+//! How a vehicle takes damage in ClassicOMSI's realistic damage (the `realistic_damage`
 //! setting): the `.bus` / `.ovh` keywords a modder tunes it with, and where the engine sits.
 //! OMSI 2 skips every one of these keywords; a vehicle works without any of them.
 //!

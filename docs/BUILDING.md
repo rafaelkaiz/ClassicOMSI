@@ -1,7 +1,7 @@
 # Building from source
 
-This page is for contributors who want to build openOMSI themselves. To play, download a
-beta or a stable release from the [Releases](https://github.com/openOMSI-org/openOMSI/releases)
+This page is for contributors who want to build ClassicOMSI themselves. To play, download a
+beta or a stable release from the [Releases](https://github.com/rafaelkaiz/ClassicOMSI/releases)
 page instead.
 
 ## Prerequisites
@@ -50,8 +50,8 @@ and platform it finds. See [Android](ANDROID.md) for the app itself.
 ## Get the code
 
 ```bash
-git clone https://github.com/openOMSI-org/openOMSI.git
-cd openOMSI
+git clone https://github.com/rafaelkaiz/ClassicOMSI.git
+cd ClassicOMSI
 ```
 
 To send changes, fork the repository and work in your fork. `CONTRIBUTING.md` in the repository
@@ -67,20 +67,20 @@ work. The result goes into `dist/<platform>/`.
 
 | Platform | Command | Result |
 | --- | --- | --- |
-| macOS | `scripts/build-macos.sh` | `dist/macos/openOMSI.app` |
+| macOS | `scripts/build-macos.sh` | `dist/macos/ClassicOMSI.app` |
 | Windows | `scripts\build-windows.cmd` | `dist\windows\` |
 | Windows, from macOS or Linux | `scripts/build-windows-cross.sh` | `dist/windows/` (no desktop launcher) |
 | Linux | `scripts/build-linux.sh` | `dist/linux/` |
-| Android | `scripts/build-android.sh` | `dist/android/openOMSI-<version>.apk` |
-| iPhone, iPad, Mac app | `scripts/build-apple.sh <command>` | `apple/openOMSI.xcodeproj`, `dist/apple/` |
+| Android | `scripts/build-android.sh` | `dist/android/ClassicOMSI-<version>.apk` |
+| iPhone, iPad, Mac app | `scripts/build-apple.sh <command>` | `apple/ClassicOMSI.xcodeproj`, `dist/apple/` |
 | Dedicated server | `scripts/build-server.sh [folder]` | `dist/server/` |
 | 32-bit plugin host | `scripts/build-plugin-host.sh` | `dist/omsi-plugin-host32.exe` |
 
-To run a desktop build, start `openomsi` (`openomsi.exe` on Windows, or open the `.app` on a
+To run a desktop build, start `classicomsi` (`classicomsi.exe` on Windows, or open the `.app` on a
 Mac). With no arguments it opens the launcher.
 
 The version of a build comes from `scripts/version.sh`: `MAJOR.MINOR` from the `VERSION` file,
-the patch number from the git tags. Set `OPENOMSI_VERSION` to override it. See
+the patch number from the git tags. Set `CLASSICOMSI_VERSION` to override it. See
 [Versions and releases](VERSIONING.md).
 
 ### Plain cargo
@@ -88,7 +88,7 @@ the patch number from the git tags. Set `OPENOMSI_VERSION` to override it. See
 For quick work you don't need the scripts:
 
 ```bash
-cargo build --release -p omsi-app      # the game: target/release/openomsi
+cargo build --release -p omsi-app      # the game: target/release/classicomsi
 cargo run --release -p omsi-app        # build and start it
 ```
 
@@ -112,32 +112,32 @@ The scripts build three programs:
 
 | Program | Source | What it is |
 | --- | --- | --- |
-| `openomsi` | `crates/omsi-app` | The game |
-| `openomsi-launcher-app` | `launcher/src-tauri` | The desktop launcher (Tauri) |
-| `openomsi-launcher` | `crates/omsi-launcher-core` | The launcher's commands for a terminal |
+| `classicomsi` | `crates/omsi-app` | The game |
+| `classicomsi-launcher-app` | `launcher/src-tauri` | The desktop launcher (Tauri) |
+| `classicomsi-launcher` | `crates/omsi-launcher-core` | The launcher's commands for a terminal |
 
-`openomsi` decides what to do from its arguments:
+`classicomsi` decides what to do from its arguments:
 
-- No arguments: it opens `openomsi-launcher-app` beside it. If that is missing, or its window
+- No arguments: it opens `classicomsi-launcher-app` beside it. If that is missing, or its window
   cannot open, the game says so.
 - Session arguments: it starts a session directly. See [Command line](COMMAND_LINE.md).
 - `--server server.cfg`: it runs as the dedicated server.
 
-`openomsi-launcher --cli <command> [json]` runs one launcher command in a terminal, for example
-`openomsi-launcher --cli maps` or `--cli install '{"path":"mod.zip"}'`. Without `--cli` it starts
+`classicomsi-launcher --cli <command> [json]` runs one launcher command in a terminal, for example
+`classicomsi-launcher --cli maps` or `--cli install '{"path":"mod.zip"}'`. Without `--cli` it starts
 the game beside it with the same arguments.
 
 Per platform, the scripts also copy:
 
-- **macOS**: the bundle with `libsteam_api.dylib`, ad-hoc signed. `OPENOMSI_TARGET` picks the
+- **macOS**: the bundle with `libsteam_api.dylib`, ad-hoc signed. `CLASSICOMSI_TARGET` picks the
   Rust target (default: the Mac's own).
-- **Windows**: `openomsi.exe`, `openomsi-launcher.exe`, `openomsi-launcher-app.exe` and the 32-bit
+- **Windows**: `classicomsi.exe`, `classicomsi-launcher.exe`, `classicomsi-launcher-app.exe` and the 32-bit
   plugin host `omsi-plugin-host32.exe`; `steam_api64.dll` on x64. For ARM64 run
   `scripts\build-windows.cmd aarch64-pc-windows-msvc`.
 - **Windows cross build**: needs MinGW (`brew install mingw-w64` or `apt install mingw-w64`); the
-  script adds the `x86_64-pc-windows-gnu` target. It builds the game and `openomsi-launcher.exe`,
+  script adds the `x86_64-pc-windows-gnu` target. It builds the game and `classicomsi-launcher.exe`,
   without debug info.
-- **Linux**: the three programs, `openomsi.png`, `openomsi.desktop`, and `libsteam_api.so` on
+- **Linux**: the three programs, `classicomsi.png`, `classicomsi.desktop`, and `libsteam_api.so` on
   x86-64.
 
 > **Note:** The release packages for Windows also carry Google's ANGLE (`libEGL.dll`,
@@ -156,7 +156,7 @@ cargo build --release --manifest-path launcher/src-tauri/Cargo.toml
 
 On Linux it needs `libwebkit2gtk-4.1-dev`, `libgtk-3-dev` and `librsvg2-dev`.
 
-To check it without a window, run `OPENOMSI_LAUNCHER_SELFTEST=1 openomsi-launcher-app`. To work
+To check it without a window, run `CLASSICOMSI_LAUNCHER_SELFTEST=1 classicomsi-launcher-app`. To work
 on the page in a browser, serve `launcher/` with `python3 -m http.server -d launcher` and open
 `/ui/`. `launcher/README.md` has the details and the page tests.
 
@@ -167,12 +167,12 @@ scripts/build-android.sh            # build the APK
 scripts/build-android.sh install    # build it and install it over USB (adb)
 ```
 
-The game is built as a library, `libopenomsi_game.so`, for a NativeActivity. The launcher's page
+The game is built as a library, `libclassicomsi_game.so`, for a NativeActivity. The launcher's page
 runs in a web view over the game's window. The build uses the `android` Cargo profile (release
 without debug info).
 
 The APK is signed with `android/debug.keystore`; the script makes one when it is missing. With
-`OPENOMSI_PR=<number>` the build is a separate app, "openOMSI PR #N", that installs beside the
+`CLASSICOMSI_PR=<number>` the build is a separate app, "ClassicOMSI PR #N", that installs beside the
 release.
 
 ### Apple
@@ -182,17 +182,17 @@ project is made by XcodeGen from `apple/project.yml`.
 
 | Command | What it does |
 | --- | --- |
-| `project` | Makes `apple/openOMSI.xcodeproj` |
+| `project` | Makes `apple/ClassicOMSI.xcodeproj` |
 | `rust ios\|ios-sim\|macos` | Builds only the game library (on a Mac also the game program) |
 | `sim [device]` | Builds for the iOS Simulator, installs and starts it |
-| `mac` | `dist/apple/openOMSI.app` |
-| `ipa` | `dist/apple/openOMSI.ipa`, an App Store build |
-| `mac-store` | `dist/apple/openOMSI.pkg`, for the Mac App Store |
+| `mac` | `dist/apple/ClassicOMSI.app` |
+| `ipa` | `dist/apple/ClassicOMSI.ipa`, an App Store build |
+| `mac-store` | `dist/apple/ClassicOMSI.pkg`, for the Mac App Store |
 | `shots <out> WxH [pages]` | The Swift launcher's pages as PNG files |
 
-Signing uses `OPENOMSI_TEAM_ID`. The App Store and notarising also need an App Store Connect API
-key: `OPENOMSI_ASC_KEY_ID`, `OPENOMSI_ASC_ISSUER` and `OPENOMSI_ASC_KEY` (the `.p8` file).
-Without a team the apps are unsigned; the Simulator needs no signing. `OPENOMSI_MAC_ARCHS`
+Signing uses `CLASSICOMSI_TEAM_ID`. The App Store and notarising also need an App Store Connect API
+key: `CLASSICOMSI_ASC_KEY_ID`, `CLASSICOMSI_ASC_ISSUER` and `CLASSICOMSI_ASC_KEY` (the `.p8` file).
+Without a team the apps are unsigned; the Simulator needs no signing. `CLASSICOMSI_MAC_ARCHS`
 sets the Mac architectures (`"arm64 x86_64"` for a release). See [iPhone, iPad and Mac](APPLE.md).
 
 ### Dedicated server
@@ -227,17 +227,17 @@ files locally, build the game first, then:
 
 | Platform | Command | Result |
 | --- | --- | --- |
-| Windows, NSIS | `sh scripts/windows/make-installer.sh dist/windows out/openOMSI-setup.exe` | per-user `openOMSI-setup.exe` (needs [NSIS](https://nsis.sourceforge.io/)) |
-| Windows, Inno Setup | `sh scripts/windows/make-innosetup.sh dist/windows out/openOMSI-innosetup.exe` | the same per-user install, built with Inno Setup 6 |
-| macOS | `sh scripts/macos/make-dmg.sh dist/macos/openOMSI.app out/openOMSI.dmg` | disk image with an Applications shortcut |
-| Linux | `(cd dist/linux && zip -qr ../../out/openOMSI.zip .)` | portable archive |
+| Windows, NSIS | `sh scripts/windows/make-installer.sh dist/windows out/ClassicOMSI-setup.exe` | per-user `ClassicOMSI-setup.exe` (needs [NSIS](https://nsis.sourceforge.io/)) |
+| Windows, Inno Setup | `sh scripts/windows/make-innosetup.sh dist/windows out/ClassicOMSI-innosetup.exe` | the same per-user install, built with Inno Setup 6 |
+| macOS | `sh scripts/macos/make-dmg.sh dist/macos/ClassicOMSI.app out/ClassicOMSI.dmg` | disk image with an Applications shortcut |
+| Linux | `(cd dist/linux && zip -qr ../../out/ClassicOMSI.zip .)` | portable archive |
 
-Both Windows installers put the game in `%LOCALAPPDATA%\Programs\openOMSI`, add a Start menu
+Both Windows installers put the game in `%LOCALAPPDATA%\Programs\ClassicOMSI`, add a Start menu
 entry and offer a desktop shortcut; neither needs administrator rights. Run the newest setup over
 an older install to update it, or use the uninstaller to remove only the game's own files. Choose
 one installer format: installing both into the same folder is not supported.
 
-`OPENOMSI_VERSION` sets the version shown by the installers (otherwise `scripts/version.sh` is
+`CLASSICOMSI_VERSION` sets the version shown by the installers (otherwise `scripts/version.sh` is
 used). None of these scripts adds binary assets to the repository: the installer pictures come
 from `assets/icons/app/`. The Release workflow has an `innosetup` input to build the Inno Setup
 installer in CI as an extra artifact beside the default NSIS one.
@@ -269,11 +269,11 @@ changed nothing.
 
 The application icon is made from the logos in `assets/logos`:
 
-- `assets/icons/app/openomsi.svg` for Windows and Linux.
-- `assets/icons/app/openomsi-macos.svg` for macOS (with the standard margin).
+- `assets/icons/app/classicomsi.svg` for Windows and Linux.
+- `assets/icons/app/classicomsi-macos.svg` for macOS (with the standard margin).
 
-From them come `openomsi.ico` (embedded into the Windows programs at build time), `openomsi.icns`
-(the macOS bundle) and `openomsi-256.png` (the window icon on Windows and Linux). After you
+From them come `classicomsi.ico` (embedded into the Windows programs at build time), `classicomsi.icns`
+(the macOS bundle) and `classicomsi-256.png` (the window icon on Windows and Linux). After you
 change the SVGs, regenerate them:
 
 ```bash
@@ -297,7 +297,7 @@ fontTools. It also renders the pictures of the Windows installer and the macOS d
 | "Install MinGW: brew install mingw-w64" | Needed for the cross build and the plugin host. |
 | "The Android NDK was not found" | Install the NDK, or set `ANDROID_NDK_HOME`. |
 | "No Android platform" / "No build-tools" | `sdkmanager "platforms;android-35"` and `sdkmanager "build-tools;35.0.0"` |
-| "libopenomsi_game.so needs symbols no system library of API … has" | A dependency uses an API newer than `ANDROID_API` (26). Find the dependency that pulls in that symbol. |
+| "libclassicomsi_game.so needs symbols no system library of API … has" | A dependency uses an API newer than `ANDROID_API` (26). Find the dependency that pulls in that symbol. |
 | "Install XcodeGen" | `brew install xcodegen` |
 | The game says the launcher is missing | Build `launcher/src-tauri` into the same target folder (see [Plain cargo](#plain-cargo)). |
 | The disk fills up | `target/` grows to many gigabytes. Run one build at a time, and `cargo clean` old targets. |

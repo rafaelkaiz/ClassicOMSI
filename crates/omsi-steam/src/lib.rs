@@ -4,9 +4,9 @@
 //!
 //! The launcher shows a QR code, the player scans it with the Steam mobile app and approves,
 //! and the OMSI 2 they own (the base game and the DLC on their account) is downloaded from
-//! Steam's content servers into the openOMSI content folder. It is what Steam itself does
+//! Steam's content servers into the ClassicOMSI content folder. It is what Steam itself does
 //! for the Windows client, done natively: no Steam client, no Windows, no password typed
-//! into openOMSI.
+//! into ClassicOMSI.
 //!
 //! The steps, each in its own module:
 //!

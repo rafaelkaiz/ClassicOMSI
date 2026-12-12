@@ -1,10 +1,11 @@
-# Contributing to openOMSI
+# Contributing to ClassicOMSI
 
 Thanks for helping! A few rules keep the project healthy:
 
 * **No original code or assets.** Never copy anything from an OMSI 2 installation into the
   repository - no textures, models, sounds, maps, scripts. Tests that need
   content read it from a local installation (`OMSI_ROOT`) and skip themselves without one.
+* **OMSI 2 is the reference.** Where the game and `Omsi.exe` differ, `Omsi.exe` is right.
 * **Compatibility first.** A change must not break a stock map or a mod that worked. Run
   `cargo run --release -p omsi-check -- "/path/to/OMSI 2"` before and after larger changes.
 * **One change per pull request**, with a message that says what the player notices.
@@ -19,8 +20,7 @@ Thanks for helping! A few rules keep the project healthy:
    if anything changes on screen (launcher or game), what could break.
 3. The checks run on every push, and test builds for Windows, macOS, Linux and Android are
    linked in a comment, so anyone can try the change before it is merged.
-4. One maintainer other than the author approves it, and it is merged. Some parts need a
-   second review: see [GOVERNANCE.md](GOVERNANCE.md).
+4. The maintainer reviews it, and it is merged: see [GOVERNANCE.md](GOVERNANCE.md).
 5. Once merged, it is in the next **beta** a maintainer publishes, and players get it with the
    next stable release.
 
@@ -57,12 +57,8 @@ app.yml does not have. A pull request that changes the translations is checked a
 
 ## Issues
 
-* **English only** - titles and text, so every contributor can read and search them. An
-  issue in another language is closed automatically with a request to translate it, and
-  opens again by itself once it is edited into English. Logs and game text can stay as
-  they are.
-* One problem or idea per issue, on the latest release. Questions go to the
-  [Discord server](https://discord.gg/openomsi).
+* English or Spanish.
+* One problem or idea per issue, on the latest release.
 * New issues are sorted automatically: the form's "What is it about?" becomes an `area:`
   label and the issue gets a first milestone (a regression or a crash: v0.1.x), which the
   maintainers move when it fits better elsewhere. A crash report with the same panic as an

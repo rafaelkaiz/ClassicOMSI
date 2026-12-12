@@ -46,7 +46,7 @@ pub static FNS: &[ApiFn] = &[
                 .find(|(k, _)| *k == "version")
                 .and_then(|(_, v)| Value::from(v).to_text())
                 .unwrap_or_else(|| {
-                    option_env!("OPENOMSI_VERSION")
+                    option_env!("CLASSICOMSI_VERSION")
                         .unwrap_or(env!("CARGO_PKG_VERSION"))
                         .to_string()
                 })
@@ -68,7 +68,7 @@ pub static FNS: &[ApiFn] = &[
         "game",
         [p("name", "string")],
         "boolean",
-        "Whether this game has an API function (`\"weather.set\"`): for a plugin that should also run in an older openOMSI.",
+        "Whether this game has an API function (`\"weather.set\"`): for a plugin that should also run in an older ClassicOMSI.",
         NEW,
         None,
         false,
@@ -451,7 +451,7 @@ pub static FNS: &[ApiFn] = &[
         "ui",
         [],
         "list of tables",
-        "The game's interface themes: each `{ id, name }`, openOMSI's own look first (its id `\"\"`). A theme is a folder with a `theme.json` (`Themes/<id>/`, or a plugin's own folder: see docs/THEMES.md).",
+        "The game's interface themes: each `{ id, name }`, ClassicOMSI's own look first (its id `\"\"`). A theme is a folder with a `theme.json` (`Themes/<id>/`, or a plugin's own folder: see docs/THEMES.md).",
         V42,
         None,
         false,
@@ -476,7 +476,7 @@ pub static FNS: &[ApiFn] = &[
         "ui",
         [],
         "string",
-        "The id of the interface theme in use (`\"\"`: openOMSI's own look).",
+        "The id of the interface theme in use (`\"\"`: ClassicOMSI's own look).",
         V42,
         None,
         false,
@@ -487,7 +487,7 @@ pub static FNS: &[ApiFn] = &[
         "ui",
         [p("id", "string")],
         "true, or false and the reason",
-        "Switches the game's interface to theme `id` (`\"\"` or `\"openomsi\"`: openOMSI's own look), as if the player chose it in Options › Interface: it is kept for the next start. Ask the player first; they can switch back there.",
+        "Switches the game's interface to theme `id` (`\"\"` or `\"openomsi\"`: ClassicOMSI's own look), as if the player chose it in Options › Interface: it is kept for the next start. Ask the player first; they can switch back there.",
         V42,
         Ui,
         true,

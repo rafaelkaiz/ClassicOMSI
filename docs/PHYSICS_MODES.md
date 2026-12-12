@@ -1,6 +1,6 @@
 # Road vehicle physics: OMSI 2's model and the realistic road model
 
-openOMSI drives road vehicles with OMSI 2's model. The **Realistic road physics** setting that
+ClassicOMSI drives road vehicles with OMSI 2's model. The **Realistic road physics** setting that
 chose the other model is withdrawn for now: players who had it on drove on ice and snow far
 from OMSI 2 (the bus spun on the handbrake like a cardboard box), so the game no longer offers
 it, and a `realistic_road_physics=1` an older build saved in the settings file is ignored. The
@@ -10,7 +10,7 @@ realistic model stays in the code for development only, behind the developer fla
 * **The game: OMSI 2's original physics.** The aim is compatibility with OMSI 2.2.032,
   not modern vehicle engineering: the bus follows its wheels until the bend asks more than the
   road's grip, the vehicle scripts make the air drag, and no road unevenness or wind is added.
-* **Developer flag only: openOMSI's realistic road model.** Slip-angle tyres (a stretched-string contact patch
+* **Developer flag only: ClassicOMSI's realistic road model.** Slip-angle tyres (a stretched-string contact patch
   with the friction ellipse), grip, rolling resistance and roughness by surface, and the wind.
 
 No graphics mode, preset or renderer selects a model (a test reads every graphics mode with an
@@ -55,8 +55,8 @@ weather's grip and the tag-axle override.
 
 There is no public specification of OMSI 2's physics. Each value is marked with what it rests
 on: **D** documented by the original's own files or community documentation, **B** replicated
-from the original's behaviour by openOMSI contributors, **E** an
-openOMSI estimate or fallback, **U** unknown.
+from the original's behaviour by ClassicOMSI contributors, **E** an
+ClassicOMSI estimate or fallback, **U** unknown.
 
 ### `.bus` keywords
 
@@ -98,7 +98,7 @@ openOMSI estimate or fallback, **U** unknown.
 | OMSI 2 model: ice | wet below -5 degC, or wet in rain below 0: 0.2 at -10 degC to 0.15 at 0 on asphalt, concrete and cobbles; `[surface]` 9 always | B |
 | OMSI 2 model: snow | `[surface]` 6 and 7: 0.3 at -5 degC to 0.2 at 5, 0.15 in rain; 8: 0.2 to 0.26. Under the weather's snow every tyre is on snow (OMSI swaps each texture for its winter one, as a rule `[surface]` 6) | B; the swap to snow for every texture is E |
 | OMSI 2 model: the body's own grip (coupled parts, trailers) | OMSI's for the surface byte 0x30 with no puddle | B |
-| OMSI 2 model: puddle depth under the tyre | none measured (-3, OMSI's "none") | E: OMSI also reads a puddle under the tyre (100 x depth over 0.2 is 0.65; ice in one 0.125 to 0.05) that openOMSI's physics does not model |
+| OMSI 2 model: puddle depth under the tyre | none measured (-3, OMSI's "none") | E: OMSI also reads a puddle under the tyre (100 x depth over 0.2 is 0.65; ice in one 0.125 to 0.05) that ClassicOMSI's physics does not model |
 | Realistic model: grip, dry / wet / snow / black ice | 0.85 / 0.60 / 0.30 at StreetCond 2 / 0.12 below -2.5 degC | E (truck tyre textbook values) |
 | Holding / sliding switch, 8x reach, 0.1 m/s return | as in `hold_across` | B |
 | Pitch and roll damping, sin(x)/x per 1/30 s frame | x = 1.5 sqrt(springs / mass) frame | B |
@@ -108,7 +108,7 @@ openOMSI estimate or fallback, **U** unknown.
 OMSI 2 gives a tyre one friction coefficient, rolling and sliding alike. Before this revision the OMSI 2 model held the estimates above
 for every surface (0.85 dry, 0.6 wet whatever the texture).
 
-## History of the OMSI 2 model in openOMSI
+## History of the OMSI 2 model in ClassicOMSI
 
 | Revision | What the OMSI 2 model was |
 |---|---|
@@ -199,7 +199,7 @@ is not seen at 30 fps; the body's motion is the same.
 ## What still needs checking against OMSI 2.2.032
 
 No original installation was available for this work, so nothing here claims parity. Each item is
-the same bus, map spot, weather and inputs in OMSI 2.2.032 and in openOMSI with the setting off:
+the same bus, map spot, weather and inputs in OMSI 2.2.032 and in ClassicOMSI with the setting off:
 
 * MAN SD200, SD202, NL202 and NG272 (articulated), plus a two-axle, a three-axle and an articulated
   mod; dry, wet, snow (`[snowOnRoad]`), "Ueberfrierende Naesse".
@@ -211,10 +211,10 @@ the same bus, map spot, weather and inputs in OMSI 2.2.032 and in openOMSI with 
   change with them).
 * A frosty session with `[groundwet]` 0.25 or more, and one with freezing rain: check that
   water remains below freezing and dries after it warms up.
-* Coasting from 50 km/h on the flat and 0-50 km/h, in OMSI 2.2.032, openOMSI 0.3.58 and this
+* Coasting from 50 km/h on the flat and 0-50 km/h, in OMSI 2.2.032, ClassicOMSI 0.3.58 and this
   branch, with the bus's own scripts: whether the bus's brake script adds the air drag
   (#4207 leaves it to `bremse.osc`) and whether its `.bus` has `[rollwiderstand]`.
 * A snow map with `[snowOnRoad]` below -3 degC: the bus must hold as on snow, not as on ice.
 * Logged per frame: speed, yaw rate, lateral speed, per-wheel load and turning, `StreetCond`,
   the grip in force. `cargo run --release -p omsi-sim --example handling -- <file.bus>` gives
-  the openOMSI side of a steering step.
+  the ClassicOMSI side of a steering step.

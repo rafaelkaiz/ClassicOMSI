@@ -1,6 +1,6 @@
 # Triple screen
 
-openOMSI can draw three correct perspective views for three monitors in a row, like a real cab's windscreen and side windows. This page explains how to switch it on and how to measure your rig so the picture lines up across the screens.
+ClassicOMSI can draw three correct perspective views for three monitors in a row, like a real cab's windscreen and side windows. This page explains how to switch it on and how to measure your rig so the picture lines up across the screens.
 
 ## What it does
 
@@ -71,7 +71,7 @@ Three views cost more to draw than one.
 
 ## Saved settings
 
-The launcher and the game share `settings.cfg` in `~/.openomsi` (on Windows in your user folder):
+The launcher and the game share `settings.cfg` in `~/.classicomsi` (on Windows in your user folder):
 
 ```text
 triple_screen=1

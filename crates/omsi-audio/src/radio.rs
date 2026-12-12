@@ -38,8 +38,8 @@ fn run(buf: &StreamBuf, url: &str) {
         .timeout_connect(Duration::from_secs(8))
         .timeout_read(Duration::from_secs(15))
         .user_agent(&format!(
-            "openOMSI/{}",
-            option_env!("OPENOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
+            "ClassicOMSI/{}",
+            option_env!("CLASSICOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION"))
         ))
         .build();
     let mut wait = 2u64;

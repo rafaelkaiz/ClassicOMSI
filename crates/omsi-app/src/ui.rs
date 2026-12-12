@@ -49,7 +49,7 @@ pub enum NoticeKind {
     Info,
     Warn,
     Alert,
-    /// A new openOMSI version (`update_watch`).
+    /// A new ClassicOMSI version (`update_watch`).
     Update,
     /// Something the driver has to do (release the parking brake, start the engine, give
     /// the change): in the accent.

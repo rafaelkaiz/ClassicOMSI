@@ -380,7 +380,7 @@ fn hot_reload_custom_gamepad_layout_owns_analog_controls() {
 
 #[test]
 fn hot_reload_save_replaces_existing_file_and_rejects_invalid_input() {
-    let dir = std::env::temp_dir().join(format!("openomsi-controllers-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("classicomsi-controllers-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("gamectrler.cfg");
     let mut cfg = vec![wheel()];
@@ -449,7 +449,7 @@ fn only_a_connected_force_feedback_wheel_set_up_to_steer_counts_as_the_wheel() {
 fn explicit_wheel_axis_survives_cfg_round_trip_and_follows_the_steering_winner() {
     let legacy = "[ctrl]\nWheel\n0\n";
     assert!(parse_cfg(legacy)[0].wheel_axis.is_none());
-    let configured = parse_cfg(&format!("{legacy}[openOMSI.WheelAxis]\n2\n"));
+    let configured = parse_cfg(&format!("{legacy}[ClassicOMSI.WheelAxis]\n2\n"));
     assert_eq!(configured[0].wheel_axis, Some(2));
     assert_eq!(parse_cfg(&cfg_text(&configured))[0].wheel_axis, Some(2));
     let mut out = Analog::default();

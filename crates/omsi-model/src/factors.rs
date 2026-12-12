@@ -1,4 +1,4 @@
-//! openOMSI's PBR factor keywords of a material (see `MaterialDef::base_color` and the
+//! ClassicOMSI's PBR factor keywords of a material (see `MaterialDef::base_color` and the
 //! rest): a value out of its range is taken to the nearer end.
 
 use super::Model;
@@ -20,7 +20,7 @@ impl Model {
     pub(crate) fn read_factor(&mut self, key: &str, r: &mut CfgReader) -> bool {
         match key {
             "matl_basecolor" => {
-                // (openOMSI: the PBR factors, see `MaterialDef::base_color` and the rest;
+                // (ClassicOMSI: the PBR factors, see `MaterialDef::base_color` and the rest;
                 // a value out of its range is taken to the nearer end)
                 let v = r.f32s::<3>().map(|c| unit(c));
                 if let Some(m) = self.cur_matl() {

@@ -269,7 +269,7 @@ mod save_slot_tests {
             "maps/Grundorf/global.cfg"
         ));
         assert!(same_map(
-            "C:\\Users\\x\\openOMSI\\content\\maps\\Grundorf\\global.cfg",
+            "C:\\Users\\x\\ClassicOMSI\\content\\maps\\Grundorf\\global.cfg",
             "maps/grundorf/global.cfg"
         ));
         assert!(!same_map(

@@ -1,5 +1,5 @@
 //! Collision damage of a vehicle: the hits on moving vehicles handed to the traffic, the
-//! hits an AI car takes (its collision event), and openOMSI's realistic damage: dents that
+//! hits an AI car takes (its collision event), and ClassicOMSI's realistic damage: dents that
 //! crumple the body round a blow, scratches where it slid along something, glass that
 //! breaks as its kind breaks, and an engine that runs worse and smokes once it is hit.
 //!

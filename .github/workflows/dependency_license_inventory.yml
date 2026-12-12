@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Verify known notice staging
-        run: python3 scripts/stage-notices.py /tmp/openomsi-notices
+        run: python3 scripts/stage-notices.py /tmp/classicomsi-notices
       - name: Resolve locked dependency metadata
         run: |
           mkdir -p license-inventory

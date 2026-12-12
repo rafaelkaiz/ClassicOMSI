@@ -1,6 +1,6 @@
 # Transport modes
 
-OMSI 2 knows buses and has one flag for everything on rails. openOMSI lets a vehicle and a map
+OMSI 2 knows buses and has one flag for everything on rails. ClassicOMSI lets a vehicle and a map
 say which kind of public transport they are for: bus, tram, railway, metro or trolleybus. This
 page is for map makers and vehicle modders.
 

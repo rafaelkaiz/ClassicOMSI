@@ -131,7 +131,7 @@ pub struct ScriptSet {
     pub stringvarlists: Vec<PathBuf>,
     pub scripts: Vec<PathBuf>,
     pub constfiles: Vec<PathBuf>,
-    /// `[lua_script]` (openOMSI): Lua or compiled (`.oop`) scripts that drive every placed
+    /// `[lua_script]` (ClassicOMSI): Lua or compiled (`.oop`) scripts that drive every placed
     /// object of the type (see `omsi_plugin` and `docs/OBJECT_SCRIPTS.md`).
     pub lua: Vec<PathBuf>,
     /// `[lua_range]`: how close the camera must be for them to run (m); 0: the game's.
@@ -179,7 +179,7 @@ pub struct SceneryObject {
     pub traffic_light_stop: Vec<[f32; 3]>,
     /// `[traffic_light_jump] light time if_request jump_to`.
     pub traffic_light_jump: Vec<[f32; 4]>,
-    /// `[traffic_light_time] from to` programs (openOMSI's own line, ignored by OMSI 2):
+    /// `[traffic_light_time] from to` programs (ClassicOMSI's own line, ignored by OMSI 2):
     /// the light programs of the other times of day, in file order.
     pub traffic_light_times: Vec<TrafficLightTime>,
     pub spline_helpers: Vec<SplineHelper>,

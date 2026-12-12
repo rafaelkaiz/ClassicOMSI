@@ -14,7 +14,7 @@ export function MultiplayerPage() {
 }
 
 /** The catalog plugins a server suggests (`plugins =` of its server.cfg) that are not
- * installed: only ids the openOMSI catalog has are shown, with its own name and description,
+ * installed: only ids the ClassicOMSI catalog has are shown, with its own name and description,
  * never the server's words. Nothing is installed unless the player presses Install. */
 export function suggestedPlugins(ids, catalog) {
   const want = new Set((ids || []).map((id) => String(id).toLowerCase()));
@@ -44,7 +44,7 @@ function ServerPlugins({ server, missing, unknown, onJoin, onClose }) {
       <${Button} label="Cancel" onClick=${onClose} />
       <${Button} kind="primary" label="Continue" onClick=${onJoin} />`}>
     <div class="stack">
-      <p class="muted small">${t('The server suggests these plugins of the openOMSI plugin catalog. They are optional: you can play without them. They come from the catalog, never from the server, and run in the sandbox.')}</p>
+      <p class="muted small">${t('The server suggests these plugins of the ClassicOMSI plugin catalog. They are optional: you can play without them. They come from the catalog, never from the server, and run in the sandbox.')}</p>
       <div class="list" style="margin:0 -8px">${missing.map((p) => html`<div class="list-item" key=${p.id}>
         <${Icon} name="puzzle" />
         <div class="grow" style="min-width:0">
@@ -159,7 +159,7 @@ function Servers() {
   return html`<div class="stack servers-page">
     <${PageHead} title="Servers" text="Manage server addresses and lists. Select a server, then choose your bus on Drive." actions=${html`
       <button type="button" class="btn" aria-haspopup="dialog" onClick=${() => { setError(''); setAdding(true); }}><${Icon} name="globe" />${t('Use a server address')}</button>`} />
-    <p class="muted small" style="margin:0">${t("Sessions and servers are run by players, not by openOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.")}</p>
+    <p class="muted small" style="margin:0">${t("Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.")}</p>
     <${Tabs} value=${tab} options=${[['saved', 'Saved servers'], ['public', 'Public servers']]} onChange=${setTab} />
     <div hidden=${tab !== 'public'}><${PublicServers} onJoin=${joinPublic} onAdd=${(e) => { if (list && !list.some((y) => y.address === e.address)) { save([...list, { name: e.covered ? '' : e.name, address: e.address }]); ask(e.address); } }} /></div>
     ${suggest && html`<${ServerPlugins} server=${suggest.i?.name || suggest.x.name || suggest.x.address} missing=${suggest.missing} unknown=${suggest.unknown} onClose=${() => setSuggest(null)} onJoin=${() => { const s = suggest; setSuggest(null); join(s.x, s.i, true); }} />`}
@@ -191,7 +191,7 @@ function Servers() {
             return html`<${Card} body=${false}><div class="card-body row" style="align-items:flex-start;gap:14px">
               ${i?.icon ? html`<img src=${i.icon} width="48" height="48" style="border-radius:8px" />` : html`<div class="avatar" style="width:48px;height:48px;border-radius:8px"><${Icon} name="globe" /></div>`}
               <div class="grow stack" style="gap:4px;min-width:0">
-                <div class="row"><b style="font-size:15px">${own || i?.name || x.name || x.address}</b><${Tag}>${t(official ? 'Run by openOMSI' : 'Community server')}</${Tag}>${i?.password && html`<${Tag}>${t('Password')}</${Tag}>`}</div>
+                <div class="row"><b style="font-size:15px">${own || i?.name || x.name || x.address}</b><${Tag}>${t(official ? 'Run by ClassicOMSI' : 'Community server')}</${Tag}>${i?.password && html`<${Tag}>${t('Password')}</${Tag}>`}</div>
                 ${st.loading && html`<div class="row muted small"><${Spinner} /> ${t('Asking the server...')}</div>`}
                 ${st.err && html`<div class="small" style="color:var(--danger)">${t("Can't reach the server: {err}", { err: st.err })}</div>`}
                 ${st.err && !official && html`<div class="muted small selectable">${x.address}</div>`}

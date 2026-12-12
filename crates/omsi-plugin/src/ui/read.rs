@@ -396,7 +396,7 @@ impl Reader<'_> {
                 }
                 Ok((
                     r.number("value", 0.0, 0.0, 1e9)?,
-                    r.color("color")?.unwrap_or(Rgba([232, 160, 48, 255])),
+                    r.color("color")?.unwrap_or(Rgba([61, 187, 99, 255])),
                 ))
             })
             .collect()

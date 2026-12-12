@@ -1,12 +1,12 @@
-//! Where openOMSI keeps its own files (#3172): the settings folder (`~/.openomsi`: settings,
+//! Where ClassicOMSI keeps its own files (#3172): the settings folder (`~/.classicomsi`: settings,
 //! logs, caches, the launcher's choices) and the content folder (mods, saves, screenshots).
 //!
-//! Both may be set per installation in `openomsi-folders.cfg` beside the program (beside an
-//! .app bundle on macOS), so that two copies of openOMSI keep apart:
+//! Both may be set per installation in `classicomsi-folders.cfg` beside the program (beside an
+//! .app bundle on macOS), so that two copies of ClassicOMSI keep apart:
 //!
 //! ```text
-//! settings = D:\openOMSI-test\settings
-//! content = D:\openOMSI-test\content
+//! settings = D:\ClassicOMSI-test\settings
+//! content = D:\ClassicOMSI-test\content
 //! ```
 //!
 //! A relative path is taken from the program's folder (`settings = settings` makes a portable
@@ -17,9 +17,9 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// The file's name, beside the program.
-pub const FILE: &str = "openomsi-folders.cfg";
+pub const FILE: &str = "classicomsi-folders.cfg";
 
-/// What `openomsi-folders.cfg` says (each path made absolute).
+/// What `classicomsi-folders.cfg` says (each path made absolute).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Folders {
     pub settings: Option<PathBuf>,
@@ -53,7 +53,7 @@ impl Folders {
     /// The file's text for these folders.
     pub fn to_text(&self) -> String {
         let mut out = String::from(
-            "# openOMSI's own folders for this installation (written by the launcher's Setup)\n",
+            "# ClassicOMSI's own folders for this installation (written by the launcher's Setup)\n",
         );
         for (key, p) in [("settings", &self.settings), ("content", &self.content)] {
             if let Some(p) = p {
@@ -89,7 +89,7 @@ pub fn program_dir() -> Option<PathBuf> {
     Some(dir.to_path_buf())
 }
 
-/// `openomsi-folders.cfg` beside the program, as it was at the start.
+/// `classicomsi-folders.cfg` beside the program, as it was at the start.
 pub fn configured() -> &'static Folders {
     static READ: OnceLock<Folders> = OnceLock::new();
     READ.get_or_init(|| {
@@ -103,7 +103,7 @@ pub fn configured() -> &'static Folders {
     })
 }
 
-/// Write `openomsi-folders.cfg` beside the program (both empty: the file is removed). It
+/// Write `classicomsi-folders.cfg` beside the program (both empty: the file is removed). It
 /// applies from the next start.
 pub fn save(f: &Folders) -> std::io::Result<PathBuf> {
     let dir = program_dir().ok_or_else(|| std::io::Error::other("no program folder"))?;
@@ -119,8 +119,8 @@ pub fn save(f: &Folders) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
-/// The settings folder: `OMSI_USER_DIR`, else the one `openomsi-folders.cfg` names, else
-/// `~/.openomsi` (`%USERPROFILE%\.openomsi` on Windows).
+/// The settings folder: `OMSI_USER_DIR`, else the one `classicomsi-folders.cfg` names, else
+/// `~/.classicomsi` (`%USERPROFILE%\.classicomsi` on Windows).
 pub fn user_dir() -> Option<PathBuf> {
     if let Some(d) = crate::flags::OMSI_USER_DIR
         .live_os()
@@ -132,11 +132,11 @@ pub fn user_dir() -> Option<PathBuf> {
         return Some(d.clone());
     }
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".openomsi"))
+    Some(PathBuf::from(home).join(".classicomsi"))
 }
 
 /// The content folder chosen for this installation: `OMSI_CONTENT`, else the one
-/// `openomsi-folders.cfg` names. None: the usual one beside the program.
+/// `classicomsi-folders.cfg` names. None: the usual one beside the program.
 pub fn content_override() -> Option<PathBuf> {
     crate::flags::OMSI_CONTENT
         .live_os()
@@ -163,7 +163,7 @@ mod tests {
 
     #[test]
     fn reads_both_folders_relative_to_the_program() {
-        let base = Path::new("/games/openOMSI");
+        let base = Path::new("/games/ClassicOMSI");
         let f = Folders::parse(
             "# mine\nsettings = settings\nCONTENT = \"/data/content\" # there\nother = x\n",
             base,
@@ -174,7 +174,7 @@ mod tests {
 
     #[test]
     fn a_saved_folder_is_checked_where_the_next_start_reads_it() {
-        let base = Path::new("/games/openOMSI");
+        let base = Path::new("/games/ClassicOMSI");
         let typed = Path::new("settings");
         let read = Folders::parse("settings = settings\n", base)
             .settings
@@ -188,7 +188,7 @@ mod tests {
 
     #[test]
     fn an_empty_path_is_none_and_the_text_reads_back() {
-        let base = Path::new("/games/openOMSI");
+        let base = Path::new("/games/ClassicOMSI");
         assert_eq!(Folders::parse("settings =\n", base), Folders::default());
         let f = Folders {
             settings: Some(PathBuf::from("/a/settings")),

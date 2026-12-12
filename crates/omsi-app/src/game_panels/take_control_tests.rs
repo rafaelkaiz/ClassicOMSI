@@ -3,7 +3,7 @@ use glam::DVec3;
 
 #[test]
 fn the_question_goes_when_its_bus_leaves_the_traffic_before_the_answer() {
-    let args = <crate::cli::Args as clap::Parser>::parse_from(["openomsi"]);
+    let args = <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]);
     let mut app = crate::assemble_app(args, Default::default());
     app.menus.game_panels.take = Some(42);
     assert!(app.menus.game_panels.any());

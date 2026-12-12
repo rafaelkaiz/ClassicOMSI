@@ -37,7 +37,7 @@ derived from the filename without its extension or a final `_1`. That makes
 `sarkzin9.webp` and `sarkzin9_1.webp` display the same credit.
 
 The game keeps three reserved slots for compressed community photos under
-`cache/loading-photos` in the openOMSI user directory. Once those slots are full,
+`cache/loading-photos` in the ClassicOMSI user directory. Once those slots are full,
 each new download replaces the oldest cached photo. Offline loads shuffle the
 usable cache slots. First launches and empty or unreadable caches can fall back
 to three bundled photos, then to the solid backdrop. Local PNG, JPEG and WebP in
@@ -52,9 +52,9 @@ lifetimes.
 
 ## Runtime artwork
 
-The loading screen uses the original openOMSI identity from the existing application
+The loading screen uses the ClassicOMSI identity from the existing application
 assets. Its horizontal wordmark is rasterized from
-`assets/logos/openomsi-wordmark-light.svg` at 2400 pixels wide. The status row uses the transparent orange animation from the V3 reference package,
+`assets/logos/classicomsi-wordmark-light.svg` at 2400 pixels wide. The status row uses the transparent animation, in green, from the V3 reference package,
 with its original frame timings sampled at up to 30 FPS. The central wordmark uses
 the original logo. The progress bar and background transitions remain time-based.
 

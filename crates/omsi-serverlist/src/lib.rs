@@ -1,4 +1,4 @@
-//! openOMSI's public server list. A server with `public_server = 1` registers with a list
+//! ClassicOMSI's public server list. A server with `public_server = 1` registers with a list
 //! service (`services/serverlist`, a Cloudflare Worker) and says it is alive every minute;
 //! the launcher and the game ask the service for the list. Nothing here trusts the service
 //! or the servers with what is shown: every name, message and icon passes the same

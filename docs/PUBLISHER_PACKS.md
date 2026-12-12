@@ -147,7 +147,7 @@ extraction by someone who controls the computer.
 
 ## The omsi-pack tool
 
-Publishers and players use the `omsi-pack` command-line tool from the openOMSI repository:
+Publishers and players use the `omsi-pack` command-line tool from the ClassicOMSI repository:
 
 | Command | What it does |
 |---|---|

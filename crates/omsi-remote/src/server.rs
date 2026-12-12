@@ -73,7 +73,7 @@ static FILES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-static APP_ICON: &[u8] = include_bytes!("../../../assets/icons/app/openomsi-256.png");
+static APP_ICON: &[u8] = include_bytes!("../../../assets/icons/app/classicomsi-256.png");
 
 pub(crate) fn nearby(ip: IpAddr) -> bool {
     match ip {

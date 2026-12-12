@@ -1237,13 +1237,13 @@ mod file {
             smoothing: 0.015,
         };
         let text = cfg_text(&[wheel(Some(tune))]);
-        assert!(text.contains("[FFScale]\r\n0.800\r\n1.200\r\n\r\n[openOMSI.FFTuning]\r\n1.250\r\n2.000\r\n0.500\r\n0.060\r\n0.015\r\n\r\n[openOMSI.FFInvert]\r\n1\r\n"), "{text}");
+        assert!(text.contains("[FFScale]\r\n0.800\r\n1.200\r\n\r\n[ClassicOMSI.FFTuning]\r\n1.250\r\n2.000\r\n0.500\r\n0.060\r\n0.015\r\n\r\n[ClassicOMSI.FFInvert]\r\n1\r\n"), "{text}");
         let back = parse_cfg(&text);
         assert_eq!(back[0].ff_tune, Some(tune));
         assert_eq!(cfg_text(&back), text);
         // and the save's own round-trip check lets it through
         let path =
-            std::env::temp_dir().join(format!("openomsi-fftuning-{}.cfg", std::process::id()));
+            std::env::temp_dir().join(format!("classicomsi-fftuning-{}.cfg", std::process::id()));
         save_cfg_to(&path, &back).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
         let _ = std::fs::remove_file(&path);
@@ -1266,7 +1266,7 @@ mod file {
             old
         );
         let path = std::env::temp_dir().join(format!(
-            "openomsi-fftuning-default-{}.cfg",
+            "classicomsi-fftuning-default-{}.cfg",
             std::process::id()
         ));
         save_cfg_to(
@@ -1284,7 +1284,7 @@ mod file {
     #[test]
     fn a_short_or_broken_tuning_section_falls_back_to_the_defaults() {
         let head = "\r\n[ctrl]\r\nWheel\r\n1\r\n\r\n[FFScale]\r\n1.000\r\n1.000\r\n\r\n";
-        let read = |section: &str| parse_cfg(&format!("{head}[openOMSI.FFTuning]\r\n{section}"));
+        let read = |section: &str| parse_cfg(&format!("{head}[ClassicOMSI.FFTuning]\r\n{section}"));
         assert_eq!(
             read("0.5\r\n2\r\n\r\n")[0].ff_tune,
             Some(FfTune {
@@ -1305,10 +1305,10 @@ mod file {
         );
         // a section that ends at once leaves everything at its default, and what follows is
         // still read
-        let empty = read("\r\n[openOMSI.FFInvert]\r\n1\r\n\r\n");
+        let empty = read("\r\n[ClassicOMSI.FFInvert]\r\n1\r\n\r\n");
         assert_eq!(empty[0].ff_tune, Some(FfTune::default()));
         assert_eq!(empty[0].ff_invert, Some(true));
-        let cut = read("0.7\r\n[openOMSI.FFInvert]\r\n0\r\n");
+        let cut = read("0.7\r\n[ClassicOMSI.FFInvert]\r\n0\r\n");
         assert_eq!(
             cut[0].ff_tune,
             Some(FfTune {

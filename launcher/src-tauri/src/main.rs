@@ -1,7 +1,7 @@
-//! openOMSI's desktop launcher: a Tauri window whose page (`launcher/ui`) puts the duty
+//! ClassicOMSI's desktop launcher: a Tauri window whose page (`launcher/ui`) puts the duty
 //! together, keeps the driver's profile, the settings, key bindings and mods, and starts the
 //! game. Everything it knows comes from `omsi-launcher-core` (the same functions the old
-//! launcher window and `openomsi-launcher --cli` use), called here as Tauri commands.
+//! launcher window and `classicomsi-launcher --cli` use), called here as Tauri commands.
 //!
 //! The game program finds this launcher beside itself and opens it on a plain start; when
 //! the webview cannot start here (no WebView2 runtime, a WebView2 that refuses the window,
@@ -20,23 +20,23 @@ mod service;
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
-/// `OPENOMSI_LAUNCHER_SELFTEST=1`: the window stays hidden (and out of the Dock), the page
+/// `CLASSICOMSI_LAUNCHER_SELFTEST=1`: the window stays hidden (and out of the Dock), the page
 /// checks itself - commands, the `omsi://` pictures, the font, every page - prints its report
 /// and the program ends with it (see `ui/js/selftest.js`). Checks never put a window on the
 /// screen.
 pub(crate) fn selftest() -> bool {
-    std::env::var_os("OPENOMSI_LAUNCHER_SELFTEST").is_some_and(|v| !v.is_empty() && v != "0")
+    std::env::var_os("CLASSICOMSI_LAUNCHER_SELFTEST").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
-/// `OPENOMSI_WEBVIEW_FRESH` (the game starts the launcher so after its window could not open
+/// `CLASSICOMSI_WEBVIEW_FRESH` (the game starts the launcher so after its window could not open
 /// on a Windows that has WebView2): the web view's profile (`EBWebView` in the launcher's data
 /// folder) is set aside - a broken one stops WebView2 from starting - and where that folder
 /// cannot be written at all, one in the temporary folder is used. None: Tauri's own place.
 fn fresh_webview_profile(app: &tauri::App) -> Option<std::path::PathBuf> {
-    if !cfg!(windows) || std::env::var_os("OPENOMSI_WEBVIEW_FRESH").is_none() {
+    if !cfg!(windows) || std::env::var_os("CLASSICOMSI_WEBVIEW_FRESH").is_none() {
         return None;
     }
-    let temp = std::env::temp_dir().join("openOMSI-webview");
+    let temp = std::env::temp_dir().join("ClassicOMSI-webview");
     let Ok(dir) = app.path().app_local_data_dir() else {
         return Some(temp);
     };
@@ -106,7 +106,7 @@ fn open_window(
     let profile = if safe && cfg!(windows) {
         let base = profile
             .or_else(|| app.path().app_local_data_dir().ok())
-            .unwrap_or_else(|| std::env::temp_dir().join("openOMSI-webview"));
+            .unwrap_or_else(|| std::env::temp_dir().join("ClassicOMSI-webview"));
         Some(base.join("EBWebView-safe"))
     } else {
         profile
@@ -119,7 +119,7 @@ fn open_window(
         builder = builder.additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --disable-gpu --disable-gpu-compositing");
     }
     builder
-        .title("openOMSI")
+        .title("ClassicOMSI")
         .inner_size(1280.0, 800.0)
         .min_inner_size(960.0, 620.0)
         .center()
@@ -146,7 +146,7 @@ fn open_window(
 }
 
 /// The web view cannot show the launcher: said in the log, then the launcher ends with
-/// `code`. Started by the game (`OPENOMSI_BIN`), the game reads the code and tells the
+/// `code`. Started by the game (`CLASSICOMSI_BIN`), the game reads the code and tells the
 /// player; started on its own, or as the second try of `watch_first_frame` (whose game no
 /// longer waits for it), it starts the game program with the reason, which does the same (and
 /// offers the game's own menu) - nobody is left with a program that ended silently.
@@ -154,7 +154,7 @@ fn webview_failed(code: i32, why: &str) -> ! {
     use omsi_launcher_lib::launcher_exit::FAILED_ENV;
     omsi_launcher_lib::log_to_file(&format!("the launcher's window could not open: {why}"));
     eprintln!("the launcher's window could not open: {why}");
-    let game_waits = std::env::var_os("OPENOMSI_BIN").is_some() && !env_on(RETRY_ENV);
+    let game_waits = std::env::var_os("CLASSICOMSI_BIN").is_some() && !env_on(RETRY_ENV);
     if !game_waits && std::env::var_os(FAILED_ENV).is_none() {
         if let Some(game) = game_program() {
             omsi_launcher_lib::log_to_file(&format!("handing over to {}", game.display()));
@@ -170,9 +170,9 @@ fn webview_failed(code: i32, why: &str) -> ! {
 fn game_program() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let game = exe.parent()?.join(if cfg!(windows) {
-        "openomsi.exe"
+        "classicomsi.exe"
     } else {
-        "openomsi"
+        "classicomsi"
     });
     game.is_file().then_some(game)
 }
@@ -181,7 +181,7 @@ fn game_program() -> Option<std::path::PathBuf> {
 /// compositors (#2713: an empty launcher window on Zorin OS, the first release with this
 /// launcher being 0.2.35), not only on NVIDIA's, where the Tauri fork already turns it off.
 /// The shared-memory path costs a launcher page nothing noticeable, so it is the default;
-/// `WEBKIT_DISABLE_DMABUF_RENDERER=0` brings DMA-BUF back. `OPENOMSI_WEBVIEW_SAFE=1` also
+/// `WEBKIT_DISABLE_DMABUF_RENDERER=0` brings DMA-BUF back. `CLASSICOMSI_WEBVIEW_SAFE=1` also
 /// turns WebKit's accelerated compositing off, for a window still blank with that.
 fn webkit_defaults() {
     if !cfg!(target_os = "linux") {
@@ -194,7 +194,7 @@ fn webkit_defaults() {
         }
     };
     set("WEBKIT_DISABLE_DMABUF_RENDERER");
-    if env_on("OPENOMSI_WEBVIEW_SAFE") {
+    if env_on("CLASSICOMSI_WEBVIEW_SAFE") {
         set("WEBKIT_DISABLE_COMPOSITING_MODE");
     }
 }
@@ -209,7 +209,7 @@ pub(crate) static PAGE_READY: std::sync::atomic::AtomicBool =
 const FIRST_FRAME_WAIT: std::time::Duration = std::time::Duration::from_secs(7);
 
 /// Set on the second launcher started by `watch_first_frame`.
-const RETRY_ENV: &str = "OPENOMSI_WEBVIEW_RETRY";
+const RETRY_ENV: &str = "CLASSICOMSI_WEBVIEW_RETRY";
 
 fn env_on(k: &str) -> bool {
     std::env::var_os(k).is_some_and(|v| !v.is_empty() && v != "0")
@@ -218,7 +218,7 @@ fn env_on(k: &str) -> bool {
 /// Linux: a window whose page never draws stays an empty frame (#2713, on Zorin OS since the
 /// first release with this launcher). `FIRST_FRAME_WAIT` after the start without the page's
 /// first frame, the launcher starts once more with WebKit's accelerated compositing off
-/// (`OPENOMSI_WEBVIEW_SAFE`) and ends. When that one does not draw either, it ends as a web view
+/// (`CLASSICOMSI_WEBVIEW_SAFE`) and ends. When that one does not draw either, it ends as a web view
 /// that failed, and the game offers its own menu instead of a window that never fills.
 fn watch_first_frame() {
     if !cfg!(target_os = "linux") || selftest() {
@@ -230,7 +230,7 @@ fn watch_first_frame() {
             return;
         }
         let secs = FIRST_FRAME_WAIT.as_secs();
-        if env_on("OPENOMSI_WEBVIEW_SAFE") {
+        if env_on("CLASSICOMSI_WEBVIEW_SAFE") {
             webview_failed(
                 omsi_launcher_lib::launcher_exit::WEBVIEW_FAILED,
                 &format!(
@@ -244,7 +244,7 @@ fn watch_first_frame() {
         let again = std::env::current_exe().and_then(|exe| {
             std::process::Command::new(exe)
                 .args(std::env::args_os().skip(1))
-                .env("OPENOMSI_WEBVIEW_SAFE", "1")
+                .env("CLASSICOMSI_WEBVIEW_SAFE", "1")
                 .env(RETRY_ENV, "1")
                 .spawn()
         });

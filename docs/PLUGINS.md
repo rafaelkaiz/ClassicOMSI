@@ -1,21 +1,21 @@
 # Plugins
 
-Plugins add features to openOMSI: panels on the screen, dispatchers, fare systems, HUDs, telemetry for other programs, weather and time control. This guide is for players who install plugins and for anyone who wants to write one. Every function is listed in the [plugin API reference](PLUGIN_API.md).
+Plugins add features to ClassicOMSI: panels on the screen, dispatchers, fare systems, HUDs, telemetry for other programs, weather and time control. This guide is for players who install plugins and for anyone who wants to write one. Every function is listed in the [plugin API reference](PLUGIN_API.md).
 
 ## Kinds of plugins
 
-openOMSI runs three kinds of plugins.
+ClassicOMSI runs three kinds of plugins.
 
 | Kind | File | Made with | Runs on |
 | --- | --- | --- | --- |
 | Lua plugin | `.lua` | any text editor | Windows, macOS, Linux, Android |
-| Compiled plugin | `.oop` | the openOMSI Development Tools (Lua or Rust) | Windows, macOS, Linux, Android |
+| Compiled plugin | `.oop` | the ClassicOMSI Development Tools (Lua or Rust) | Windows, macOS, Linux, Android |
 | OMSI 2 plugin | `.opl` + DLL | as for OMSI 2 | Windows; macOS and Linux through Wine |
 | Native plugin | `.native.dll`, `.so`, `.dylib` | Rust or any language with a C interface | the system it was built for |
 
 **Lua plugins** are plain text. There is nothing to compile, and the game loads a plugin again within a second after you save its file. They reach the whole game through the plugin API: the player's bus, the duty and timetable, the map, AI traffic and people, weather and time, camera, input, sound, panels on the screen, storage, settings and the LAN session, and with full access the whole computer: files, network and programs. That is about 380 functions and 66 events.
 
-**Compiled plugins** (`.oop`, "openOMSI plugin") are build output, not sources. One file works on every system. The code is either Lua compiled into an obfuscated chunk, or WebAssembly (usually from Rust). They run in a sandbox with only the permissions they declare. See [Compiled plugins](#compiled-plugins).
+**Compiled plugins** (`.oop`, "ClassicOMSI plugin") are build output, not sources. One file works on every system. The code is either Lua compiled into an obfuscated chunk, or WebAssembly (usually from Rust). They run in a sandbox with only the permissions they declare. See [Compiled plugins](#compiled-plugins).
 
 **OMSI 2 plugins** are the original game's `.opl` files with their DLLs, loaded unchanged. See [OMSI 2 DLL plugins](#omsi-2-dll-plugins).
 
@@ -64,8 +64,8 @@ A plugin switched off is left out of the next game. Its files and settings stay.
 
 | File | Contents |
 | --- | --- |
-| `~/.openomsi/plugins-off.txt` | the plugins switched off, one per line, in lower case |
-| `~/.openomsi/plugins-status.json` | what the last game did with each plugin |
+| `~/.classicomsi/plugins-off.txt` | the plugins switched off, one per line, in lower case |
+| `~/.classicomsi/plugins-status.json` | what the last game did with each plugin |
 | `<data folder>/settings.schema.json` | the settings a plugin declared |
 | `<data folder>/settings.json` | the values the player chose |
 
@@ -77,7 +77,7 @@ On Windows `~` is `%USERPROFILE%`.
 
 ## Your first Lua plugin
 
-This takes about five minutes. You need openOMSI with plugins turned on (see [Turn plugins on](#turn-plugins-on)) and a text editor.
+This takes about five minutes. You need ClassicOMSI with plugins turned on (see [Turn plugins on](#turn-plugins-on)) and a text editor.
 
 1. Open the `plugins` folder next to the game. The launcher's **Plugins** page has a **Plugins folder** button. Create the folder if it is missing.
 2. Create a file `hello.lua` in it and paste this:
@@ -309,13 +309,13 @@ The keys of each element:
 
 Any other element with an `id` and `clickable = true` (a whole row, say) is clicked like a button.
 
-Unknown keys are ignored and an element of an unknown `type` is left out, so a plugin written for a newer openOMSI still shows its panels. A key of the wrong kind makes `ui.set` return `false` and the reason, such as `children[2].size: a number is expected`.
+Unknown keys are ignored and an element of an unknown `type` is left out, so a plugin written for a newer ClassicOMSI still shows its panels. A key of the wrong kind makes `ui.set` return `false` and the reason, such as `children[2].size: a number is expected`.
 
 **Limits per plugin:** 16 panels; 200 elements per panel (counting those in rows, boxes and map cards, and each card); 500 characters per text; 64 per id; rows and boxes 8 levels deep; 512 chart values or table cells; 8 notifications at a time.
 
 ### Panel versions
 
-`omsi.ui.version` says which panel features the game has. Test it in a plugin that should also run on an older openOMSI: `if omsi.ui and omsi.ui.version >= 2 then`.
+`omsi.ui.version` says which panel features the game has. Test it in a plugin that should also run on an older ClassicOMSI: `if omsi.ui and omsi.ui.version >= 2 then`.
 
 | Version | Added |
 | --- | --- |
@@ -379,7 +379,7 @@ With `overlay` the `map` element carries the plugin's own cards over the map, in
 
 Unknown keys are ignored. A card is held inside the map: never wider than it, never above its top. What still crosses the map's edge (the bottom of a card taller than the map) is cut: the background stops at the edge with rounded corners, and a text, icon or picture that does not fully fit is not drawn. Card buttons take clicks as in a panel; a press on the map beside them is still the navigator's.
 
-A `map` element outside a whole-frame panel is empty room, and its cards are laid out in that room. An older openOMSI ignores `overlay` and shows the map without cards. [`navigator_map.lua`](examples/plugins/navigator_map.lua) is a complete example.
+A `map` element outside a whole-frame panel is empty room, and its cards are laid out in that room. An older ClassicOMSI ignores `overlay` and shows the map without cards. [`navigator_map.lua`](examples/plugins/navigator_map.lua) is a complete example.
 
 ```lua
 omsi.ui.set("phone", { anchor = "navigator", frame = true, padding = 10, children = {
@@ -501,7 +501,7 @@ The player allows hosts in the in-game options (Plugins page, up to 3 entries) a
 
 ### The telemetry file
 
-A program that only wants to follow the player's bus (a fleet map, an in-vehicle terminal, a stream overlay) can read `~/.openomsi/telemetry.json` instead of being a plugin. On Windows it is `%USERPROFILE%\.openomsi\telemetry.json`.
+A program that only wants to follow the player's bus (a fleet map, an in-vehicle terminal, a stream overlay) can read `~/.classicomsi/telemetry.json` instead of being a plugin. On Windows it is `%USERPROFILE%\.classicomsi\telemetry.json`.
 
 1. Create the file once, empty.
 2. The game fills it from then on, about twice a second. It replaces the whole file each time, so a reader never sees half of it.
@@ -682,7 +682,7 @@ A Lua plugin gets Lua 5.4 with the safe libraries only: `string`, `table`, `math
 
 **Esc** also denies; **Enter** never approves. The game and other plugins keep running while the window waits. Reloading or unloading the plugin cancels the request. The window is translated into every interface language; plugin names, paths and arguments are shown literally.
 
-**What "Always allow" binds to.** The approval is saved in `~/.openomsi/plugin-process-permissions.json`. It covers the plugin's entry file, its folder's executable content (Lua modules, native `.dll`, `.so`, `.dylib` libraries and, for a folder plugin, the other package files) and the helper, each by SHA-256. Changing any of these, or moving the plugin, asks again. Saved data (`*.save.lua`, non-executable files in `data/` or `*.data/`) is not included, so `omsi.save()`, `omsi.storage` and `omsi.files` do not invalidate it. For a one-file plugin in the top-level `plugins` folder, sibling Lua files are included because `require` can load them; use a folder plugin to keep them apart. To revoke an approval, close the game and remove it from that file.
+**What "Always allow" binds to.** The approval is saved in `~/.classicomsi/plugin-process-permissions.json`. It covers the plugin's entry file, its folder's executable content (Lua modules, native `.dll`, `.so`, `.dylib` libraries and, for a folder plugin, the other package files) and the helper, each by SHA-256. Changing any of these, or moving the plugin, asks again. Saved data (`*.save.lua`, non-executable files in `data/` or `*.data/`) is not included, so `omsi.save()`, `omsi.storage` and `omsi.files` do not invalidate it. For a one-file plugin in the top-level `plugins` folder, sibling Lua files are included because `require` can load them; use a folder plugin to keep them apart. To revoke an approval, close the game and remove it from that file.
 
 **Deny** blocks every helper of that plugin for the rest of the session, even if the helper's name, content or arguments change.
 
@@ -742,7 +742,7 @@ Only the player gives it, in one of two places:
 
 The consent is bound to the plugin's code. It covers the entry file and, for a folder plugin, the code in its folder (Lua modules, native libraries, package files), as a SHA-256 fingerprint. A plugin whose code changes, an update from the catalog included, asks again. For a one-file plugin in the top-level plugins folder the fingerprint covers the other Lua files there too, because `require` can load them: put a plugin that asks for full access in a folder of its own.
 
-"Always allow" is kept in `~/.openomsi/native-plugins.txt`, never in the plugins folder, which downloads and catalog installs write into. A line names the plugin and the fingerprint of the code that was allowed:
+"Always allow" is kept in `~/.classicomsi/native-plugins.txt`, never in the plugins folder, which downloads and catalog installs write into. A line names the plugin and the fingerprint of the code that was allowed:
 
 ```text
 # Plugins with full access to this computer ...
@@ -934,12 +934,12 @@ A WebAssembly module calls every API function by its name (`openomsi.call("ui.se
 
 ### Build one
 
-Get the [openOMSI Development Tools](https://github.com/openOMSI-org/openOMSI-Development-Tools/releases): a desktop app with an editor, and `oopc`, the same compiler on the command line.
+Get the [ClassicOMSI Development Tools](https://github.com/openOMSI-org/openOMSI-Development-Tools/releases): a desktop app with an editor, and `oopc`, the same compiler on the command line.
 
 In the app:
 
 1. Press **New plugin**, give it a name, choose Lua or Rust, and press **Create plugin**.
-2. Press **Run in openOMSI**. The first time, the app asks where openOMSI is. It copies the plugin into the game's `plugins` folder and starts the game. With **Live** on, every save reaches the running game.
+2. Press **Run in ClassicOMSI**. The first time, the app asks where ClassicOMSI is. It copies the plugin into the game's `plugins` folder and starts the game. With **Live** on, every save reaches the running game.
 3. On the **Details** page, tick the permissions the plugin needs. **Match my code** ticks exactly what the code uses.
 4. On **Build and publish**, choose whether to sign, and press **Build**. The result is one `.oop` file.
 
@@ -1046,7 +1046,7 @@ obfuscation_level = 2
 | `entry` | no | Lua entry file, default `main.lua` |
 | `authors` | no | list of names |
 | `description` | no | a sentence or two |
-| `min_openomsi` | no | the oldest openOMSI it supports |
+| `min_openomsi` | no | the oldest ClassicOMSI it supports |
 | `permissions` | no | what it may do (see [Permissions](#permissions)) |
 | `license` | no | SPDX licence id |
 | `homepage` | no | a web address |
@@ -1078,7 +1078,7 @@ The file is encrypted, but the key is in the game, so it can be decrypted with e
 
 ## OMSI 2 DLL plugins
 
-openOMSI loads the original game's plugins: every `*.opl` under the `plugins` folder of each content root, searched recursively. The first content root's copy of an `.opl` wins.
+ClassicOMSI loads the original game's plugins: every `*.opl` under the `plugins` folder of each content root, searched recursively. The first content root's copy of an `.opl` wins.
 
 ### The `.opl` file
 
@@ -1089,7 +1089,7 @@ openOMSI loads the original game's plugins: every `*.opl` under the `plugins` fo
 | `[stringvarlist]` | a count, then string variable names |
 | `[systemvarlist]` | a count, then system variable names |
 | `[triggers]` | a count, then trigger names |
-| `[scripttexturelist]` | openOMSI only: a count, then script texture numbers |
+| `[scripttexturelist]` | ClassicOMSI only: a count, then script texture numbers |
 
 ### The DLL interface
 
@@ -1100,7 +1100,7 @@ The game loads the DLL and looks up its procedures, all `stdcall`:
 | `PluginStart(AOwner)` | yes |
 | `PluginFinalize` | yes, runs when the game ends |
 | `AccessVariable`, `AccessStringVariable`, `AccessSystemVariable`, `AccessTrigger` | no |
-| `AccessScriptTexture`, `AccessScriptTexturePointer`, `AccessTicketRequest` | no, openOMSI only |
+| `AccessScriptTexture`, `AccessScriptTexturePointer`, `AccessTicketRequest` | no, ClassicOMSI only |
 
 A missing required procedure gives "Could not load plugin …: procedure … not found!". A missing optional one gives "Loading plugin …: procedure … not found!".
 
@@ -1113,7 +1113,7 @@ Every frame, plugin by plugin:
 
 `index` is the position in the plugin's own list. Names the vehicle does not have are skipped.
 
-### Differences in openOMSI
+### Differences in ClassicOMSI
 
 - A DLL the game can load directly (same system and architecture, for example a 64-bit DLL in the 64-bit game) runs in-process.
 - Otherwise it runs in `omsi-plugin-host32.exe`, a 32-bit Windows helper that loads the DLL and talks to the game once per frame. On Windows it runs directly; on macOS and Linux through Wine (`wine` on the `PATH`, or the `OMSI_WINE` variable). The game looks for the helper next to itself; `OMSI_PLUGIN_HOST32` overrides the path.
@@ -1124,7 +1124,7 @@ Every frame, plugin by plugin:
 
 ### Game values as variables
 
-Many OMSI 2 plugins read the bus's position, its type or the map from fixed memory addresses of `Omsi.exe`, which cannot work in openOMSI. Instead, list **`openomsi_<key>`** in `[varlist]` or `[stringvarlist]`, where `<key>` is any key of [`omsi.info()`](PLUGIN_API.md#omsiinfo): `openomsi_tile_x`, `openomsi_tile_pos_x`, `openomsi_heading`, `openomsi_map_path`, and so on. OMSI 2 has no variables by these names and skips them, so one `.opl` serves both games.
+Many OMSI 2 plugins read the bus's position, its type or the map from fixed memory addresses of `Omsi.exe`, which cannot work in ClassicOMSI. Instead, list **`openomsi_<key>`** in `[varlist]` or `[stringvarlist]`, where `<key>` is any key of [`omsi.info()`](PLUGIN_API.md#omsiinfo): `classicomsi_tile_x`, `classicomsi_tile_pos_x`, `classicomsi_heading`, `openomsi_map_path`, and so on. OMSI 2 has no variables by these names and skips them, so one `.opl` serves both games.
 
 - Values are available while the player drives a bus. Numbers and booleans come as variables, texts as string variables.
 - Names are matched without regard to case. A real vehicle script variable of the same name takes precedence.
@@ -1134,7 +1134,7 @@ Many OMSI 2 plugins read the bus's position, its type or the map from fixed memo
 
 ### Script textures
 
-OMSI 2 gives plugins no way into the vehicle's `[scripttexture]`s; tools such as OmsiHook reach them in `Omsi.exe`'s memory. openOMSI adds a tag and a procedure for it. OMSI 2 skips both.
+OMSI 2 gives plugins no way into the vehicle's `[scripttexture]`s; tools such as OmsiHook reach them in `Omsi.exe`'s memory. ClassicOMSI adds a tag and a procedure for it. OMSI 2 skips both.
 
 ```text
 [scripttexturelist]
@@ -1198,7 +1198,7 @@ An older `omsi-plugin-host32.exe` without this procedure does not pass it on, an
 scripts/build-plugin-host.sh
 ```
 
-It needs `rustup target add i686-pc-windows-gnu` and MinGW (`brew install mingw-w64` or `apt install mingw-w64`). Copy `dist/omsi-plugin-host32.exe` next to the game. See [Building from source](BUILDING.md) for building openOMSI itself.
+It needs `rustup target add i686-pc-windows-gnu` and MinGW (`brew install mingw-w64` or `apt install mingw-w64`). Copy `dist/omsi-plugin-host32.exe` next to the game. See [Building from source](BUILDING.md) for building ClassicOMSI itself.
 
 ## Distributing a plugin
 
@@ -1245,7 +1245,7 @@ An update is a pull request that changes the files and raises `version`. The lau
 | `license` | yes | SPDX id of an open-source licence, at most 40 characters |
 | `tags` | no | a list of words |
 | `homepage` | no | a web address |
-| `min_game` | no | the oldest openOMSI it needs |
+| `min_game` | no | the oldest ClassicOMSI it needs |
 
 ### What the catalog does not take
 
@@ -1260,16 +1260,16 @@ Plugins that only work with paid add-ons are fine; say so in the description.
 - It installs a plugin as `plugins/<id>/` only when every file's size and SHA-256 match `catalog.json`.
 - It refuses to overwrite a `plugins/<id>/` folder that did not come from the catalog.
 - It offers an update when `version` goes up, and keeps `plugins/<id>/data/` on an update.
-- It reads `catalog.json` each time **Browse** opens: a plugin added to the catalog shows up at once, without a new openOMSI version.
+- It reads `catalog.json` each time **Browse** opens: a plugin added to the catalog shows up at once, without a new ClassicOMSI version.
 - **Remove** deletes the plugin's files, settings and saved data.
 - A plugin taken out of the catalog stays in the game of those who installed it (with its saved data); **Browse** marks it *No longer in the catalog* and offers **Remove**.
-- An entry that breaks a rule is left out of the list. A catalog newer than the launcher asks you to update openOMSI.
+- An entry that breaks a rule is left out of the list. A catalog newer than the launcher asks you to update ClassicOMSI.
 
 ## Debugging
 
-- **Watch `game.log`** (in `~/.openomsi/`) while you work. Every `omsi.log` and `print` line and every error is there, tagged `[lua <name>]`. `omsi.warn`, `omsi.error` and `omsi.debug` write at other levels; debug lines show with `RUST_LOG=debug`.
+- **Watch `game.log`** (in `~/.classicomsi/`) while you work. Every `omsi.log` and `print` line and every error is there, tagged `[lua <name>]`. `omsi.warn`, `omsi.error` and `omsi.debug` write at other levels; debug lines show with `RUST_LOG=debug`.
 - **Save to reload.** The game reloads a changed plugin within a second and says "Lua plugin <name> reloaded". The Development Tools' **Live** switch does the same for a project.
-- **Check the status.** `~/.openomsi/plugins-status.json` and the launcher's **Plugins** page show whether each plugin loaded, failed (with the error) or was switched off.
+- **Check the status.** `~/.classicomsi/plugins-status.json` and the launcher's **Plugins** page show whether each plugin loaded, failed (with the error) or was switched off.
 - **Find variable names.** The bus's `.osc` scripts list them, and so does `omsi.vars()`. The environment variable `OMSI_WATCH_VARS=Velocity,throttle` logs every change of those variables (see [Environment variables](DEBUG_FLAGS.md)).
 - **Catch expected errors** with `pcall`. A wrong argument is an error that names the function and the argument.
 - **Test for features** with `omsi.game.has("weather.set")` and `omsi.ui.version` when a plugin should run on older versions too.

@@ -1,4 +1,4 @@
-//! The Add-ons page's list: projects others make for openOMSI, each a link to its own page.
+//! The Add-ons page's list: projects others make for ClassicOMSI, each a link to its own page.
 //! The list is `addons.json` of [openOMSI-org/add-ons-list](https://github.com/openOMSI-org/add-ons-list),
 //! read from the web each time the page opens, so an entry merged or removed there shows or
 //! goes for everyone without a release (`docs/ADDONS.md` says how one gets in). Without a
@@ -15,7 +15,7 @@ pub const LIST_URL: &str =
 /// Where an entry's icon is: `{FILES_URL}<id>/<file>`.
 const FILES_URL: &str = "https://raw.githubusercontent.com/openOMSI-org/add-ons-list/main/addons/";
 
-/// The list's format; a newer one is not read (the page then says to update openOMSI).
+/// The list's format; a newer one is not read (the page then says to update ClassicOMSI).
 const VERSION: u32 = 1;
 const MAX_LIST: u64 = 1 << 20;
 const MAX_ICON: u64 = 10_000;
@@ -126,7 +126,7 @@ fn read(text: &str) -> Result<Vec<Addon>, String> {
         serde_json::from_str(text).map_err(|e| format!("the add-on list does not read: {e}"))?;
     if list.version > VERSION {
         return Err(
-            "the add-on list is newer than this launcher: update openOMSI to see it".into(),
+            "the add-on list is newer than this launcher: update ClassicOMSI to see it".into(),
         );
     }
     let mut ids = HashSet::new();

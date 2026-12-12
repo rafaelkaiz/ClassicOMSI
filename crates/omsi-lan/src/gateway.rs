@@ -782,7 +782,7 @@ pub(crate) fn mods_tunnel(host: std::net::SocketAddr, session: u64) -> Option<St
 
 /// The WebSocket gateway of a host joined straight over UDP (by code or address), when its TCP
 /// port is out of reach: a dedicated server's web port on the same address (`web_port`, 27025 by
-/// default, or the UDP port + 10 as the defaults have them), if an openOMSI status answers there
+/// default, or the UDP port + 10 as the defaults have them), if a ClassicOMSI status answers there
 /// within 3 s. `ws://<address>/ws`, as a tunnel's.
 pub(crate) fn host_web_gateway(host: std::net::SocketAddr) -> Option<String> {
     let mut ports = vec![host.port().saturating_add(10), 27025];

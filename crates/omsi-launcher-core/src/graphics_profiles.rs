@@ -64,7 +64,7 @@ pub const GRAPHICS_PROFILE_KEYS: [&str; 59] = [
     "gpu_texture_compression",
 ];
 
-/// The folder of the saved graphics profiles, a file each (`~/.openomsi/graphics_profiles/`).
+/// The folder of the saved graphics profiles, a file each (`~/.classicomsi/graphics_profiles/`).
 pub(crate) fn graphics_profiles_dir(base: &Path) -> PathBuf {
     base.join("graphics_profiles")
 }
@@ -129,7 +129,7 @@ pub(crate) fn migrate_graphics_profiles(base: &Path) {
     }
 }
 
-/// The saved graphics profiles by name (`~/.openomsi/graphics_profiles/`, a file each). A
+/// The saved graphics profiles by name (`~/.classicomsi/graphics_profiles/`, a file each). A
 /// file that cannot be read is left out; the others are not lost with it.
 pub fn graphics_profiles() -> std::collections::BTreeMap<String, Value> {
     graphics_profiles_in(&data_dir())

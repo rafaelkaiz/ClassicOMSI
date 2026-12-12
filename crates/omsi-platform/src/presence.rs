@@ -1,22 +1,19 @@
-//! "Playing now": while a game session runs it tells the project's presence service (a
-//! Cloudflare Worker, `services/presence/`) every few minutes that one more openOMSI is being
-//! played, and says goodbye when it ends. The website and the README show the count.
+//! "Playing now": while a game session runs it tells a presence service (such as
+//! `services/presence/`) every few minutes that one more ClassicOMSI is being
+//! played, and says goodbye when it ends.
 //!
 //! What goes out is a random id made for this session alone (not kept anywhere, a new one
 //! every start), the game's version and the kind of system (windows, macos, linux,
 //! android) - no name, no map, nothing of the computer. The service keeps an id for 25
 //! minutes after its last word and stores no addresses.
 //!
-//! Setting `presence` (on by default; the launcher's Settings → General: "Count me on the
-//! website's 'playing now'"). `OMSI_NO_PRESENCE=1` switches it off, `OMSI_PRESENCE_URL`
-//! points it at another service (tests).
+//! ClassicOMSI has no such service of its own: nothing is sent unless `OMSI_PRESENCE_URL`
+//! names one. `OMSI_NO_PRESENCE=1` and the setting `presence=0` switch it off.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-/// The project's presence service (`services/presence/`, deployed with wrangler).
-pub const SERVICE: &str = "https://presence.openomsi.org";
 /// How often a running game says it is still there (the service forgets one after 25 min).
 /// (Every three minutes, a few hundred players used up the free plan's 100 000 requests a
 /// day by the evening, and the counter answered nobody until midnight UTC.)
@@ -110,10 +107,7 @@ impl Presence {
             log::info!("presence: not counted on the website (setting presence=0)");
             return None;
         }
-        let base = omsi_cfg::flags::OMSI_PRESENCE_URL
-            .var()
-            .map(str::to_string)
-            .unwrap_or_else(|| SERVICE.to_string());
+        let base = omsi_cfg::flags::OMSI_PRESENCE_URL.var()?.to_string();
         let base = base.trim_end_matches('/').to_string();
         let stop = Arc::new(AtomicBool::new(false));
         let flag = stop.clone();
@@ -123,7 +117,7 @@ impl Presence {
                 let agent = ureq::AgentBuilder::new()
                     .timeout_connect(Duration::from_secs(10))
                     .timeout(Duration::from_secs(15))
-                    .user_agent(&format!("openOMSI/{}", crate::updater::current_version()))
+                    .user_agent(&format!("ClassicOMSI/{}", crate::updater::current_version()))
                     .build();
                 let id = session_id();
                 let hello = serde_json::json!({ "id": id, "v": crate::updater::current_version(), "os": system() });

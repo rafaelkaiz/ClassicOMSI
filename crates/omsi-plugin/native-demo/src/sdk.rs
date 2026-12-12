@@ -1,4 +1,4 @@
-//! A small SDK for native openOMSI plugins: the C interface of `omsi_plugin::native` as
+//! A small SDK for native ClassicOMSI plugins: the C interface of `omsi_plugin::native` as
 //! safe Rust. Copy this file into a plugin, or use it as the model of a bigger one.
 //!
 //! ```ignore

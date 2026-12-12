@@ -8,7 +8,7 @@ fn hosted_session_enforces_session_buses_on_host_own_bus() {
     // test to English and also check the source recorded for the shown text, so neither
     // can translate the message under us.
     crate::with_test_language("ENG", || {
-        let mut app = crate::assemble_app(Args::parse_from(["openomsi"]), Default::default());
+        let mut app = crate::assemble_app(Args::parse_from(["classicomsi"]), Default::default());
         omsi_ui::i18n::set_language("en");
         let session_bus_error = |msg: &str| {
             assert_eq!(

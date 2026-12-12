@@ -445,7 +445,7 @@ mod tests {
         assert_eq!(sky_weather(&w, None).clouds, None);
         w.clouds.0 = "-1".into();
         assert_eq!(sky_weather(&w, Some(false)).clouds, None);
-        // openOMSI's fair-weather cumulus in a sky without a weather are only drawn
+        // ClassicOMSI's fair-weather cumulus in a sky without a weather are only drawn
         w.clouds.0 = "Cumulus 1".into();
         w.decorative_clouds = true;
         assert_eq!(sky_weather(&w, Some(false)).clouds, None);

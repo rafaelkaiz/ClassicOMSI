@@ -137,7 +137,7 @@ mod tests {
 
     #[test]
     fn any_program_may_decrypt_a_stored_entitlement() {
-        let access = access(&CFString::new("org.openomsi.test")).unwrap();
+        let access = access(&CFString::new("org.classicomsi.test")).unwrap();
         let rules = decrypt_rules(&access);
         assert!(!rules.is_empty());
         for rule in rules.iter() {

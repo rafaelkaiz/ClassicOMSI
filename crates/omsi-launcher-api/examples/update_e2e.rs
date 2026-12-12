@@ -1,5 +1,5 @@
 //! The launcher's update from end to end, without a window: put this program into an
-//! installed openOMSI (as `openomsi-launcher-app`, in place of the launcher), point
+//! installed ClassicOMSI (as `classicomsi-launcher-app`, in place of the launcher), point
 //! `OMSI_UPDATE_URL` at a release description, and it checks, downloads, installs and starts
 //! the new program the way the launcher's page does (`update_check`, `update_install`,
 //! `update_status` until "restarting", then the window's `update_relaunch`).
@@ -45,9 +45,9 @@ fn main() {
     // (the window's `update_relaunch`)
     let place = omsi_platform::updater::install_place().expect("install place");
     let game = place.exe.with_file_name(if cfg!(windows) {
-        "openomsi.exe"
+        "classicomsi.exe"
     } else {
-        "openomsi"
+        "classicomsi"
     });
     let program = if game.is_file() {
         game

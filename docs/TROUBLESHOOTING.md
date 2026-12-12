@@ -1,6 +1,6 @@
 # Troubleshooting
 
-What to do when openOMSI does not start, runs slowly or behaves oddly, where the logs are, how to
+What to do when ClassicOMSI does not start, runs slowly or behaves oddly, where the logs are, how to
 check your content, and how to report a bug.
 
 ## Common problems
@@ -41,16 +41,16 @@ For exact measurements, see [Command line](COMMAND_LINE.md#measuring-performance
 
 ## A version does not start
 
-openOMSI repairs a start that breaks on its own. When started (a double click, the launcher), it
+ClassicOMSI repairs a start that breaks on its own. When started (a double click, the launcher), it
 first starts a small watcher without a window. If the launcher crashes, ends on an error, or has
 not drawn its first frames after two minutes, the watcher steps in. It does so when that version
 never started on this computer, or failed twice in a row:
 
 1. A newer release, when there is one, is downloaded and installed (its program must start before
-   it replaces anything), and openOMSI starts again.
+   it replaces anything), and ClassicOMSI starts again.
 2. Else the version the last update replaced is put back. It is kept until the new version has
    started well once.
-3. Else openOMSI starts once more in **safe mode**.
+3. Else ClassicOMSI starts once more in **safe mode**.
 4. Else a message says what to do: download the latest release, and where the log is.
 
 Each step is told in a message box. A version that failed is never installed again on this
@@ -59,7 +59,7 @@ version goes back to the one before, or on to a fixed one, at the next start.
 
 A crash in the middle of a drive is not a broken start: nothing is changed then.
 
-The watcher keeps its record in `~/.openomsi/guard/` (`guard.log`, `starts.json`,
+The watcher keeps its record in `~/.classicomsi/guard/` (`guard.log`, `starts.json`,
 `bad-versions`). On Android the next start after one that never reached the launcher looks for an
 update at once; going back is the system's business there.
 
@@ -83,12 +83,12 @@ itself after failed starts. If the game runs in safe mode, try in turn:
   says so in a desktop dialog and in the terminal. A window that opens but stays empty (#2713):
   the launcher turns WebKitGTK's DMA-BUF renderer off by default, and when its page has drawn
   nothing 7 s after the start it starts once more with accelerated compositing off too (the
-  same as starting it with `OPENOMSI_WEBVIEW_SAFE=1`). Errors of the page itself go into
+  same as starting it with `CLASSICOMSI_WEBVIEW_SAFE=1`). Errors of the page itself go into
   `launcher.log` (`webview: page error: ...`). `WEBKIT_DISABLE_DMABUF_RENDERER=0` brings the
   DMA-BUF renderer back.
 
 When nothing helps, the game says why, names the launcher's log (`launcher.log`, see
-[Logs](#logs)) and offers to start with its own menu instead (the same as `openomsi --menu`), so
+[Logs](#logs)) and offers to start with its own menu instead (the same as `classicomsi --menu`), so
 the game can be played while the launcher is fixed. Started on its own, the launcher hands its
 failure to the game program, which asks the same.
 
@@ -125,7 +125,7 @@ A SteamOS update can remove the package again; then run the same commands once m
 
 ## Logs
 
-All in `~/.openomsi` (on Windows `C:\Users\<you>\.openomsi`):
+All in `~/.classicomsi` (on Windows `C:\Users\<you>\.classicomsi`):
 
 | File | What it holds |
 | --- | --- |
@@ -161,8 +161,8 @@ games → Show the log file** opens a running or recently ended game's log.
 ### From the command line
 
 ```bash
-openomsi --check "Vehicles/MAN_SD200/MAN_SD80.bus"
-openomsi --check maps/Grundorf --root "/path/to/OMSI 2" --deep
+classicomsi --check "Vehicles/MAN_SD200/MAN_SD80.bus"
+classicomsi --check maps/Grundorf --root "/path/to/OMSI 2" --deep
 ```
 
 The findings go to the terminal as one JSON line. No window opens. See
@@ -170,7 +170,7 @@ The findings go to the terminal as one JSON line. No window opens. See
 
 ### A whole installation
 
-When you build openOMSI from source, `omsi-check` loads every content file of an installation and
+When you build ClassicOMSI from source, `omsi-check` loads every content file of an installation and
 reports what failed (see [Building from source](BUILDING.md)):
 
 ```bash
@@ -182,12 +182,11 @@ cargo run --release -p omsi-check -- "/path/to/OMSI 2"
 1. When the game ends on an error, the launcher shows it with **Copy report** and **Report on
    GitHub**.
 2. Make a **support package**: **Settings → General → Support → Support package**. It saves a ZIP
-   into `~/.openomsi` with the system, graphics card, driver, settings, controllers, last map and
+   into `~/.classicomsi` with the system, graphics card, driver, settings, controllers, last map and
    bus, and the game records of the last 30 days. No paths, names, chat or addresses. Nothing is
-   sent. `openomsi --export-diagnostics <file.zip>` makes one without starting the game.
+   sent. `classicomsi --export-diagnostics <file.zip>` makes one without starting the game.
 3. Look inside the ZIP, then attach it to an
-   [issue on GitHub](https://github.com/openOMSI-org/openOMSI/issues), or ask on
-   [Discord](https://discord.gg/openomsi).
+   [issue on GitHub](https://github.com/rafaelkaiz/ClassicOMSI/issues).
 
 Never attach an API key (such as your Tomorrow.io key) to a report.
 

@@ -8,9 +8,9 @@ use std::sync::{
 };
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-pub const DEFAULT_APP_ID: &str = "1568733650634145792";
-const WEBSITE: &str = "https://openomsi.org/";
-const COMMUNITY: &str = "https://discord.gg/openomsi";
+/// ClassicOMSI has no Discord application of its own: the setting `discord_app_id` names one.
+pub const DEFAULT_APP_ID: &str = "";
+const WEBSITE: &str = crate::updater::REPO_URL;
 const MAX_FRAME: usize = 64 * 1024;
 #[cfg(not(test))]
 const POLL: Duration = Duration::from_millis(100);
@@ -143,7 +143,7 @@ impl ServerLimit {
 
 fn party_id(session: u64) -> String {
     use sha2::Digest;
-    let digest = sha2::Sha256::digest(format!("openomsi-discord-party:{session}"));
+    let digest = sha2::Sha256::digest(format!("classicomsi-discord-party:{session}"));
     digest[..12].iter().map(|b| format!("{b:02x}")).collect()
 }
 
@@ -198,7 +198,7 @@ impl Presence {
         if multiplayer && party.is_none() {
             state.push(tr("Multiplayer"));
         }
-        let mut large_text = String::from("openOMSI");
+        let mut large_text = String::from("ClassicOMSI");
         if show.map {
             large_text.push_str(&format!(" | {map}"));
         }
@@ -231,7 +231,7 @@ impl Presence {
         (enabled && !launching && !game_running).then(|| Self {
             details: tr("In launcher"),
             state: tr("Preparing a drive"),
-            large_text: "openOMSI".into(),
+            large_text: "ClassicOMSI".into(),
             buttons: buttons(show_buttons),
             ..Default::default()
         })
@@ -242,10 +242,7 @@ fn buttons(shown: bool) -> Vec<(String, &'static str)> {
     if !shown {
         return Vec::new();
     }
-    vec![
-        (tr("Get openOMSI"), WEBSITE),
-        (tr("Join the Discord"), COMMUNITY),
-    ]
+    vec![(tr("Get ClassicOMSI"), WEBSITE)]
 }
 
 fn delay_text(delay: f32) -> String {
@@ -566,7 +563,7 @@ impl Discord {
         } else {
             app_id.trim()
         };
-        if !app_id.chars().all(|c| c.is_ascii_digit()) {
+        if app_id.is_empty() || !app_id.chars().all(|c| c.is_ascii_digit()) {
             return None;
         }
         let wanted = Arc::new(Mutex::new(None));
@@ -778,6 +775,8 @@ fn run_with<T: Read + Write>(
 mod tests {
     use super::*;
 
+    const TEST_APP_ID: &str = "123456789012345678";
+
     fn pair() -> (std::net::TcpStream, std::net::TcpStream) {
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let client = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
@@ -863,10 +862,10 @@ mod tests {
         let p = Presence::for_game(&online, show).unwrap();
         assert_eq!(p.details, "Map | Line 5");
         assert_eq!(p.state, "Bus | Tour 2");
-        assert_eq!(p.large_text, "openOMSI | Map | Full bus name");
+        assert_eq!(p.large_text, "ClassicOMSI | Map | Full bus name");
         assert_eq!(p.small, Some(("online", "Multiplayer".into())));
         assert_eq!(p.party, Some((party_id(7), 3, 16)));
-        assert_eq!(p.buttons.len(), 2);
+        assert_eq!(p.buttons.len(), 1);
         let walk = Presence::for_game(
             &Game {
                 map: Some("Map"),
@@ -913,7 +912,7 @@ mod tests {
         let hidden = Presence::for_game(&game, none).unwrap();
         assert_eq!(hidden.details, "");
         assert_eq!(hidden.state, "Driving");
-        assert_eq!(hidden.large_text, "openOMSI");
+        assert_eq!(hidden.large_text, "ClassicOMSI");
         assert_eq!(hidden.small, Some(("bus", "Driving".into())));
         assert_eq!(hidden.party, None);
         assert!(hidden.buttons.is_empty());
@@ -1069,7 +1068,7 @@ mod tests {
         let worker_stop = stop.clone();
         let worker = std::thread::spawn(move || {
             run_with(
-                DEFAULT_APP_ID.into(),
+                TEST_APP_ID.into(),
                 worker_wanted,
                 worker_stop,
                 1234,
@@ -1080,7 +1079,7 @@ mod tests {
 
         let hello = receive(&mut peer_one, deadline);
         let hello: serde_json::Value = serde_json::from_slice(&hello.body).unwrap();
-        assert_eq!(hello["client_id"], DEFAULT_APP_ID);
+        assert_eq!(hello["client_id"], TEST_APP_ID);
         ready_fragmented(&mut peer_one);
 
         let first = receive(&mut peer_one, deadline);
@@ -1118,7 +1117,7 @@ mod tests {
         let hello = receive(&mut peer_two, deadline);
         assert_eq!(
             serde_json::from_slice::<serde_json::Value>(&hello.body).unwrap()["client_id"],
-            DEFAULT_APP_ID
+            TEST_APP_ID
         );
         ready_fragmented(&mut peer_two);
         let resent = receive(&mut peer_two, deadline);
@@ -1151,23 +1150,17 @@ mod tests {
         let wanted = Arc::new(Mutex::new(Some(Presence {
             details: "Map".into(),
             state: "On foot".into(),
-            large_text: "openOMSI".into(),
+            large_text: "ClassicOMSI".into(),
             ..Default::default()
         })));
         let stop = Arc::new(AtomicBool::new(false));
         let worker_stop = stop.clone();
         let worker = std::thread::spawn(move || {
             let mut client = Some(client);
-            run_with(
-                DEFAULT_APP_ID.into(),
-                wanted,
-                worker_stop,
-                1234,
-                move || {
-                    connector_attempts.fetch_add(1, Ordering::Relaxed);
-                    client.take()
-                },
-            )
+            run_with(TEST_APP_ID.into(), wanted, worker_stop, 1234, move || {
+                connector_attempts.fetch_add(1, Ordering::Relaxed);
+                client.take()
+            })
         });
         let deadline = Instant::now() + Duration::from_secs(2);
         let _hello = receive(&mut peer, deadline);
@@ -1186,7 +1179,7 @@ mod tests {
         let p = Presence {
             details: "🚌".repeat(130),
             state: "line".into(),
-            large_text: "openOMSI".into(),
+            large_text: "ClassicOMSI".into(),
             small: Some(("bus", "Driving".into())),
             party: Some(("abc".into(), 2, 8)),
             buttons: vec![("x".repeat(40), WEBSITE)],
@@ -1213,7 +1206,7 @@ mod tests {
         omsi_launcher_lib::i18n::pin_language("ENG");
         let idle = Presence::for_launcher(true, false, false, true).unwrap();
         assert_eq!(idle.details, "In launcher");
-        assert_eq!(idle.buttons.len(), 2);
+        assert_eq!(idle.buttons.len(), 1);
         assert!(
             Presence::for_launcher(true, false, false, false)
                 .unwrap()
@@ -1332,7 +1325,7 @@ mod tests {
     }
 
     #[test]
-    fn empty_application_id_uses_the_project_application() {
-        assert_eq!(DEFAULT_APP_ID, "1568733650634145792");
+    fn no_application_id_starts_nothing() {
+        assert!(Discord::start("").is_none());
     }
 }

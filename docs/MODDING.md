@@ -1,25 +1,25 @@
 # Modding
 
-This page is the starting point for people who make buses, maps and objects for openOMSI. It
-lists what openOMSI reads exactly like OMSI 2, which OMSI 2 limits it lifts, and the keywords it
+This page is the starting point for people who make buses, maps and objects for ClassicOMSI. It
+lists what ClassicOMSI reads exactly like OMSI 2, which OMSI 2 limits it lifts, and the keywords it
 adds, with links to the detailed pages.
 
 ## OMSI 2 content works as it is
 
-openOMSI reads OMSI 2 content without conversion: `.bus`, `.ovh`, `.sco`, `.sli`, `model.cfg`,
+ClassicOMSI reads OMSI 2 content without conversion: `.bus`, `.ovh`, `.sco`, `.sli`, `model.cfg`,
 `.o3d`, `.x`, `.osc` scripts, varlists, sound configs, maps, timetables and depot files. A mod made
 for OMSI 2 needs no changes.
 
-Everything on this page is an addition. A file that uses an openOMSI keyword still loads in
+Everything on this page is an addition. A file that uses a ClassicOMSI keyword still loads in
 OMSI 2, which skips lines it does not know. Extra values written after the ones OMSI 2 reads are
 ignored there too.
 
 - File formats in detail: [File formats](FORMATS.md).
 - Installing mods and the content folder: [Mods](MODS.md).
 
-## Limits openOMSI lifts
+## Limits ClassicOMSI lifts
 
-| Area | OMSI 2 | openOMSI |
+| Area | OMSI 2 | ClassicOMSI |
 |---|---|---|
 | Memory | 32-bit program, about 2 GB of address space | 64-bit, no address-space limit |
 | Texture size | Limited by memory and Direct3D 9 | Up to 16384 × 16384, halved until the card accepts it |
@@ -192,7 +192,7 @@ lights_on
 ### Interior lamps
 
 OMSI 2 lights a mesh with at most four `[interiorlight]` lamps, the four numbers of its
-`[illumination_interior]`. openOMSI reads up to 63. Write the extra lamp numbers on the lines
+`[illumination_interior]`. ClassicOMSI reads up to 63. Write the extra lamp numbers on the lines
 after the first four. A blank line ends the list.
 
 ```text
@@ -234,7 +234,7 @@ lights_innen
   - Line 3: the variable that switches the light. Default: the `[matl_lightmap]`'s variable.
 - The mesh needs a `[matl_lightmap]` or `[matl_nightmap]`. A night map alone has no switch:
   give the variable on line 3.
-- openOMSI samples the map on every triangle of those materials. The lit triangles are
+- ClassicOMSI samples the map on every triangle of those materials. The lit triangles are
   gathered into groups, and each group becomes an `[interiorlight]` at the centre of its light,
   in its light's colour. A bigger and brighter lit area reaches further.
 - The lamps are added to every mesh that has an `[illumination_interior]`, so the seats,
@@ -257,7 +257,7 @@ lights_innen
 
 `[led_glow_effect] <value>` (0 to 1) says how much an LED panel's dots glow: `1` is the full
 **LED glow** setting, `0.5` half of it, `0` means the material is no LED panel. Without it,
-openOMSI guesses: a material with a `\S:n` script mask and an all-white light map counts as an
+ClassicOMSI guesses: a material with a `\S:n` script mask and an all-white light map counts as an
 LED panel.
 
 Both keywords are described in full in [File formats](FORMATS.md).
@@ -302,7 +302,7 @@ scripts (`coll_energy`, `{trigger:collision}`) run the same way either way.
 - **Glass.** A windscreen is laminated: it cracks in a web round a crushed spot and stays in
   its frame. A side or rear window is tempered: it crumbles into small cubes over the whole
   pane, and most of the time it falls out a moment later, its crumbs dropping to the road.
-  openOMSI takes a pane named like a windscreen, or one facing forward at the front, for a
+  ClassicOMSI takes a pane named like a windscreen, or one facing forward at the front, for a
   windscreen, and any other pane for tempered glass.
 - **Engine.** Where the engine's place is known, a blow near it damages it. A damaged engine
   gives less drive, misfires now and then and smokes out of the engine bay, light grey at
@@ -313,7 +313,7 @@ The workshop's repair mends all of it.
 
 ### Where the engine is
 
-openOMSI does not guess where an engine is. It uses the vehicle file's `[damage_engine]`, or
+ClassicOMSI does not guess where an engine is. It uses the vehicle file's `[damage_engine]`, or
 the sound configuration: the engine's running sounds (those whose pitch, volume or condition
 follows `engine_n`) are placed where they come from. The place is taken only when at least
 one of them has a `[3d]` place of its own (one at the model's origin is heard all round and
@@ -359,7 +359,7 @@ laminated
 ### Script variables
 
 A vehicle's scripts see the damage in these variables, if they declare them in a varlist.
-openOMSI writes them every frame.
+ClassicOMSI writes them every frame.
 
 | Variable | What it holds |
 |---|---|
@@ -496,7 +496,7 @@ lamp_yaw
 The picture is 1280 x 1024, 0.09375 degrees a pixel (-60 to 60 across, 36 to -60 up/down); the
 lamp covers that whole frame. The twin's place and direction are mirrored, but its offsets are
 not, so both beams steer the same way. The two offsets come in the opposite order from the
-openOMSI layout above. A block with no picture name after the flag is read in the openOMSI
+ClassicOMSI layout above. A block with no picture name after the flag is read in the ClassicOMSI
 layout, so both can live in one model.
 
 With shadows on, the player's headlamps also cast shadows in Enhanced. The front lamps that
@@ -533,7 +533,7 @@ number 4. A cab screen showing `reflexion4.bmp` then shows that camera.
 
 ### Passenger doors
 
-OMSI 2 has door variables for eight `[entry]` and eight `[exit]` paths. openOMSI has them for
+OMSI 2 has door variables for eight `[entry]` and eight `[exit]` paths. ClassicOMSI has them for
 sixteen of each: `PAX_Entry8_Open` to `PAX_Entry15_Open`, the same with `_Req`, and the same for
 `PAX_Exit`.
 
@@ -553,7 +553,7 @@ outside a closed door, in the aisle or on the upper deck do not count.
 
 ### Passenger places
 
-In openOMSI a `[passpos]` may name script variables on the lines after its five values:
+In ClassicOMSI a `[passpos]` may name script variables on the lines after its five values:
 
 ```text
 [passpos]
@@ -577,7 +577,7 @@ seat_12_taken
 ## Blind spot sensors: what the traffic sees
 
 OMSI 2 scripts cannot ask the game what is around the vehicle, so a blind spot monitor in an
-add-on could only be faked (a timer, a fixed route trigger). openOMSI measures it: the AI
+add-on could only be faked (a timer, a fixed route trigger). ClassicOMSI measures it: the AI
 traffic looks at the cars around the player's bus each frame and puts the result into six
 variables of the bus's varlists.
 
@@ -619,7 +619,7 @@ in the zones.
 
 ### Ticket validators
 
-OMSI 2 uses only the last `[stamper]` of a `passengercabin.cfg`. openOMSI keeps every
+OMSI 2 uses only the last `[stamper]` of a `passengercabin.cfg`. ClassicOMSI keeps every
 `[stamper]` of every section. A passenger stamps at the validator nearest to the door they came
 in by.
 
@@ -701,7 +701,7 @@ positions, not coordinates on the globe.
 ### Bus radio display
 
 A radio script that shows the station and song declares the string variable `Snd_Radio_Text`
-(in a `[stringvarnamelist]` file of the bus) and shows it in a text texture. openOMSI writes the
+(in a `[stringvarnamelist]` file of the bus) and shows it in a text texture. ClassicOMSI writes the
 text there while the radio plays: ten characters, with longer text scrolling.
 
 The radio itself reacts to the variables of OMSI's radio plugins:
@@ -764,7 +764,7 @@ baseline.
 ## Trolleybuses
 
 OMSI 2 has no overhead wire of its own. Its trolleybus add-ons ship a plugin DLL that reads
-Omsi.exe's memory and cannot run in openOMSI. openOMSI simulates the wire itself. A trolleybus
+Omsi.exe's memory and cannot run in ClassicOMSI. ClassicOMSI simulates the wire itself. A trolleybus
 add-on needs two things:
 
 1. **In the vehicle's `.bus`:** a `[trolley_pole]` per pole (roof hinge, boom length, spring
@@ -804,7 +804,7 @@ In a multiplayer session, other players see up to 7 doors, 15 wheels and 127 lam
 
 | Page | Covers |
 |---|---|
-| [File formats](FORMATS.md) | Every OMSI 2 file format as openOMSI reads it |
+| [File formats](FORMATS.md) | Every OMSI 2 file format as ClassicOMSI reads it |
 | [PBR materials](PBR.md) | Normal, roughness, metalness and occlusion maps |
 | [HTML textures](HTMLTEXTURE.md) | Displays drawn from HTML, and the `window.omsi` API |
 | [Modern HTML engine](HTMLTEXTURE_MODERN.md) | Flexbox, modern CSS and full JavaScript for displays |

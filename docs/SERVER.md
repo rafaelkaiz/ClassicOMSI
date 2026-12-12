@@ -1,10 +1,10 @@
 # Dedicated server
 
-A dedicated server hosts an openOMSI multiplayer session that stays on, with no player at the machine.
+A dedicated server hosts a ClassicOMSI multiplayer session that stays on, with no player at the machine.
 This page is for server owners: setup, every `server.cfg` key, administration, bans and the public server list.
 To join a server as a player, see [Playing together](MULTIPLAYER.md).
 
-The server is the game itself (`openomsi`) started with `--server`. It has no window, no sound and needs no graphics card.
+The server is the game itself (`classicomsi`) started with `--server`. It has no window, no sound and needs no graphics card.
 It simulates the world, the AI traffic, the timetable buses and the people exactly as a hosting player's game does, and draws nothing.
 
 ## Quick start
@@ -15,10 +15,10 @@ Every release has ready server packages:
 
 | Package | System | Start script |
 |---|---|---|
-| `openOMSI-<version>-server-linux-x64.zip` | Linux x86-64 | `start.sh`, `run-server.sh` |
-| `openOMSI-<version>-server-linux-arm64.zip` | Linux ARM64 | `start.sh`, `run-server.sh` |
-| `openOMSI-<version>-server-windows-x64.zip` | Windows 10/11, Server 2016 or later | `start.cmd`, `run-server.cmd` |
-| `openOMSI-<version>-server-windows-arm64.zip` | Windows on ARM | `start.cmd`, `run-server.cmd` |
+| `ClassicOMSI-<version>-server-linux-x64.zip` | Linux x86-64 | `start.sh`, `run-server.sh` |
+| `ClassicOMSI-<version>-server-linux-arm64.zip` | Linux ARM64 | `start.sh`, `run-server.sh` |
+| `ClassicOMSI-<version>-server-windows-x64.zip` | Windows 10/11, Server 2016 or later | `start.cmd`, `run-server.cmd` |
+| `ClassicOMSI-<version>-server-windows-arm64.zip` | Windows on ARM | `start.cmd`, `run-server.cmd` |
 
 Unpack it into a folder of its own. You also need a **complete original OMSI 2 installation** on that machine, the same one the players have.
 Put the server's mods into the OMSI 2 folder's `Vehicles`, `maps`, `Sceneryobjects` … as in the game's content folder.
@@ -62,7 +62,7 @@ start.cmd C:\path\to\OMSI2 [server.cfg]
 Both run:
 
 ```bash
-openomsi --root /path/to/OMSI2 --server /path/to/server.cfg
+classicomsi --root /path/to/OMSI2 --server /path/to/server.cfg
 ```
 
 A missing `server.cfg` is written with its defaults and a comment for every key on the first start.
@@ -73,7 +73,7 @@ A missing `server.cfg` is written with its defaults and a comment for every key 
 Edit `server.cfg` beside the script. For a first server, these keys are enough:
 
 ```text
-name = My openOMSI server
+name = My ClassicOMSI server
 motd = Welcome! Drive safely.
 map = maps/Grundorf/global.cfg
 max_players = 16
@@ -110,7 +110,7 @@ Two defaults are given when they differ: the value in a newly written file, and 
 
 | Key | Default | What it sets |
 |---|---|---|
-| `name` | `openOMSI server` | Shown in the players' server list and when they join. |
+| `name` | `ClassicOMSI server` | Shown in the players' server list and when they join. |
 | `motd` | `Welcome! Drive safely.` (missing: empty) | Message of the day. |
 | `map` | `maps/Berlin-Spandau/global.cfg` | The map, relative to the OMSI 2 folder. Maps in the content folder are found too. |
 | `date` | empty | Start date `YYYY-MM-DD`. Empty: today. |
@@ -208,7 +208,7 @@ The address is shown to whoever asks the server's status.
 | `share_positions` | `0` | `GET /players` on the web port tells anyone the players' names, buses, lines and positions ([below](#web-endpoints)). |
 | `share_ai` | `0` | `GET /buses` on the web port tells anyone where the AI timetable buses are, with line, tour, trip and destination ([below](#web-endpoints)). No player data. |
 | `allow_player_teleport` | `0` | `1`: every player may teleport their **own** bus (F4 map, navigator map, start points). `0`: only admins and moderators. It never moves another player. |
-| `plugins` | empty | Plugins of the openOMSI plugin catalog the server suggests, by their catalog ids, separated by `;` ([below](#suggested-plugins)). |
+| `plugins` | empty | Plugins of the ClassicOMSI plugin catalog the server suggests, by their catalog ids, separated by `;` ([below](#suggested-plugins)). |
 
 #### Allowed buses
 
@@ -222,7 +222,7 @@ Slashes or backslashes and any case are fine.
 
 #### Suggested plugins
 
-`plugins = speed-warning; org.example.dispatcher` names plugins of the [openOMSI plugin catalog](PLUGINS.md#distributing-a-plugin) that suit the server: a dispatcher, a fare system, a radio. The server's status page tells their ids, and nothing else of them.
+`plugins = speed-warning; org.example.dispatcher` names plugins of the [ClassicOMSI plugin catalog](PLUGINS.md#distributing-a-plugin) that suit the server: a dispatcher, a fare system, a radio. The server's status page tells their ids, and nothing else of them.
 
 - When a player selects the server in the launcher, the launcher looks the ids up in the catalog and shows the plugins the player does not have, with the catalog's own name, author, licence, description and a link to the code. The player may install each one, or go on without them.
 - They are installed from the catalog, never from the server: a server sends no plugin code at all, and an id the catalog does not have is only named, never offered.
@@ -239,11 +239,11 @@ With `0`, players install the map themselves and are told which one is missing. 
 To put a map on the server with everything it uses, pack it into the server's content folder:
 
 ```bash
-openomsi --root "/path/to/OMSI2" --pack-map "<map name>" --pack-to content
+classicomsi --root "/path/to/OMSI2" --pack-map "<map name>" --pack-to content
 ```
 
 On the same disk, files go in as hard links and take no extra space. `--pack-to map.zip` makes a zip for another machine.
-Files the map names that do not exist are listed in `openomsi-map-pack-<map>.txt` in the target folder.
+Files the map names that do not exist are listed in `classicomsi-map-pack-<map>.txt` in the target folder.
 
 #### Parked buses
 
@@ -280,8 +280,8 @@ Old keys `voice_server_uid`, `voice_channel` and `voice_channel_password` are ig
 | Key | Default | What it sets |
 |---|---|---|
 | `public_server` | `0` | `1`: list the server in the public server list ([Public server list](#public-server-list)). |
-| `public_list_url` | empty | The list service's `https://` address. Empty: openOMSI's own. Not in the written file. |
-| `owner_bans` | empty | The owner's ban list file, shared by all your sessions. Empty: `~/.openomsi/bans-owner.json`. |
+| `public_list_url` | empty | The list service's `https://` address. Empty: ClassicOMSI's own. Not in the written file. |
+| `owner_bans` | empty | The owner's ban list file, shared by all your sessions. Empty: `~/.classicomsi/bans-owner.json`. |
 | `require_hardware_id` | `0` | `1`: turn away players whose game sends no machine identifier. |
 
 ### Logs and privacy
@@ -310,7 +310,7 @@ A game that already has the same bus file for file uses its own copy. Otherwise 
 **Transfer.** Files go in pieces of 1 MiB, compressed when that helps, over four connections at once.
 An interrupted transfer resumes where it stopped. A file counts only when its SHA-256 matches its list and it passes the content checks. A bus is drawn only when all its files are there.
 
-**Storage on the server.** Every file is kept sealed once in `~/.openomsi/lan-store`, by its SHA-256. A file several buses share is kept once.
+**Storage on the server.** Every file is kept sealed once in `~/.classicomsi/lan-store`, by its SHA-256. A file several buses share is kept once.
 Every bus is a list of files in `lan-store/vehicles/<fingerprint>.json`. Two versions of the same mod are two buses, both kept.
 
 - Uploads are taken without asking and have no size limit.
@@ -540,7 +540,7 @@ To lift a ban: **Player list...** → **Banned machines**, the web panel, or `un
 | Scope | File |
 |---|---|
 | This session | `bans.json` beside `server.cfg`. For a game hosting by code: only while it runs. |
-| All my sessions | The owner's list, `~/.openomsi/bans-owner.json` of the account the server runs as. Every game and server started from that account reads it, running ones within a second. |
+| All my sessions | The owner's list, `~/.classicomsi/bans-owner.json` of the account the server runs as. Every game and server started from that account reads it, running ones within a second. |
 
 To share one list between servers or machines, point `owner_bans` at a file in a synced folder.
 The files are JSON, written to a temporary file and moved into place. A file that cannot be read gives no bans (the log says so, and a `.bak` copy is kept). It is never silently emptied.
@@ -548,7 +548,7 @@ The files are JSON, written to a temporary file and moved into place. A file tha
 ### How the identifier works
 
 When a game joins, the host answers its first hello with a *realm*, a random key kept in the owner's list.
-The game sends SHA-256 over the machine's own ID and that realm, cut to 128 bits. The machine ID is Windows `MachineGuid`, Linux `/etc/machine-id` or macOS `IOPlatformUUID`; on a system with none, a random number kept in `~/.openomsi/hardware-id`.
+The game sends SHA-256 over the machine's own ID and that realm, cut to 128 bits. The machine ID is Windows `MachineGuid`, Linux `/etc/machine-id` or macOS `IOPlatformUUID`; on a system with none, a random number kept in `~/.classicomsi/hardware-id`.
 
 - The machine ID never leaves the machine and cannot be recovered from the hash. No disk or board serial is read.
 - Every session of one owner list gets the same identifier from a machine. Another owner gets a different one, so owners cannot compare who joined them unless they share a list on purpose.
@@ -566,7 +566,7 @@ The game sends SHA-256 over the machine's own ID and that realm, cut to 128 bits
 
 `public_server = 1` lists the server in the launcher's **Servers → Public servers** tab.
 
-1. The server registers with the list service (`public_list_url`, by default openOMSI's own).
+1. The server registers with the list service (`public_list_url`, by default ClassicOMSI's own).
 2. The service fetches the server's `GET /status` and looks for a challenge it gave. So the web port or the tunnel must be reachable from the internet. The tunnel is the sure way.
 3. Once found, the server is listed. It says it is alive every minute and is dropped three minutes after the last time.
 
@@ -640,20 +640,20 @@ The start scripts `start.sh` and `start.cmd` are meant for services: they ask no
 
 ### Linux (systemd)
 
-1. Create a user for the server, for example `openomsi`, and unpack the server into `/opt/openomsi-server`.
+1. Create a user for the server, for example `classicomsi`, and unpack the server into `/opt/classicomsi-server`.
 2. Run it once by hand to write `server.cfg`, then edit it.
-3. Create `/etc/systemd/system/openomsi-server.service`:
+3. Create `/etc/systemd/system/classicomsi-server.service`:
 
 ```ini
 [Unit]
-Description=openOMSI dedicated server
+Description=ClassicOMSI dedicated server
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=openomsi
-WorkingDirectory=/opt/openomsi-server
-ExecStart=/opt/openomsi-server/start.sh /srv/omsi2 /opt/openomsi-server/server.cfg
+User=classicomsi
+WorkingDirectory=/opt/classicomsi-server
+ExecStart=/opt/classicomsi-server/start.sh /srv/omsi2 /opt/classicomsi-server/server.cfg
 Restart=on-failure
 RestartSec=10
 KillSignal=SIGINT
@@ -667,11 +667,11 @@ WantedBy=multi-user.target
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now openomsi-server
-journalctl -u openomsi-server -f
+sudo systemctl enable --now classicomsi-server
+journalctl -u classicomsi-server -f
 ```
 
-The players' buses and the owner's ban list live in the service user's `~/.openomsi`.
+The players' buses and the owner's ban list live in the service user's `~/.classicomsi`.
 
 ### Windows
 
@@ -680,7 +680,7 @@ Use the Task Scheduler, which every Windows has:
 1. Open **Task Scheduler** → **Create Task**.
 2. **General**: a name, **Run whether user is logged on or not**.
 3. **Triggers**: **At startup**.
-4. **Actions**: **Start a program**, program `C:\openomsi-server\start.cmd`, arguments `"C:\path\to\OMSI 2"`, start in `C:\openomsi-server`.
+4. **Actions**: **Start a program**, program `C:\classicomsi-server\start.cmd`, arguments `"C:\path\to\OMSI 2"`, start in `C:\classicomsi-server`.
 5. **Settings**: untick **Stop the task if it runs longer than**. Optionally **If the task fails, restart every** 1 minute.
 
 ### Docker (Linux)
@@ -710,7 +710,7 @@ Tell your players what is kept, for example in the `motd`. `server.cfg` lists th
 | Players' internet addresses | The same log | Public addresses cut to their network unless `log_addresses = 1`. Local network addresses are written whole. |
 | Logins, refused passwords, admin and moderator operations, with whole source addresses for web logins | `admin-audit.log` | About 3 MB in total. |
 | Banned machines' identifiers | `bans.json`, the owner's list | Until the ban is lifted. |
-| Players' buses (`accept_uploads = 1`) | `~/.openomsi/lan-store` | `uploads_keep_days` after last use. |
+| Players' buses (`accept_uploads = 1`) | `~/.classicomsi/lan-store` | `uploads_keep_days` after last use. |
 | Name, icon, map, players count, motd | The public list (`public_server = 1`) | Until three minutes after the server stops. |
 | Names, buses, lines, positions | Anyone asking `GET /players` (`share_positions = 1`) | Live only. |
 | AI buses' lines, tours, trips and positions | Anyone asking `GET /buses` (`share_ai = 1`) | Live only, no player data. |
@@ -718,7 +718,7 @@ Tell your players what is kept, for example in the `motd`. `server.cfg` lists th
 Voice is passed on and never recorded or decoded.
 A game hosting from the launcher cuts addresses in `game.log` the same way. Before a crash report becomes a GitHub issue, the launcher also removes the account's folder and name and the driver's name.
 
-The server prints at start that you run it, not openOMSI: you are responsible for the data players send it and what you keep.
+The server prints at start that you run it, not ClassicOMSI: you are responsible for the data players send it and what you keep.
 
 ## Troubleshooting
 
@@ -759,5 +759,5 @@ More flags are in [Command line](COMMAND_LINE.md).
 
 ## License
 
-openOMSI is released under the GNU Affero General Public License, version 3 only (`LICENSE`).
+ClassicOMSI is released under the GNU Affero General Public License, version 3 only (`LICENSE`).
 Its launcher preview encodes pictures with [jpeg-encoder](https://crates.io/crates/jpeg-encoder): this software is based in part on the work of the Independent JPEG Group.

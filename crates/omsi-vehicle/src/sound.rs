@@ -77,7 +77,7 @@ pub struct SoundEntry {
     /// `[next_random]`: (count, min, max) applied to this entry.
     pub random: Option<(i32, f32, f32)>,
     /// `[traction]`: this is a traction sound - the motor's loops of an electric bus, a
-    /// tram's or a trolleybus's (openOMSI's own keyword; OMSI 2 has none and ignores the
+    /// tram's or a trolleybus's (ClassicOMSI's own keyword; OMSI 2 has none and ignores the
     /// line). The settings' traction slider scales these and only these (#3336). A vehicle
     /// file that marks none of its entries has its traction sounds guessed by their file
     /// names (see `omsi_audio::soundset`).
@@ -275,7 +275,7 @@ impl SoundCfg {
                         s.only_one = true;
                     }
                 }
-                // (openOMSI's own: the motor of an electric bus, a tram, a trolleybus - the
+                // (ClassicOMSI's own: the motor of an electric bus, a tram, a trolleybus - the
                 // settings' traction volume scales it, #3336)
                 "traction" => {
                     if let Some(s) = c.sounds.last_mut() {
@@ -321,7 +321,7 @@ mod tests {
         assert!(conds[2].holds(0.5) && !conds[2].holds(0.50001));
     }
 
-    /// `[traction]` marks the entry before it (openOMSI's own keyword, #3336): the motor's
+    /// `[traction]` marks the entry before it (ClassicOMSI's own keyword, #3336): the motor's
     /// loops of an electric bus, a tram, a trolleybus - and only that entry.
     #[test]
     fn the_traction_keyword_marks_the_entry_before_it() {

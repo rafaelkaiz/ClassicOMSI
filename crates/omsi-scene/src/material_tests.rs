@@ -603,7 +603,7 @@ fn envmapped_atlas_window_clear_away_from_centroid_stays_see_through() {
     assert!(!is_reflective_body(true, false, false, true, true, true));
 }
 
-/// The PBR factors (openOMSI) reach the renderer's material: the last of each command of a
+/// The PBR factors (ClassicOMSI) reach the renderer's material: the last of each command of a
 /// slot, the base colour from sRGB to linear; a slot without them has none (as before).
 #[test]
 fn pbr_factors_of_a_slot() {
@@ -629,7 +629,7 @@ fn pbr_factors_of_a_slot() {
     assert_eq!(c[2], 0.0);
 }
 
-/// `[matl_emissive]` (openOMSI) reaches the renderer's material: none without it; the colour
+/// `[matl_emissive]` (ClassicOMSI) reaches the renderer's material: none without it; the colour
 /// linear, the temperature's colour where one is given, the luminance in radiance units, the
 /// texture in the light map's slot unless that holds a light map, driven only without one.
 #[test]

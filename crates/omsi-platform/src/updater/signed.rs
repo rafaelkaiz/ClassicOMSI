@@ -1,10 +1,10 @@
 //! The signed manifest of a release: what makes an update trusted beyond GitHub's word.
 //!
 //! The release workflow (`.github/workflows/release.yml`, `scripts/release/make-manifest.py`)
-//! publishes beside every release's files `openOMSI-<version>-manifest.json`: per file its
+//! publishes beside every release's files `ClassicOMSI-<version>-manifest.json`: per file its
 //! size and SHA-256, and for each archive the SHA-256 of every file in it. The manifest is
-//! signed with the project's Ed25519 key (the secret `OPENOMSI_UPDATE_SIGNING_KEY`); the
-//! signature, 64 bytes in hex, is `openOMSI-<version>-manifest.json.sig`. The public key is
+//! signed with the project's Ed25519 key (the secret `CLASSICOMSI_UPDATE_SIGNING_KEY`); the
+//! signature, 64 bytes in hex, is `ClassicOMSI-<version>-manifest.json.sig`. The public key is
 //! [`UPDATE_KEY`], built into every program.
 //!
 //! An update to a release newer than this build is installed only when its manifest is
@@ -22,12 +22,12 @@ use std::io::Read;
 use std::path::Path;
 
 /// The project's update signing key (Ed25519, public). Its private half is the release
-/// workflow's secret `OPENOMSI_UPDATE_SIGNING_KEY`; see docs/VERSIONING.md, Signed updates.
+/// workflow's secret `CLASSICOMSI_UPDATE_SIGNING_KEY`; see docs/VERSIONING.md, Signed updates.
 pub const UPDATE_KEY: &str = "78a16bf9041eb6d34c3a99f0ef048aa77df822c09c480c457380a8c1ee177e04";
 
 /// The manifest's file name in a release.
 pub fn manifest_name(version: &str) -> String {
-    format!("openOMSI-{version}-manifest.json")
+    format!("ClassicOMSI-{version}-manifest.json")
 }
 
 /// One file of a release, as its manifest describes it.
@@ -86,7 +86,7 @@ pub fn verify(
             .is_ok()
     });
     if !good {
-        anyhow::bail!("the manifest's signature does not match openOMSI's key");
+        anyhow::bail!("the manifest's signature does not match ClassicOMSI's key");
     }
     let m: Manifest = serde_json::from_slice(json)
         .map_err(|e| anyhow::anyhow!("the signed manifest cannot be read ({e})"))?;
@@ -153,7 +153,7 @@ pub fn manifest_of(r: &super::Release) -> anyhow::Result<Option<Manifest>> {
 /// SHA-256, without which it is refused too.
 pub fn trusted(r: &super::Release, current: &str) -> anyhow::Result<super::Release> {
     let m = manifest_of(r)
-        .map_err(|e| anyhow::anyhow!("openOMSI {} was not installed: {e}", r.version))?;
+        .map_err(|e| anyhow::anyhow!("ClassicOMSI {} was not installed: {e}", r.version))?;
     trusted_with(r, current, m)
 }
 
@@ -165,13 +165,13 @@ pub(crate) fn trusted_with(
     let Some(m) = m else {
         if super::newer(&r.version, current) {
             anyhow::bail!(
-                "openOMSI {} has no signed manifest, so it cannot be checked and is not installed",
+                "ClassicOMSI {} has no signed manifest, so it cannot be checked and is not installed",
                 r.version
             );
         }
         if r.sha256.is_none() {
             anyhow::bail!(
-                "openOMSI {} has neither a signed manifest nor a SHA-256 to check it by",
+                "ClassicOMSI {} has neither a signed manifest nor a SHA-256 to check it by",
                 r.version
             );
         }
@@ -273,7 +273,7 @@ mod tests {
     /// A manifest signed by `openssl pkeyutl -sign -rawin` (what release.yml runs) with a
     /// throwaway key: ring reads OpenSSL's Ed25519 signatures as they are.
     const OPENSSL_KEY: &str = "25974b5206caf23ab10679924bc14ea674b132c6f8737c877f281547baea30a9";
-    const OPENSSL_JSON: &str = r#"{"format":1,"version":"0.9.2","assets":{"openOMSI-0.9.2-linux-x64.zip":{"size":3,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}}"#;
+    const OPENSSL_JSON: &str = r#"{"format":1,"version":"0.9.2","assets":{"ClassicOMSI-0.9.2-linux-x64.zip":{"size":3,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}}"#;
     const OPENSSL_SIG: &str = "85000bc34cc226997ba37efdbbda696da1a9ee5c130d4d8ed104ff9bc7156d5e3e14a7bf729f229e916e8303011340d9227001e218326338757e4c746a95d908";
 
     fn key() -> Vec<Vec<u8>> {
@@ -285,7 +285,7 @@ mod tests {
             version: version.into(),
             page: String::new(),
             notes: String::new(),
-            asset_name: format!("openOMSI-{version}-linux-x64.zip"),
+            asset_name: format!("ClassicOMSI-{version}-linux-x64.zip"),
             asset_url: String::new(),
             size: 3,
             sha256: sha256.map(str::to_string),
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn a_signed_manifest_is_read_only_when_its_signature_holds() {
         let m = verify(OPENSSL_JSON.as_bytes(), OPENSSL_SIG, &key(), "0.9.2").unwrap();
-        assert_eq!(m.assets["openOMSI-0.9.2-linux-x64.zip"].size, 3);
+        assert_eq!(m.assets["ClassicOMSI-0.9.2-linux-x64.zip"].size, 3);
         // one byte changed, another version, another key, a cut signature
         let tampered = OPENSSL_JSON.replace("\"size\":3", "\"size\":4");
         assert!(verify(tampered.as_bytes(), OPENSSL_SIG, &key(), "0.9.2").is_err());
@@ -346,7 +346,7 @@ mod tests {
         assert!(trusted_with(&big, "0.9.1", m()).is_err());
         // another platform's file is not in this manifest
         let mut win = release("0.9.2", None);
-        win.asset_name = "openOMSI-0.9.2-windows-x64.zip".into();
+        win.asset_name = "ClassicOMSI-0.9.2-windows-x64.zip".into();
         assert!(trusted_with(&win, "0.9.1", m()).is_err());
         // going back to a release made before the manifests: GitHub's SHA-256 is needed
         assert!(trusted_with(&release("0.9.0", Some(sha)), "0.9.1", None).is_ok());
@@ -357,18 +357,21 @@ mod tests {
     fn unpacked_files_must_be_the_ones_the_manifest_lists() {
         let dir = std::env::temp_dir().join(format!("omsi-signed-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(dir.join("openOMSI.app/Contents")).unwrap();
-        std::fs::write(dir.join("openomsi"), "abc").unwrap();
-        std::fs::write(dir.join("openOMSI.app/Contents/Info.plist"), "abc").unwrap();
+        std::fs::create_dir_all(dir.join("ClassicOMSI.app/Contents")).unwrap();
+        std::fs::write(dir.join("classicomsi"), "abc").unwrap();
+        std::fs::write(dir.join("ClassicOMSI.app/Contents/Info.plist"), "abc").unwrap();
         let sha = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".to_string();
         let mut files = BTreeMap::new();
-        files.insert("openomsi".to_string(), sha.clone());
-        files.insert("openOMSI.app/Contents/Info.plist".to_string(), sha.clone());
+        files.insert("classicomsi".to_string(), sha.clone());
+        files.insert(
+            "ClassicOMSI.app/Contents/Info.plist".to_string(),
+            sha.clone(),
+        );
         check_unpacked(&dir, &files).unwrap();
         // a file changed
-        std::fs::write(dir.join("openomsi"), "abd").unwrap();
+        std::fs::write(dir.join("classicomsi"), "abd").unwrap();
         assert!(check_unpacked(&dir, &files).is_err());
-        std::fs::write(dir.join("openomsi"), "abc").unwrap();
+        std::fs::write(dir.join("classicomsi"), "abc").unwrap();
         // one more file than listed
         std::fs::write(dir.join("extra.dll"), "abc").unwrap();
         assert!(check_unpacked(&dir, &files).is_err());

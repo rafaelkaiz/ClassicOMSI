@@ -60,7 +60,7 @@ fn boxes_stops_bars_of_parts_and_tables_are_read() {
         segments,
         &[
             (2.0, Rgba([0x2A, 0x75, 0xF7, 255])),
-            (5.0, Rgba([232, 160, 48, 255]))
+            (5.0, Rgba([61, 187, 99, 255]))
         ]
     );
     let Kind::Table {

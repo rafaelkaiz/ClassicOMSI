@@ -76,7 +76,7 @@ pub struct ServerInfo {
     pub fleet: Vec<FleetPaints>,
     /// Zero means the server did not announce a paint catalogue (older builds).
     pub fleet_version: u32,
-    /// Plugins of the openOMSI catalog the server suggests (catalog ids, `plugins =` of its
+    /// Plugins of the ClassicOMSI catalog the server suggests (catalog ids, `plugins =` of its
     /// server.cfg): names only, the launcher installs from the catalog if the player wants.
     pub plugins: Vec<String>,
     /// Where it answered (`http(s)://…`), set by `query`: when using WebSocket, a
@@ -413,7 +413,7 @@ pub fn query(target: &str, with_icon: bool) -> Result<ServerInfo, String> {
     }
     let agent = ureq::AgentBuilder::new()
         .timeout(Duration::from_secs(6))
-        .user_agent("openOMSI")
+        .user_agent("ClassicOMSI")
         .build();
     let mut err = String::new();
     let mut found = None;
@@ -429,7 +429,7 @@ pub fn query(target: &str, with_icon: bool) -> Result<ServerInfo, String> {
                     found = Some((base, i));
                     break;
                 }
-                None => err = "the answer is not an openOMSI server's".into(),
+                None => err = "the answer is not a ClassicOMSI server's".into(),
             },
             Err(e) => {
                 if err.is_empty() {
@@ -959,7 +959,7 @@ fn serve(
             _ => {
                 let i = info.lock().unwrap_or_else(|e| e.into_inner()).clone();
                 let page = format!(
-                    "<!doctype html><meta charset=utf-8><title>{0}</title><body style=\"font-family:sans-serif;background:#16181c;color:#eee;padding:40px\"><h1>{0}</h1><p>{1}</p><p>Map: {2} &middot; {3}/{4} players</p><p>Add this address in openOMSI &rarr; Multiplayer &rarr; Servers.</p>",
+                    "<!doctype html><meta charset=utf-8><title>{0}</title><body style=\"font-family:sans-serif;background:#16181c;color:#eee;padding:40px\"><h1>{0}</h1><p>{1}</p><p>Map: {2} &middot; {3}/{4} players</p><p>Add this address in ClassicOMSI &rarr; Multiplayer &rarr; Servers.</p>",
                     html(&i.name),
                     html(&i.motd),
                     html(&i.map),

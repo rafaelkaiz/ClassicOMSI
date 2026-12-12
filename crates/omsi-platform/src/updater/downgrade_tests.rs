@@ -6,7 +6,7 @@ fn stable_can_downgrade_only_a_listed_broken_build_to_a_verified_release() {
         "tag_name": "v0.3.52", "draft": false, "prerelease": false,
         "assets": [{
             "name": asset_name("0.3.52").unwrap(),
-            "browser_download_url": "https://github.com/openOMSI-org/openOMSI/releases/download/v0.3.52/package.zip",
+            "browser_download_url": "https://github.com/rafaelkaiz/ClassicOMSI/releases/download/v0.3.52/package.zip",
             "size": 42, "digest": format!("sha256:{}", "a".repeat(64))
         }]
     });

@@ -30,7 +30,7 @@ use crate::PluginIo;
 
 /// The version of the function interface a plugin binds to (`api_abi` of an `.oop`).
 pub const ABI: i64 = 1;
-/// The openOMSI version the functions and events marked `since` it came with.
+/// The ClassicOMSI version the functions and events marked `since` it came with.
 pub const VERSION: &str = "0.2.22";
 
 /// One parameter of a function, for the documentation and the argument checks.

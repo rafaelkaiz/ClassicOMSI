@@ -299,7 +299,7 @@ fn shade_enhanced(in: FsIn, puddle_weight: ptr<function, vec2<f32>>, night_glow:
     // A slot without a texture (ambient.w -1) takes its diffuse colour for both: Omsi.exe's
     // white ambient of every o3d slot under a strong sky turned a coloured model white (#1737).
     var ambient_albedo = select(tex.rgb * material.ambient.rgb, albedo, material.ambient.w < -0.5 || from_ground);
-    // [matl_basecolor] (openOMSI, `PbrFactors`): the texture's colour times the factor, as
+    // [matl_basecolor] (ClassicOMSI, `PbrFactors`): the texture's colour times the factor, as
     // glTF's base colour factor - the whole colour of a slot without a texture
     if (RICH && pbr_set(1u) && !from_ground) {
         albedo = albedo * material.base_color.rgb;
@@ -446,7 +446,7 @@ fn shade_enhanced(in: FsIn, puddle_weight: ptr<function, vec2<f32>>, night_glow:
             f0 = mix(vec3<f32>(0.04), albedo, metal);
         }
     }
-    // The PBR factors (openOMSI `[matl_metallic]`, `[matl_roughness]`,
+    // The PBR factors (ClassicOMSI `[matl_metallic]`, `[matl_roughness]`,
     // `[matl_occlusion_strength]`; `PbrFactors`), as glTF takes them: with a map the map
     // times the factor, without one the factor itself, in place of the guesses above.
     if (RICH && material.base_color.w > 1.5 && !terrain) {

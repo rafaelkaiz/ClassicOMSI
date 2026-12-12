@@ -21,7 +21,7 @@
 //! </HOFTemplate>
 //! ```
 //!
-//! OMSI itself ignores the file; openOMSI reads it for the depot file at its side, and the
+//! OMSI itself ignores the file; ClassicOMSI reads it for the depot file at its side, and the
 //! destination the driver types is fitted into the first slots' rules (length, capitals) when
 //! one is there. Without a template nothing changes.
 

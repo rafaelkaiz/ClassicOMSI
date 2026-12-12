@@ -128,7 +128,7 @@ function ActiveSteamCard() {
     </div>`;
   } else if (!st.account) {
     body = html`<div class="stack">
-      <div>${t('Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into openOMSI.')}</div>
+      <div>${t('Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into ClassicOMSI.')}</div>
       ${st.login === 'failed' && html`<${Notice} kind="danger">${st.login_error}</${Notice}>`}
       <div><${Button} kind="primary" icon="download" label="Sign in with a QR code" onClick=${signIn} /></div>
     </div>`;

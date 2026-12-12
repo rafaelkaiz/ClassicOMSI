@@ -1,4 +1,4 @@
-//! The vehicles' road dirt for every picture (openOMSI, #1386, the `procedural_dirt`
+//! The vehicles' road dirt for every picture (ClassicOMSI, #1386, the `procedural_dirt`
 //! setting): each frame the vehicles nearest the camera hand the renderer what dirt they
 //! carry (`omsi_sim::vehicle::RoadDirt`) and the shape to lay it out on, their box and their
 //! wheels (`omsi_render::VehicleDirt`). An articulated bus's rear sections carry the dirt

@@ -54,7 +54,7 @@ test('installer is available in the Windows game folder regardless of adapter', 
   const install = backend.slice(backend.indexOf('pub fn install('));
   assert.doesNotMatch(install, /rtx_present|requires an NVIDIA RTX GPU/);
   assert.doesNotMatch(frontend, /status\??\.rtx/);
-  assert.match(backend, /openomsi\.exe/);
+  assert.match(backend, /classicomsi\.exe/);
   assert.match(installer, /-notmatch '--launcher-service'/);
-  assert.match(installer, /Close openOMSI before installing/);
+  assert.match(installer, /Close ClassicOMSI before installing/);
 });

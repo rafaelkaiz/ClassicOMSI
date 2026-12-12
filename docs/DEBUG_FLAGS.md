@@ -1,37 +1,37 @@
 # OMSI_* environment variables
 
-Every `OMSI_*` environment variable openOMSI reads, grouped by what it is for. These are
+Every `OMSI_*` environment variable ClassicOMSI reads, grouped by what it is for. These are
 power-user and developer switches: settings you normally change belong in the launcher
 ([Launcher and settings](LAUNCHER.md)), and command-line flags are in [Command line](COMMAND_LINE.md).
 
 ## Setting a variable
 
-Start openOMSI from a terminal with the variable set. The launcher hands its environment on to
+Start ClassicOMSI from a terminal with the variable set. The launcher hands its environment on to
 the game it starts, so a variable set for the launcher reaches the game too.
 
-**Windows** (Command Prompt, in the openOMSI folder):
+**Windows** (Command Prompt, in the ClassicOMSI folder):
 
 ```bat
 set OMSI_PROFILE=1
-openomsi.exe
+classicomsi.exe
 ```
 
-In PowerShell: `$env:OMSI_PROFILE = "1"; .\openomsi.exe`
+In PowerShell: `$env:OMSI_PROFILE = "1"; .\classicomsi.exe`
 
 **macOS** (Terminal):
 
 ```bash
-OMSI_PROFILE=1 /Applications/openOMSI.app/Contents/MacOS/openomsi
+OMSI_PROFILE=1 /Applications/ClassicOMSI.app/Contents/MacOS/classicomsi
 ```
 
-**Linux** (in the openOMSI folder):
+**Linux** (in the ClassicOMSI folder):
 
 ```bash
-OMSI_PROFILE=1 ./openomsi
+OMSI_PROFILE=1 ./classicomsi
 ```
 
 **Android:** a phone has no environment to set. Put `NAME=value` lines, one per line, into
-`openOMSI/env.txt` in the content folder. The game sets every `OMSI_*` line from it at start
+`ClassicOMSI/env.txt` in the content folder. The game sets every `OMSI_*` line from it at start
 and notes each name in the log.
 
 How values are read:
@@ -102,8 +102,8 @@ Values for looking at and comparing pictures. The defaults are what the game use
 | `OMSI_FULL_GPU` | flag | Keep the requested settings on a small or shared graphics chip, and 8x MSAA with Enhanced+. |
 | `OMSI_INTEL_FULL_GPU` | flag | Keep the requested settings on an Intel Vulkan adapter. |
 | `OMSI_BASIC_PIPELINES` | flag | Use the reduced (basic) render pipelines, as after a driver failed to build the full ones. |
-| `OMSI_NO_PIPELINE_CACHE` | flag | Compile every pipeline at each start, without the cache in `~/.openomsi/cache/pipelines-*.bin`. |
-| `OMSI_NO_TEXTURE_CACHE` | flag | Compress every texture at each start, without the cache in `~/.openomsi/cache/textures`. |
+| `OMSI_NO_PIPELINE_CACHE` | flag | Compile every pipeline at each start, without the cache in `~/.classicomsi/cache/pipelines-*.bin`. |
+| `OMSI_NO_TEXTURE_CACHE` | flag | Compress every texture at each start, without the cache in `~/.classicomsi/cache/textures`. |
 | `OMSI_KEEP_ALLOCATOR` | flag | Skip the restart that swaps in the faster allocator at start. |
 | `OMSI_NO_BC` | flag | Upload every texture as RGBA, also DXT files (no BC compression on the GPU). |
 | `OMSI_NO_TEXCOMPRESS` | flag | No runtime texture compression: DXT files stay compressed blocks, everything else is RGBA. |
@@ -151,10 +151,10 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | --- | --- | --- |
 | `OMSI_ROOT` | folder; default: found automatically | The OMSI 2 installation folder. Tests that need real content also use it as content root. |
 | `OMSI_CONTENT` | folder; default: beside the game | The content folder (mods, archives, screenshots). Android and iOS set it at runtime. |
-| `OMSI_USER_DIR` | folder; default `~/.openomsi` | The settings folder (settings, logs, caches), instead of `~/.openomsi` or the one `openomsi-folders.cfg` beside the program names (see [LAUNCHER.md](LAUNCHER.md)). |
+| `OMSI_USER_DIR` | folder; default `~/.classicomsi` | The settings folder (settings, logs, caches), instead of `~/.classicomsi` or the one `classicomsi-folders.cfg` beside the program names (see [LAUNCHER.md](LAUNCHER.md)). |
 | `OMSI_CONTENT_ZIP` | paths, separated like `PATH` | Extra content archives, as `--content-zip`. |
-| `OMSI_AMBIENCE_DIR` | folder | Folder of the ambience recordings (with its `pack.json`), instead of `ambience` beside the program or in `~/.openomsi`. |
-| `OMSI_AVATARS_DIR` | folder | Folder of the passenger avatars (with its `pack.json`), instead of `avatars` beside the program or in `~/.openomsi`. |
+| `OMSI_AMBIENCE_DIR` | folder | Folder of the ambience recordings (with its `pack.json`), instead of `ambience` beside the program or in `~/.classicomsi`. |
+| `OMSI_AVATARS_DIR` | folder | Folder of the passenger avatars (with its `pack.json`), instead of `avatars` beside the program or in `~/.classicomsi`. |
 | `OMSI_TROLLEY_FILE` | file | An overhead wire description to use instead of the map's own `trolley.txt`. |
 | `OMSI_TOMORROW_API_KEY` | key; default: read from the key file | Private Tomorrow.io API key for live weather. Never put it in map files or logs. |
 | `OMSI_TOMORROW_KEY_FILE` | file; default `settings/tomorrow-api-key.txt` | Private text file holding your Tomorrow.io API key. |
@@ -184,7 +184,7 @@ LAN play and the services the game talks to. See [Playing together](MULTIPLAYER.
 | `OMSI_NO_HARDWARE_ID` | flag | LAN: the game sends no hardware identifier (a host can then turn the player away, and cannot ban the machine). |
 | `OMSI_OFFICIAL_KEY` | file | The official server's signing key. |
 | `OMSI_NO_PRESENCE` | flag | No presence ("playing now") service. |
-| `OMSI_PRESENCE_URL` | URL; default: built-in | Base URL of the presence ("playing now") service. |
+| `OMSI_PRESENCE_URL` | URL | Base URL of a presence ("playing now") service. |
 | `OMSI_NO_UPDATE` | flag | No update check. |
 | `OMSI_UPDATE_KEY` | text | With OMSI_UPDATE_URL: one more Ed25519 public key (hex) the signed manifests of those releases may be signed with (scripts/guard-e2e.sh). |
 | `OMSI_UPDATE_URL` | URL or `file:///...json`; default: built-in | Another release description for the update check. |
@@ -203,7 +203,7 @@ do not set them yourself.
 | `OMSI_SAFE_GPU` | number; default `0` | After a lost graphics device the game restarts lighter on the card each time; this counts the restarts. Set by the restart and on Android. |
 | `OMSI_NO_GUARD` | flag | No start guard: a start that crashes or hangs is not healed by an update or by going back to the previous version. |
 | `OMSI_GUARD_DEADLINE` | seconds; default `120` | How long the launcher may take to its first frames before the start counts as hung. The guard then ends it and heals the installation. |
-| `OMSI_LAUNCHER` | path | The program a plain start opens as launcher, instead of `openomsi-launcher-app` beside the game. |
+| `OMSI_LAUNCHER` | path | The program a plain start opens as launcher, instead of `classicomsi-launcher-app` beside the game. |
 | `OMSI_SCREEN_AT` | `x,y` (desktop pixels) | The screen the game window opens on. The launcher sets it to the screen it stands on. |
 | `OMSI_INSTANCE` | id | The id of a game instance the launcher started. Set for the child process. |
 | `OMSI_GUARD_STATE` | `<pid>:<state file>` | Set by the start guard for the process it watches. |
@@ -617,14 +617,14 @@ These are read outside the game's Rust code, so the list in `flags.rs` does not 
 | `OMSI_APPLE_PAGE` | text | iPhone/iPad launcher: open on a page without a person at it: a page name (`settings`, `games`, ...), `tab:more`, `picker:bus`, `sheet:trip` or `onboarding[:step]`. For the Simulator and CI. |
 | `OMSI_APPLE_START` | number | iPhone/iPad launcher: press Start after this many seconds. |
 | `OMSI_APPLE_ORIENT` | `landscape` or `portrait` | iPhone/iPad: turn the screen that way, to check either layout on a Simulator. |
-| `OPENOMSI_LAUNCHER_SELFTEST` | `1` | Desktop launcher: the window stays hidden, the page checks itself (commands, pictures, font, every page), prints a report and the program exits. `0` or empty is off. |
-| `OPENOMSI_WEBVIEW_FRESH` | flag | Windows launcher: set the WebView2 profile aside and start with a fresh one. The game sets it when the launcher window could not open. |
-| `OPENOMSI_WEBVIEW_SAFE` | flag | Linux launcher: turn WebKit's accelerated compositing off too. The launcher starts itself again with it when its page drew nothing 7 s after the start. |
-| `OPENOMSI_WEBVIEW_RETRY` | flag | Set by the launcher on that second start: when its page stays empty too, it hands the failure to the game program, which offers its own menu. |
-| `OPENOMSI_NO_WEBVIEW` | flag | Windows: the desktop launcher could not open for lack of WebView2. The built-in launcher then offers to install it. Set by the game. |
-| `OPENOMSI_BIN` | path | The game program the launcher starts. Set by the game when it opens the launcher. |
-| `OPENOMSI_CONTAINER` | path | iPhone/iPad: the app's container folder. Set by the app at start. |
-| `OPENOMSI_FONTS` | folder | Apple launcher screenshot tool: where to find the Inter font. |
+| `CLASSICOMSI_LAUNCHER_SELFTEST` | `1` | Desktop launcher: the window stays hidden, the page checks itself (commands, pictures, font, every page), prints a report and the program exits. `0` or empty is off. |
+| `CLASSICOMSI_WEBVIEW_FRESH` | flag | Windows launcher: set the WebView2 profile aside and start with a fresh one. The game sets it when the launcher window could not open. |
+| `CLASSICOMSI_WEBVIEW_SAFE` | flag | Linux launcher: turn WebKit's accelerated compositing off too. The launcher starts itself again with it when its page drew nothing 7 s after the start. |
+| `CLASSICOMSI_WEBVIEW_RETRY` | flag | Set by the launcher on that second start: when its page stays empty too, it hands the failure to the game program, which offers its own menu. |
+| `CLASSICOMSI_NO_WEBVIEW` | flag | Windows: the desktop launcher could not open for lack of WebView2. The built-in launcher then offers to install it. Set by the game. |
+| `CLASSICOMSI_BIN` | path | The game program the launcher starts. Set by the game when it opens the launcher. |
+| `CLASSICOMSI_CONTAINER` | path | iPhone/iPad: the app's container folder. Set by the app at start. |
+| `CLASSICOMSI_FONTS` | folder | Apple launcher screenshot tool: where to find the Inter font. |
 
 ## Build-time
 
@@ -636,7 +636,7 @@ Read when compiling, not at runtime.
 
 | Variable | What it does |
 | --- | --- |
-| `OPENOMSI_VERSION` | The version baked into the program. CI sets it; otherwise `build.rs` works it out as `scripts/version.sh` does (see [Versions and releases](VERSIONING.md)). |
-| `OPENOMSI_STORE` | A Mac build for the App Store: the game never looks for or offers updates. iPhone and iPad builds always behave so. |
-| `OPENOMSI_MARKETING_VERSION`, `OPENOMSI_BUILD_NUMBER`, `OPENOMSI_TEAM_ID` | Xcode project (`apple/project.yml`): the app's version, build number and signing team. |
-| `OPENOMSI_RUST_TARGET`, `OPENOMSI_RUST_PROFILE` | Xcode project: where the Rust libraries are (default `../target`, `release`). |
+| `CLASSICOMSI_VERSION` | The version baked into the program. CI sets it; otherwise `build.rs` works it out as `scripts/version.sh` does (see [Versions and releases](VERSIONING.md)). |
+| `CLASSICOMSI_STORE` | A Mac build for the App Store: the game never looks for or offers updates. iPhone and iPad builds always behave so. |
+| `CLASSICOMSI_MARKETING_VERSION`, `CLASSICOMSI_BUILD_NUMBER`, `CLASSICOMSI_TEAM_ID` | Xcode project (`apple/project.yml`): the app's version, build number and signing team. |
+| `CLASSICOMSI_RUST_TARGET`, `CLASSICOMSI_RUST_PROFILE` | Xcode project: where the Rust libraries are (default `../target`, `release`). |

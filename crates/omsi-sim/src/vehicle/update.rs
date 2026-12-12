@@ -868,7 +868,7 @@ pub(super) fn scripts_acceleration(accel_body: Vec3, orientation: Quat) -> Vec3 
 /// What a road vehicle's `PrecipRate` says, from what falls (`rain`, its strength 0..1):
 /// while it rains or snows the glass wets (see `update_dirt`); while nothing falls Omsi.exe
 /// sets -0.05 (0x7d22d8: every road vehicle's rate, -0.05 whenever the weather's kind or
-/// strength is 0), so `rain.osc` dries a wet pane in twenty seconds. (openOMSI had -0.02:
+/// strength is 0), so `rain.osc` dries a wet pane in twenty seconds. (ClassicOMSI had -0.02:
 /// fifty seconds, and the wipers' interval scripts saw a wetter screen for longer.)
 fn glass_precip_rate(rain: f32) -> f32 {
     if rain > 0.0 { rain * 0.25 } else { -0.05 }

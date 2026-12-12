@@ -1,9 +1,9 @@
 # Trams, metros and trains
 
-This page is for vehicle modders and map makers who build rail content: how openOMSI tells a
+This page is for vehicle modders and map makers who build rail content: how ClassicOMSI tells a
 tram from a metro or a train, how it classes track, how switches and pantographs work, and the
 vehicle blocks for traction, brakes and couplings. OMSI 2 has one kind of rail (`[path]` type 2)
-and one flag for everything that runs on it. openOMSI reads what a map maker or modder says and
+and one flag for everything that runs on it. ClassicOMSI reads what a map maker or modder says and
 works out the rest.
 
 Stock maps and mods load as before. A map without `openomsi-rail.cfg` or a `transport` folder
@@ -410,7 +410,7 @@ the pantograph: its value, head, wire, contact and current. See [Environment var
 
 ## Status
 
-What a full tram, light rail and train simulation needs, and where openOMSI stands (issue
+What a full tram, light rail and train simulation needs, and where ClassicOMSI stands (issue
 #3969). Nothing here changes how OMSI 2 content loads.
 
 | Part | Now | Next |

@@ -4,7 +4,7 @@ A vehicle can give each axle a different kind of suspension: leaf springs, air b
 progressive coil. This page is for vehicle modders.
 
 OMSI 2 has one kind: a coil spring with a damper, read from each axle's `achse_feder`,
-`achse_daempfer` and `achse_maxforce`. openOMSI keeps exactly that for every axle without a
+`achse_daempfer` and `achse_maxforce`. ClassicOMSI keeps exactly that for every axle without a
 `[suspension]` block. OMSI 2 skips the block, so the axle stays a coil strut there.
 
 ## Example

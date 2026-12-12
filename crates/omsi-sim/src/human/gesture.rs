@@ -1,5 +1,5 @@
 //! Local visual arm IK for optional passenger accessories (no simulation state).
-// Adapted from Mayconrib808/OpenOmsi-BBS; copyright (c) 2026 Mayconrib808.
+// Adapted from Mayconrib808/ClassicOmsi-BBS; copyright (c) 2026 Mayconrib808.
 // Original MIT notice: docs/optional-passengers/MAYCON-LICENSE.txt.
 use super::*;
 

@@ -99,7 +99,7 @@ impl LightProgram {
     }
 }
 
-/// A `[traffic_light_time]` program of a crossing (openOMSI's own line in the .sco): the
+/// A `[traffic_light_time]` program of a crossing (ClassicOMSI's own line in the .sco): the
 /// program run from `from` to `to`, seconds of the day. Covers the rush hour with the
 /// longer greens of one program and the night with another (a flashing yellow is a program
 /// whose phases are 9), and - unlike a `[traffic_light_jump]` - needs no stop for it.

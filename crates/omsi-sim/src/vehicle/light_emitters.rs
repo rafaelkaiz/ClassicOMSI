@@ -1,4 +1,4 @@
-//! `[light_emitter_interior]` (openOMSI): a mesh whose light map (`[matl_lightmap]`) or
+//! `[light_emitter_interior]` (ClassicOMSI): a mesh whose light map (`[matl_lightmap]`) or
 //! night map (`[matl_nightmap]`) shows lit parts - a ceiling's light strips, a destination
 //! sign's back, an illuminated advert, the glow of a ticket machine - is turned into lamps
 //! that light the saloon, as `[interiorlight]`s do, from what its texture holds.

@@ -1,6 +1,6 @@
 # Launcher
 
-The launcher is the window that opens when you start openOMSI: you put a drive together there,
+The launcher is the window that opens when you start ClassicOMSI: you put a drive together there,
 install mods, change keys and settings, and update the game. This page describes every screen
 and is the complete reference of every setting with its default.
 
@@ -22,7 +22,7 @@ The launcher opens on **Drive**, or on **Setup** when it cannot find OMSI 2. Whi
 and the launcher is not in front, it rests (shows nothing) so that the game has the graphics card
 to itself.
 
-The launcher is a program of its own beside the game. `openomsi` started without arguments opens
+The launcher is a program of its own beside the game. `classicomsi` started without arguments opens
 it. Where it is missing, or its window cannot open (no WebView2 on an old Windows, no WebKitGTK
 4.1 on Linux), the game says so. On Windows it offers Microsoft's WebView2 installer. On Android
 the same page shows over the game's window; iPhone, iPad and the Mac app have a launcher of their
@@ -145,12 +145,12 @@ Changes are saved as the line's `.ttl` and the trip's `.ttp` files in the conten
 
 ## Add-ons
 
-Projects made for openOMSI by others, with a link to each website. The list is read from [openOMSI-org/add-ons-list](https://github.com/openOMSI-org/add-ons-list) each time the page opens. See [Add-ons](ADDONS.md).
+Projects made for ClassicOMSI by others, with a link to each website. The list is read from [openOMSI-org/add-ons-list](https://github.com/openOMSI-org/add-ons-list) each time the page opens. See [Add-ons](ADDONS.md).
 
 ## Controls
 
 The keys of `Inputs/keyboard.cfg` and the game controllers. Keys and controllers are kept in
-`~/.openomsi/Inputs` (on Windows `C:\Users\<you>\.openomsi\Inputs`), so an update or a new
+`~/.classicomsi/Inputs` (on Windows `C:\Users\<you>\.classicomsi\Inputs`), so an update or a new
 program folder keeps them. Keys saved beside the program are brought over there.
 
 ### Keyboard
@@ -205,7 +205,7 @@ without setting up (see [Driving](DRIVING.md#gamepad)).
 
 **Test the direction** checks the direction (take your hands off the wheel). A Logitech G923 is
 turned round by itself. **Reset tuning** puts the tuning back. Changes are saved in
-`~/.openomsi/Inputs/gamectrler.cfg`, the tuning in a section `[openOMSI.FFTuning]` that OMSI 2
+`~/.classicomsi/Inputs/gamectrler.cfg`, the tuning in a section `[ClassicOMSI.FFTuning]` that OMSI 2
 ignores. A running game takes them the next time you drive, or at once with **Reload saved
 controllers** in its controller menu. The same rows are in the game under **Controls → Game
 controllers**.
@@ -217,37 +217,37 @@ Where things are.
 | Field | What it is |
 | --- | --- |
 | **OMSI 2 folder** | the folder with `Omsi.exe`, `maps` and `Vehicles`. Empty: the usual places are searched (Steam libraries, Wine bottles) |
-| **Game program** | the `openomsi` program the duties start. Empty: the one beside the launcher |
+| **Game program** | the `classicomsi` program the duties start. Empty: the one beside the launcher |
 
 Press **Save**. The page also shows the content folder (mods), the settings and logs folder
-(`~/.openomsi`), with buttons to open them. The OMSI 2 folder may be given with quotes, as
-`Omsi.exe`, or as a folder inside it. Unpacked into the OMSI 2 folder itself, openOMSI keeps its
-own content in an `openOMSI` folder there and never writes to the game's.
+(`~/.classicomsi`), with buttons to open them. The OMSI 2 folder may be given with quotes, as
+`Omsi.exe`, or as a folder inside it. Unpacked into the OMSI 2 folder itself, ClassicOMSI keeps its
+own content in an `ClassicOMSI` folder there and never writes to the game's.
 
 ### Folders of this copy
 
-Several copies of openOMSI (a test build beside the release, say) share `~/.openomsi` and the
+Several copies of ClassicOMSI (a test build beside the release, say) share `~/.classicomsi` and the
 content folder beside the program unless they are told apart. **Folders of this copy** sets, for
 the copy the launcher belongs to:
 
 | Field | What it is |
 | --- | --- |
-| **Settings folder** | settings, logs, caches, the launcher's choices, controls. Empty: `~/.openomsi` |
+| **Settings folder** | settings, logs, caches, the launcher's choices, controls. Empty: `~/.classicomsi` |
 | **Content folder** | mods, saves, screenshots. Empty: the one beside the program |
 
-They are written to `openomsi-folders.cfg` beside the program and apply from the next start. The
+They are written to `classicomsi-folders.cfg` beside the program and apply from the next start. The
 file may be written by hand as well; a relative path is taken from the program's folder, so
 `settings = settings` makes a portable copy:
 
 ```text
 settings = settings
-content = D:\openOMSI-test\content
+content = D:\ClassicOMSI-test\content
 ```
 
 `OMSI_USER_DIR` and `OMSI_CONTENT` win over the file. A game the launcher starts is given the
 launcher's folders, also when the **Game program** is somewhere else.
 
-On a phone: copy the whole OMSI 2 folder into `openOMSI/OMSI 2` in the internal storage (see
+On a phone: copy the whole OMSI 2 folder into `ClassicOMSI/OMSI 2` in the internal storage (see
 [Android](ANDROID.md)).
 
 ## Tutorials
@@ -271,11 +271,11 @@ They come from OMSI 2's `Tutorials` folder.
 The driver whose personnel file the game writes: hours, kilometres, punctuality, tickets,
 experience and level, and the recent runs. Create, choose or delete a driver here. The figures
 come from OMSI's `.odr` personnel files and the session summaries the game writes to
-`~/.openomsi/sessions`.
+`~/.classicomsi/sessions`.
 
 ## Settings
 
-**Settings** holds every setting of `~/.openomsi/settings.cfg`. Every change is saved at once;
+**Settings** holds every setting of `~/.classicomsi/settings.cfg`. Every change is saved at once;
 the game reads them when it starts (many also change at once in a running game, through its
 **Options**). Keys the page does not manage are kept as they are.
 
@@ -466,7 +466,7 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 | Flashlight follows the cursor (`flashlight_cursor`) | with the cursor free | off |
 
 **Reset the seat position** puts the seat and pitch back. The seat set in the game menu is kept
-per bus in `~/.openomsi/seats.cfg`; a bus never fitted uses the seat of these settings. The
+per bus in `~/.classicomsi/seats.cfg`; a bus never fitted uses the seat of these settings. The
 automatic steering turn is suppressed while VR or head tracking controls the view.
 
 ### Outside views, head tracking, triple screen, VR
@@ -552,7 +552,7 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 [Microsoft Rocketbox avatars](https://github.com/microsoft/Microsoft-Rocketbox) with living faces:
 they blink, look about, smile when they pay and move their lips. It is drawn on your computer
 only; where people go, sit and pay does not change, and in multiplayer the others see their own
-people. The avatars are downloaded once (about 310 MB, into `~/.openomsi/avatars`); until then
+people. The avatars are downloaded once (about 310 MB, into `~/.classicomsi/avatars`); until then
 the people stay the content's own.
 
 ### Traffic
@@ -588,7 +588,7 @@ OMSI's own options.
 | Sync the weather with METAR (`metar_sync`) | locks the weather; see [Weather and seasons](WEATHER.md) | off |
 | Time speed (`time_speed`) | Real time, x2 to x30; not in multiplayer | Real time |
 
-`collision_objects` is taken from OMSI's own options when openOMSI starts the first time.
+`collision_objects` is taken from OMSI's own options when ClassicOMSI starts the first time.
 
 ## General settings
 
@@ -602,7 +602,7 @@ OMSI's own options.
 | Language (`language`) | the interface's language | English |
 | Translate the remaining texts automatically (`machine_translation`) | offline, downloads 620 MB once | off |
 | The launcher rests while a game runs (`launcher_rest`) | gives the graphics card to the game | on |
-| Discord Rich Presence (`discord_status`) | your status in Discord (Discord must run on this computer) | off |
+| Discord Rich Presence (`discord_status`) | your status in Discord (Discord must run on this computer; shown once `discord_app_id` in `settings.cfg` names a Discord application, as ClassicOMSI has none of its own) | off |
 | Discord: the map / bus / line / next stop / multiplayer / buttons | what Discord shows | on |
 | Disable plugins (`disable_plugins`) | next game without Lua or OMSI plugins | on (new installs) |
 | Game interface size (`ui_scale`) | 50–200 % | 100 % |
@@ -652,7 +652,6 @@ opening the Alt menu.
 | Update channel (`update_channel`) | Stable, or Beta (for testers) | Stable |
 | Install updates without asking (`update_auto`) | | off |
 | Tell me about a new version during a session (`update_notify`) | | on |
-| Count me in the website's "playing now" (`presence`) | anonymous | on |
 | Send servers an identifier for bans (`hardware_id`) | different for each server owner | on |
 
 - The version line, **Check now**, and **Choose a version…** (see [Updates](#updates)).
@@ -732,13 +731,13 @@ newer one, a dialog offers it.
 - During a drive the game looks a minute in and every hour. A newer version is downloaded in the
   background and a card over the navigator says so. The launcher installs it when the session
   ends (by itself with *Install updates without asking*, else it asks), never while a game runs.
-- A folder openOMSI cannot write to (Program Files, an app opened straight from Downloads on
+- A folder ClassicOMSI cannot write to (Program Files, an app opened straight from Downloads on
   macOS) is reported with what to do.
-- On Android the system's installer asks; **Update** replaces openOMSI and starts it again.
+- On Android the system's installer asks; **Update** replaces ClassicOMSI and starts it again.
 
 **Choose a version…** (Settings → General) lists the releases. Installing an older one turns the
 update check off so that it stays. Versions that did not start on this computer, or are known to
 be broken, are marked. Any release can also be downloaded by hand from
-[GitHub](https://github.com/openOMSI-org/openOMSI/releases/latest).
+[GitHub](https://github.com/rafaelkaiz/ClassicOMSI/releases/latest).
 
 What happens when a new version does not start: [Troubleshooting](TROUBLESHOOTING.md#a-version-does-not-start).

@@ -13,7 +13,7 @@ This page is for players. To run a server that is always on, see [Dedicated serv
 | Switch rooms without leaving the game | In the game: `Esc` → **Multiplayer...** |
 | Start from a script or shortcut | `--lan-host` and `--lan-join` on the command line ([below](#command-line)). |
 
-Windows, macOS and Linux players play together. Every player needs the same version of openOMSI: a game of another network protocol version is turned away with a message saying so.
+Windows, macOS and Linux players play together. Every player needs the same version of ClassicOMSI: a game of another network protocol version is turned away with a message saying so.
 
 ## Host a session
 
@@ -219,14 +219,14 @@ What the host's session uses beyond the OMSI 2 folder itself is offered to joini
 - A big add-on map takes the host a while to list after it starts. A joining game waits for it.
 - If the map is not installed and not offered, the HUD says which map is missing.
 
-The downloads travel encrypted and are stored sealed in `~/.openomsi/lan-store`. They are meant for playing the session, not for keeping. Copying them out of the game's folders gives unreadable files.
+The downloads travel encrypted and are stored sealed in `~/.classicomsi/lan-store`. They are meant for playing the session, not for keeping. Copying them out of the game's folders gives unreadable files.
 This is obfuscation, not a lock: the decryption runs on your own computer.
 
 To see how much space multiplayer downloads take, or to clear them, open **Troubleshooting** → **Disk cache and multiplayer downloads**.
 
 ### Plugins a server suggests
 
-A server can suggest plugins of the openOMSI plugin catalog. When you select it in the launcher, the launcher shows those you do not have, as the catalog describes them, and you may install them or go on without. They come from the catalog, never from the server, and run in the sandbox; a server can never give a plugin full access to your computer. See [Suggested plugins](SERVER.md#suggested-plugins).
+A server can suggest plugins of the ClassicOMSI plugin catalog. When you select it in the launcher, the launcher shows those you do not have, as the catalog describes them, and you may install them or go on without. They come from the catalog, never from the server, and run in the sandbox; a server can never give a plugin full access to your computer. See [Suggested plugins](SERVER.md#suggested-plugins).
 
 ### Other players' buses
 
@@ -265,7 +265,7 @@ The host's firewall must let the game receive UDP on its port. On Windows, allow
 | Flag | Does |
 |---|---|
 | `--lan-host <port>` | Host a session on this UDP port. `0` takes 27015, or the next free port up to 27024. |
-| `--lan-join <where>` | Join a session. `<where>` is a session code, `ip`, `ip:port`, a host name, a bare port (a host on this machine), a web address (`https://…`, WebSocket), `openomsi` (the official server) or `auto` (search the local network). |
+| `--lan-join <where>` | Join a session. `<where>` is a session code, `ip`, `ip:port`, a host name, a bare port (a host on this machine), a web address (`https://…`, WebSocket), `openomsi` (the openOMSI official server) or `auto` (search the local network). |
 | `--lan-name <name>` | Your name as the others see it. The launcher passes your profile name. |
 | `--session-buses "<bus>;<bus>"` | The buses a session you host allows ([as above](#limit-the-buses)). |
 
@@ -284,7 +284,7 @@ The full list of flags is in [Command line](COMMAND_LINE.md).
 - Buses and AI vehicles that are not installed on the joining game are left out of its world.
 
 **"both players need the same version"**
-The host and the joining game have different network protocol versions. Update both to the same openOMSI version.
+The host and the joining game have different network protocol versions. Update both to the same ClassicOMSI version.
 
 **"the session is full"**
 The host or server has reached its player limit.

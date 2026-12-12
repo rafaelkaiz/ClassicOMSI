@@ -1,6 +1,6 @@
 # Full-bus reaction (experimental)
 
-MIT source reference: Mayconrib808/OpenOmsi-BBS, 0.3.45-coop.15-2.2.1.8.
+MIT source reference: Mayconrib808/ClassicOmsi-BBS, 0.3.45-coop.15-2.2.1.8.
 
 - OFF by default and independent of opt-in hailing; original OMSI animation untouched.
 - Counts usable seated AND standing [passpos] locations, excluding script-disabled places; no false full state for a zero-capacity/unknown model.
@@ -8,7 +8,7 @@ MIT source reference: Mayconrib808/OpenOmsi-BBS, 0.3.45-coop.15-2.2.1.8.
 - Only affects procedural animation; boarding decisions and route tasks remain authoritative and unchanged.
 - Multiplayer visuals, Windows gameplay captures and low-end GPU/frame-time measurements still require review. Real-map visual and performance validation still pending.
 
-The original MIT copyright and permission notice are retained in [MAYCON-LICENSE.txt](MAYCON-LICENSE.txt). Source: https://github.com/Mayconrib808/OpenOmsi-BBS.
+The original MIT copyright and permission notice are retained in [MAYCON-LICENSE.txt](MAYCON-LICENSE.txt). Source: https://github.com/Mayconrib808/ClassicOmsi-BBS.
 
 Review: synthetic tests cover seated/standing capacity, disabled places, unknown capacity, repeated reactions and native/launcher settings persistence. With the option off, no capacity/occupancy scan or temporary per-person buffer is built, and the pose path skips gesture work. Runtime FPS and memory measurements are not available; no performance claim is made.
 

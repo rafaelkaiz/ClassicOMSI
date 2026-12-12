@@ -47,7 +47,7 @@ pub(crate) struct MaterialUniform {
     pub(crate) emission: [f32; 4],
 }
 
-/// A material's own light (openOMSI `[matl_emissive]`, see `omsi_model::Emission`), as the
+/// A material's own light (ClassicOMSI `[matl_emissive]`, see `omsi_model::Emission`), as the
 /// enhanced picture draws it: in HDR, so that it blooms by its brightness and keeps its
 /// colour however bright. The plain pictures lay it on as a light map, held at white
 /// (09_vanilla.wgsl `own_light`).
@@ -86,7 +86,7 @@ impl EmissionLight {
     }
 }
 
-/// The PBR factors of a material (openOMSI `[matl_basecolor]`, `[matl_metallic]`,
+/// The PBR factors of a material (ClassicOMSI `[matl_basecolor]`, `[matl_metallic]`,
 /// `[matl_roughness]`, `[matl_normal_strength]`, `[matl_occlusion_strength]`, and a glTF
 /// material's factors): what the enhanced picture takes in place of, or times, a PBR map
 /// as glTF does - a factor alone is the value, with a map the map is scaled by it. None of
@@ -348,7 +348,7 @@ pub struct MaterialExtra {
     /// crown leaves the trunk (nothing below it moves), of the crown's top, and how much the
     /// tree gives to the wind (1 a broadleaf). `None`: not foliage.
     pub sway: Option<[f32; 3]>,
-    /// `[matl_glow] <texture> <value>` (an openOMSI extension): the material is its own
+    /// `[matl_glow] <texture> <value>` (a ClassicOMSI extension): the material is its own
     /// light. The named picture - a greyscale mask of how much shines where - is bound in
     /// the light map's slot (the shaders sample it as `t_light`) and the light is the
     /// material's own colour; this is its strength in the shader's terms (the .cfg value
@@ -358,18 +358,18 @@ pub struct MaterialExtra {
     /// pictures do not take the mask for a light map: they add the glow themselves
     /// (09_vanilla.wgsl `own_light`).
     pub glow: f32,
-    /// `[led_glow_effect]` (an openOMSI extension): the share (0..1) of the `Led glow`
+    /// `[led_glow_effect]` (a ClassicOMSI extension): the share (0..1) of the `Led glow`
     /// setting an LED panel's dots burn with; `None` the whole of it. With the keyword
     /// the modeller has said whether the slot is an LED panel at all (`led` follows it),
     /// so this is only read where `led` is set.
     pub led_glow: Option<f32>,
-    /// The PBR factors of the slot (openOMSI, see `PbrFactors`); the enhanced picture alone
+    /// The PBR factors of the slot (ClassicOMSI, see `PbrFactors`); the enhanced picture alone
     /// draws them.
     pub pbr: PbrFactors,
-    /// `[matl_emissive]` (openOMSI, see `EmissionLight`); None: the slot gives off no light
+    /// `[matl_emissive]` (ClassicOMSI, see `EmissionLight`); None: the slot gives off no light
     /// of its own beyond OMSI's.
     pub emission: Option<EmissionLight>,
-    /// `[matl_nodirt]` (openOMSI): the slot takes none of the road dirt (`params2.w` bit 32,
+    /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the road dirt (`params2.w` bit 32,
     /// see enhanced/04_shade.wgsl).
     pub no_dirt: bool,
 }

@@ -290,7 +290,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         let night = select(rain_lit_windows(in.local), 1.0, material.extra.w > 1.5);
         lit = lit + night_sample.rgb * night * select(clamp(in.params2.y, 0.0, 1.0), 1.0, material.extra.w > 1.5);
     }
-    // [matl_glow] and [matl_emissive] (openOMSI keywords OMSI 2 skips, so the stock look is
+    // [matl_glow] and [matl_emissive] (ClassicOMSI keywords OMSI 2 skips, so the stock look is
     // untouched): the material's own light, laid on as a light map is - added smoothly to
     // the encoded colour, so it shows by day and lights up a dark surface fully by night.
     // Enhanced draws them in HDR, where they bloom; this low-range picture holds them at

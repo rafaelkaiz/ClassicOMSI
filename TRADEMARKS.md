@@ -1,52 +1,24 @@
-# openOMSI trademarks and project identity
+# Name, logos and project identity
 
-## Project identity and historical attribution
+## ClassicOMSI
 
-The original openOMSI codebase was created by **usonskyyyy**. The previous project
-notice identified the **openOMSI** name and original logos as marks of the creator.
-Later contributions remain credited to their respective authors.
+ClassicOMSI is an independent, unofficial fork of openOMSI. It has its own name, logos and colour
+(green), and is not affiliated with, sponsored by or endorsed by the openOMSI organization.
+Please report problems of ClassicOMSI to ClassicOMSI, not to openOMSI.
 
-Following the leadership transition on 1 December 2026, the official project is
-administered through **openOMSI-org**, under the governance described in
-[GOVERNANCE.md](GOVERNANCE.md). Official project communications, releases and
-branding decisions are coordinated by the current project administration.
+## openOMSI
 
-This notice does not claim that the marks are registered trademarks or that the
-transfer of GitHub organization ownership transfers any trademark or copyright
-rights. Existing legal rights remain with their respective holders unless
-separately transferred or licensed.
+The original openOMSI codebase was created by **usonskyyyy**, whose project notice identified the
+**openOMSI** name and original logos as marks of the creator. The official openOMSI project is
+administered by [openOMSI-org](https://github.com/openOMSI-org); its terms for the name and logos are
+in [its TRADEMARKS.md](https://github.com/openOMSI-org/openOMSI/blob/main/TRADEMARKS.md).
 
-## Official organization
-
-The official organization is **openOMSI.org**, available on GitHub as
-[`openOMSI-org`](https://github.com/openOMSI-org). It was previously named
-`openOMSI-Project`.
-
-The official source repository is
-[`openOMSI-org/openOMSI`](https://github.com/openOMSI-org/openOMSI).
-An organization or repository with a similar name is not made official merely
-by using that name.
-
-## Use of the name and logos
-
-The source-code license does not grant permission to use the openOMSI name or
-logos to imply official status, sponsorship or endorsement by the official
-organization or any rights holder.
-
-You may refer truthfully to openOMSI in documentation, compatibility descriptions,
-reviews and attribution. Identify unofficial forks, modified distributions and
-services clearly as independent projects; do not present them as official
-openOMSI releases or services. For permission to use the marks as your own
-branding, contact the current project administration through the official
-organization. Any permission required from a separate rights holder must also
-be obtained.
-
-These terms concern use as branding. They do not reduce the permissions granted
-for source code or artwork under their applicable copyright licenses, including
-the rights to copy, modify and distribute the software.
+ClassicOMSI uses the openOMSI name only to say truthfully where the code comes from, to credit its
+authors, to name openOMSI's own services (its server list, official server, plugin catalog), and in
+the identifiers of file formats, plugins and the network protocol that have to stay the same for
+content and players to work with both.
 
 ## Third-party marks
 
-OMSI, OMSI 2 and other third-party names and logos belong to their respective
-owners. openOMSI is an independent project and is not affiliated with or endorsed
-by the owners of OMSI or OMSI 2.
+OMSI, OMSI 2 and other third-party names and logos belong to their respective owners. ClassicOMSI
+is not affiliated with or endorsed by the owners of OMSI or OMSI 2.

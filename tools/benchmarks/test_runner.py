@@ -10,7 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-SOURCE = Path(__file__).with_name("openomsi_benchmark_final12.py")
+SOURCE = Path(__file__).with_name("classicomsi_benchmark_final12.py")
 spec = importlib.util.spec_from_file_location("runner", SOURCE)
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
@@ -91,11 +91,11 @@ class RunnerTests(unittest.TestCase):
         def api(path, **kwargs):
             if path == "/releases/latest":
                 return dict(id=42, tag_name="v1.2.3", html_url="https://github.com/example",
-                            assets=[dict(id=7, name="openOMSI-1.2.3-windows-x64.zip",
+                            assets=[dict(id=7, name="ClassicOMSI-1.2.3-windows-x64.zip",
                                          size=12, digest="sha256:"+"a"*64,
                                          browser_download_url="https://github.com/game.zip",
                                          url="https://api.github.com/assets/7"),
-                                    dict(name="openOMSI-1.2.3-server-windows-x64.zip")])
+                                    dict(name="ClassicOMSI-1.2.3-server-windows-x64.zip")])
             if path == "/commits/v1.2.3":
                 return {"sha": "b"*40}
             self.fail(path)

@@ -2,7 +2,7 @@
 
 const THEMES = [["night", "Night"], ["cockpit", "Cockpit"], ["day", "Day"], ["amber", "Amber LED"], ["contrast", "High contrast"]];
 const STYLES = [["vdv", "Dashboard"], ["default", "Standard"], ["round", "Round"], ["rocker", "Rocker"], ["flat", "Flat"], ["key", "Key"]];
-const COLORS = ["", "#f5a623", "#e03131", "#2f9e44", "#1c7ed6", "#7048e8", "#f08c00", "#ffffff", "#495057"];
+const COLORS = ["", "#3dbb63", "#e03131", "#2f9e44", "#1c7ed6", "#7048e8", "#f08c00", "#ffffff", "#495057"];
 const ACTION_TYPES = [["act", "Bus key"], ["game", "Game"], ["indicator", "Indicator"], ["startup", "Start the bus"], ["saloon", "Saloon lights"], ["sign", "Destination sign"], ["clearline", "Clear line"], ["page", "Page"], ["none", "Nothing"]];
 const GAME_ACTIONS = ["view_set_driver", "view_set_passenger", "view_set_outside", "view_set_map", "view_toggle_viewpoint", "view_reset_direction", "view_reset_all_directions", "view_interiorcam_minus", "view_interiorcam_plus", "view_set_schedule", "view_set_ticketselling", "sim_pause", "open_menu", "screenshot", "photo_mode", "quicksave", "voice_radio"];
 
@@ -298,7 +298,7 @@ const Editor = {
     }
     const pick = R.el("input");
     pick.type = "color";
-    pick.value = value || "#f5a623";
+    pick.value = value || "#3dbb63";
     pick.onchange = () => onchange(pick.value);
     s.append(pick);
     return s;
@@ -464,7 +464,7 @@ const Editor = {
     const l = App.layout;
     const body = R.el("div");
     body.append(this.field("Theme", this.seg(THEMES, l.theme || "night", (v) => { this.snapshot(); l.theme = v; App.render(); this.lookSheet(); })));
-    body.append(this.field("Accent colour", this.swatches(l.accent, (v) => { this.snapshot(); l.accent = v || "#f5a623"; App.render(); this.lookSheet(); })));
+    body.append(this.field("Accent colour", this.swatches(l.accent, (v) => { this.snapshot(); l.accent = v || "#3dbb63"; App.render(); this.lookSheet(); })));
     body.append(this.field("Buttons", this.seg([["drawn", "Drawn buttons"], ["bus", "The bus's own buttons"]], l.skins === true ? "bus" : "drawn", (v) => { this.snapshot(); l.skins = v === "bus"; App.render(); this.lookSheet(); })));
     App.sheet(R.T("Look"), body);
   },

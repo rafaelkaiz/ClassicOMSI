@@ -1,6 +1,6 @@
 # Virtual reality (Windows)
 
-openOMSI can show the game in a PC VR headset through OpenXR. This page covers setting it up, the VR settings and keys, and placing the navigator in the headset. VR is off by default and is available on Windows only.
+ClassicOMSI can show the game in a PC VR headset through OpenXR. This page covers setting it up, the VR settings and keys, and placing the navigator in the headset. VR is off by default and is available on Windows only.
 
 ## Requirements
 

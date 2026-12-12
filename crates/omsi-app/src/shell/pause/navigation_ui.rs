@@ -98,14 +98,14 @@ pub(super) fn rail(sh: &mut Shell, v: &PauseView, l: f32) {
     } else {
         ui.p().rect(r, th().sidebar);
     }
-    // the game's name and version: openOMSI's icon and name; a theme's wordmark across the top,
-    // or its icon and name, over openOMSI's version
+    // the game's name and version: ClassicOMSI's icon and name; a theme's wordmark across the top,
+    // or its icon and name, over ClassicOMSI's version
     if let (Some(tex), Some(aspect)) = (sh.logo_tex, sh.logo_wide) {
         // (as wide as the rail's buttons, at most 52 high: the version under it before Resume)
         let h = 52.0f32.min((RAIL_W - 32.0) / aspect);
         ui.image(Rect::new(l + 16.0, 10.0, h * aspect, h), tex, 0.0);
         ui.text_in(
-            &format!("openOMSI {}", crate::startup::VERSION),
+            &format!("ClassicOMSI {}", crate::startup::VERSION),
             Rect::new(l + 18.0, 10.0 + h, RAIL_W - 36.0, 13.0),
             9.5,
             Weight::Regular,
@@ -127,7 +127,7 @@ pub(super) fn rail(sh: &mut Shell, v: &PauseView, l: f32) {
                 Align::Left,
             );
             ui.text_in(
-                &format!("openOMSI {}", crate::startup::VERSION),
+                &format!("ClassicOMSI {}", crate::startup::VERSION),
                 Rect::new(l + 60.0, 38.0, RAIL_W - 72.0, 18.0),
                 11.0,
                 Weight::Regular,
@@ -137,7 +137,7 @@ pub(super) fn rail(sh: &mut Shell, v: &PauseView, l: f32) {
         }
         None => {
             ui.text(
-                "openOMSI",
+                "ClassicOMSI",
                 Vec2::new(l + 60.0, 32.0),
                 18.0,
                 Weight::Bold,

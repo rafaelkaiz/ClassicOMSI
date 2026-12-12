@@ -6,7 +6,7 @@ launcher and its settings see [Launcher and settings](LAUNCHER.md).
 
 ## Driving keys
 
-openOMSI keeps OMSI 2's keys (`Inputs/keyboard.cfg`) and adds a few of its own. On top of them a
+ClassicOMSI keeps OMSI 2's keys (`Inputs/keyboard.cfg`) and adds a few of its own. On top of them a
 **driving keys preset** puts the throttle, brake and steering where most players reach for them.
 Choose it in **Settings → Driving → Driving keys** (or `--drive-keys` on the command line).
 
@@ -36,7 +36,7 @@ To change any key, open the launcher's **Controls** page (see
 
 ## Keys
 
-The tables list the default keys: OMSI 2's own `keyboard.cfg` plus openOMSI's additions. "Num"
+The tables list the default keys: OMSI 2's own `keyboard.cfg` plus ClassicOMSI's additions. "Num"
 means the numeric keypad. A bus can use only some of them, and a mod bus may add its own.
 
 One key can do several things: give the same key to more than one action on the Controls page

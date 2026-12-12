@@ -10,7 +10,7 @@
 //! on the launcher's Plugins page; a plugin can never give it to itself. It is bound to the
 //! plugin's code: a [`fingerprint`] (SHA-256) of its entry file and the code beside it, as
 //! the native helpers' consent is. "Always allow" is kept in `native-plugins.txt` in the
-//! game's user folder (`~/.openomsi`, never the plugins folder, which downloads write into):
+//! game's user folder (`~/.classicomsi`, never the plugins folder, which downloads write into):
 //! a line `<plugin> <fingerprint>` per plugin. Changing the plugin's code changes the
 //! fingerprint, and the game asks again. A plugin with full access runs outside the sandbox:
 //! the full Lua standard library with C modules, no time or memory limit, and the
@@ -123,7 +123,7 @@ pub struct FullAccess {
 }
 
 impl FullAccess {
-    /// Consent kept in `path` (`~/.openomsi/native-plugins.txt`; None: nothing is kept), and
+    /// Consent kept in `path` (`~/.classicomsi/native-plugins.txt`; None: nothing is kept), and
     /// the developer's names from the environment.
     pub fn new(path: Option<PathBuf>) -> FullAccess {
         let dev = std::env::var(DEV_ENV)
@@ -720,7 +720,9 @@ impl NativeHost {
             let abi = lib
                 .get::<AbiFn>(b"openomsi_native_abi\0")
                 .map(|f| *f)
-                .map_err(|_| "no openomsi_native_abi: not a native openOMSI plugin".to_string())?;
+                .map_err(|_| {
+                    "no openomsi_native_abi: not a native ClassicOMSI plugin".to_string()
+                })?;
             let start = lib
                 .get::<StartFn>(b"openomsi_native_start\0")
                 .map(|f| *f)

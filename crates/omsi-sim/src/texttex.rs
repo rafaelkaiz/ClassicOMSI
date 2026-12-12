@@ -556,7 +556,8 @@ mod tests {
 
     #[test]
     fn font_index_merges_nested_folders_and_keeps_top_level_priority() {
-        let root = std::env::temp_dir().join(format!("openomsi-font-index-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("classicomsi-font-index-{}", std::process::id()));
         let addon = root.join("addon/Fonts");
         let stock = root.join("stock/Fonts");
         let write_font = |dir: &Path, file: &str, name: &str| {

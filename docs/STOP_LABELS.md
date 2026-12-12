@@ -3,11 +3,11 @@
 A `Haltestellenschild` on a map lists three things: the stop's name, the lines that call
 there, and where those lines go from there. All three are already in the map's `TTData` — the
 name in `Busstops.cfg`, the lines and the directions in the trips (`*.ttp`) that call at the
-stop. openOMSI can write them out, so a map author (or a sign generator) does not have to copy
+stop. ClassicOMSI can write them out, so a map author (or a sign generator) does not have to copy
 them by hand.
 
 ```sh
-openomsi --root "C:\Program Files (x86)\Steam\steamapps\common\OMSI 2" \
+classicomsi --root "C:\Program Files (x86)\Steam\steamapps\common\OMSI 2" \
          --map maps/Spandau/global.cfg \
          --export-stop-labels out/spandau-stops.csv
 ```

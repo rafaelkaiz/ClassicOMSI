@@ -1,12 +1,12 @@
 # OMSI 2 content formats
 
 A reference of the OMSI 2 file formats (maps, objects, splines, vehicles, models, scripts,
-textures, sounds, people, timetables, weather) as openOMSI reads them. It is for modders and
+textures, sounds, people, timetables, weather) as ClassicOMSI reads them. It is for modders and
 developers who need to know exactly how a file is read. Each section says what a format is,
-where it lives, gives a small example and lists its keywords, then notes where openOMSI behaves
+where it lives, gives a small example and lists its keywords, then notes where ClassicOMSI behaves
 differently from OMSI 2.
 
-openOMSI's own new keywords are summarised in [Modding overview](MODDING.md); this page mentions them
+ClassicOMSI's own new keywords are summarised in [Modding overview](MODDING.md); this page mentions them
 where they belong in a format.
 
 ## Common rules
@@ -24,7 +24,7 @@ OMSI reads ANSI files in the system's code page. Stock content is Windows-1252, 
 its author's: Windows-1251 for Russian mods (LiAZ, PAZ, the Scania Citywide cockpit), 1250 for
 Polish and Czech ones. Some newer files are UTF-8.
 
-openOMSI has no system code page, so it decides per file:
+ClassicOMSI has no system code page, so it decides per file:
 
 1. Valid UTF-8 is read as UTF-8.
 2. Windows-1251 when at least half the letters from `0xC0` up stand in runs of three or more
@@ -57,7 +57,7 @@ The original .bus header says it: the program ignores everything except keywords
 `[mesh]` that stand alone at the start of a line. The lines that follow are the parameters,
 one per line. Then the program searches for the next keyword.
 
-openOMSI reads them the same way:
+ClassicOMSI reads them the same way:
 
 - A keyword line is the **whole line**. No leading or trailing whitespace: an indented
   `[keyword]` is a help text or a switched-off block in the stock files (the SD202 cabin's
@@ -89,12 +89,12 @@ File names inside content files resolve as Windows resolves them:
 A name with non-ASCII letters may have changed on the way. A zip stores a name without its
 UTF-8 flag in the code page of the computer that made it (CP866 on a Russian one), and the
 unpacker guesses another: the Scania's `верх.png` arrived as `óąÓň.png` (CP866 read as CP852).
-openOMSI also looks for a name as its bytes in CP437, CP852, 1252 or 1250 read again in CP866,
+ClassicOMSI also looks for a name as its bytes in CP437, CP852, 1252 or 1250 read again in CP866,
 1251, 1250 or 1252.
 
 ### Content roots
 
-openOMSI's content folder, mounted archives and the OMSI 2 installation are searched as if they
+ClassicOMSI's content folder, mounted archives and the OMSI 2 installation are searched as if they
 were copied over each other, highest priority last (see [Mods](MODS.md)).
 
 One exception: a vehicle pack (`Vehicles/<folder>`) present in two roots in two **versions**
@@ -130,10 +130,10 @@ timetable, depot and AI files.
 | `humans.txt` | The people the map's pedestrians and passengers are drawn from, one `Humans\<group>\<file>.hum` per line |
 | `parklist_p.txt`, `parklist_p_<n>.txt` | Parked-car objects (see [Parking spaces](#parking-spaces)) |
 | `ailists.cfg` | AI vehicle groups and depots |
-| `radio.cfg` | The map's radio stations (openOMSI; see [Radio](RADIO.md)) |
-| `trolley.txt` | Overhead wire (openOMSI; see [Trolleybuses](TROLLEYBUS.md)) |
+| `radio.cfg` | The map's radio stations (ClassicOMSI; see [Radio](RADIO.md)) |
+| `trolley.txt` | Overhead wire (ClassicOMSI; see [Trolleybuses](TROLLEYBUS.md)) |
 
-Other openOMSI map files (`openomsi_weather.cfg`, `openomsi_climate.cfg`, `openomsi-realmap/`,
+Other ClassicOMSI map files (`openomsi_weather.cfg`, `openomsi_climate.cfg`, `openomsi-realmap/`,
 `dependencies.json`) are listed in [Modding overview](MODDING.md).
 
 ### global.cfg
@@ -299,7 +299,7 @@ file; at load the flag only makes the spline cut its outline out of the ground.
   3 cm in and 3 mm down, a bottom 10 cm under its lowest point reaching 0.5 m past both ends.
 - An outline that crosses itself cuts nothing.
 
-> **Note:** openOMSI differs here. Where an aligned spline lies in a trough, it fills the
+> **Note:** ClassicOMSI differs here. Where an aligned spline lies in a trough, it fills the
 > trough with solid ground instead of cutting. It cuts as OMSI does where the saved ground
 > stands above the spline (a cutting) or where the fill cannot be built.
 
@@ -329,7 +329,7 @@ top row. It is added to the terrain at night.
   85⅓..170⅔ each way). Neighbouring light maps are the same picture shifted by a third.
 - A tile with `[variable_terrainlightmap]` has its light map baked from the `[maplight]`s of the
   nine tiles at load (OMSI writes it over the file unless options.cfg has
-  `[no_generateTerrLightMaps]`). openOMSI bakes it the same way.
+  `[no_generateTerrLightMaps]`). ClassicOMSI bakes it the same way.
 - A texel takes each lamp's colour × min(1, (radius / distance)²), added up, held at 1. A lamp
   more than 15.96 radii away along x or y adds nothing.
 
@@ -385,7 +385,7 @@ or names a separate one with `[model]`.
 | `[trafficlight]`, `[signal]` | A lamp or rail signal |
 | `[model]` | A separate `model.cfg` |
 | `[script]`, `[constfile]`, `[varnamelist]`, `[stringvarnamelist]`, `[scriptshare]` | Scripts (see [Scripts](#scripts-osc)) |
-| `[lua_script]`, `[lua_range]`, `[lua_rate]` | openOMSI object scripts (see [Scripts of map objects](OBJECT_SCRIPTS.md)) |
+| `[lua_script]`, `[lua_range]`, `[lua_rate]` | ClassicOMSI object scripts (see [Scripts of map objects](OBJECT_SCRIPTS.md)) |
 | `[sound]`, `[sound_ai]` | A sound.cfg, driven by the object's variables and triggers |
 | `[paths]`, `[passengercabin]` | Walking paths and places |
 | `[busstop]`, `[entrypoint]`, `[depot]`, `[petrolstation]` | Function of the object |
@@ -532,7 +532,7 @@ asphalt.bmp
 | --- | --- |
 | `[length]` | Segment length |
 | `[texture]`, `[matl_alpha]` | A texture of the profile, and its alpha mode |
-| `[wet]` | The last texture is a sealed road surface: it keeps rain reflections even without a `[path]` (openOMSI) |
+| `[wet]` | The last texture is a sealed road surface: it keeps rain reflections even without a `[path]` (ClassicOMSI) |
 | `[scaleTexByLength]`, `[patchwork_chain]` | Texture mapping |
 | `[heightprofile]` | Height profile the wheels may stand on |
 | `[profile]`, `[profilepnt] x z u v` | Cross-section points (extruded as they are) |
@@ -589,7 +589,7 @@ model\passengercabin.cfg
 | `[model]`, `[script]`, `[sound]`, `[paths]`, `[passengercabin]` | The vehicle's other files |
 | `[spotlight]` | Headlight beam (below) |
 
-openOMSI adds `[add_camera_reflexion_static]`, `[spotlight_2]`, `[spotlight_cookie]`,
+ClassicOMSI adds `[add_camera_reflexion_static]`, `[spotlight_2]`, `[spotlight_cookie]`,
 `[suspension]`, `[vehicle_script]`, the `[trolley_*]` blocks and the `[rail_*]` blocks. See
 [Modding overview](MODDING.md), [Suspension types](SUSPENSION.md), [Trolleybuses](TROLLEYBUS.md) and
 [Trams, metros and trains](RAIL.md).
@@ -616,7 +616,7 @@ Built-in variables are listed in `program\varlist_roadvehicle.txt`, callbacks in
   `Dirt_Norm` is how dirty the body is. Both are the `[alphascale]` of a dirt overlay.
   `veh_wash` clears them.
 
-openOMSI adds `PAX_Entry8..15`, `PAX_Exit8..15` and `PAX_Entry{n}_Busy`/`PAX_Exit{n}_Busy`
+ClassicOMSI adds `PAX_Entry8..15`, `PAX_Exit8..15` and `PAX_Entry{n}_Busy`/`PAX_Exit{n}_Busy`
 (see [Modding overview](MODDING.md)).
 
 ### Collisions
@@ -649,7 +649,7 @@ OMSI offers the `.bus`/`.ovh` files that have a `[friendlyname]`. The GN92's rea
 - `Trains\*.zug` lists the cars of a train: pairs of lines, a vehicle file (or pool group name)
   and a reverse flag (1 = coupled rear end forward). The first entry leads.
 
-openOMSI also keeps a coupled part with a copied `[friendlyname]` out of the list, spawns the
+ClassicOMSI also keeps a coupled part with a copied `[friendlyname]` out of the list, spawns the
 front section when a rear one is asked for, and refuses a rear section nothing couples. A
 vehicle folder without any vehicle file (a repaint for a bus that is not installed) is not
 offered.
@@ -676,12 +676,12 @@ first LOD**; the modelled pose is the straight one.
 | `[illumination_interior]` | Interior lamps |
 
 - `[passpos]` x, y, z is the **hip** when the seat height is above zero, the **foot** when it is
-  zero (a standing place). openOMSI accepts one or two script variable names on the lines after
+  zero (a standing place). ClassicOMSI accepts one or two script variable names on the lines after
   it (see [Modding overview](MODDING.md)).
 - `{noticketsale}`: passengers using that door walk straight to a seat. `{noticketsale}` and
   `{withbutton}` are lines of their own that mark the entry read last, wherever they stand.
 - Coupled sections: the rear section's seats and exits are numbered after the front's. OMSI
-  joins two cabins only where both give link points. openOMSI also crosses a bus joint without
+  joins two cabins only where both give link points. ClassicOMSI also crosses a bus joint without
   them, between the ends of the aisles, but not a trailer on a lorry's hitch
   (`[coupling_front_character]` type 0): such a trailer is a cabin of its own.
 
@@ -718,7 +718,7 @@ rider on the way out keeps asking.
   cameras are numbered after the front's.
 - An `[isshadow]` mesh (`D_schatten.o3d` with `Shadow.tga`) is the shadow blob at model z = 0.
   A vehicle's z = 0 is where its tyres touch with the springs *unloaded*, so at rest it is 10-16
-  cm under the road. openOMSI lays the blob on the plane the wheels stand on and leaves it out
+  cm under the road. ClassicOMSI lays the blob on the plane the wheels stand on and leaves it out
   of the sun shadow map.
 
 ### Depot files (.hof)
@@ -739,12 +739,12 @@ Depot callbacks: `GetRouteIndex(code)` (code = line × 100 + route), `GetRouteTe
 `GetTerminusCode`, `GetTerminusIndex`, `GetTerminusString(idx, n)`, `GetBusstopCount`,
 `GetRouteBusstopIdent`, `GetBusstopIndex("ident")`, `GetBusstopString(idx, n)`,
 `GetDepotStringGlobal(n)`. Called with index -1 (what a lookup answers for an unknown code)
-they return "" or -1, never entry 0. openOMSI adds `GetRadioName` and `GetRadioSong`.
+they return "" or -1, never entry 0. ClassicOMSI adds `GetRadioName` and `GetRadioSong`.
 
 - AI buses get their destination the original way: string `SetLineTo` + `AI_target_index` and
   the `ai_scheduled_settarget` trigger. This also happens when the depot file has no row for the
   trip's terminus (`AI_target_index` then stays as it was).
-- When the bus folder lacks the depot file the map's `ailists.cfg` wants, openOMSI takes it
+- When the bus folder lacks the depot file the map's `ailists.cfg` wants, ClassicOMSI takes it
   from another vehicle folder. A bus of a plain `[aigroup_2]` pool takes the map's depot of its
   folder, else the folder's first.
 - The FloFix "Atron" IBIS starts in a PIN mode (`IBIS_mode` 10): type the `PIN` constant of its
@@ -799,7 +799,7 @@ door_0
 | Particles | `[smoke]`, `[particle_emitter]`, `PS_attachTo` |
 | Ground | `[terrainhole]` |
 
-openOMSI adds `[visible_range]` (and `!` / `||` in `[visible]`), `[spotlight_2]`,
+ClassicOMSI adds `[visible_range]` (and `!` / `||` in `[visible]`), `[spotlight_2]`,
 `[spotlight_cookie]`, `[matl_glow]`, `[led_glow_effect]`, `[htmltexture]`/`[useHtmlTexture]`,
 `[navigatortexture]`/`[useNavigatorTexture]` and more than four lamps in
 `[illumination_interior]`. See [Modding overview](MODDING.md), [HTML textures](HTMLTEXTURE.md) and
@@ -848,7 +848,7 @@ door_0
 - OMSI evaluates rotations in its left-handed Direct3D frame. In a right-handed frame
   (x right, y forward, z up) every angle changes sign.
 
-For an openOMSI vehicle, add the standalone line `openomsi_cab_wheel` at column zero
+For a ClassicOMSI vehicle, add the standalone line `openomsi_cab_wheel` at column zero
 inside each `[newanim]` rotation that should follow the driver's physical wheel:
 
 ```text
@@ -918,7 +918,7 @@ The SD200's roller sets `Rollband_Tex_V` from the depot and terminus strings, so
 
 **`[texcoordtransX/Y] <variable>`** scrolls **one material slot's** texture, not the whole mesh.
 
-**openOMSI extensions** (OMSI skips them as unknown lines):
+**ClassicOMSI extensions** (OMSI skips them as unknown lines):
 
 - `[matl_glow] <texture> <value>` makes the slot its own light. The texture is a greyscale mask
   (white full, black none); the light is the material's own colour. `value` is a brightness on
@@ -961,9 +961,9 @@ The SD200's roller sets `Rollband_Tex_V` from the depot and terminus strings, so
 A puff is a square facing the screen, turned by a random angle, blended with `rauch.tga`'s
 alpha. OMSI lets puffs fall through the road, so the road cuts them off in a straight line.
 
-> **Note:** openOMSI fades a puff out over the lowest 6-25 cm above the ground it started over
+> **Note:** ClassicOMSI fades a puff out over the lowest 6-25 cm above the ground it started over
 > and leaves out a puff wholly under it. OMSI also draws a puff's level speed towards the wind;
-> openOMSI does not yet, so puffs slow to a standstill.
+> ClassicOMSI does not yet, so puffs slow to a standstill.
 
 ### Lights
 
@@ -979,7 +979,7 @@ alpha. OMSI lets puffs fall through the road, so the road cuts them off in a str
   inverse-square beyond, out of range at six times it. The colour is the brightness: a petrol
   station's sign declares 0.1 red over 20 m.
 
-openOMSI's `[spotlight_2]` and `[spotlight_cookie]` (a lamp whose beam is a picture) are in
+ClassicOMSI's `[spotlight_2]` and `[spotlight_cookie]` (a lamp whose beam is a picture) are in
 [Modding overview](MODDING.md). In Enhanced with shadows on, the lamps on the front of the player's
 vehicle that light the road share one shadow map, so what stands in their light throws a
 shadow ahead.
@@ -1008,14 +1008,14 @@ Scripts draw with `(M.V.ST...)` callbacks, arguments pushed in order (index firs
 - `STTextOut` mode bit 0: colour from the font's colour bitmap, else the `STSetColor` colour;
   alpha from the font's mask. `mode & 3 == 2` writes only covered pixels.
 - `STLoadTex` paths are relative to the object's `Texture` folder, then the global `Texture`.
-- Fonts are found by `[newfont]` name in every content root's `Fonts`. openOMSI draws a missing
+- Fonts are found by `[newfont]` name in every content root's `Fonts`. ClassicOMSI draws a missing
   weight with another of the same family and size ("churafont++ Numeric 26x11 Bold" →
   "churafont++ Numeric 26x11").
 - A work texture keeps its picture in the colour channels with alpha 0; LED textures keep it in
   alpha only, one texture per LED colour.
 - In colour mode a glyph pixel takes the colour bitmap's pixel at the same row and column, often
   a small one-colour swatch. OMSI stops drawing text at a row past the colour bitmap's height;
-  openOMSI repeats the colour bitmap instead.
+  ClassicOMSI repeats the colour bitmap instead.
 
 ### .o3d (binary mesh)
 
@@ -1040,7 +1040,7 @@ sections, tagged by one byte, until the end of the file:
   swaps Y and Z to get its world frame (X east, Y north, Z up).
 
 **Scrambled vertices (version ≥ 4).** The `key` (`0xFFFFFFFF` = none) selects the original
-loader's vertex scrambling, which openOMSI reproduces:
+loader's vertex scrambling, which ClassicOMSI reproduces:
 
 ```text
 state = (key + version - 4 + (flags&2 ? 0x17D : 0)) mod 0xFDE8     (u16)
@@ -1057,7 +1057,7 @@ for each vertex (raw x y z nx ny nz u v):
 ```
 
 Triangles, materials, matrix and bones are stored plainly. OMSI also refuses keys that are not
-in its registration list; openOMSI does not check that.
+in its registration list; ClassicOMSI does not check that.
 
 ### DirectX .x meshes
 
@@ -1076,10 +1076,10 @@ Binary `.x` (`xof 0303bin 0032`, or `0064` for double floats) holds the same obj
 little-endian tokens and loads like the text files. The compressed `tzip`/`bzip` variants are
 refused.
 
-### Other model formats (openOMSI)
+### Other model formats (ClassicOMSI)
 
 A `[mesh]` may also name a **glTF 2.0** (`.gltf` with its `.bin`, or `.glb`), **FBX** (binary or
-ASCII) or **Wavefront OBJ** (with its `.mtl`) file. These are right-handed with y up; openOMSI
+ASCII) or **Wavefront OBJ** (with its `.mtl`) file. These are right-handed with y up; ClassicOMSI
 turns z round, so a model built in Blender with the front along +y comes in facing the way it
 faced in the modeller. glTF and FBX bring their colour textures (as files or packed), skins and
 morph targets; OBJ brings `Kd`, `d`/`Tr` and `map_Kd`.
@@ -1203,7 +1203,7 @@ OMSI's error names: `SC_ErrorInCommand_{varinvalid,macroinvalid,constantinvalid,
 
 ### Compatibility patches
 
-A few mod scripts cannot show what they were written for under these rules. openOMSI patches
+A few mod scripts cannot show what they were written for under these rules. ClassicOMSI patches
 them before compiling, recognised by their text:
 
 - LiAZ 5292 line matrix: the line number is written with `" 3" $IntToStrEnh`, so line 5E shows
@@ -1232,7 +1232,7 @@ are in [PBR materials](PBR.md).
 | --- | --- |
 | `[terrainmapping]` | Map the texture in world coordinates |
 | `[moisture]` | The surface darkens when it rains |
-| `[wet]` | The surface holds a rain film without `[moisture]`, even with no `[path]` or when painted on the terrain (openOMSI); a painted layer's brush mask weights that film, while `[moisture]` paint keeps its old one; soil, grass and gravel still soak it up |
+| `[wet]` | The surface holds a rain film without `[moisture]`, even with no `[path]` or when painted on the terrain (ClassicOMSI); a painted layer's brush mask weights that film, while `[moisture]` paint keeps its old one; soil, grass and gravel still soak it up |
 | `[puddles]` | The surface collects puddles |
 | `[surface] n` | Material: 0 asphalt, 1 concrete, 2 cobblestone, 3 dirt, 4 grass, 5 gravel, 6 snow, 7 deep snow. Scripts read it as `Axle_SurfaceID_` |
 
@@ -1255,7 +1255,7 @@ global.cfg `[addseason] kind start_day end_day` (day of year): 1 spring, 2 autum
 
 ### On the graphics card
 
-openOMSI keeps textures compressed on the GPU where it can:
+ClassicOMSI keeps textures compressed on the GPU where it can:
 
 - DDS files with DXT1-DXT5 (and DX10 BC1-BC3) data go up as they are, with the file's own mip
   chain. A file without one gets levels made the way D3DX makes them. A DXT1 block with
@@ -1269,10 +1269,10 @@ openOMSI keeps textures compressed on the GPU where it can:
   255 becomes 1-bit BC1, a soft one BC3.
 - Text and script textures and render targets stay RGBA. Scenery `[texttexture]` pictures are
   shared when they show the same thing.
-- Compressed textures are cached in `~/.openomsi/cache/textures`.
+- Compressed textures are cached in `~/.classicomsi/cache/textures`.
 
 `options.cfg`'s `[texture]` (two values) and `[texmemlimit]` (401.0 MB in the stock file) are
-not imported. openOMSI uses its own `texture_compression=` (on by default) and `video_memory=`
+not imported. ClassicOMSI uses its own `texture_compression=` (on by default) and `video_memory=`
 (MB for everything on the card; nine tenths of a discrete card's memory when unset). See
 [Graphics](GRAPHICS.md). For tests, `OMSI_NO_BC` and `OMSI_NO_TEXCOMPRESS` turn
 compression off (see [Environment variables](DEBUG_FLAGS.md)).
@@ -1344,14 +1344,14 @@ How an entry plays:
 
 **Outside sounds heard in the cab.** The player's bus's outside entries (`[viewpoint]` without 2) come in at
 `Snd_OutsideVol` of their volume, as in OMSI. Traffic heard from the cab is at
-`0.2 + Snd_OutsideVol`. openOMSI also filters the treble out of the bus's outside sounds: a
+`0.2 + Snd_OutsideVol`. ClassicOMSI also filters the treble out of the bus's outside sounds: a
 low-pass at about 500 Hz with everything shut, opening up to the full range at
 `Snd_OutsideVol` 0.95. Walking through a door, cab and street sounds are mixed by how far
 inside the bus the eyes are (0.4 m in: all cab).
 
 **Radio variables.** OMSI plays no music itself. `Snd_Radio` (the cassette player of the stock
 buses), `SndExt_Radio`, `SndVol_Radio` and `SndExt_RadioPlaylist` (the Sound Extension plugin)
-are variables that plugins read. openOMSI plays internet stations for them; see
+are variables that plugins read. ClassicOMSI plays internet stations for them; see
 [Radio](RADIO.md) and the map's `radio.cfg` format there.
 
 ## Humans (.hum)
@@ -1385,7 +1385,7 @@ model\man01.cfg
   in a T-pose. Left is −x in every mesh checked.
 - The model's `[setbone] name id` binds `.o3d` bones to engine ids: −2/−3 thighs L/R, −4/−5
   shins, −6/−7 upper arms, −8/−9 forearms, −10 hip, −11 torso, −12 head, −13/−14 hands.
-- `[links]` values are not always right (the GSPNS man04 gives the hip at x 0.6). openOMSI takes
+- `[links]` values are not always right (the GSPNS man04 gives the hip at x 0.6). ClassicOMSI takes
   a leg joint from the mesh when the given one lies outside its limb's vertices.
 - Clothing variants work like paint schemes: `[CTC] Colorscheme <folder> 0` names a folder
   **relative to the .hum file** whose `.cti` items replace the `[CTCTexture] farbschema`
@@ -1496,11 +1496,11 @@ Overcast
 | `[press]` | Air pressure (hPa, default 1013) |
 
 - The second `[temp]` value is the dew point, not the humidity: saturated weathers such as
-  ground fog write 9/9. openOMSI turns it into `Weather_AbsHum` (g/m³) as OMSI does.
+  ground fog write 9/9. ClassicOMSI turns it into `Weather_AbsHum` (g/m³) as OMSI does.
 - The cloud cover is drawn from `Texture\clouds.tga` (a grey density map) as a layer about
   1500 m up, drifting with the wind.
 
-openOMSI moves weather forward through the hours and can use live weather (see
+ClassicOMSI moves weather forward through the hours and can use live weather (see
 [Weather and seasons](WEATHER.md)). OMSI's `[currWeather_ICAO]` (weather from an airport's METAR report)
 is read too: visibility, wind, temperature and dew point, pressure, cloud cover and
 rain/drizzle/snow.
@@ -1567,7 +1567,7 @@ A saved game, UTF-16 LE with a BOM and CR LF:
 | `[settimetable]` | The vehicle's timetable |
 | `[myvehicle]`, `[view]` | Player's vehicle and view |
 
-openOMSI adds `[openOMSI_name_chosen]` (the player named the save), `[openOMSI_riders]` (number
+ClassicOMSI adds `[openOMSI_name_chosen]` (the player named the save), `[openOMSI_riders]` (number
 of passengers aboard) and `[openOMSI_car]` (the variables of a coupled car with scripts of its
 own, such as a tram's rear cab; OMSI keeps one set per train).
 
@@ -1585,7 +1585,7 @@ The personnel file, UTF-16 LE with a BOM.
 | `[rating]` | Driving (0 excellent to 10 perilous), passenger comfort, ticket selling, then two accumulators |
 | `[perbusinfo]` | Per-bus data |
 
-The stock file has the two accumulators at zero; openOMSI uses them for the distance the ratings
+The stock file has the two accumulators at zero; ClassicOMSI uses them for the distance the ratings
 were averaged over and the number of jolts.
 
 ### Descriptions (.dsc)
@@ -1600,10 +1600,10 @@ as UTF-16 with a byte-order mark.
 
 - `keyboard.cfg`: `[game]` / `[vehicles]` + `[entry] name scancode modifier`. The modifier is a
   mask: 1 the action gets the key's state every frame (throttle, brake, steering), 2 Shift,
-  4 Ctrl. openOMSI adds 8 for Alt, which OMSI ignores.
+  4 Ctrl. ClassicOMSI adds 8 for Alt, which OMSI ignores.
 - `gamectrler.cfg`: `ctrl`, `axis`, `buttons`, `FFScale`.
 - To enable physical-wheel tracking for an explicitly marked model, add a section
-  `[openOMSI.WheelAxis]` to the corresponding `[ctrl]` device record, followed by its
+  `[ClassicOMSI.WheelAxis]` to the corresponding `[ctrl]` device record, followed by its
   zero-based steering axis slot (0–7) on the next line. The slot must already be bound to
   steering on a non-gamepad device. Use its exact reported device name in the `[ctrl]`
   record. Identical connected device names are treated as ambiguous. This declaration
@@ -1612,11 +1612,11 @@ as UTF-16 with a byte-order mark.
   whose first axis is bound to steering uses:
 
   ```text
-  [openOMSI.WheelAxis]
+  [ClassicOMSI.WheelAxis]
   0
   ```
 
-- `options.cfg`: the `[performance_*]` keys and others. openOMSI imports what it uses; see
+- `options.cfg`: the `[performance_*]` keys and others. ClassicOMSI imports what it uses; see
   [Launcher and settings](LAUNCHER.md).
 
 ### Replacement for missing vehicle fonts

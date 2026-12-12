@@ -167,8 +167,9 @@ pub fn overrides(content: &Path, limit: usize) -> Vec<Override> {
 
 /// The report as text: a line per file, the mod it comes from and who else has it.
 pub fn report(entries: &[Override], mods: &[String]) -> String {
-    let mut out =
-        String::from("# openOMSI mods: what they override\n# file\tprovided by\talso present in\n");
+    let mut out = String::from(
+        "# ClassicOMSI mods: what they override\n# file\tprovided by\talso present in\n",
+    );
     for e in entries {
         let kind = if e.between_mods(mods) {
             " (two mods)"
@@ -204,8 +205,10 @@ mod tests {
     }
 
     fn tree(tag: &str) -> Tree {
-        let dir =
-            std::env::temp_dir().join(format!("openomsi-overrides-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!(
+            "classicomsi-overrides-{tag}-{}",
+            std::process::id()
+        ));
         let _ = std::fs::remove_dir_all(&dir);
         let content = dir.join("content");
         let a = content.join("Mods/PackA");

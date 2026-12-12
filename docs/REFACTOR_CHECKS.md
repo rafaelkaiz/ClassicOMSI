@@ -6,7 +6,7 @@ pull request runs.
 
 ## Checking a refactor
 
-1. Build `openomsi` from the commit before your change and from your change (release builds).
+1. Build `classicomsi` from the commit before your change and from your change (release builds).
 2. Copy each binary out of `target/release` together with `libsteam_api.dylib` (macOS) or
    `libsteam_api.so` (Linux x86-64). The program does not start without it.
 3. Compare the pictures: [Golden pictures](REFACTOR_CHECKS.md#golden-pictures).
@@ -31,8 +31,8 @@ sets pixel by pixel.
 
 ```bash
 export OMSI_ROOT="/path/to/OMSI 2"
-scripts/golden.sh render /path/to/before/openomsi /tmp/golden/before
-scripts/golden.sh render /path/to/after/openomsi  /tmp/golden/after
+scripts/golden.sh render /path/to/before/classicomsi /tmp/golden/before
+scripts/golden.sh render /path/to/after/classicomsi  /tmp/golden/after
 scripts/golden.sh compare /tmp/golden/before /tmp/golden/after
 ```
 
@@ -96,8 +96,8 @@ one binary. Each writes an audio trace (`OMSI_AUDIO_TRACE`) and the sound mixed 
 (`OMSI_RECORD`), and two sets are compared:
 
 ```bash
-scripts/audio-trace.sh render  /path/to/before/openomsi /tmp/audio/before
-scripts/audio-trace.sh render  /path/to/after/openomsi  /tmp/audio/after
+scripts/audio-trace.sh render  /path/to/before/classicomsi /tmp/audio/before
+scripts/audio-trace.sh render  /path/to/after/classicomsi  /tmp/audio/after
 scripts/audio-trace.sh compare /tmp/audio/before /tmp/audio/after
 ```
 
@@ -121,7 +121,7 @@ How `compare` reads the traces:
 - It reports differences in the mixes but does not fail on them: the order voices are summed in
   moves samples by one unit (of 32767).
 
-The ambience's recordings come from `$OMSI_AMBIENCE_DIR`, else `~/.openomsi/ambience`. Without
+The ambience's recordings come from `$OMSI_AMBIENCE_DIR`, else `~/.classicomsi/ambience`. Without
 them the ambience is silent in both runs.
 
 `AUDIO_TRACE_SEED` (default 1) changes `OMSI_SEED`.
@@ -132,7 +132,7 @@ An offscreen run does not play the scenery's sound objects, the bus radio or the
 voices. For those, run whole sessions in a window that is never shown:
 
 ```bash
-scripts/audio-trace.sh window /path/to/openomsi /tmp/audio/window-before
+scripts/audio-trace.sh window /path/to/classicomsi /tmp/audio/window-before
 ```
 
 These runs use `OMSI_HIDDEN_WINDOW` and are muted. The radio is tuned to a station that never
@@ -150,8 +150,8 @@ and the window sessions played the same sounds.
 Measure a speed change on the window's own frame, without a window on the screen:
 
 ```bash
-scripts/bench-window.sh /path/to/before/openomsi /tmp/bench/before enhanced
-scripts/bench-window.sh /path/to/after/openomsi  /tmp/bench/after  enhanced
+scripts/bench-window.sh /path/to/before/classicomsi /tmp/bench/before enhanced
+scripts/bench-window.sh /path/to/after/classicomsi  /tmp/bench/after  enhanced
 scripts/compare-performance.py /tmp/bench/before.json /tmp/bench/after.json
 ```
 

@@ -47,16 +47,16 @@ jobs:
           fi
           files=$(gh release view "v$VERSION" --json assets --jq '.assets[].name')
           for f in windows-x64.zip windows-arm64.zip macos-arm64.zip macos-x64.zip linux-x64.zip linux-arm64.zip android-arm64.apk server-linux-x64.zip server-linux-arm64.zip server-windows-x64.zip server-windows-arm64.zip; do
-            if ! printf '%s\n' "$files" | grep -qx "openOMSI-$VERSION-$f"; then
-              echo "::error::v$VERSION has no openOMSI-$VERSION-$f: only a beta of every platform can be promoted"
+            if ! printf '%s\n' "$files" | grep -qx "ClassicOMSI-$VERSION-$f"; then
+              echo "::error::v$VERSION has no ClassicOMSI-$VERSION-$f: only a beta of every platform can be promoted"
               exit 1
             fi
           done
           # (the updater installs no newer release without its signed manifest)
-          if ! printf '%s\n' "$files" | grep -qx "openOMSI-$VERSION-manifest.json.sig"; then
+          if ! printf '%s\n' "$files" | grep -qx "ClassicOMSI-$VERSION-manifest.json.sig"; then
             echo "::warning::v$VERSION has no signed manifest: launchers with the signed updater will not update to it"
           fi
-          for f in openOMSI-android.apk SHA256SUMS; do
+          for f in ClassicOMSI-android.apk SHA256SUMS; do
             if ! printf '%s\n' "$files" | grep -qx "$f"; then
               echo "::error::v$VERSION has no $f"
               exit 1
@@ -74,4 +74,4 @@ jobs:
           fi
           sh scripts/release-notes.sh "$VERSION" "$stable" > notes.md
           gh release edit "v$VERSION" --prerelease=false --latest --notes-file notes.md
-          echo "### openOMSI $VERSION is the stable release (after $stable)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### ClassicOMSI $VERSION is the stable release (after $stable)" >> "$GITHUB_STEP_SUMMARY"

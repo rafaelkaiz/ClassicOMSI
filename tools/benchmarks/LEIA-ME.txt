@@ -1,4 +1,4 @@
-openOMSI — benchmark integrado (final-12)
+ClassicOMSI — benchmark integrado (final-12)
 
 Compara uma única candidata, upstream #4761, com a main.
 Padrão: 4 medições, main e PR em Vulkan e DX12, modo Vanilla+.
@@ -10,11 +10,11 @@ Windows, Python 3.8 ou superior. Não requer bibliotecas Python externas.
 Extraia o ZIP e abra Rodar_Benchmark.cmd. Informe a pasta do OMSI 2.
 Ou rode no PowerShell:
 
-py .\openomsi_benchmark_final12.py --root "D:\SteamLibrary\steamapps\common\OMSI 2"
+py .\classicomsi_benchmark_final12.py --root "D:\SteamLibrary\steamapps\common\OMSI 2"
 
 Para cobrir também Vanilla e Enhanced, em uma única sessão com a mesma candidata:
 
-py .\openomsi_benchmark_final12.py --root "D:\SteamLibrary\steamapps\common\OMSI 2" --modes vanilla vanilla_plus enhanced
+py .\classicomsi_benchmark_final12.py --root "D:\SteamLibrary\steamapps\common\OMSI 2" --modes vanilla vanilla_plus enhanced
 
 Essa opção faz 12 medições. O padrão de 4 cobre apenas Vanilla+.
 O cenário e as configurações devem permanecer iguais nos dois executáveis.
@@ -22,7 +22,7 @@ O script orienta a preparação/calibração quando necessário e isola os perfi
 
 Para continuar após interrupção ou build indisponível:
 
-py .\openomsi_benchmark_final12.py --resume "PASTA_DA_SESSAO"
+py .\classicomsi_benchmark_final12.py --resume "PASTA_DA_SESSAO"
 
 A retomada conserva os executáveis já medidos e pula os casos válidos concluídos.
 Inicie uma sessão nova para esta candidata. Relatórios antigos continuam legíveis,

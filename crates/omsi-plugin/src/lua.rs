@@ -641,7 +641,7 @@ impl LuaBinding {
         let omsi = lua.create_table()?;
         omsi.set(
             "version",
-            option_env!("OPENOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
+            option_env!("CLASSICOMSI_VERSION").unwrap_or(env!("CARGO_PKG_VERSION")),
         )?;
         omsi.set("name", p.name.clone())?;
         for f in api::registry() {

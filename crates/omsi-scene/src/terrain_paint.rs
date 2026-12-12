@@ -575,7 +575,7 @@ mod surface_byte_tests {
     #[test]
     fn a_texture_s_cfg_says_what_water_it_takes() {
         let dir =
-            std::env::temp_dir().join(format!("openomsi-surface-byte-{}", std::process::id()));
+            std::env::temp_dir().join(format!("classicomsi-surface-byte-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let tex = |name: &str, cfg: Option<&str>| {
             std::fs::write(dir.join(name), b"BM").unwrap();

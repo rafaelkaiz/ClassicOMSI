@@ -8,7 +8,7 @@ use super::{Move, option_do, toggle_now, toggle_set};
 #[test]
 fn mouse_hold_is_an_editable_option() {
     let mut app = crate::assemble_app(
-        <crate::cli::Args as Parser>::parse_from(["openomsi"]),
+        <crate::cli::Args as Parser>::parse_from(["classicomsi"]),
         Default::default(),
     );
     app.settings.mouse_hold = true;

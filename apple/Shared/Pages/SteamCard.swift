@@ -87,7 +87,7 @@ struct SteamCard: View {
     }
 
     @ViewBuilder private func signedOut(_ st: SteamStatus) -> some View {
-        Text("Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into openOMSI.")
+        Text("Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into ClassicOMSI.")
             .font(.inter(13.5)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
         if st.login == "failed", let e = st.login_error {
             Notice(text: e, kind: .danger)

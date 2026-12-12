@@ -1,4 +1,4 @@
-//! Emissive slots the scripts drive (openOMSI `[matl_emissive]`, #2926): each frame the
+//! Emissive slots the scripts drive (ClassicOMSI `[matl_emissive]`, #2926): each frame the
 //! slot's level (its variable, 0 off .. 1 full), faded as `[matl_emissive_fade]` says, and
 //! its temperature (`[matl_emissive_kelvin]`'s variable, or a filament's that follows the
 //! level), handed to the renderer in the slot's light value (`omsi_model::slot_value`).

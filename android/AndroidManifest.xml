@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.openomsi.game"
+    package="org.classicomsi.game"
     android:versionCode="@VERSION_CODE@"
     android:versionName="@VERSION_NAME@"
     android:installLocation="auto">
@@ -14,7 +14,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- updates: the APK of a newer GitHub release handed to the system's installer -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- updates: the card "Updated to openOMSI x.y.z" that opens the new version (Android may
+    <!-- updates: the card "Updated to ClassicOMSI x.y.z" that opens the new version (Android may
          not start it by itself), asked for when an update is installed -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- voice chat in multiplayer: asked for when it is first switched on; used while a talk key is held -->
@@ -35,7 +35,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
-        android:label="openOMSI"
+        android:label="ClassicOMSI"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:largeHeap="true"
@@ -47,7 +47,7 @@
 
         <activity
             android:name=".OmsiActivity"
-            android:label="openOMSI"
+            android:label="ClassicOMSI"
             android:exported="true"
             android:launchMode="singleTask"
             android:screenOrientation="sensorLandscape"
@@ -55,7 +55,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density"
             android:windowSoftInputMode="adjustNothing|stateHidden"
             android:theme="@style/OmsiTheme">
-            <meta-data android:name="android.app.lib_name" android:value="openomsi_game" />
+            <meta-data android:name="android.app.lib_name" android:value="classicomsi_game" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

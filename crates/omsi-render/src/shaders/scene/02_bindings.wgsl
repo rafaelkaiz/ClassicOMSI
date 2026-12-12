@@ -357,7 +357,7 @@ struct MaterialParams {
     // the enhanced pass), y an LED panel's share of the `Led glow` ([led_glow_effect],
     // 1 without it), z [matl_emissive]'s scale (see `emission`), w free
     glow: vec4<f32>,
-    // The PBR factors (openOMSI `[matl_metallic]` and the rest, `PbrFactors`): x metalness,
+    // The PBR factors (ClassicOMSI `[matl_metallic]` and the rest, `PbrFactors`): x metalness,
     // y roughness, z the normal map's strength, w the occlusion map's - each only where its
     // bit of `base_color.w` is set (`pbr_set`)
     pbr_factor: vec4<f32>,

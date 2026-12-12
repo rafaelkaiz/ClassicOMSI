@@ -7,7 +7,7 @@ use clap::Parser;
 #[test]
 fn a_setvar_list_is_split_into_the_bus_variables() {
     let args = Args::parse_from([
-        "openomsi",
+        "classicomsi",
         "--bus",
         "Vehicles/x.bus",
         "--setvar",
@@ -24,11 +24,11 @@ fn a_setvar_list_is_split_into_the_bus_variables() {
 
 #[test]
 fn a_start_without_setvars_asks_for_none() {
-    let args = Args::parse_from(["openomsi", "--bus", "Vehicles/x.bus"]);
+    let args = Args::parse_from(["classicomsi", "--bus", "Vehicles/x.bus"]);
     assert!(requested_vars(&args).is_empty());
     // (a word without its value is no variable, and neither is a name with nothing before the =)
     let args = Args::parse_from([
-        "openomsi",
+        "classicomsi",
         "--bus",
         "Vehicles/x.bus",
         "--setvar",

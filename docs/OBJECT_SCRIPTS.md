@@ -4,12 +4,12 @@ A scenery object (`.sco`) can run a Lua or compiled (`.oop`) script that animate
 logic: a barrier that lifts, a sign that changes, a door that opens on a click. This page is for
 modders who make map objects.
 
-This is an openOMSI extension. OMSI 2 skips the keywords, so the object still loads there but does
+This is a ClassicOMSI extension. OMSI 2 skips the keywords, so the object still loads there but does
 not move. OMSI's own `[script]` (`.osc`) and `[newanim]` animations keep working next to it.
 
 ## Example: a barrier
 
-The complete example is in `docs/examples/object-script/` of the openOMSI repository.
+The complete example is in `docs/examples/object-script/` of the ClassicOMSI repository.
 
 `Gate.sco`:
 
