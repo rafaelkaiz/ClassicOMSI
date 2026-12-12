@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/openOMSI-org/openOMSI"><img alt="Fork of openOMSI 0.3.60" src="https://img.shields.io/badge/fork%20of-openOMSI%200.3.60-35b960?style=for-the-badge"></a>
+  <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases"><img alt="Version: not released yet" src="https://img.shields.io/badge/version-not%20released%20yet-35b960?style=for-the-badge"></a>
   <a href="docs"><img alt="Docs" src="https://img.shields.io/badge/docs-in%20this%20repository-2d3138?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2d3138?style=for-the-badge"></a>
 </p>
@@ -14,9 +14,6 @@
 **ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI) focused on
 compatibility with native OMSI 2, without graphical enhancements that break the look of the world,
 and aiming for stability.**
-
-> **ClassicOMSI es un fork de openOMSI centrado en la compatibilidad con OMSI 2 nativo, sin mejoras
-> gráficas que rompan el entorno y buscando la estabilidad.**
 
 > [!WARNING]
 > **Early development. Expect bugs.** ClassicOMSI is an independent, unofficial project: please
