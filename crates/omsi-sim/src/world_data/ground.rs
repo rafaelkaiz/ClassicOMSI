@@ -83,6 +83,57 @@ impl GroundTiles {
         probe_tile(surface.map(|s| &**s), terrain.map(|t| &**t), key, x, y, top)
     }
 
+    /// The nearest steep face of the splines and surface objects (a kerb's face, a platform's
+    /// edge) the segment from `segment_start` to `segment_end` (world) passes through: how far along (0..1) and its
+    /// normal, turned towards `segment_start` (see `DriveGrid::side_face`). The tile containing `segment_start`.
+    pub fn side_face(
+        &self,
+        segment_start: glam::DVec3,
+        segment_end: glam::DVec3,
+    ) -> Option<(f64, glam::Vec3)> {
+        let tile_key = tile_key(segment_start.x, segment_start.y);
+        let surface = self.surfaces.get(&tile_key)?;
+        let (start_local_x, start_local_y) = local(tile_key, segment_start.x, segment_start.y);
+        let (end_local_x, end_local_y) = local(tile_key, segment_end.x, segment_end.y);
+        surface
+            .drive
+            .side_face(
+                glam::Vec3::new(start_local_x, start_local_y, segment_start.z as f32),
+                glam::Vec3::new(end_local_x, end_local_y, segment_end.z as f32),
+            )
+            .map(|(hit_fraction, face_normal)| (hit_fraction as f64, face_normal))
+    }
+
+    /// The normal of the face at world (x, y) at height `z` (see `Ground::face_normal`): the
+    /// road face there (a `.surf` map's relief over it, up to 2 cm, is no slope of the face),
+    /// else the terrain's.
+    pub fn face_normal(&self, world_x: f64, world_y: f64, face_height: f64) -> Option<glam::Vec3> {
+        let tile_key = tile_key(world_x, world_y);
+        let (local_x, local_y) = local(tile_key, world_x, world_y);
+        let (surface, terrain) = self.tile(tile_key);
+        if let Some((surface_height, surface_normal)) = surface.and_then(|surface| {
+            surface
+                .drive
+                .surface_below(local_x, local_y, face_height as f32 + 0.03)
+        }) {
+            if (surface_height as f64 - face_height).abs() <= 0.03 {
+                return Some(surface_normal);
+            }
+        }
+        let terrain = terrain?;
+        let sample_offset = 0.25f32;
+        let sample_height = |offset_x: f32, offset_y: f32| {
+            omsi_geometry::terrain_height(terrain, local_x + offset_x, local_y + offset_y)
+        };
+        let (grade_x, grade_y) = (
+            (sample_height(sample_offset, 0.0) - sample_height(-sample_offset, 0.0))
+                / (2.0 * sample_offset),
+            (sample_height(0.0, sample_offset) - sample_height(0.0, -sample_offset))
+                / (2.0 * sample_offset),
+        );
+        Some(glam::Vec3::new(-grade_x, -grade_y, 1.0).normalize())
+    }
+
     /// What is drawn at world (x, y) under `top`: the highest face of the splines and surface
     /// objects (as lifted for drawing) and the terrain where it is not cut away - the picture's
     /// ground, without any of the wheel rules of [`GroundTiles::drive_probe`]
@@ -383,6 +434,21 @@ type TileRefs = ((i32, i32), Option<Arc<TileSurface>>, Option<Arc<Terrain>>);
 impl crate::rigid::Ground for LiveGround {
     fn probe(&self, x: f64, y: f64, top: f64) -> GroundProbe {
         self.0.peek().drive_probe(x, y, top)
+    }
+
+    fn side_face(
+        &self,
+        segment_start: glam::DVec3,
+        segment_end: glam::DVec3,
+    ) -> Option<(f64, glam::Vec3)> {
+        self.0.peek().ground.side_face(segment_start, segment_end)
+    }
+
+    fn face_normal(&self, world_x: f64, world_y: f64, face_height: f64) -> Option<glam::Vec3> {
+        self.0
+            .peek()
+            .ground
+            .face_normal(world_x, world_y, face_height)
     }
 
     /// The world is taken once per step, and the tiles under the vehicle looked up once, not
