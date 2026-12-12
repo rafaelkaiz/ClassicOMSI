@@ -74,3 +74,24 @@ fn a_train_backing_into_points_keeps_to_the_branch_its_rear_end_takes() {
         "the indicator chooses the branch backing too: {branches:?}"
     );
 }
+
+/// A vehicle moved (the admin's move) is off its track until it is attached to one again:
+/// on rails the vehicle step leaves its height to the track (#4559), and one moved where no
+/// track is would otherwise stay at the height it was put at.
+#[test]
+fn a_vehicle_moved_is_off_its_track_until_it_finds_one() {
+    let mut p = crate::spawn::test_player(
+        crate::schedule::tests::script_test_vehicle("", "", ""),
+        vec![],
+    );
+    p.vehicle.set_rail_env(Some(omsi_sim::vehicle::RailEnv {
+        grade: 0.0,
+        radius: f32::INFINITY,
+        in_tunnel: false,
+        wire: None,
+        third_rail: None,
+    }));
+    placed(&mut p, 12.0);
+    assert!(p.vehicle.rail_env().is_none());
+    assert_eq!(p.rail_placed_z, 12.0);
+}

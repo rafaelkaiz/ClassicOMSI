@@ -115,6 +115,10 @@ fn search_point(at: DVec3, placed_z: f64) -> DVec3 {
 pub(crate) fn placed(p: &mut Player, z: f64) {
     p.rail_placed_z = z;
     p.rail = None;
+    // Off its track until `attach` finds one: the vehicle step sets a vehicle on rails down
+    // on the ground no more (#4559), so one moved where no track is would stay at the height
+    // it was put at.
+    p.vehicle.set_rail_env(None);
 }
 
 /// The rail lane to put a vehicle at `pos` on: the nearest one within `reach` that runs
