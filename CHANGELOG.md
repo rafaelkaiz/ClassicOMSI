@@ -14,9 +14,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A name, logos and colour of its own**: ClassicOMSI is green. Its settings are in `~/.classicomsi` and it
   installs beside openOMSI, so both can be used on one computer.
 - **No connection to openOMSI's "playing now" counter, Discord application or updates.**
+- **Textures keep their full quality.** They lose it to save video memory only with the new option *Lower texture quality to
+  save video memory*, which is off. ([openOMSI #4829](https://github.com/openOMSI-org/openOMSI/pull/4829), [@thibautgnt](https://github.com/thibautgnt))
 - **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
   Real-Time Ray Tracing are gone, with the options that only they had. A settings file or a graphics profile
   that names one of the old modes is still read: Vanilla is Classic, every other mode is Classic Plus.
+- **Cars you let go with the high beam may thank you** with their hazard lights. ([openOMSI #4826](https://github.com/openOMSI-org/openOMSI/pull/4826), [@szambonurek-88](https://github.com/szambonurek-88))
 - **The driver always sits as in OMSI 2**, in every bus: Omsi.exe's own seated pose, back on the seat with the forearms
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
 - **The people are always OMSI's own.** The option *Character models* is gone, and with it the *High quality (improved)* models
@@ -37,14 +40,23 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop's kerb on its right bounces off it, and a face met across the wheel's path is driven onto.
   Collisions with objects are unchanged, and the realistic model (development only) keeps its own
   kerbs and walls. ([openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763), [@flnbrt](https://github.com/flnbrt))
+- **A loaded game shows the bus's displays as they were**: the script's variables are saved with their full precision, so a
+  matrix no longer comes back with every dot lit. ([openOMSI #4808](https://github.com/openOMSI-org/openOMSI/pull/4808), [@rmntgx](https://github.com/rmntgx))
 - **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
   displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Mouse steering on Windows follows the pointer speed**, as in OMSI 2. ([openOMSI #4814](https://github.com/openOMSI-org/openOMSI/pull/4814), [@yazouv](https://github.com/yazouv))
 - **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
   map's author placed. It switched the dynamic ones only.
+- **The loading screen draws Chinese and the other scripts** its own font lacks, and its photo credit is translated.
+  ([openOMSI #4823](https://github.com/openOMSI-org/openOMSI/pull/4823), [@thibautgnt](https://github.com/thibautgnt))
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Only the passengers waiting for your bus complain about its shut doors**, and each line is said once a stop.
+  ([openOMSI #4824](https://github.com/openOMSI-org/openOMSI/pull/4824), [@thibautgnt](https://github.com/thibautgnt))
 - **A dedicated server gives back the memory of the buses nobody drives any more**, and no longer loads their pictures.
   ([openOMSI #4800](https://github.com/openOMSI-org/openOMSI/pull/4800), [@fsalexandre](https://github.com/fsalexandre))
+- **A field of a destination matrix padded with spaces stays in its place**, as on the buses of the Hamburg DLC.
+  ([openOMSI #4825](https://github.com/openOMSI-org/openOMSI/pull/4825), [@thibautgnt](https://github.com/thibautgnt))
 - **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo. ([openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759), [@yazouv](https://github.com/yazouv))
 - **A mod installed again while it is switched off** is on again with all its files, and can be switched off again. ([openOMSI #4693](https://github.com/openOMSI-org/openOMSI/pull/4693), [@yazouv](https://github.com/yazouv))
 - **A tram or train without a `[boundingbox]` no longer lights its own front** with its headlight; the road ahead is

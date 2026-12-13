@@ -3895,6 +3895,7 @@ dependencies = [
  "image",
  "log",
  "omsi-render",
+ "omsi-ui",
  "rustls",
  "serde",
  "serde_json",
