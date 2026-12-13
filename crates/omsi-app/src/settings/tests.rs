@@ -491,18 +491,6 @@ fn photo_mode_setting_round_trip() {
 }
 
 #[test]
-fn character_models_setting_round_trip() {
-    assert_eq!(Settings::default().character_models, "original");
-    let s = Settings::from_text("character_models=improved\n");
-    assert_eq!(s.character_models, "improved");
-    assert!(s.to_text().contains("character_models=improved"));
-    assert_eq!(
-        Settings::from_text("character_models=whatever\n").character_models,
-        "original"
-    );
-}
-
-#[test]
 fn passenger_animation_setting_round_trip() {
     assert_eq!(Settings::default().passenger_animation, "original");
     assert_eq!(

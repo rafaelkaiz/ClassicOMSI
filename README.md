@@ -201,7 +201,7 @@ ClassicOMSI/
 ├── android/       the Android app wrapper
 ├── apple/         the iPhone, iPad and Mac app wrapper (SwiftUI, not released yet)
 ├── services/      openOMSI's server list and player counter (not run by ClassicOMSI)
-├── tools/         omsi-check (format coverage), avatar and ambience pack builders, voice chat plugin
+├── tools/         omsi-check (format coverage), ambience pack builder, voice chat plugin
 ├── scripts/       build scripts for every platform, version.sh, release notes
 ├── assets/        fonts, icons, logos
 ├── docker/        container images of the dedicated server

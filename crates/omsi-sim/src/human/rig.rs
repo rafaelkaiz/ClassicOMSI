@@ -53,8 +53,6 @@ pub struct HumanMesh {
     /// Per material: the model's `[matl_alpha]` for it (0 opaque, 1 alpha test, 2 blend) -
     /// the hair of the stock women and of man02 is an alpha-tested texture.
     pub alpha: Vec<i32>,
-    /// Blend shapes in the model frame (an imported avatar's face; OMSI's people have none).
-    pub morphs: Vec<omsi_o3d::Morph>,
 }
 
 /// The skeleton of one human type, measured from its `[links]` and its mesh. Index 0 of the
@@ -311,9 +309,6 @@ pub struct HumanType {
     /// Folders the textures may lie in besides the usual ones: the `[CTC]` folders and
     /// the sub-folders of the human's own folder (see [`HumanType::texture_dirs`]).
     pub(super) extra_dirs: Vec<PathBuf>,
-    /// An imported avatar's face: which blend shape of `meshes[0]` makes which expression.
-    pub face: Option<super::face::FaceRig>,
-    pub biped: Option<Box<super::clips::Biped>>,
 }
 
 impl HumanType {
@@ -374,7 +369,6 @@ impl HumanType {
                     bones,
                     skin,
                     alpha,
-                    morphs: Vec::new(),
                 });
             }
         }
@@ -431,8 +425,6 @@ impl HumanType {
             meshes,
             variants,
             extra_dirs,
-            face: None,
-            biped: None,
         })
     }
 

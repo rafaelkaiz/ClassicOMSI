@@ -31,7 +31,7 @@ const groups = {
     ['voice', 'Voice chat in multiplayer', '#Voice_chat_in_multiplayer voice_*'],
   ],
   gameplay: [
-    ['passengers', 'Passengers', 'boarding standing_chance passenger_* character_models exact_fare pax_* auto_announce'],
+    ['passengers', 'Passengers', 'boarding standing_chance passenger_* exact_fare pax_* auto_announce'],
     ['traffic', 'Traffic', '#Traffic ai_*'],
     ['simulation', 'Simulation', 'maintenance collision_* realistic_damage use_real_* time_* metar_sync get_up full_tank trip_summary'],
   ],

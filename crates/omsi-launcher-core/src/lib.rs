@@ -3579,8 +3579,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
     // A fare paid without a ticket (#2742); off, as OMSI has always sold tickets
     v["pax_no_ticket"] = json!(false);
     v["photo_mode"] = json!("simple");
-    // the people as drawn: the content's own, or the Rocketbox avatars (this computer only)
-    v["character_models"] = json!("original");
     v["units"] = json!("metric");
     v["time_format"] = json!("24h");
     // the trees' foliage bends and sways in the weather's wind
@@ -4035,13 +4033,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
                     "on" | "1" | "yes" | "true" | "always" => "on",
                     "off" | "0" | "no" | "false" | "never" => "off",
                     _ => "auto",
-                })
-            }
-            "character_models" => {
-                v[&k] = json!(if val.eq_ignore_ascii_case("improved") {
-                    "improved"
-                } else {
-                    "original"
                 })
             }
             "units" => v[&k] = json!(units_setting(val)),
@@ -5345,14 +5336,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         "passenger_animation={}\n",
         if v.get("passenger_animation").and_then(|x| x.as_str()) == Some("enhanced") {
             "enhanced"
-        } else {
-            "original"
-        }
-    ));
-    text.push_str(&format!(
-        "character_models={}\n",
-        if v.get("character_models").and_then(|x| x.as_str()) == Some("improved") {
-            "improved"
         } else {
             "original"
         }
