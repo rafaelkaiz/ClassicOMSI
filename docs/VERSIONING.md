@@ -69,7 +69,8 @@ A push to `main` builds every platform but publishes nothing.
 2. The workflow (`.github/workflows/release.yml`) works out the version with `scripts/version.sh`.
 3. It builds Windows x64 and ARM64, macOS (Apple silicon and Intel), Linux x64 and ARM64 and
    Android, and packs the dedicated server from the Linux and Windows builds.
-4. It creates the pre-release `v<version>`, tagged on that commit.
+4. It creates the pre-release `v<version>`, tagged on that commit. Its title counts the betas of a
+   `MAJOR.MINOR` from one: `1.0.0` is *ClassicOMSI 1.0 beta 1*, `1.0.1` is *ClassicOMSI 1.0 beta 2*.
 
 The release carries:
 

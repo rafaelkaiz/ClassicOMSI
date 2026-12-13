@@ -626,7 +626,7 @@ jobs:
             exit 1
           fi
           git push origin "v$VERSION"
-          title="ClassicOMSI $VERSION"
+          title="ClassicOMSI ${VERSION%.*} beta $((${VERSION##*.} + 1))"
           if [ -n "$ANDROID_HOTFIX_NOTES" ]; then
             if [ "${VERSION##*.}" = 1 ]; then
               title="ClassicOMSI ${VERSION%.*}a (Android)"

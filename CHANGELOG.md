@@ -5,6 +5,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+## 1.0.0 (1.0 beta 1)
+
 **The first version of ClassicOMSI**, based on openOMSI 0.3.60.
 
 ### Changes
