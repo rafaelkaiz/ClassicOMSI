@@ -35,6 +35,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
   map's author placed. It switched the dynamic ones only.
+- **The loading screen draws Chinese and the other scripts** its own font lacks, and its photo credit is translated.
+  ([openOMSI #4823](https://github.com/openOMSI-org/openOMSI/pull/4823), [@thibautgnt](https://github.com/thibautgnt))
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **A dedicated server gives back the memory of the buses nobody drives any more**, and no longer loads their pictures.
