@@ -56,7 +56,7 @@ Behaviour:
 - The slider's whole range maps onto 0–0.8 of AMD's RCAS strength (`fsr1_rcas_strength`). Measured below, AMD's strongest (1.0) was overdone: grain on the gauges, dark outlines. 0.8 was as sharp as the standard upscaler and clean, so that is the slider's 100 %. 30 % of the old scale was too soft.
 - A `settings.cfg` saved with the old scale keeps its number, now 80 % as strong. 0.3 there was too soft already, so raise it.
 - At 0 %, RCAS would return its input unchanged, so it is skipped. EASU then draws the window's picture itself: one full-screen pass and its full-size intermediate fewer (`fsr1_without_sharpening_skips_rcas`). Only `FSR1 EASU` then shows in the pass times.
-- A picture FSR does not draw (a mirror, vanilla FXAA, an offscreen view) keeps the standard upscaler's own sharpening. The slider is RCAS's only.
+- A picture FSR does not draw (a mirror, FXAA, an offscreen view) keeps the standard upscaler's own sharpening. The slider is RCAS's only.
 
 ## Measuring it
 
@@ -142,7 +142,7 @@ The "timed passes" figure leaves out the first main-pass part on frames where it
 
 On a wall striped one way only, Metal's anisotropic filtering took the top mip with the bias or without it, and the test saw no difference.
 
-**No anti-aliasing before FSR in Vanilla.** Vanilla's FXAA runs only at full size. At a render scale, FSR gets an aliased picture and enlarges its stair-steps. Until a pass for it exists, use MSAA 2x with FSR (the measurements above did). Enhanced already runs its FXAA on the smaller picture.
+**No anti-aliasing before FSR.** FXAA runs only at full size. At a render scale, FSR gets an aliased picture and enlarges its stair-steps. Until a pass for it exists, use MSAA 2x with FSR (the measurements above did).
 
 ## Open questions
 

@@ -40,7 +40,7 @@ pub struct PbrFiles {
     /// A packed map and its channel order: occlusion, roughness, metalness as (r, g, b)
     /// indices.
     pub packed: Option<(PathBuf, [usize; 3])>,
-    /// A height map (white high): the Enhanced picture's parallax occlusion mapping.
+    /// A height map (white high): Classic Plus's parallax occlusion mapping.
     pub height: Option<PathBuf>,
 }
 

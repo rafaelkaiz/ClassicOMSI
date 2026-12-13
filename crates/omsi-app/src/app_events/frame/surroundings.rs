@@ -71,19 +71,12 @@ crate::app::stage_ctx!(
 /// the snow, the cabin air, the tyres' spray and the sounds of the street.
 pub(super) fn lights(mut cx: LightsCx, dt: f32, daylight: omsi_sim::Daylight, behind: f32) {
     // the lamps' cones in fog and falling rain or snow, and new light pictures
-    let enhanced = cx
-        .gfx
-        .renderer
+    let cone = cx
+        .weather
+        .weather
         .as_ref()
-        .is_some_and(|r| !r.options.no_enhanced);
-    let cone = lights::ConeWeather {
-        enhanced,
-        ..cx.weather
-            .weather
-            .as_ref()
-            .map(|wt| lights::ConeWeather::of(wt, daylight.night))
-            .unwrap_or_default()
-    };
+        .map(|wt| lights::ConeWeather::of(wt, daylight.night))
+        .unwrap_or_default();
     update_light_textures_and_snow(&mut cx, dt);
     if let (Some(w), Some(scene), Some(cam)) = (
         cx.world.world.as_ref(),

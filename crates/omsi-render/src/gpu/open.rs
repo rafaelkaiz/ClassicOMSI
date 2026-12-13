@@ -3,15 +3,15 @@
 use super::upscaler_device;
 use crate::*;
 
-/// The chosen MSAA is being tried again after a remembered fallback (see `build_with_fallbacks`).
-/// How many times this thread published the adapter's state, its texture options and
-/// its memory and name (tests: other tests open
-/// renderers on their own threads at the same time, so the global value alone races).
+// How many times this thread published the adapter's state, its texture options and
+// its memory and name (tests: other tests open
+// renderers on their own threads at the same time, so the global value alone races).
 #[cfg(test)]
 thread_local! {
     pub(crate) static ADAPTER_PUBLISHED: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
+/// The chosen MSAA is being tried again after a remembered fallback (see `build_with_fallbacks`).
 static MSAA_RETRY: super::auxiliary::AdapterBool = super::auxiliary::AdapterBool::new(5);
 
 impl Renderer {
@@ -208,7 +208,7 @@ impl Renderer {
         let shadow_size = options
             .shadow_size
             .clamp(256, if intel_vulkan_safe { 2048 } else { 8192 });
-        let (limits, format, wanted, targets, required_features, ray_query) = device_features(
+        let (limits, format, wanted, targets, required_features) = device_features(
             &adapter,
             &info,
             surface,
@@ -235,12 +235,6 @@ impl Renderer {
             // textures and buffers and paged, #2295. A few hundred blocks are well under
             // a driver's allocation limit, NVIDIA's 4096.)
             memory_hints: wgpu::MemoryHints::MemoryUsage,
-            // (the ray queries are still an experimental feature of wgpu)
-            experimental_features: if ray_query {
-                unsafe { wgpu::ExperimentalFeatures::enabled() }
-            } else {
-                wgpu::ExperimentalFeatures::disabled()
-            },
             ..Default::default()
         };
         let mut options = options;
@@ -289,14 +283,6 @@ impl Renderer {
             }
         };
         let supported = |n: u32| targets.iter().all(|&f| supports_msaa(flags_of(f), f, n));
-        let wanted = if ray_query && wanted > 4 && !omsi_cfg::flags::OMSI_FULL_GPU.is_set() {
-            log::info!(
-                "Enhanced+: {wanted}x MSAA drawn at 4x (8x doubles the ray traced passes' cost and their targets' memory)"
-            );
-            4
-        } else {
-            wanted
-        };
         let msaa = [wanted, 8, 4, 2, 1]
             .into_iter()
             .filter(|&n| n <= wanted)
@@ -330,10 +316,9 @@ impl Renderer {
             // 16x showed none of it - 16x kept the far dashes narrow where 8x smeared them
             // sideways - so 16x is the player's choice again, 8x the default)
             anisotropy: options.anisotropy.clamp(1, 16),
-            ray_tracing: ray_query,
+
             ..options
         };
-        RT_BUFFERS.store(ray_query, std::sync::atomic::Ordering::Relaxed);
         let bc = device
             .features()
             .contains(wgpu::Features::TEXTURE_COMPRESSION_BC);
@@ -468,7 +453,6 @@ fn device_features(
     u32,
     [wgpu::TextureFormat; 4],
     wgpu::Features,
-    bool,
 ) {
     let mut limits = wgpu::Limits::default().using_resolution(adapter.limits());
     if intel_vulkan_safe {
@@ -480,13 +464,6 @@ fn device_features(
     } else {
         limits.max_storage_buffer_binding_size = adapter.limits().max_storage_buffer_binding_size;
         limits.max_buffer_size = adapter.limits().max_buffer_size;
-        limits.max_sampled_textures_per_shader_stage =
-            limits.max_sampled_textures_per_shader_stage.max(
-                adapter
-                    .limits()
-                    .max_sampled_textures_per_shader_stage
-                    .min(crate::pipelines::scene::pane_mask_textures(true)),
-            );
     }
     // an older or smaller graphics chip (an OpenGL one, a GT 530) does not reach the
     // WebGPU defaults: asked for them anyway, the device was never opened
@@ -521,7 +498,7 @@ fn device_features(
         })
         .unwrap_or(wgpu::TextureFormat::Rgba8UnormSrgb);
     // Every target the scene is drawn into with multisampling (the swap chain or mirror
-    // format, the HDR target of the enhanced path and its screen mask, the depth buffer)
+    // format, the HDR target of the reflections and its mask, the depth buffer)
     // must take the sample count, and the colour targets must resolve. A device judges
     // that by the WebGPU table, which promises only 1x and 4x, unless it was asked for
     // the adapter's own table: the launcher's "2x MSAA" (which Apple GPUs do support)
@@ -551,7 +528,7 @@ fn device_features(
     } else {
         wgpu::Features::empty()
     };
-    if omsi_cfg::flags::OMSI_GPU_TIMERS.is_set() || !options.no_enhanced {
+    if omsi_cfg::flags::OMSI_GPU_TIMERS.is_set() {
         required_features |= adapter.features() & wgpu::Features::TIMESTAMP_QUERY;
         if omsi_cfg::flags::OMSI_GPU_TIMERS.is_set()
             && omsi_cfg::flags::OMSI_GPU_TIMERS_SECTIONS.is_set()
@@ -590,34 +567,7 @@ fn device_features(
         // (the vehicles' blank display textures cleared on the GPU, `add_blank_texture`)
         required_features |= adapter.features() & wgpu::Features::CLEAR_TEXTURE;
     }
-    // Enhanced+: hardware ray queries where the device has them (Apple silicon from the
-    // M3/A17 on, RTX and RDNA 2 cards and newer through Vulkan and Direct3D 12 - with DXC,
-    // which the Windows build ships beside the game); OMSI_NO_RT=1 leaves them out. Should
-    // the device refuse its work all the same, it falls back to Enhanced (`rt_error`).
-    let ray_query = options.ray_tracing
-        && !intel_vulkan_safe
-        && info.backend != wgpu::Backend::Noop
-        && adapter
-            .features()
-            .contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY)
-        && !omsi_cfg::flags::OMSI_NO_RT.is_set();
-    if ray_query {
-        required_features |= wgpu::Features::EXPERIMENTAL_RAY_QUERY;
-        limits = limits.using_acceleration_structure_values(adapter.limits());
-    } else if options.ray_tracing {
-        log::warn!(
-            "{}: no hardware ray queries; Enhanced+ is drawn as Enhanced",
-            info.name
-        );
-    }
-    (
-        limits,
-        format,
-        wanted,
-        targets,
-        required_features,
-        ray_query,
-    )
+    (limits, format, wanted, targets, required_features)
 }
 
 /// Only a chip with no BC at all (a phone's), not one whose BC a setting turned off.
@@ -732,7 +682,7 @@ impl Opened {
                     info.name
                 );
                 RAINFALL_LEFT_OUT.store(true, std::sync::atomic::Ordering::Relaxed);
-                fallback_store(&name, Some((1, true)), options.ray_tracing);
+                fallback_store(&name, Some((1, true)));
                 return Box::pin(Renderer::new_on(adapter, None, Some(format), asked_options))
                     .await;
             }
@@ -747,7 +697,7 @@ impl Opened {
             );
             BASIC_PIPELINES.store(true, std::sync::atomic::Ordering::Relaxed);
             // (and so from the start next time, see `fallback_load`)
-            fallback_store(&name, Some((1, true)), options.ray_tracing);
+            fallback_store(&name, Some((1, true)));
             // (the format chosen for the window before: the same the surface would give)
             return Box::pin(Renderer::new_on(adapter, None, Some(format), asked_options)).await;
         }
@@ -782,9 +732,9 @@ impl Renderer {
         // launcher from opening for a minute until Android closed it (#1708, since 0.2.4).
         // What worked on this adapter before is remembered (`fallback_store`) and tried first;
         // after a failure the one most likely to work (no multisampling, basic pipelines).
-        let found = fallback_load(name, options.ray_tracing);
+        let found = fallback_load(name);
         let remembered = found.map(|(m, b, _)| (m, b));
-        // (found by another version, or with the ray tracing switched otherwise: written again
+        // (found by another version: written again
         // whatever the build comes to, so that the full set is retried once, not at every start)
         let stale = found.is_some_and(|f| !f.2);
         let mut attempts: Vec<(u32, bool)> = match found {
@@ -807,7 +757,7 @@ impl Renderer {
             Some((m, b, false))
                 if !cfg!(any(target_os = "android", target_os = "ios")) && m < options.msaa =>
             {
-                fallback_store(name, Some((m, b)), options.ray_tracing);
+                fallback_store(name, Some((m, b)));
                 MSAA_RETRY.store(true, std::sync::atomic::Ordering::Relaxed);
                 vec![(options.msaa, b), (m.max(1), b), (1, true)]
             }
@@ -896,7 +846,6 @@ impl Renderer {
                         fallback_store(
                             name,
                             (msaa != options.msaa || basic).then_some((msaa, basic)),
-                            options.ray_tracing,
                         );
                     }
                     made = Ok(Renderer {
@@ -931,35 +880,21 @@ impl Renderer {
         report: &(dyn Fn(usize) + Sync),
     ) -> Renderer {
         use pipelines::{
-            coronas, defaults, enhanced, errors, mip, overlays, passes, post, scene, sky, ssao,
-            upscale,
+            coronas, defaults, errors, mip, overlays, passes, scene, sky, ssao, upscale,
         };
         let msaa = options.msaa;
-        RT_GBUF.store(options.ray_tracing, std::sync::atomic::Ordering::Relaxed);
-        GI_BINDING.store(
-            options.ray_tracing
-                && device.limits().max_sampled_textures_per_shader_stage
-                    >= crate::pipelines::scene::PANE_MASK_TEXTURES,
-            std::sync::atomic::Ordering::Relaxed,
-        );
         let errors = errors::install(&device, format, &options);
-        let leave_out_enhanced = passes::leave_out_enhanced(&options, &adapter_name);
-        if sixteen_texture_units() && !options.no_enhanced && !options.preview_only {
-            log::warn!(
-                "renderer: the enhanced graphics take more textures than OpenGL has units for on {adapter_name}; drawing vanilla+"
-            );
-        }
-        let scene = scene::SceneBase::new(&device, leave_out_enhanced, &adapter_name, &options);
+
+        let scene = scene::SceneBase::new(&device, &adapter_name, &options);
         let hdr_format = wgpu::TextureFormat::Rgba16Float;
-        let (shadows, options) = build_shadow_maps(&device, &scene, options, leave_out_enhanced);
+        let (shadows, options) = build_shadow_maps(&device, &scene, options);
         let defaults = defaults::build(&device, &queue, options.anisotropy);
         let (coronas, corona_texture) = coronas::Coronas::new(&device, &queue, &scene);
         let precip = crate::passes::PrecipMap::new(&device);
-        let flakes = crate::precip::FlakeAtlas::new(&device, &queue);
-        let snow = coronas::Precip::snow(&device, &scene.camera_layout, &precip.view, &flakes);
-        let rain = coronas::Precip::rain(&device, &scene.camera_layout, &precip.view, &flakes);
+        let snow = coronas::Precip::snow(&device, &scene.camera_layout, &precip.view);
+        let rain = coronas::Precip::rain(&device, &scene.camera_layout, &precip.view);
         drop(corona_texture);
-        let sky = sky::SkyBase::new(&device, &queue, &scene.camera_layout, !leave_out_enhanced);
+        let sky = sky::SkyBase::new(&device, &queue, &scene.camera_layout);
         report(1);
         let sky_pipelines = sky.pipeline_base();
         let kit = passes::PassKit {
@@ -971,36 +906,23 @@ impl Renderer {
             sky: &sky_pipelines,
             msaa,
         };
-        let eye_pipeline_kit =
-            (!leave_out_enhanced && options.ray_tracing).then(|| passes::EyePipelineKit::new(&kit));
         let passes = kit.build(format, hdr_format, &options);
         report(2);
         let (sky_sampler, sky_mesh) = sky::dome(&device, &queue);
         let overlays = overlays::Overlays::new(&device, format, msaa);
         let gl = GL_BACKEND.load(std::sync::atomic::Ordering::Relaxed);
-        let ssao = ssao::ssao(&device, !gl && options.ssao, !leave_out_enhanced);
-        let fog_lamps = ssao::fog_lamps(&device, &scene, hdr_format, gl || leave_out_enhanced);
-        let prepass = scene::prepass(&device, &scene, msaa, !leave_out_enhanced);
+        let ssao = ssao::ssao(&device, !gl && options.ssao);
+
+        let prepass = scene::prepass(&device, &scene);
         // (the prepass with motion vectors: only when temporal upscaling is asked for)
         let temporal_pipes =
             pipelines::temporal::build(&device, &scene, options.temporal.map(|t| t.upscaler));
-        let ground_pipelines = (!gl && !leave_out_enhanced && !sixteen_texture_units())
-            .then(|| std::array::from_fn(|i| scene.ground_pipeline_at(&device, i)));
         let mip = mip::build(&device);
-        let post = post::build(
+        let linear = pipelines::common::clamped_linear_sampler(&device);
+        let dirt_buf = pipelines::common::uniform_buffer(
             &device,
-            format,
-            hdr_format,
-            &defaults.white_texture,
-            !leave_out_enhanced,
-        );
-        let enhanced = enhanced::build(
-            &device,
-            &queue,
-            hdr_format,
-            &defaults.camera_buf,
-            &sky,
-            !leave_out_enhanced,
+            "vehicle dirt and wipers",
+            std::mem::size_of::<VehicleDirtUniform>() as u64,
         );
         report(3);
         let (overlay_pipeline_1x, xr_ui_pipeline) = overlays.single_sampled(&device, format);
@@ -1014,11 +936,9 @@ impl Renderer {
             fsr1: (options.fsr1 || crate::fsr1_enabled()) && upscale.fsr.is_some(),
             ..options
         };
-        let gpu_timers = GpuTimers::for_views(&device, !leave_out_enhanced);
+        let gpu_timers = GpuTimers::for_views(&device, false);
         // GLES cannot reliably read the depth buffer (the same limitation as SSAO).
-        let puddles = build_puddle_pipelines(&device, &scene, &options, !leave_out_enhanced);
-        let rt = options.ray_tracing.then(|| rt::RayTracer::new(&device));
-        let cookie_atlas = cookies::CookieAtlas::new();
+        let puddles = build_puddle_pipelines(&device, &scene, &options);
         report(4);
         Renderer {
             mirror_visibility: mirror_occlusion::Visibility::new(&scene),
@@ -1031,7 +951,7 @@ impl Renderer {
                 evicted_at: std::time::Instant::now(),
                 hdr_targets: HashMap::new(),
                 ao: None,
-                ground: None,
+
                 depth: None,
                 msaa_targets: HashMap::new(),
             },
@@ -1050,23 +970,12 @@ impl Renderer {
                 dynamic_scale: std::cell::Cell::new(1.0),
             },
             sky: SkyRes {
-                sky_lut: enhanced.sky_lut,
-                cloud_field: FieldState::default(),
-                sky_lut_view: enhanced.sky_lut_view,
-                sky_state: None,
-                city_glow: None,
-                sky_job: None,
-                sky_mirror_pipeline: passes.sky_mirror_pipeline,
                 sky_layout: sky.layout,
                 sky_sampler,
                 vanilla_sky_buf: sky.vanilla_buf,
-                cloud_shape_view: sky.cloud_shape_view,
-                cloud_detail_view: sky.cloud_detail_view,
-                cloud_sampler: sky.cloud_sampler,
+
                 moon_view: sky.moon_view,
-                cloud_shape_cpu: sky.cloud_shape_cpu,
-                cloud_view_buf: sky.cloud_view_buf,
-                cloud_sun: None,
+
                 sky_mesh,
             },
             lights: LightRes {
@@ -1079,18 +988,7 @@ impl Renderer {
                 snow_track: std::cell::RefCell::new(scene.snow_track),
                 snow_track_made: std::cell::Cell::new(0),
                 snow_track_uniform: scene.snow_track_uniform,
-                fog_lamps,
-                vol_fog: (!leave_out_enhanced)
-                    .then(|| {
-                        crate::vol_fog::VolFog::new(
-                            &device,
-                            &queue,
-                            &scene.camera_layout,
-                            hdr_format,
-                            gl,
-                        )
-                    })
-                    .flatten(),
+
                 corona_bind_group: coronas.bind_group,
                 snow_buf: snow.buf,
                 snow_bind_group: snow.bind_group,
@@ -1098,37 +996,17 @@ impl Renderer {
                 rain_bind_group: rain.bind_group,
                 smoke_bind_group: coronas.smoke_bind_group,
                 corona_textures: Vec::new(),
-                pictures_taken: (0, 0),
-                cookies: cookie_atlas,
+                pictures_taken: 0,
+
                 corona_layout: scene.corona_layout,
                 corona_sampler: coronas.sampler,
-                glare_sight_layout: coronas.sight_layout,
-                glare_sight_none: coronas.sight_none,
             },
             tone: ToneMapping {
-                post: post.pipelines,
-                post_layout: post.layout,
-                post_buf: post.buf,
-                post_sampler: post.sampler,
-                meter_view: post.meter_view,
-                adapt_views: post.adapt_views,
-                adapt_bg: post.adapt_bg,
-                adapt_front: 0,
-                lut_view: post.lut_view,
-                lut_bg: post.lut_bg,
-                exposure_log: ExposureLog::new(&device),
-                lamp_sight: LampSight::new(&device, leave_out_enhanced),
-                glare_sight: GlareSight::new(&device, leave_out_enhanced),
-                enh_buf: enhanced.enh_buf,
-                lin_sampler: enhanced.lin_sampler,
-                probe: enhanced.probe,
-                view_lamps: None,
-                exposure: None,
-                enh_last: bytemuck::Zeroable::zeroed(),
+                post_sampler: linear.clone(),
+
+                dirt_buf,
+
                 lightning: crate::lighting::Lightning::new(7),
-                flash: Default::default(),
-                bounce_prev: None,
-                bounce_reproj: (Mat4::ZERO.to_cols_array_2d(), 0.0),
             },
             shadows: shadow_resources(shadows, precip, scene.shadow_layout),
             history: new_view_history(),
@@ -1148,7 +1026,7 @@ impl Renderer {
             last_frame: None,
             adapter: None,
             gpu_memory_seen: Default::default(),
-            instant_exposure: false,
+
             driving_motion_blur: 0.0,
             depth_readback: false,
             overlay_pipeline_1x,
@@ -1164,20 +1042,12 @@ impl Renderer {
             temporal: None,
             temporal_failed: false,
             temporal_window: false,
-            nightmap_glow: 0.0,
             temporal_kept: None,
             upscaler_retry: None,
             upscaler_retried: false,
             frame_generation: None,
             temporal_pending: None,
-            prepass_msaa_pipelines: prepass.msaa_pipelines,
-            prepass_eye_pipelines: prepass.eye_pipelines,
-            pane_mask: prepass.pane_mask,
-            pane_depth: None,
-            ground_pipelines,
-            ground_bound: std::cell::Cell::new(false),
-            ssao_pipeline: ssao.ssao_pipeline,
-            blur_pipeline: ssao.blur_pipeline,
+
             plain_ssao_pipeline: ssao.plain_ssao_pipeline,
             plain_blur_pipeline: ssao.plain_blur_pipeline,
             device,
@@ -1186,9 +1056,7 @@ impl Renderer {
             camera_layout: scene.camera_layout,
             material_layout: scene.material_layout,
             pass: passes.pass,
-            hdr_pass: passes.hdr_pass,
-            hdr_eye_pass: passes.hdr_eye_pass,
-            eye_pipeline_kit,
+
             reflection_pass: passes.reflection_pass,
             overlay_pipeline: overlays.pipeline,
             overlay_layout: overlays.layout,
@@ -1225,7 +1093,7 @@ impl Renderer {
             },
             pending_meshes: Default::default(),
             freed: std::cell::OnceCell::new(),
-            rt,
+
             mesh_pages: false,
         }
     }
@@ -1235,16 +1103,9 @@ fn build_shadow_maps(
     device: &wgpu::Device,
     scene: &pipelines::scene::SceneBase,
     options: RenderOptions,
-    leave_out_enhanced: bool,
 ) -> (pipelines::shadows::Shadows, RenderOptions) {
     let shadow_size = options.shadow_size;
-    let shadows = pipelines::shadows::build(
-        device,
-        scene,
-        shadow_size,
-        !leave_out_enhanced && !options.no_enhanced,
-        options.light_shadows >= 2,
-    );
+    let shadows = pipelines::shadows::build(device, scene, shadow_size);
     if shadows.size < shadow_size {
         update_ceiling(|ceiling| {
             if let Some(c) = ceiling.as_mut() {
@@ -1270,13 +1131,11 @@ fn shadow_resources(
         shadow_close_cache: std::cell::Cell::new((Mat4::IDENTITY, DVec3::ZERO, Vec3::ZERO)),
         xr_shadow_cache: std::cell::Cell::new(None),
         shadow_clear_pipeline: shadows.clear_pipeline,
-        lamp_tiles: Default::default(),
-        cabin_motion: Default::default(),
+
         precip,
         shadow_view: shadows.view,
         shadow_view_far: shadows.view_far,
-        lamp_atlas: shadows.lamp_atlas,
-        lamp_matrices: std::cell::RefCell::new(vec![Mat4::ZERO; LAMP_SHADOWS]),
+
         shadow_sampler: shadows.sampler,
         shadow_layout,
         shadow_pipelines: shadows.pipelines,
@@ -1314,7 +1173,7 @@ fn render_clock_start() -> std::time::Instant {
 fn new_gpu_errors(errors: pipelines::errors::ErrorFlags) -> GpuErrors {
     GpuErrors {
         gpu_error: errors.gpu_error,
-        rt_error: errors.rt_error,
+
         out_of_memory: errors.out_of_memory,
         device_lost: errors.device_lost,
         refused_submits: errors.refused_submits,
@@ -1326,7 +1185,6 @@ fn build_puddle_pipelines(
     device: &wgpu::Device,
     scene: &pipelines::scene::SceneBase,
     options: &RenderOptions,
-    enhanced: bool,
 ) -> Option<puddles::Pipelines> {
     pipelines::passes::reflections_wanted(options).then(|| {
         puddles::Pipelines::new(
@@ -1334,7 +1192,6 @@ fn build_puddle_pipelines(
             &scene.shader,
             &scene.camera_layout,
             &scene.material_layout,
-            enhanced,
         )
     })
 }

@@ -250,15 +250,6 @@ pub(crate) fn dropdown_apply(app: &mut App, action: &str) {
                         r.options.max_scene = cap;
                     }
                 }
-                if key == "light_shadows"
-                    && value == "all"
-                    && app.renderer.as_ref().is_some_and(|r| !r.lamp_cube_maps())
-                {
-                    app.service_msg = Some((
-                        omsi_ui::tr("Takes effect when the game starts the next time").into_owned(),
-                        5.0,
-                    ));
-                }
                 if key == "mirror_hud" && app.settings.mirror_hud != before {
                     if let Some(p) = app.player.as_ref() {
                         app.gfx.mirror_hud.apply_setting(p, app.settings.mirror_hud);
@@ -508,13 +499,7 @@ mod tests {
     /// saved with it on is still read, in every graphics mode, and writes it no more.
     #[test]
     fn a_saved_realistic_road_physics_is_no_longer_read_or_written() {
-        for mode in [
-            "vanilla",
-            "vanilla_plus",
-            "enhanced",
-            "enhanced_plus",
-            "auto",
-        ] {
+        for mode in ["classic", "classic_plus", "auto"] {
             let s = text_in_mode("realistic_road_physics=1\nmax_fps=144\n", mode);
             assert_eq!(s.max_fps, 144, "{mode}: the rest of the file still reads");
             assert!(!s.to_text().contains("realistic_road_physics"), "{mode}");
@@ -680,22 +665,14 @@ fn sync_driving_keys(app: &mut App, previous: &str) {
 }
 
 pub(crate) fn session_mode(app: &App) -> &'static str {
-    mode_of_session(&app.args.session_settings, app.settings.mode())
+    mode_of_session(&app.args.session_settings)
 }
 
-pub(super) fn mode_of_session(
-    session: &crate::startup::SessionSettings,
-    graphics: &str,
-) -> &'static str {
-    let traced = crate::settings::graphics_mode(graphics) == "enhanced_plus";
-    if session.enhanced_plus || (session.enhanced && traced) {
-        "enhanced_plus"
-    } else if session.enhanced {
-        "enhanced"
-    } else if session.classic {
-        "vanilla"
+pub(super) fn mode_of_session(session: &crate::startup::SessionSettings) -> &'static str {
+    if session.classic {
+        "classic"
     } else {
-        "vanilla_plus"
+        "classic_plus"
     }
 }
 
@@ -713,15 +690,7 @@ fn settings_in_mode(mode: &str) -> crate::settings::Settings {
 }
 
 pub(super) fn text_in_mode(text: &str, mode: &str) -> crate::settings::Settings {
-    // (the mode as the file spells it: Enhanced and ray tracing apart)
-    let (graphics, rt) = match mode {
-        "enhanced_plus" => ("enhanced", "1"),
-        "enhanced" => ("enhanced", "0"),
-        other => (other, "0"),
-    };
-    crate::settings::Settings::from_text(&format!(
-        "{text}\ngraphics={graphics}\nray_tracing={rt}\n"
-    ))
+    crate::settings::Settings::from_text(&format!("{text}\ngraphics={mode}\n"))
 }
 
 pub(super) fn sync_live(app: &mut App) {
@@ -745,19 +714,10 @@ pub(super) fn sync_live(app: &mut App) {
             ));
         }
     }
-    // (the street light takes effect at once: the renderer reads it every frame)
     let live = app.settings.render_options();
     if let Some(r) = app.renderer.as_mut() {
-        r.options.street_light = live.street_light;
-        // (so do the lights' shadows, the clouds', the glow and the fog: read every frame)
-        r.options.light_shadows = live.light_shadows;
-        r.options.cloud_shadows = live.cloud_shadows;
-        r.options.light_glow = live.light_glow;
-        r.options.volumetric_fog = live.volumetric_fog;
-        // (and DLSS's sharpening, read at every upscaled frame)
+        // (DLSS's sharpening, read at every upscaled frame)
         r.options.dlss_sharpness = live.dlss_sharpness;
-        // (and the traced global illumination, while the ray tracing runs)
-        r.options.rt_gi = live.rt_gi;
     }
     let s = &app.settings;
     if let Some(w) = app.world.as_ref() {

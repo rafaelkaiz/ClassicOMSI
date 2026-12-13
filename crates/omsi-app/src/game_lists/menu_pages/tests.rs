@@ -12,23 +12,9 @@ fn graphics_rows_follow_the_sessions_mode() {
         "ssao",
         "shadow_casters",
         "detail_textures",
-        "ground_bump",
-        "night_brightness",
-        "nightmap_glow",
-        "led_glow",
-        "led_mips",
         "reflections",
-        "road_glare",
         "traffic_headlights",
-        "mirror_quality",
-        "cloud_quality",
-        "street_light",
         "msaa",
-        "ray_tracing",
-        "light_shadows",
-        "cloud_shadows",
-        "light_glow",
-        "volumetric_fog",
         "road_snow",
     ];
     let shown = |mode: &str| {
@@ -38,7 +24,7 @@ fn graphics_rows_follow_the_sessions_mode() {
             .collect::<Vec<_>>()
     };
     assert_eq!(
-        shown("vanilla"),
+        shown("classic"),
         [
             "shadows",
             "shadow_size",
@@ -48,103 +34,29 @@ fn graphics_rows_follow_the_sessions_mode() {
             "msaa"
         ]
     );
-    assert_eq!(
-        shown("vanilla_plus"),
-        [
-            "shadows",
-            "shadow_size",
-            "ssao",
-            "shadow_casters",
-            "detail_textures",
-            "reflections",
-            "traffic_headlights",
-            "msaa",
-            "road_snow"
-        ]
-    );
-    assert_eq!(shown("enhanced"), keys);
-    assert_eq!(
-        shown("Enhanced+"),
-        [
-            "shadows",
-            "shadow_size",
-            "shadow_casters",
-            "detail_textures",
-            "ground_bump",
-            "night_brightness",
-            "nightmap_glow",
-            "led_glow",
-            "led_mips",
-            "road_glare",
-            "traffic_headlights",
-            "mirror_quality",
-            "cloud_quality",
-            "street_light",
-            "msaa",
-            "ray_tracing",
-            "light_shadows",
-            "cloud_shadows",
-            "light_glow",
-            "volumetric_fog",
-            "road_snow"
-        ]
-    );
+    assert_eq!(shown("classic_plus"), keys);
 }
+
 #[test]
 fn the_running_sessions_mode_decides_what_else_it_forces() {
-    // (a version 5 file: sun shadows in Vanilla are the player's own choice, #2743; an
+    // (a version 5 file: sun shadows in Classic are the player's own choice, #2743; an
     // older file's shadows=1 was only the launcher's default and is migrated to off)
-    let file = "version=5\ngraphics=vanilla\nshadows=1\nssao=1\ndetail_textures=1\nground_bump=1\n";
-    assert!(crate::settings::Settings::from_text(file).shadows);
-    assert!(!crate::settings::Settings::from_text(file).ground_bump);
+    let file = "version=5\ngraphics=classic\nshadows=1\nssao=1\ndetail_textures=1\n";
+    let s = crate::settings::Settings::from_text(file);
+    assert!(s.classic() && s.shadows && !s.ssao && !s.detail_textures);
     let old = "graphics=vanilla\nshadows=1\nssao=1\ndetail_textures=1\n";
     assert!(!crate::settings::Settings::from_text(old).shadows);
-    let s = text_in_mode(file, "vanilla_plus");
-    assert_eq!(s.graphics, "vanilla_plus");
-    assert!(s.shadows && s.ssao && s.detail_textures && s.ground_bump && !s.classic());
-    let s = text_in_mode(
-        "graphics=enhanced_plus\nshadows=0\nssao=0\nreflections=0\n",
-        "vanilla",
-    );
-    assert!(!s.ray_tracing() && !s.enhanced && !s.shadows && !s.ssao && s.reflections == 0.0);
-    let s = text_in_mode("graphics=vanilla\nshadows=0\n", "enhanced_plus");
-    assert!(s.ray_tracing() && s.enhanced && !s.shadows && s.ssao && s.reflections == 1.0);
+    let s = text_in_mode(file, "classic_plus");
+    assert_eq!(s.graphics, "classic_plus");
+    assert!(s.shadows && s.ssao && s.detail_textures && !s.classic());
 }
 
 #[test]
 fn the_sessions_mode_comes_from_how_the_game_was_started() {
-    let session = |enhanced_plus, enhanced, classic| SessionSettings {
-        enhanced_plus,
-        enhanced,
+    let session = |classic| SessionSettings {
         classic,
         ..Default::default()
     };
-    assert_eq!(
-        mode_of_session(&session(false, false, true), "vanilla"),
-        "vanilla"
-    );
-    assert_eq!(
-        mode_of_session(&session(false, false, false), "vanilla_plus"),
-        "vanilla_plus"
-    );
-    assert_eq!(
-        mode_of_session(&session(false, true, false), "enhanced"),
-        "enhanced"
-    );
-    assert_eq!(
-        mode_of_session(&session(false, true, false), "enhanced_plus"),
-        "enhanced_plus"
-    );
-    assert_eq!(
-        mode_of_session(&session(false, true, false), "vanilla"),
-        "enhanced"
-    );
-    assert_eq!(
-        mode_of_session(&session(true, true, false), "vanilla"),
-        "enhanced_plus"
-    );
-    assert_eq!(
-        mode_of_session(&session(false, false, false), "enhanced"),
-        "vanilla_plus"
-    );
+    assert_eq!(mode_of_session(&session(true)), "classic");
+    assert_eq!(mode_of_session(&session(false)), "classic_plus");
 }

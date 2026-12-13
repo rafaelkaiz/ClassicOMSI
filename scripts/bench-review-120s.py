@@ -14,7 +14,6 @@ import subprocess
 from pathlib import Path
 
 FLAGS = (
-    "OMSI_SCENE_BRANCH_MODE", "OMSI_NO_ADAPTIVE_GPU_TIMERS",
     "OMSI_NO_MIRROR_OCCLUSION", "OMSI_GPU_TIMERS", "OMSI_GPU_TIMERS_SECTIONS",
     "OMSI_GPU_TIMERS_RAW", "OMSI_PROFILE_GPU", "OMSI_BENCH",
     "OMSI_TEXTURE_MEMORY", "OMSI_VIDEO_MEMORY",
@@ -90,7 +89,7 @@ def main() -> None:
     p.add_argument("--candidate", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--backend", choices=("vulkan", "dx12", "metal", "gl"), required=True)
-    p.add_argument("--graphics", choices=("vanilla", "vanilla_plus", "enhanced"), default="enhanced")
+    p.add_argument("--graphics", choices=("classic", "classic_plus"), default="classic_plus")
     p.add_argument("--size", default="1280x720")
     p.add_argument("--map", default="maps/Berlin-Spandau/global.cfg")
     p.add_argument("--bus", default="Vehicles/MAN_NL_NG/MAN_EN92_main.bus")
@@ -128,20 +127,7 @@ def main() -> None:
         env["OMSI_TEXTURE_MEMORY"] = str(a.texture_mb)
         if a.video_mb is not None:
             env["OMSI_VIDEO_MEMORY"] = str(a.video_mb)
-        cases = [("main", base, {}), ("candidate", candidate, {})]
-    else:
-        cases = [
-            ("main", base, {}),
-            ("optimized", candidate, {"OMSI_SCENE_BRANCH_MODE": "optimized"}),
-            ("conservative", candidate, {"OMSI_SCENE_BRANCH_MODE": "conservative"}),
-            ("no-adaptive", candidate, {"OMSI_SCENE_BRANCH_MODE": "optimized",
-                                      "OMSI_NO_ADAPTIVE_GPU_TIMERS": "1"}),
-            ("no-queries", candidate, {"OMSI_SCENE_BRANCH_MODE": "optimized",
-                                     "OMSI_NO_MIRROR_OCCLUSION": "1"}),
-        ]
-    if a.gpu_timers and a.suite == "renderer":
-        # Explicit profiling overrides the automatic timer toggle; don't mislabel this comparison.
-        cases = [case for case in cases if case[0] != "no-adaptive"]
+    cases = [("main", base, {}), ("candidate", candidate, {})]
     args = ["--root", str(root), "--no-menu", "--map", a.map, "--bus", a.bus,
             "--entry", str(a.entry), "--autostart", "--view", a.view, "--traffic", "30",
             "--passengers", "--schedule", "--time", a.time, "--weather", a.weather,

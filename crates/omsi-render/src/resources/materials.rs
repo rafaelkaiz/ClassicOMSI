@@ -47,10 +47,8 @@ pub(crate) struct MaterialUniform {
     pub(crate) emission: [f32; 4],
 }
 
-/// A material's own light (ClassicOMSI `[matl_emissive]`, see `omsi_model::Emission`), as the
-/// enhanced picture draws it: in HDR, so that it blooms by its brightness and keeps its
-/// colour however bright. The plain pictures lay it on as a light map, held at white
-/// (09_vanilla.wgsl `own_light`).
+/// A material's own light (ClassicOMSI `[matl_emissive]`, see `omsi_model::Emission`), laid
+/// on as a light map, held at white (09_vanilla.wgsl `own_light`).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct EmissionLight {
     /// Its colour (linear rgb): the temperature's where the material gives one.
@@ -88,7 +86,7 @@ impl EmissionLight {
 
 /// The PBR factors of a material (ClassicOMSI `[matl_basecolor]`, `[matl_metallic]`,
 /// `[matl_roughness]`, `[matl_normal_strength]`, `[matl_occlusion_strength]`, and a glTF
-/// material's factors): what the enhanced picture takes in place of, or times, a PBR map
+/// material's factors): what Classic Plus takes in place of, or times, a PBR map
 /// as glTF does - a factor alone is the value, with a map the map is scaled by it. None of
 /// them set: the material is as it was (see docs/PBR.md).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -277,21 +275,15 @@ pub struct MaterialExtra {
     /// A blended lamp with a completely clear diffuse placeholder takes its coverage
     /// from the active night texture. The unpowered material keeps its own alpha.
     pub night_alpha: bool,
-    /// A display's text (`[useTextTexture]`): in the enhanced picture it glows a little
-    /// by itself, as a lit matrix does, instead of taking only the light that reaches it
-    /// under the bus's front overhang, where it was hardly readable by day.
+    /// A display's text (`[useTextTexture]`).
     pub display: bool,
     /// A screen the bus draws itself - a `[useTextTexture]` or `[useScriptTexture]` slot:
-    /// the IBIS, the matrix displays, the dashboard's LCDs. The enhanced picture's glow
-    /// and FXAA leave it alone (see `MASK_FORMAT`): FXAA took half the contrast out of
-    /// their letters and they read as blurred.
-    /// Its mask remains identifiable through a clear pane so it cannot be blurred as mist.
+    /// the IBIS, the matrix displays, the dashboard's LCDs. No depth
+    /// is written by its clear pixels, and the temporal upscalers keep it sharp.
     pub screen: bool,
     /// An LED matrix - a display whose lit dots are the `\S:n` script texture's
     /// (`[matl_transmap]`), the Krueger and K++ destination panels: the dots are the
-    /// panel's own light, so the enhanced picture lets them burn in HDR and blooms them
-    /// (the glow's source keeps them, where the other screens are left out of it -
-    /// something no Direct3D 9 without shaders of its own could do). `MASK_FORMAT`'s g.
+    /// panel's own light.
     /// (Only a panel whose `[matl_lightmap]` is white all over: a flipdot carries the same
     /// mask, but its light map is a picture of the lamps over it, and it does not glow.)
     pub led: bool,
@@ -306,15 +298,14 @@ pub struct MaterialExtra {
     /// no runner goes down it by its weight; the airstream alone moves its drops, from
     /// still at a standstill to running back over it at speed. `sway.w` -1 for the shader.
     pub roof_hatch: bool,
-    /// The map's water (`texture/water.tga`): Enhanced draws it as water - a smooth surface
-    /// mirroring the sky more the flatter it is seen, rippled by small waves.
+    /// The map's water (`texture/water.tga`).
     pub water: bool,
     /// `[nomaplighting]`: the map's lamps (`[maplight]`) do not light it - a street lamp
     /// is not lit by its own light.
     pub no_map_lights: bool,
-    /// A `[tree]`'s leaf cards: the vanilla picture leaves the map's lamps off them, as
-    /// OMSI 2 shows a tree standing right under a street lamp dark; Vanilla+ and Enhanced
-    /// still light them.
+    /// A `[tree]`'s leaf cards: the Classic picture leaves the map's lamps off them, as
+    /// OMSI 2 shows a tree standing right under a street lamp dark; Classic Plus
+    /// still lights them.
     pub tree: bool,
     /// Wetness from `[moisture]`/`[puddles]` on a junction or crossing object; `[wet]`
     /// paint opts its brush mask to weight the film (`extra.x` 1.5).
@@ -330,12 +321,10 @@ pub struct MaterialExtra {
     /// vanishes in a transparent border.
     pub border: Option<[f32; 4]>,
     /// An opaque, sphere-mapped part of a vehicle that is not its body (a handrail, a
-    /// bumper, a wheel trim): the enhanced picture may make it metal by its `[matl_envmap]`
-    /// factor alone, as the vanilla one shows the sphere map on it - chrome read as a
-    /// faint clear coat there. A body needs a mask of its own for that (a Golf's bonnet).
+    /// bumper, a wheel trim): it may be metal by its `[matl_envmap]` factor alone. A body needs a mask of its own for that (a Golf's bonnet).
     pub metal_ok: bool,
-    /// A body - a person's skin, clothes and hair - whose cut-out alpha is no foliage: the
-    /// enhanced picture lights it by its normals, not as leaves lit from every side and
+    /// A body - a person's skin, clothes and hair - whose cut-out alpha is no foliage: it
+    /// is lit by its normals, not as leaves lit from every side and
     /// glowing with the sun through them (people shone in the sun).
     pub solid: bool,
     /// A blended slot that also keeps Omsi.exe's alpha test: `[matl_alpha] 1` sets
@@ -352,25 +341,23 @@ pub struct MaterialExtra {
     /// light. The named picture - a greyscale mask of how much shines where - is bound in
     /// the light map's slot (the shaders sample it as `t_light`) and the light is the
     /// material's own colour; this is its strength in the shader's terms (the .cfg value
-    /// x0.25, the LED panels' `Lighting::led_glow` scale; 0 = the keyword is not there).
-    /// The enhanced picture draws it as an emission like an LED panel's dots; its halo comes
-    /// from its brightness as any light's does. `params2.x` is left off, so the plain
-    /// pictures do not take the mask for a light map: they add the glow themselves
+    /// x0.25; 0 = the keyword is not there).
+    /// `params2.x` is left off, so that the mask is not taken for a light map: the glow is
+    /// added by itself
     /// (09_vanilla.wgsl `own_light`).
     pub glow: f32,
-    /// `[led_glow_effect]` (a ClassicOMSI extension): the share (0..1) of the `Led glow`
-    /// setting an LED panel's dots burn with; `None` the whole of it. With the keyword
+    /// `[led_glow_effect]` (a ClassicOMSI extension): the share (0..1) an LED
+    /// panel's dots burn with; `None` the whole of it. With the keyword
     /// the modeller has said whether the slot is an LED panel at all (`led` follows it),
     /// so this is only read where `led` is set.
     pub led_glow: Option<f32>,
-    /// The PBR factors of the slot (ClassicOMSI, see `PbrFactors`); the enhanced picture alone
-    /// draws them.
+    /// The PBR factors of the slot (ClassicOMSI, see `PbrFactors`).
     pub pbr: PbrFactors,
     /// `[matl_emissive]` (ClassicOMSI, see `EmissionLight`); None: the slot gives off no light
     /// of its own beyond OMSI's.
     pub emission: Option<EmissionLight>,
     /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the road dirt (`params2.w` bit 32,
-    /// see enhanced/04_shade.wgsl).
+    /// see 11_vehicle_dirt.wgsl).
     pub no_dirt: bool,
 }
 
@@ -914,8 +901,7 @@ impl Renderer {
         // stamp a shared depth value over duplicate display layers.
         let screen_no_z_write = extra.screen && alpha == AlphaMode::Blend;
         let no_z_write = extra.no_z_write || screen_no_z_write;
-        // a mirror's glass shows a picture this renderer drew (`add_render_texture`): the
-        // enhanced shader must not brighten it as it does a display (see enhanced.wgsl)
+        // a mirror's glass shows a picture this renderer drew (`add_render_texture`)
         let mirror = unlit
             && texture
                 .and_then(|t| scene.textures.get(t))
@@ -930,7 +916,7 @@ impl Renderer {
             params: [
                 mode,
                 // 1 unlit (0.9 a mirror's own picture); 0.25 lit by everything but the map's
-                // lamps; 0.15 a tree, not lit by the map's lamps in the vanilla picture
+                // lamps; 0.15 a tree, not lit by the map's lamps in the Classic picture
                 if mirror {
                     0.9
                 } else if unlit {
@@ -1052,7 +1038,7 @@ impl Renderer {
             },
             ambient: {
                 let a = extra.ambient.unwrap_or([color[0], color[1], color[2]]);
-                // (w -1: no texture - the Enhanced shading lights it by its diffuse colour)
+                // (w -1: no texture)
                 [
                     a[0],
                     a[1],

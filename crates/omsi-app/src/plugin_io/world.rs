@@ -359,7 +359,6 @@ pub(crate) fn settings(app: &App) -> Vec<(&'static str, op::InfoValue)> {
     let s = &app.settings;
     vec![
         ("graphics", Text(s.graphics.clone())),
-        ("enhanced", Bool(s.enhanced)),
         ("language", Text(s.language.clone())),
         ("ui_language", Text(omsi_ui::i18n::language())),
         ("ui_scale", Num(s.ui_scale as f64)),

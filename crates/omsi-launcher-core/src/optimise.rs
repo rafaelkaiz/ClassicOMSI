@@ -119,9 +119,7 @@ fn scale(s: &Value) -> f64 {
 
 pub fn lighter_steps(s: &Value, limit: Limit, m: &Machine) -> Vec<Step> {
     let mode = effective_mode(s);
-    let classic = mode == "vanilla";
-    let traced = mode == "enhanced_plus";
-    let enhanced = traced || mode == "enhanced";
+    let classic = mode == "classic";
     let msaa = if upscaler_takes_over(s) {
         1
     } else {
@@ -135,7 +133,7 @@ pub fn lighter_steps(s: &Value, limit: Limit, m: &Machine) -> Vec<Step> {
     } else {
         scale(s)
     };
-    let lit = !classic && !traced;
+    let lit = !classic;
     let mut out = Vec::new();
     let mut add = |ok: bool, st: Step| {
         if ok {
@@ -161,40 +159,9 @@ pub fn lighter_steps(s: &Value, limit: Limit, m: &Machine) -> Vec<Step> {
                 mirror > 512,
                 step("mirror_size", json!(512), Apply::NextStart),
             );
-            // (what Enhanced's light adds, dearest first: the ray tracing, every light's shadows, the
-            // clouds' shadow, the fog you see the light in, the glow - the street lamps' shadows go
-            // last, with the sun's)
-            add(traced, step("ray_tracing", json!(false), Apply::NextStart));
-            add(
-                enhanced && text(s, "light_shadows", "street") == "all",
-                step("light_shadows", json!("street"), Apply::Now),
-            );
-            add(
-                enhanced && on(s, "cloud_shadows", false),
-                step("cloud_shadows", json!(false), Apply::Now),
-            );
-            add(
-                enhanced && on(s, "volumetric_fog", true),
-                step("volumetric_fog", json!(false), Apply::Now),
-            );
-            add(
-                enhanced && on(s, "light_glow", false),
-                step("light_glow", json!(false), Apply::Now),
-            );
-            // (the street light first: it is the cheaper cut, and turning the AO off takes it along)
-            add(
-                mode == "enhanced"
-                    && on(s, "ssao", true)
-                    && text(s, "street_light", "off") != "off",
-                step("street_light", json!("off"), Apply::Now),
-            );
             add(
                 lit && on(s, "ssao", true),
                 step("ssao", json!(false), Apply::Now),
-            );
-            add(
-                enhanced && on(s, "clouds", true) && text(s, "cloud_quality", "high") == "high",
-                step("cloud_quality", json!("low"), Apply::Now),
             );
             add(
                 !classic && shadow > 2048,
@@ -220,10 +187,6 @@ pub fn lighter_steps(s: &Value, limit: Limit, m: &Machine) -> Vec<Step> {
             add(
                 render > 0.76,
                 step("render_scale", json!("0.75"), Apply::Now),
-            );
-            add(
-                enhanced && text(s, "light_shadows", "street") == "street",
-                step("light_shadows", json!("off"), Apply::Now),
             );
             add(
                 lit && on(s, "shadows", true),
@@ -270,9 +233,8 @@ pub fn lighter_steps(s: &Value, limit: Limit, m: &Machine) -> Vec<Step> {
 
 pub fn heavier_steps(s: &Value, start: &Value, m: &Machine) -> Vec<Step> {
     let mode = effective_mode(s);
-    let classic = mode == "vanilla";
-    let traced = mode == "enhanced_plus";
-    let lit = !classic && !traced;
+    let classic = mode == "classic";
+    let lit = !classic;
     let mut out = Vec::new();
     let mut add = |ok: bool, st: Step| {
         if ok {
@@ -297,11 +259,7 @@ pub fn heavier_steps(s: &Value, start: &Value, m: &Machine) -> Vec<Step> {
     } else {
         num(s, "msaa", 2.0) as i64
     };
-    let most = if traced { 2 } else { 4 };
-    if let Some(n) = [2, 4]
-        .into_iter()
-        .find(|&n| n > msaa && n <= most && m.msaa(n))
-    {
+    if let Some(n) = [2, 4].into_iter().find(|&n| n > msaa && m.msaa(n)) {
         add(true, step("msaa", json!(n), Apply::Rebuild));
     }
     add(

@@ -14,9 +14,7 @@ pub struct GpuMesh {
     pub(crate) vertex_offset: u64,
     pub(crate) vertex_bytes: u64,
     pub(crate) index_bytes: u64,
-    /// Which mesh this is (a page's range handed to another mesh is another): what the ray
-    /// tracer's structures are kept by, with the mesh's place.
-    pub(crate) generation: u64,
+
     /// Counts the vertices' rewrites (`update_mesh`, a skinned human's poses): a street
     /// lamp's shadow tile kept from an earlier frame is drawn anew when it changes.
     pub(crate) pose: u32,
@@ -66,10 +64,6 @@ pub(crate) fn buffer_init(
     }
     buf
 }
-
-/// Meshes are made for the ray tracer's acceleration structures as well (Enhanced+ on a
-/// device with ray queries: their buffers are its geometry input).
-pub(crate) static RT_BUFFERS: crate::AdapterBool = crate::AdapterBool::new(7);
 
 /// Is `device` wgpu's no-op device (a dedicated server, which draws nothing)? Meshes take
 /// their place in the pages there, but their bytes are not written: that device keeps every
@@ -196,24 +190,12 @@ fn page_refused(real: bool, bytes: u64) -> bool {
     false
 }
 
-pub(crate) fn mesh_blas_usage(features: wgpu::Features) -> wgpu::BufferUsages {
-    if RT_BUFFERS.load(std::sync::atomic::Ordering::Relaxed)
-        && features.contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY)
-    {
-        wgpu::BufferUsages::BLAS_INPUT | wgpu::BufferUsages::STORAGE
-    } else {
-        wgpu::BufferUsages::empty()
-    }
-}
-
 impl MeshPage {
     pub(crate) fn new(
         device: &wgpu::Device,
         vertex_bytes: u64,
         index_bytes: u64,
     ) -> Option<MeshPage> {
-        // The device guards auxiliary uploads; the flag also honors runtime RT fallback.
-        let blas = mesh_blas_usage(device.features());
         let real = !no_device(device);
         let size = |bytes: u64| {
             if page_refused(real, bytes) {
@@ -230,7 +212,7 @@ impl MeshPage {
                 &wgpu::BufferDescriptor {
                     label: Some("mesh page"),
                     size: size(bytes),
-                    usage: usage | wgpu::BufferUsages::COPY_DST | blas,
+                    usage: usage | wgpu::BufferUsages::COPY_DST,
                     mapped_at_creation: false,
                 },
             )
@@ -316,7 +298,7 @@ impl MeshPage {
             vertex_offset: at.0,
             vertex_bytes: vb.len() as u64,
             index_bytes: ib.len() as u64,
-            generation: next_gen(),
+
             pose: 0,
             ranges: data.ranges.clone(),
             bounds_center: center,
@@ -341,7 +323,7 @@ impl GpuMesh {
             vertex_offset: 0,
             vertex_bytes: 0,
             index_bytes: 0,
-            generation: next_gen(),
+
             pose: 0,
             ranges: Vec::new(),
             bounds_center: Vec3::ZERO,
@@ -549,9 +531,6 @@ impl Renderer {
         let pending = std::mem::take(&mut *self.pending_meshes.borrow_mut());
         if pending.is_empty() || no_device(&self.device) {
             return;
-        }
-        if let Some(rt) = self.rt.as_ref() {
-            rt.meshes_changed(pending.iter().map(|(id, _)| *id));
         }
         for (id, b) in &pending {
             let Some(m) = scene.meshes.get(*id) else {

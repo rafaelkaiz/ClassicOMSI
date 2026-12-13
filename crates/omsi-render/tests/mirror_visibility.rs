@@ -27,7 +27,6 @@ fn frame(
     enabled: bool,
 ) -> (Vec<TextureId>, Vec<u8>) {
     let lighting = Lighting {
-        enhanced: false,
         shadows: false,
         ..Default::default()
     };
@@ -65,10 +64,9 @@ fn warp_mirrors_require_fresh_complete_geometry_proofs() {
         RenderOptions {
             msaa: 1,
             shadow_size: 256,
-            no_enhanced: true,
+
             ssao: false,
             reflections: false,
-            volumetric_fog: false,
             ..Default::default()
         },
     ))
@@ -249,10 +247,9 @@ fn mirror_proofs_in_flight_reject_scene_and_camera_changes() {
         RenderOptions {
             msaa: 1,
             shadow_size: 256,
-            no_enhanced: true,
+
             ssao: false,
             reflections: false,
-            volumetric_fog: false,
             ..Default::default()
         },
     ))

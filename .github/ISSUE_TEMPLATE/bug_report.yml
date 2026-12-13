@@ -136,7 +136,7 @@ body:
     attributes:
       label: Graphics
       description: For graphics, performance and crash problems - the Graphics and Graphics API settings, and your graphics card.
-      placeholder: e.g. Enhanced, Vulkan, NVIDIA RTX 3060
+      placeholder: e.g. Classic Plus, Vulkan, NVIDIA RTX 3060
     validations:
       required: false
 

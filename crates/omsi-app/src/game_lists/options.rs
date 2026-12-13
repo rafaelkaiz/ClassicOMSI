@@ -72,14 +72,10 @@ pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
         "passenger_weight_kg" => s.passenger_weight_kg,
         "announce_approach_m" => s.announce_approach_m,
         "volume" => s.volume,
-        "led_glow" => s.led_glow as f32,
-        "night_brightness" => s.night_brightness,
         "fsr_sharpness" => s.fsr_sharpness,
         "dlss_sharpness" => s.dlss_sharpness,
         "reflections" => s.reflections,
-        "road_glare" => s.road_glare,
         "traffic_headlights" => s.traffic_headlights,
-        "led_mips" => s.led_mips,
         "ctrl_deadzone" => s.ctrl_deadzone,
         "pedal_t" => s.pedal_throttle,
         "pedal_b" => s.pedal_brake,
@@ -257,17 +253,6 @@ pub(super) fn option_set(
             app.settings.volume = v;
             Some(("volume", v.to_string()))
         }
-        "led_glow" => {
-            app.settings.led_glow = v.round() as _;
-            Some(("led_glow", app.settings.led_glow.to_string()))
-        }
-        "night_brightness" => {
-            app.settings.night_brightness = v.clamp(0.0, 3.0);
-            Some((
-                "night_brightness",
-                app.settings.night_brightness.to_string(),
-            ))
-        }
         "fsr_sharpness" => {
             app.settings.fsr_sharpness = v.clamp(0.0, 1.0);
             Some(("fsr_sharpness", app.settings.fsr_sharpness.to_string()))
@@ -279,10 +264,6 @@ pub(super) fn option_set(
         "reflections" => {
             app.settings.reflections = v.clamp(0.0, 1.0);
             Some(("reflections", app.settings.reflections.to_string()))
-        }
-        "led_mips" => {
-            app.settings.led_mips = v.clamp(0.0, 4.0);
-            Some(("led_mips", app.settings.led_mips.to_string()))
         }
         "ctrl_deadzone" => {
             app.settings.ctrl_deadzone = v.clamp(0.0, 0.3);
@@ -584,10 +565,6 @@ fn set_graphics_brightness(app: &mut App, verb: &str, v: f32) -> Option<(&'stati
             app.settings.brightness = v.clamp(0.0, 2.0);
             Some(("brightness", app.settings.brightness.to_string()))
         }
-        "road_glare" => {
-            app.settings.road_glare = v.clamp(0.0, 2.0);
-            Some(("road_glare", app.settings.road_glare.to_string()))
-        }
         "traffic_headlights" => {
             app.settings.traffic_headlights = v.clamp(0.0, 2.0);
             Some((
@@ -708,13 +685,7 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "ssao" => s.ssao,
         "detail_textures" => s.detail_textures,
         "clouds" => s.clouds,
-        "ray_tracing" => s.ray_tracing_on,
-        "rt_gi" => s.rt_gi,
-        "cloud_shadows" => s.cloud_shadows,
-        "light_glow" => s.light_glow,
-        "volumetric_fog" => s.volumetric_fog,
         "windy_trees" => s.windy_trees,
-        "stars_twinkle" => s.stars_twinkle,
         "rain_lights" => s.rain_lights,
         "detailed_trees" => s.detailed_trees,
         "road_snow" => s.road_snow,
@@ -1150,30 +1121,6 @@ fn toggle_set_graphics_and_controls(
         "clouds" => {
             app.settings.clouds = on;
             Some(("clouds", bit))
-        }
-        "rt_gi" => {
-            app.settings.rt_gi = on;
-            Some(("rt_gi", bit))
-        }
-        "ray_tracing" => {
-            app.settings.ray_tracing_on = on;
-            app.service_msg = Some((
-                omsi_ui::tr("Takes effect when the game starts the next time").into_owned(),
-                5.0,
-            ));
-            Some(("ray_tracing", bit))
-        }
-        "cloud_shadows" => {
-            app.settings.cloud_shadows = on;
-            Some(("cloud_shadows", bit))
-        }
-        "light_glow" => {
-            app.settings.light_glow = on;
-            Some(("light_glow", bit))
-        }
-        "volumetric_fog" => {
-            app.settings.volumetric_fog = on;
-            Some(("volumetric_fog", bit))
         }
         "windy_trees" => {
             app.settings.windy_trees = on;

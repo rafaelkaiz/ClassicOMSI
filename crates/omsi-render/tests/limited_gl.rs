@@ -1,7 +1,7 @@
 //! A separate process keeps the forced GL texture/array layout out of other renderer tests.
 
 #[test]
-fn texture_unit_fallback_builds_and_draws_without_enhanced() {
+fn texture_unit_fallback_builds_and_draws() {
     unsafe { std::env::set_var("OMSI_GPU_ARRAYS", "nostorage") };
     unsafe { std::env::set_var("OMSI_GL_TEXTURE_UNITS", "1") };
     let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
@@ -15,7 +15,7 @@ fn texture_unit_fallback_builds_and_draws_without_enhanced() {
         omsi_render::RenderOptions {
             msaa: 1,
             shadow_size: 256,
-            no_enhanced: false,
+
             ..Default::default()
         },
     ))

@@ -46,7 +46,7 @@ const SHADOW_TENT: f32 = 2.0;
 // out as a copy of the kernel - an X of five magnified texels - and a feature lying between
 // the taps vanished and reappeared as the receiver moved by a texel, which made the shadows
 // shimmer. Read in full, the result is a continuous function of the receiver's position.
-// `widen` (Enhanced: a veil of high cloud enlarging the sun) spreads the four gathers that
+// `widen` spreads the four gathers that
 // many texels apart, a tent as much wider, without reading more.
 // `uv`: the receiver in the cascade's own 0..1; `size`: the cascade's texels a side;
 // `origin`: where its first texel lies in the texture; `slope`: its receiver plane (per uv).
@@ -94,7 +94,7 @@ fn shadow_tent_near(uv: vec2<f32>, size: f32, origin: vec2<f32>, z: f32, slope: 
 }
 
 fn shadow_tent_far(uv: vec2<f32>, size: f32, z: f32, slope: vec2<f32>, widen: f32, bias: f32) -> f32 {
-    let dims = vec2<f32>(shadow_map_size(), camera.lamp_atlas.z);
+    let dims = vec2<f32>(shadow_map_size());
     let pl = shadow_tent_place(uv, size, widen);
     let k = max(1.0, floor(widen + 0.5));
     let r = SHADOW_TENT * k;
@@ -114,7 +114,7 @@ fn shadow_tent_far(uv: vec2<f32>, size: f32, z: f32, slope: vec2<f32>, widen: f3
 // The near map is an atlas two cascades wide: the near cascade in its left half, the close
 // one (`camera.light_view_proj_close`) from the top left of its right half, drawn no bigger
 // than 2048 texels (`SHADOW_CLOSE_MAX` in lib.rs). `widen`: how much wider than the
-// cascade's own the filter is (Enhanced: a veil of high cloud enlarging the sun).
+// cascade's own the filter is.
 fn shadow_pcf_near(uv: vec2<f32>, z: f32, slope: vec2<f32>, widen: f32) -> f32 {
     let size = shadow_map_size();
     return shadow_tent_near(uv, size, vec2<f32>(0.0), z, slope, widen, SHADOW_BIAS_NEAR / SHADOW_DEPTH_RANGE);

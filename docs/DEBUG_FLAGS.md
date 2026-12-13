@@ -51,9 +51,7 @@ The list is kept in `crates/omsi-cfg/src/flags.rs`. A test there fails when the 
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_GRAPHICS` | `vanilla`, `vanilla_plus` or `enhanced`; default: the setting | Use another renderer for this run. |
-| `OMSI_ENHANCED` | flag | Enhanced graphics for this run. |
-| `OMSI_ENHANCED_PLUS` | flag | Enhanced+ (ray traced) graphics for this run. |
+| `OMSI_GRAPHICS` | `classic` or `classic_plus`; default: the setting | Use another graphics mode for this run. |
 | `OMSI_BACKEND` | `vulkan`, `dx12`, `metal`, `gl`, `angle` (Windows: also `dx11`, `d3d11`); default: the setting | The graphics API tried first. The launcher and Android set it at runtime. |
 | `OMSI_PRESENT_MODE` | `fifo`, `fifo_relaxed`, `mailbox`, `immediate` or `auto`; default `auto` | How frames reach the screen. `fifo` is vsync. A mode the screen does not support falls back to `auto`. |
 | `OMSI_FSR1` | `1`, `true` or `on`; unset: off | Experimental FSR 1 spatial upscaling (EASU + RCAS) for scaled window views. Needs a restart. |
@@ -75,14 +73,8 @@ Values for looking at and comparing pictures. The defaults are what the game use
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_METER` | `gain,target,dark,bright,bias,night` | The exposure metering. |
-| `OMSI_TONE_CONTRAST` | `day[,night]`; default `1` | Tone mapping contrast. |
-| `OMSI_TONEMAP` | `natural`, `agx` or `neutral`; default `agx` | Enhanced's tone curve: the old natural curve, AgX, Khronos PBR Neutral. |
-| `OMSI_GRADE` | `0` | Enhanced without its colour grade (white balance, saturation and the shadows' lift by the sun's height and the weather). |
 | `OMSI_ROAD_DIRT_RATE` | number; default `1` | How many times faster the vehicles gather road dirt: `60` lays an hour's dirt in a minute of driving. |
 | `OMSI_ROAD_DIRT` | `spray,film,dust,wet[,slush,mud]` | The procedural road dirt (`procedural_dirt`) every vehicle carries, 0..1 each, whatever it gathered. |
-| `OMSI_WIDE_AO` | `reach,strength,gain,max` | The street-scale occlusion of sky light and bounced light (metres, 0..1, 0..1, radiance). |
-| `OMSI_PUDDLE_F0` | number; default `0.08` | Puddle reflectance at normal incidence (0.02 to 0.2). |
 | `OMSI_PUDDLE_THICKNESS` | number; default `0.12` | Puddle water film thickness. |
 | `OMSI_SURFACE_BIAS` | number; default `-24` | Depth bias of road surfaces. |
 | `OMSI_SURFACE_FLUSH` | number; default `0.12` | Height in metres under which a surface counts as flush with the road. |
@@ -99,7 +91,7 @@ Values for looking at and comparing pictures. The defaults are what the game use
 | `OMSI_TEXTURE_MEMORY` | MB; default: the setting | Texture budget. |
 | `OMSI_SIM_THREAD` | `0`/`false`/`off`/`no`, or anything else; default: the `sim_thread` setting (off) | Run the AI traffic, people and scenery scripts on their own thread while the picture is drawn (one frame later). The offscreen run ignores it. |
 | `OMSI_FIXED_SCALE` | flag | Keep the render scale fixed (no dynamic resolution). |
-| `OMSI_FULL_GPU` | flag | Keep the requested settings on a small or shared graphics chip, and 8x MSAA with Enhanced+. |
+| `OMSI_FULL_GPU` | flag | Keep the requested settings on a small or shared graphics chip. |
 | `OMSI_INTEL_FULL_GPU` | flag | Keep the requested settings on an Intel Vulkan adapter. |
 | `OMSI_BASIC_PIPELINES` | flag | Use the reduced (basic) render pipelines, as after a driver failed to build the full ones. |
 | `OMSI_NO_PIPELINE_CACHE` | flag | Compile every pipeline at each start, without the cache in `~/.classicomsi/cache/pipelines-*.bin`. |
@@ -122,7 +114,6 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | `OMSI_GPU_TIMERS` | flag | Measure GPU time per pass with timestamp queries. |
 | `OMSI_GPU_TIMERS_RAW` | flag | With `OMSI_GPU_TIMERS`: the passes in the order the GPU finished them. |
 | `OMSI_GPU_TIMERS_SECTIONS` | flag | With `OMSI_GPU_TIMERS`: time Main Pass sections (may perturb GPU scheduling). |
-| `OMSI_NO_ADAPTIVE_GPU_TIMERS` | flag | Disable automatic shadow-budget GPU timing (explicit profiling still works). |
 | `OMSI_BENCH` | number | Offscreen: draw the final picture this many more times and log the median CPU and GPU-wait time. |
 | `OMSI_BENCH_FRAMES` | flag | With `OMSI_BENCH`: log every bench frame's times, not only the medians. |
 | `OMSI_BENCH_STEREO` | flag | With `OMSI_BENCH`: benchmark a still stereo pair without a headset. `--size` is per eye; 100 degree vertical field of view, 64 mm eye distance. |
@@ -232,11 +223,9 @@ files, or show a debug view.
 | `OMSI_DEBUG_DOORS` | flag | Log the door variables of AI buses twice a second. |
 | `OMSI_DEBUG_DRAWS` | flag | Log how many instances changed per prepare. |
 | `OMSI_DEBUG_DRIVER` | flag | Log the driver figure's settling (grips, wrists, elbows). |
-| `OMSI_DEBUG_EXPOSURE` | flag | Read back and log the adapted exposure metering now and then. |
 | `OMSI_DEBUG_FACE` | text | Log the avatars' faces as they are posed (the strongest expressions of the near faces, once a second); `smile`, `open` or `blink` also puts that expression on every face. |
 | `OMSI_DEBUG_FLICKER` | flag | Log near instances drawn in one frame and not the next (objects blinking). |
 | `OMSI_DEBUG_FLOAT` | flag | Log objects floating over the ground while placing them. |
-| `OMSI_DEBUG_FOG_LAMPS` | flag | Log the fog lamp passes per frame. |
 | `OMSI_DEBUG_FOOT` | flag | Log where the walking avatar is drawn. |
 | `OMSI_DEBUG_HUMANS` | flag | Log the people (passengers, pedestrians) and their placement. |
 | `OMSI_DEBUG_IBIS` | flag | Log the IBIS typist's reasoning. |
@@ -270,7 +259,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_SERVICES` | flag | Log petrol station boxes and the bus's distance to them. |
 | `OMSI_DEBUG_SHADOW_FAR` | flag | Log each redraw of the far shadow map. |
 | `OMSI_DEBUG_SIGNALS` | flag | Log what each railway signal shows. |
-| `OMSI_DEBUG_SKY` | flag | Log the sky and sun values per frame. |
 | `OMSI_DEBUG_SOUND` | number; default `5` | Log which sounds were heard (number: the interval in seconds). |
 | `OMSI_DEBUG_SPLINES` | flag | Log the splines and lanes built per tile. |
 | `OMSI_DEBUG_STARTUP` | flag | Log the start-up steps of a vehicle's systems. |
@@ -291,7 +279,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_VARS` | number | Offscreen: log these script variables of the player's bus (comma-separated). |
 | `OMSI_DEBUG_VARS_EVERY` | number | With `OMSI_DEBUG_VARS`: log them every this many seconds through the drive. |
 | `OMSI_DEBUG_VAR_SYNC` | text | LAN: log this variable, ours every two seconds and theirs as it comes. |
-| `OMSI_DEBUG_VIEW_LAMPS` | flag | Log the view lamps value per frame. |
 | `OMSI_DEBUG_WALLS` | flag | Log the walls a walking player slides along. |
 | `OMSI_DEBUG_WARP` | flag | Log crossings whose ground was moved by more than a metre. |
 | `OMSI_DEBUG_WHEELS` | flag | Log where the wheel meshes of every vehicle type turn. |
@@ -334,12 +321,9 @@ frame by frame.
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_DEBUG_ENHANCED` | number; default `0` | Enhanced main pass shows one of its terms alone (n selects it: 1 sun shadow, 2 occlusion, ..., 18 traced bounced light, 19 traced share of the sky light). |
 | `OMSI_DEBUG_SHADOW` | number; unset: off | Shadow debug overlay (with a number: its radius, default 3). |
 | `OMSI_DEBUG_PUDDLES` | number; default `0` | Puddle debug view (a number selects it). |
-| `OMSI_DEBUG_RT` | number; unset: off | Log the ray tracing structures every 30 frames (with a number: a debug view). |
 | `OMSI_DEBUG_LIGHT` | flag | Add a test point light above the camera. |
-| `OMSI_ENV_PHOTO` | number; default `1` | 0 leaves the environment photo out of the debug views. |
 | `OMSI_FG_SHOW` | `generated` or `drawn` | Frame generation: the window shows only that kind of frame, to look at it alone. |
 | `OMSI_FORCE_LOD` | flag | Draw the lower levels of detail of the AI vehicles at any size (to look at them). |
 | `OMSI_ZFIGHT_PROBE` | number | Z-fighting check: the draw order's depth steps within an object from a hash (1) or its reverse (2); offscreen pictures of both differ where an object's surfaces lie in one plane. |
@@ -395,7 +379,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_CONDENSATION` | text | Offscreen: minutes,people[,engine] - the cabin air and condensation on the glass after that long. |
 | `OMSI_GLASS_WIND` | number | Offscreen: the rain on the glass as met at this speed in m/s. |
 | `OMSI_WETNESS` | number; default: weather | Ground wetness the picture is drawn with. |
-| `OMSI_DAY_AIR` | text | haze,angstrom[,height,strat]: fix the day's air (twilight colours) instead of the varying one. |
 | `OMSI_ROAD_SNOW_GRID` | flag | With the roads' snow: a 4 m grid in the track field instead of the lanes' ruts (to see it lie on the world). |
 | `OMSI_ROAD_SNOW_LOG` | flag | With the roads' snow: log its cover, the snow fallen, the weather and what it costs a frame (mean, worst, rut texels drawn) every ten seconds. |
 
@@ -525,38 +508,28 @@ comparing the two.
 | `OMSI_FSR_RAW_INPUT` | flag | FSR 1 reads the scene through a view that is not sRGB: no square roots in EASU (not on OpenGL) - to measure. |
 | `OMSI_GL_TEXTURE_UNITS` | flag | Use the texture-unit layout of the OpenGL backend on any device. |
 | `OMSI_GPU_ARRAYS` | `textures`, `nostorage` or `lighttextures` | Take that texture array path on any device. |
-| `OMSI_LAMP_SHADOWS_EVERY_FRAME` | flag | Redraw the street lamps' shadow tiles every frame (not only when they change). |
 | `OMSI_LIGHT_GRID_SQUARES` | flag | A light goes into every cell of the light grid's square round its range, the corners its range misses too (A/B). |
 | `OMSI_MAIN_SPLIT` | flag | Split the main pass's bundles in two (encoded apart, the second part loads what the first stored). |
-| `OMSI_MIRROR_ENHANCED` | flag | Draw the mirrors with the enhanced shading again. |
 | `OMSI_NOZCHECK_BIAS` | flag | The old reading of [matl_noZcheck] (A/B). |
 | `OMSI_NO_AO` | flag | No ambient occlusion pass. |
 | `OMSI_NO_AO_REACH` | flag | The depth prepass that only the ambient occlusion needs draws the far scenery too, past the occlusion's reach (A/B). |
-| `OMSI_NO_BEAM_SHADOWS` | flag | Enhanced: the headlamps' and street lamps' beams in fog, rain and snow are not cut by what stands in them (the old picture). |
 | `OMSI_NO_BOUNDS_CACHE` | flag | No cache of instance bounds. |
 | `OMSI_NO_BUMP` | flag | No bump maps. |
 | `OMSI_NO_BUNDLES` | flag | Record the main pass directly instead of from render bundles. |
-| `OMSI_NO_CABIN_SHADOWS` | flag | Enhanced: the lamps of the player's saloon cast no shadows (A/B). |
 | `OMSI_NO_CLOUDS` | flag | No clouds. |
-| `OMSI_NO_CLOUD_SHADOW_FIELD` | flag | Enhanced: the clouds' shadow is one number for the whole picture again, not a field over the land (A/B). |
 | `OMSI_NO_CORONAS` | flag | No light coronas. |
 | `OMSI_NO_CULL` | flag | Draw every mesh from both sides (A/B). |
 | `OMSI_NO_DRAW_ORDER_DEPTH` | flag | An object's surfaces in one plane, and a spline laid on an earlier one at its height, without the draw order's depth step (A/B). |
-| `OMSI_NO_ENHANCED` | flag | Enhanced settings drawn with the plain path. |
 | `OMSI_NO_ENVMAP` | flag | No environment maps. |
 | `OMSI_NO_FSR_MIP_BIAS` | flag | FSR 1 without its textures' mip bias (to compare). |
 | `OMSI_NO_FXAA` | flag | No FXAA. |
-| `OMSI_NO_GLARE` | flag | No sun glare. |
 | `OMSI_NO_GLASS_PICTURE` | flag | No picture behind the glass (rain films). |
 | `OMSI_NO_GROUND_PAINT` | flag | No painted ground layers. |
-| `OMSI_NO_GROUND_PASS` | flag | The terrain's paint layers lit one by one again, not laid into one albedo picture first (A/B). |
 | `OMSI_NO_GROUND_SPLINE_BATCHING` | flag | No batching of ground splines. |
-| `OMSI_NO_LAMP_SIGHT` | flag | Enhanced by night: every lamp near the line of sight dazzles, hidden or not. |
 | `OMSI_NO_LIGHT_MAP` | flag | No night light maps on the tiles (A/B). |
 | `OMSI_NO_MATERIAL_SPLINE_BATCHING` | flag | No batching of splines by material. |
 | `OMSI_NO_MIRROR_OCCLUSION` | flag | Render all requested mirrors without GPU visibility queries for A/B profiling. |
 | `OMSI_NO_MODEL_ORDER` | flag | Draw the opaque parts of ordered models first again (A/B). |
-| `OMSI_NO_MSAA_PREPASS` | flag | No depth prepass with multisampling. |
 | `OMSI_NO_NAV_CULL` | flag | The navigator draws all of its ground and houses every frame, not only what its camera sees (A/B). |
 | `OMSI_NO_OPAQUE_DEPTH_SORT` | flag | Force original material batch ordering even when depth sorting is enabled. |
 | `OMSI_OPAQUE_DEPTH_SORT` | flag | Opt into front-to-back opaque batch ordering for controlled GPU-overdraw benchmarks. |
@@ -570,21 +543,15 @@ comparing the two.
 | `OMSI_NO_PUDDLE_VEHICLE` | flag | No vehicles in puddle reflections. |
 | `OMSI_NO_RAIN` | flag | No rainfall. |
 | `OMSI_NO_RENDER_POOL` | flag | No encoding thread pool for rendering. |
-| `OMSI_NO_RT` | flag | No ray queries (Enhanced+ draws as Enhanced). |
-| `OMSI_NO_RT_FRAME` | flag | Ray queries kept but nothing traced. |
-| `OMSI_NO_RT_GRADE` | flag | Enhanced+ without its colour grade. |
 | `OMSI_NO_SHADOWS` | flag | No shadows. |
 | `OMSI_NO_SMOKE` | flag | No smoke. |
 | `OMSI_NO_SNOWFALL` | flag | No snowfall. |
 | `OMSI_NO_SPLINE_BATCHING` | flag | No spline batching. |
 | `OMSI_NO_SPRAY` | flag | No tyre spray. |
 | `OMSI_REPAIR_BODY_DEPTH` | flag | The old guess for [matl_alpha] 2 vehicle bodies (A/B). |
-| `OMSI_RT_REFL_FULL` | flag | Trace reflections at full size (half size by default). |
-| `OMSI_SCENE_BRANCH_MODE` | `conservative`, else the optimized branches | Enhanced scene shader branch strategy for A/B profiling (never on OpenGL). |
 | `OMSI_SERIAL_PIPELINES` | flag | Compile the renderer's pipelines one after the other on one thread, as before (A/B). |
 | `OMSI_SHADOW_FAR_EVERY_FRAME` | flag | Redraw the far shadow map every frame. |
 | `OMSI_SHADOW_NEAR_EVERY_FRAME` | flag | Redraw the near shadow map every frame. |
-| `OMSI_SKY_CUBE_EVERY_FRAME` | flag | Enhanced: redraw a slice of the sky cube every frame again, not at most 60 a second (A/B). |
 
 ### World, traffic and physics
 

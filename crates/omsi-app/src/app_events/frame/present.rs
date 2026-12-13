@@ -461,10 +461,7 @@ impl App {
                 }
             }
         }
-        // The separate glow belongs to the window's own picture only. The mirrors, the headset
-        // and any pictures taken this frame were drawn with the frame's `main_view` flag off.
-        r.set_nightmap_glow(self.settings.nightmap_glow);
-        if photo {
+            if photo {
             // (the developed photo covers the window: the screens draw it)
         } else if !mirrored && self.settings.triple.enabled && !self.settings.vr_requested() {
             let rig = self.settings.triple.zoomed(
@@ -568,7 +565,6 @@ impl App {
                 self.settings.mirror_hud_blinkers,
             );
         }
-        r.options.mirror_enhanced = self.settings.mirror_quality == "enhanced";
         #[cfg(windows)]
         let vr_active = self.xr.vr.is_some();
         #[cfg(not(windows))]

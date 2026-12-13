@@ -59,7 +59,7 @@ Files in, plain data out.
 
 | Crate | What it does |
 | --- | --- |
-| `omsi-render` | The renderer (wgpu): `gpu/`, `resources/`, `scene/`, `lighting/`, `frame_plan`, shaders, upscaling (`temporal/`), ray tracing (`rt`) |
+| `omsi-render` | The renderer (wgpu): `gpu/`, `resources/`, `scene/`, `lighting/`, `frame_plan`, shaders, upscaling (`temporal/`) |
 | `omsi-scene` | Loaded content turned into renderer data: tiles and tile streaming (`tiles`), vehicles, materials, lights, the trolley view; holds `World` |
 | `omsi-audio` | The mixer (cpal), WAV, the OMSI sound-config runtime, 3D voices |
 | `omsi-soundscape` | Ambience recordings and rules, scenery sounds, the bus radio |
@@ -135,9 +135,9 @@ independent of the graphics backend.
 | No counterpart (OMSI 2 uses a plugin) | `omsi-trolley` |
 | No counterpart | `omsi-net`, `omsi-lan` (multiplayer) |
 
-The vanilla picture reproduces Direct3D's: one-sided meshes, envmap with mask, bump map,
-`noZcheck`/`Zbias`, dynamic slots, night maps, reflections, mirrors, shadow cascades. The
-Enhanced renderer is a physically based renderer of its own ([Graphics](GRAPHICS.md)).
+The picture reproduces Direct3D's: one-sided meshes, envmap with mask, bump map,
+`noZcheck`/`Zbias`, dynamic slots, night maps, reflections, mirrors, shadow cascades.
+Classic stops there; Classic Plus adds its extras to the same renderer ([Graphics](GRAPHICS.md)).
 
 ## The frame loop
 
@@ -203,7 +203,6 @@ stage, so there is no added input latency. The offscreen run never reads the swi
 | Scenery object scripts | Parallel (`frame_each`) |
 | Publisher pack checks | rayon, one asset per task, one 64 KiB chunk at a time (`VerifiedPack::verify_all`) |
 | Culling, render bundles, command buffer finishing | Parallel / helper threads |
-| Enhanced sky | A helper thread; taken in when ready |
 | Audio mixing | The audio device's callback; the cpal stream on the "audio device" thread |
 | LAN socket | Its own thread in `omsi-net` |
 | Quitting on signals (`omsi_platform::quit`) | Signal handler sets an atomic; a watcher thread wakes the event loop |

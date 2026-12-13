@@ -21,114 +21,31 @@ struct Camera {
     light_view_proj: mat4x4<f32>,
     light_view_proj_far: mat4x4<f32>,
     shadow: vec4<f32>,
-    post: vec4<f32>,         // x enhanced, y time
+    post: vec4<f32>,         // y time
     inside_a: vec4<f32>,
     inside_b: vec4<f32>,
     inside_c: vec4<f32>,
     flags: vec4<f32>,
     light_view_proj_close: mat4x4<f32>,
     wind: vec4<f32>,
-    // Enhanced: the lamps' shadow maps (the tiles under the far map; zero where nothing is
-    // drawn) and where the tiles lie: x a tile's side, y tiles to a row, z the far map's
-    // texture height, w the number of tiles (`LampAtlas::uniform`)
-    lamp_view_proj: array<mat4x4<f32>, 56>,
-    lamp_atlas: vec4<f32>,
     tree_wind: vec4<f32>,
     inside2_a: vec4<f32>,
     inside2_b: vec4<f32>,
     inside2_c: vec4<f32>,
-    cookies: array<vec4<f32>, 8>,
-    cabin_lamps: array<vec4<f32>, 4>,
     // x: the textures' mip bias (FSR 1: negative, see `CameraUniform::lod`)
     lod: vec4<f32>,
     // x frost on the player's bus's panes, y how far its defroster has cleared the windscreen
     glass: vec4<f32>,
     // (the classic picture's headlight, `CameraUniform::spot`: unread here)
     spot: array<vec4<f32>, 4>,
-    // (the `ground_bump` option: unread here; kept so this copy stays the full layout)
-    ground: vec4<f32>,
 };
 
-// A hash of a lattice point, from its integer bits.
-//
-// It was the old `fract(sin(dot(q, k)) * 43758)` trick, and that is what put flat slabs across
-// the top of the sky. `cloud_fbm` below walks `q` up by 2.1 an octave from a world coordinate
-// that is kilometres wide, and once the argument of the `sin` reaches a few times 1e5 a
-// 32-bit float can no longer say where the fractional part of it lands: the hash comes out
-// constant over a whole lattice cell, so the noise reads as flat squares with hard edges in a
-// grid that turns with the camera - and only where the layer is thin enough to see through,
-// which is why it showed as a "seam" in the sky "only when there are clouds": the high thin
-// layer is the only thing up there in a clear sky, and it is faint. Integer bits do not lose
-// precision with distance.
-fn hash2(q: vec2<f32>) -> f32 {
-    let x = bitcast<u32>(i32(floor(q.x)));
-    let y = bitcast<u32>(i32(floor(q.y)));
-    // (integer arithmetic in WGSL wraps, so these multiplications are modular already)
-    var h = (x * 0x8da6b343u) ^ (y * 0xd8163841u);
-    h = h ^ (h >> 13u);
-    h = h * 0x5bd1e995u;
-    h = h ^ (h >> 15u);
-    return f32(h & 0xffffu) / 65535.0;
-}
-
-fn vnoise(p: vec2<f32>) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash2(i), hash2(i + vec2<f32>(1.0, 0.0)), u.x), mix(hash2(i + vec2<f32>(0.0, 1.0)), hash2(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
-}
-
-// Cloud density field: the map's cloud texture as the large shape, fractal noise as the
-// small one, two layers at different heights drifting at different speeds.
-fn cloud_fbm(p: vec2<f32>) -> f32 {
-    var v = 0.0;
-    var a = 0.5;
-    var q = p;
-    for (var i = 0; i < 4; i = i + 1) {
-        v = v + a * vnoise(q);
-        q = q * 2.1 + vec2<f32>(17.0, 9.0);
-        a = a * 0.5;
-    }
-    return v;
-}
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(1) @binding(0) var t_day: texture_2d<f32>;
 @group(1) @binding(1) var t_twilight: texture_2d<f32>;
 @group(1) @binding(2) var t_night: texture_2d<f32>;
 @group(1) @binding(3) var s_sky: sampler;
-@group(1) @binding(4) var t_clouds: texture_2d<f32>;
 @group(1) @binding(5) var s_repeat: sampler;
-
-/// How far the cloud field reaches before it repeats (m): a cumulus is then half a
-/// kilometre to two across.
-const CLOUD_FIELD_TILE: f32 = 14000.0;
-
-// The ground point under the sky at distance `t` along the view ray `d`, in the clouds' own
-// frame (world coordinates modulo 70 km, lib.rs `CLOUD_ORIGIN_PERIOD`), so that the cloud
-// field stays where it is when the floating render origin moves on.
-fn cloud_ground(d: vec3<f32>, t: f32) -> vec2<f32> {
-    return camera.cam_pos.xy + camera.world_origin.zw + d.xy * t;
-}
-
-// The cloud cover over ground point p (x, 0..1, its edges frayed by the billows), how tall
-// the cloud there grows (y, 0..1) and the cover without the billows (z: the enhanced sky
-// raises its rounded tops on that, the billows would stand on them as spikes). From the
-// cloud field: its equalised shape (G) cut at 1 - the cover, the weather's own picture (R)
-// nudging where the clouds gather, billows (B) fraying the edges near by.
-fn cloud_cover_at(p: vec2<f32>, lod: f32) -> vec3<f32> {
-    let uv = p / CLOUD_FIELD_TILE + camera.clouds.yz * (2500.0 / CLOUD_FIELD_TILE);
-    let t = textureSampleLevel(t_clouds, s_repeat, uv, lod);
-    let thr = 1.0 - clamp(camera.clouds.x, 0.0, 1.0);
-    let smooth_shape = t.g + (t.r - 0.5) * 0.15;
-    var shape = smooth_shape;
-    // the billows only where they are big enough to see
-    let fray = 1.0 - smoothstep(2.0, 5.0, lod);
-    if (fray > 0.0) {
-        let detail = textureSampleLevel(t_clouds, s_repeat, uv * 3.7 + vec2<f32>(0.31, 0.73), lod + 1.9).b;
-        shape = shape + (detail - 0.5) * 0.2 * fray;
-    }
-    return vec3<f32>(clamp((shape - thr) / 0.14, 0.0, 1.0), t.a, clamp((smooth_shape - thr) / 0.14, 0.0, 1.0));
-}
 
 struct VsOut {
     @builtin(position) clip: vec4<f32>,
@@ -265,25 +182,6 @@ fn vanilla_haze(v: f32) -> f32 {
     return clamp(tex_a + (1.0 - 4.0 * acos(q) / 3.14159265), 0.0, 1.0);
 }
 
-// The classic cloud layer towards d: rgb (in the sky's own terms, `fog` its fog colour) and
-// how much it covers. Omsi.exe (0x754e44) draws helper\clouds.o3d, a flat cone over the
-// camera - its apex H over the map's zero, its rim on the zero 9.363 H away - with the cloud
-// type's texture laid on the ground plan, one tile every `size` metres, moved by the wind;
-// its colour is the texture times the fog colour, its alpha the texture's (an `ovc` deck is
-// opaque), and the fixed-function fog takes it into the fog colour by its depth in the
-// view over the visibility.
-fn vanilla_clouds(d: vec3<f32>, fog: vec3<f32>, tex: vec4<f32>, r: f32, encoded: bool) -> vec4<f32> {
-    let hl = max(length(d.xy), 1e-4);
-    // (the hit point lies along d, r / hl from the camera; its depth along the view's axis)
-    let fwd = normalize(cross(camera.cam_up.xyz, camera.cam_right.xyz));
-    let depth = r / hl * dot(d, fwd);
-    let vis = max(vsky.haze.y, 1.0);
-    let k = clamp(1.0 - depth / vis, 0.0, 1.0);
-    var rgb = select(tex.rgb, srgb_encode(tex.rgb), encoded) * fog;
-    rgb = mix(fog, rgb, k);
-    return vec4<f32>(rgb, select(tex.a, 1.0, vsky.haze.z > 0.5));
-}
-
 // How far (over the ground plan) the ray d meets the cloud cone, and whether it does.
 fn vanilla_cloud_reach(d: vec3<f32>) -> vec2<f32> {
     let h = vsky.cloud.x;
@@ -308,7 +206,7 @@ fn vanilla_cloud_reach(d: vec3<f32>) -> vec2<f32> {
     return vec2<f32>(r, 1.0);
 }
 
-// The classic layer with a body (Vanilla and Vanilla+). Omsi.exe's cone is a flat sheet: the
+// The classic layer with a body (Classic and Classic Plus). Omsi.exe's cone is a flat sheet: the
 // texture slides over it as one evenly lit picture, it does not curve down to the horizon,
 // and the sun has no part in it. Here the same picture lies on a shell of the earth's
 // (exaggerated) curvature - from the ground it reaches about as far as the cone's rim, and
@@ -410,8 +308,8 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let ground = camera.cam_pos.xy + camera.world_origin.zw + d.xy / hl * reach.x;
     let size = max(vsky.cloud.y, 1.0);
     let cuv = (ground + vsky.cloud.zw) / size + vec2<f32>(0.5, -0.5) * (vsky.cloud.x / size);
-    // Vanilla blends in the 8-bit sRGB terms of Omsi.exe's fixed-function stages,
-    // Vanilla+ in linear light
+    // Classic blends in the 8-bit sRGB terms of Omsi.exe's fixed-function stages,
+    // Classic Plus in linear light
     let encoded = camera.sky_color.w > 0.5;
     let fog = camera.fog.xyz;
     let sunlit = min(srgb_encode(sky) + vanilla_sun(d), vec3<f32>(1.0));

@@ -95,7 +95,7 @@ impl VehicleInstance {
             * (2.5e-3 + 6.0e-3 * rain.max(self.host.street_cond.clamp(0.0, 1.0)));
         self.dirt = (self.dirt + dt * speed * (8.0e-5 + 1.2e-3 * rain + off)).clamp(0.0, 1.0);
         self.set_engine_ev(Ev::DirtNorm, self.dirt);
-        // (and the dirt by where it lands, for the enhanced picture: `RoadDirt`)
+        // (and the dirt by where it lands: `RoadDirt`)
         self.road_dirt
             .step_at(dt, self.dirt_weather(), self.road_dirt_rate());
         // spray off a wet road, dust off a dry one

@@ -30,7 +30,6 @@ impl Renderer {
             None,
             Some(projection),
             second_eye,
-            false,
         );
         self.swap_xr_culling(second_eye as usize);
     }

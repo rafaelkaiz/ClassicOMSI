@@ -273,7 +273,7 @@ mod tests {
     /// A manifest signed by `openssl pkeyutl -sign -rawin` (what release.yml runs) with a
     /// throwaway key: ring reads OpenSSL's Ed25519 signatures as they are.
     const OPENSSL_KEY: &str = "25974b5206caf23ab10679924bc14ea674b132c6f8737c877f281547baea30a9";
-    const OPENSSL_JSON: &str = r#"{"format":1,"version":"0.9.2","assets":{"ClassicOMSI-0.9.2-linux-x64.zip":{"size":3,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}}"#;
+    const OPENSSL_JSON: &str = r#"{"format":1,"version":"0.9.2","assets":{"openOMSI-0.9.2-linux-x64.zip":{"size":3,"sha256":"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"}}}"#;
     const OPENSSL_SIG: &str = "85000bc34cc226997ba37efdbbda696da1a9ee5c130d4d8ed104ff9bc7156d5e3e14a7bf729f229e916e8303011340d9227001e218326338757e4c746a95d908";
 
     fn key() -> Vec<Vec<u8>> {
@@ -285,7 +285,7 @@ mod tests {
             version: version.into(),
             page: String::new(),
             notes: String::new(),
-            asset_name: format!("ClassicOMSI-{version}-linux-x64.zip"),
+            asset_name: format!("openOMSI-{version}-linux-x64.zip"),
             asset_url: String::new(),
             size: 3,
             sha256: sha256.map(str::to_string),
@@ -302,7 +302,7 @@ mod tests {
     #[test]
     fn a_signed_manifest_is_read_only_when_its_signature_holds() {
         let m = verify(OPENSSL_JSON.as_bytes(), OPENSSL_SIG, &key(), "0.9.2").unwrap();
-        assert_eq!(m.assets["ClassicOMSI-0.9.2-linux-x64.zip"].size, 3);
+        assert_eq!(m.assets["openOMSI-0.9.2-linux-x64.zip"].size, 3);
         // one byte changed, another version, another key, a cut signature
         let tampered = OPENSSL_JSON.replace("\"size\":3", "\"size\":4");
         assert!(verify(tampered.as_bytes(), OPENSSL_SIG, &key(), "0.9.2").is_err());
@@ -346,7 +346,7 @@ mod tests {
         assert!(trusted_with(&big, "0.9.1", m()).is_err());
         // another platform's file is not in this manifest
         let mut win = release("0.9.2", None);
-        win.asset_name = "ClassicOMSI-0.9.2-windows-x64.zip".into();
+        win.asset_name = "openOMSI-0.9.2-windows-x64.zip".into();
         assert!(trusted_with(&win, "0.9.1", m()).is_err());
         // going back to a release made before the manifests: GitHub's SHA-256 is needed
         assert!(trusted_with(&release("0.9.0", Some(sha)), "0.9.1", None).is_ok());

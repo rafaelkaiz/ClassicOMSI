@@ -286,17 +286,4 @@ fn kept_bundles_draw_what_a_fresh_recording_draws() {
         );
         before = now;
     }
-    // another pass mode is never served the bundles of the last one
-    let enhanced = Lighting {
-        enhanced: true,
-        ..lighting.clone()
-    };
-    picture(&mut kept, &mut w, &camera, &enhanced);
-    assert_eq!(
-        kept.history.bundle_stats.get().1,
-        0,
-        "the enhanced pass must not reuse the plain pass's bundles"
-    );
-    picture(&mut kept, &mut w, &camera, &lighting);
-    assert_eq!(kept.history.bundle_stats.get().1, 0, "and back");
 }

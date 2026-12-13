@@ -155,16 +155,16 @@ lit
 
 ### LED destination signs
 
-A page on an LED matrix glows like the Krueger and K++ panels in the Enhanced renderers when:
+A page counts as an LED matrix, like the Krueger and K++ panels, when:
 
 - the page is not `lit`, and
 - its material has a dot mask: the `\S:n` mask above, or a picture of the dots as
   `[matl_transmap]` (black between the dots), and
 - a `[matl_lightmap]` that is white all over.
 
-The lit dots then glow at the **LED glow** setting's brightness, with bloom. The sign keeps that
+The sign then keeps its
 brightness at night, even inside the cab (behind a coach's windscreen). A script texture panel in
-the cab, such as a dashboard LCD, dims instead. `[led_glow_effect]` sets the strength per material
+the cab, such as a dashboard LCD, dims instead. `[led_glow_effect]` says so per material
 (see [Modding](MODDING.md#glowing-materials)).
 
 ## The omsi object

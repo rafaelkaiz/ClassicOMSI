@@ -13,7 +13,7 @@ export async function run(root) {
   const report = [];
   const commands = [];
   let saved = await (await fetch('./fixtures/settings_get.json')).json();
-  saved = { ...saved, graphics: 'enhanced', ray_tracing: false, fullscreen: false, temporal_upscalers: ['dlss'], upscaler: 'default' };
+  saved = { ...saved, graphics: 'classic_plus', fullscreen: false, temporal_upscalers: ['dlss'], upscaler: 'default' };
   const profiles = { 'City drive': { shadows: false, fullscreen: true, msaa: 2 } };
   window.__TAURI__ = { core: { invoke: async (command, payload) => {
     const { cmd, args = {} } = payload || {};
@@ -157,10 +157,10 @@ export async function run(root) {
     report.push('PASS original conditional visibility');
 
     render(null, root); mounted = false;
-    const savedFavourites = ['graphics:fullscreen', 'graphics:@nvidia_dlss_install', 'graphics:ray_tracing', 'graphics:missing_setting', 'general:@launcher_layout'];
+    const savedFavourites = ['graphics:fullscreen', 'graphics:@nvidia_dlss_install', 'graphics:ssao', 'graphics:missing_setting', 'general:@launcher_layout'];
     remember('settings-favourites', JSON.stringify(savedFavourites));
     await mount();
-    set({ boot: { ...S.boot, platform: 'android' }, settings: { ...S.settings, graphics: 'vanilla' } });
+    set({ boot: { ...S.boot, platform: 'android' }, settings: { ...S.settings, graphics: 'classic' } });
     await sleep(100);
     await click('[data-settings-category=favourites]');
     const favouriteCount = () => Number(root.querySelector('[data-settings-category=favourites] small').textContent);
@@ -179,7 +179,7 @@ export async function run(root) {
     set({ boot: { ...S.boot, platform: 'windows' } });
     await sleep(100);
     assertFavouriteCount(3);
-    set({ settings: { ...S.settings, graphics: 'enhanced' } });
+    set({ settings: { ...S.settings, graphics: 'classic_plus' } });
     await sleep(100);
     assertFavouriteCount(4);
     assert(JSON.stringify(JSON.parse(localStorage.getItem('settings-favourites'))) === JSON.stringify(savedFavourites), 'Visibility changes must preserve saved favourite IDs');

@@ -3,15 +3,15 @@
 
 use crate::{LightSwitch, World};
 use glam::{DVec3, Vec3};
-use omsi_render::{Corona, LightMode, Lighting, PointLight, Scene};
+use omsi_render::{Corona, Lighting, PointLight, Scene};
 
 use omsi_sim::{Daylight, VehicleInstance};
 
 mod vehicle;
 
 pub(crate) use vehicle::CookieFades;
+use vehicle::push_classic_spot;
 pub use vehicle::vehicle_lights;
-use vehicle::{cars_with_beams, push_classic_spot, push_enhanced_spot};
 
 /// How near the eye must be to a lamp before its glare is kept outside the authored
 /// visibility cone (m). A signal faces along the road; driving up beneath it puts the eye
@@ -79,11 +79,7 @@ pub fn lighting_from(d: &Daylight, fog_range: f32) -> Lighting {
         }),
         sun_azimuth: d.azimuth_rad,
         sky_weights: d.sky_weights,
-        envir_tint: d.envir_tint,
         moon_dir: d.moon_dir,
-        moon_illum: d.moon_illum,
-        day_of_year: d.day_of_year,
-        lat_deg: d.lat_deg,
         day_seed: d.day_seed,
         ..Default::default()
     }
@@ -144,8 +140,6 @@ pub fn apply_weather(
     if rain > 0.0 {
         l.fog_density = l.fog_density.max(2.3 / (2500.0 - 1800.0 * rain));
     }
-    // the enhanced renderer builds its own sky from these
-    l.overcast = overcast;
     l.rain = rain;
     l.snowfall = if precip_kind == 2 { rain } else { 0.0 };
     l.night = l.night.max(gloom_darkness(overcast, rain));
@@ -171,42 +165,6 @@ pub fn apply_weather(
     }
     l.snow = snow;
 }
-
-/// The picture id of a `[spotlight_cookie]`'s beam, looked for as the model's own textures
-/// are (see `corona_texture_id`); 0 when there is no such file. A picture found the first
-/// time is read and handed to the renderer with the next `upload_corona_textures`.
-fn cookie_picture_id(model_dir: &std::path::Path, name: &str) -> u16 {
-    let id = corona_texture_id(model_dir, name);
-    if id != 0 {
-        let mut g = COOKIE_PICTURES.lock().unwrap_or_else(|e| e.into_inner());
-        let (known, listed) = g.get_or_insert_with(Default::default);
-        if known.insert(id) {
-            let path = CORONA_TEXTURES
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .as_ref()
-                .and_then(|t| {
-                    t.ids
-                        .iter()
-                        .find(|(_, i)| **i == id)
-                        .map(|(p, _)| p.clone())
-                });
-            if let Some(p) = path {
-                listed.push((id, p));
-            }
-        }
-    }
-    id
-}
-
-/// The beam pictures known, and in the order they were first asked for (each renderer is
-/// handed them from where it stands, see `upload_corona_textures`). Process-wide like the
-/// numbers in `CORONA_TEXTURES`: a picture file has one number for every renderer.
-type CookiePictures = (
-    std::collections::HashSet<u16>,
-    Vec<(u16, std::path::PathBuf)>,
-);
-static COOKIE_PICTURES: std::sync::Mutex<Option<CookiePictures>> = std::sync::Mutex::new(None);
 
 #[cfg(test)]
 mod bitmap_tests {
@@ -286,8 +244,6 @@ impl VehicleSmoke {
 
 /// Gain for white headlights on *other* vehicles in every graphics mode.
 /// This is applied only to the new per-vehicle slice, never the map's street lamps.
-/// In Enhanced the beam profile (or an authored cookie) lights the pavement itself,
-/// so changing only the corona would leave the bright patch on the road unchanged.
 fn scale_traffic_headlights(coronas: &mut [Corona], lights: &mut [PointLight], gain: f32) {
     let gain = if gain.is_finite() {
         gain.clamp(0.0, 2.0)
@@ -306,12 +262,7 @@ fn scale_traffic_headlights(coronas: &mut [Corona], lights: &mut [PointLight], g
         if !light.color.iter().all(|c| *c >= 0.65) {
             continue;
         }
-        let headlamp = match light.mode {
-            LightMode::Vanilla => light.d3d_spot.is_some(),
-            LightMode::Enhanced => light.beam != 0.0 || light.cookie.is_some(),
-            LightMode::Both => false,
-        };
-        if headlamp {
+        if light.d3d_spot.is_some() {
             light.intensity *= gain;
         }
     }
@@ -436,19 +387,6 @@ pub fn collect(
         }
     }
     let vehicle_smoke = scene.smoke.len();
-    // the headlamps lent to cars without spots of their own: the nearest few alone (see
-    // `AI_BEAMS`)
-    // (by day they light nothing anyone sees, yet any light at all in the scene makes every
-    // pixel look through the lamp grid and the weather's fog work the lamps' air light out -
-    // 13 ms of a 25 ms frame in a grey winter noon where the cars have their lights on; so
-    // how many cars are lent beams, and how far, goes with how dark the scene is, the weather's
-    // gloom included, see `cars_with_beams`)
-    let dark = if cone.enhanced {
-        night.max(cone.gloom)
-    } else {
-        1.0
-    };
-    let beams = cars_with_beams(vehicles, camera_pos, dark);
     for (k, v) in vehicles.iter().enumerate() {
         // (what is not drawn does not shine: a car out of the view and beyond the mirrors'
         // reach, or past the coronas' range, is left out whole - at night with hundreds of
@@ -465,9 +403,7 @@ pub fn collect(
             &mut scene.lights,
             player_first && k == 0,
             &world.cookie_fades,
-            beams.contains(&k),
         );
-        // Include Enhanced's physically shaded road beams, not just Vanilla's D3D spots.
         // Never scale the driven bus, stationary lamps or colored brake/indicator lamps.
         if !(player_first && k == 0) {
             scale_traffic_headlights(
@@ -593,7 +529,7 @@ pub fn collect(
 
 /// The player's flashlight: a hand lamp held beside the eye and aimed where the view looks,
 /// a narrow bright cone with a soft edge that lights the way by night (or the inside of a dark
-/// cab by day) and reaches 50 m. It shines in both pictures and puts itself first among the
+/// cab by day) and reaches 50 m. It puts itself first among the
 /// lights, so the light grid's cells (which hold a limited number) never drop it.
 pub fn flashlight(lights: &mut Vec<PointLight>, eye: DVec3, forward: Vec3, right: Vec3, up: Vec3) {
     let d = forward.normalize_or_zero();
@@ -609,8 +545,7 @@ pub fn flashlight(lights: &mut Vec<PointLight>, eye: DVec3, forward: Vec3, right
         0.0, 0.0, 0.0, d.x, d.y, d.z, 255.0, 240.0, 215.0, 50.0, 14.0, 42.0,
     ];
     // (the classic picture's spot is Omsi.exe's Direct3D light, as bright by day as by night)
-    push_classic_spot(lights, at, d, &vals, FLASHLIGHT_CLASSIC_SHARE, at, false);
-    push_enhanced_spot(lights, at, d, Vec3::ZERO, &vals, FLASHLIGHT_SHARE);
+    push_classic_spot(lights, at, d, &vals, FLASHLIGHT_SHARE, at, false);
 }
 
 /// The flashlight held at the camera's eye, shining along its view (`flashlight`).
@@ -634,12 +569,9 @@ pub fn flashlight_ahead(scene: &mut Scene, cam: &omsi_render::Camera) {
     scene.lights.splice(0..0, torch);
 }
 
-/// A flashlight's share of a headlamp pair's strength: one small lamp, not two big ones.
-const FLASHLIGHT_SHARE: f32 = 0.45;
-
-/// The same lamp's share in the classic picture, whose spot is attenuated by its range (a
-/// 50 m range keeps half of the light at 10 m).
-const FLASHLIGHT_CLASSIC_SHARE: f32 = 1.0;
+/// The flashlight's strength: its spot is attenuated by its range (a 50 m range keeps half
+/// of the light at 10 m).
+const FLASHLIGHT_SHARE: f32 = 1.0;
 
 /// How far Omsi.exe moves every `[smoke]` and `[particle_emitter]` puff towards the eye in
 /// depth (m): 0x5a1d54 gives each particle 0.1, which 0x5a2b5c takes off the view depth it
@@ -948,7 +880,7 @@ pub fn star_texture_id() -> u16 {
 /// Upload the pictures this renderer has not been handed yet (those asked for since the
 /// last frame; all of them for a new renderer).
 pub fn upload_corona_textures(renderer: &mut omsi_render::Renderer) {
-    let (taken, cookies_taken) = renderer.pictures_taken();
+    let taken = renderer.pictures_taken();
     let pending = {
         let g = CORONA_TEXTURES.lock().unwrap_or_else(|e| e.into_inner());
         match g.as_ref() {
@@ -969,20 +901,7 @@ pub fn upload_corona_textures(renderer: &mut omsi_render::Renderer) {
             Err(e) => log::warn!("corona picture {}: {e}", path.display()),
         }
     }
-    // (and the `[spotlight_cookie]` pictures: see `cookie_picture_id`)
-    let cookies = COOKIE_PICTURES
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .as_ref()
-        .map(|c| c.1.get(cookies_taken..).unwrap_or_default().to_vec())
-        .unwrap_or_default();
-    renderer.set_pictures_taken((taken, cookies_taken + cookies.len()));
-    for (id, path) in cookies {
-        match omsi_texture::decode_file(&path) {
-            Ok(img) => renderer.set_cookie_picture(id, &img),
-            Err(e) => log::warn!("spotlight cookie picture {}: {e}", path.display()),
-        }
-    }
+    renderer.set_pictures_taken(taken);
 }
 
 /// The weather the lamps' cones are drawn in (see [`collect`]): the fog's visibility (m,
@@ -992,10 +911,6 @@ pub fn upload_corona_textures(renderer: &mut omsi_render::Renderer) {
 pub struct ConeWeather {
     pub fog_visibility_m: f32,
     pub night: f32,
-    /// How dark the weather alone makes the day (`gloom_darkness`): it does not change the
-    /// cones, but counts in whether the scene is dark enough for the AI cars' beams.
-    pub gloom: f32,
-    pub enhanced: bool,
 }
 
 impl ConeWeather {
@@ -1003,21 +918,12 @@ impl ConeWeather {
         ConeWeather {
             fog_visibility_m,
             night: night.clamp(0.0, 1.0),
-            gloom: 0.0,
-            enhanced: false,
         }
     }
 
-    /// [`ConeWeather::new`] for the weather `w`, whose clouds and rain darken the day.
+    /// [`ConeWeather::new`] for the weather `w`.
     pub fn of(w: &omsi_content::weather::Weather, night: f32) -> ConeWeather {
-        let (kind, rate) = omsi_weather::conditions::precip_of(w);
-        let overcast =
-            (omsi_content::weather_choice::cover_of(w).clamp(0.0, 1.0) - 0.45).max(0.0) / 0.55;
-        let rain = if kind != 0 { rate.clamp(0.0, 1.0) } else { 0.0 };
-        ConeWeather {
-            gloom: gloom_darkness(overcast, rain),
-            ..ConeWeather::new(w.fog.0, night)
-        }
+        ConeWeather::new(w.fog.0, night)
     }
 
     /// The visibility (no fog: a million metres) and the dark.
@@ -1034,7 +940,7 @@ mod traffic_headlight_brightness_tests {
     use super::*;
 
     #[test]
-    fn traffic_brightness_scales_classic_and_enhanced_beams_but_not_other_lamps() {
+    fn traffic_brightness_scales_white_beams_but_not_other_lamps() {
         let mut coronas = [
             Corona {
                 color: [1.0, 0.95, 0.90],
@@ -1047,50 +953,36 @@ mod traffic_headlight_brightness_tests {
                 ..Default::default()
             },
         ];
+        let spot = Some(omsi_render::D3dSpot {
+            range: 100.0,
+            source: DVec3::ZERO,
+            player: false,
+        });
+        let light = |color, d3d_spot, intensity| PointLight {
+            color,
+            d3d_spot,
+            intensity,
+            ..Default::default()
+        };
         let mut lights = [
-            PointLight {
-                color: [1.0; 3],
-                mode: LightMode::Vanilla,
-                d3d_spot: Some(omsi_render::D3dSpot {
-                    range: 100.0,
-                    source: DVec3::ZERO,
-                    player: false,
-                }),
-                intensity: 3.0,
-                ..Default::default()
-            },
-            PointLight {
-                color: [1.0; 3],
-                mode: LightMode::Enhanced,
-                beam: 1.0,
-                intensity: 10.0,
-                ..Default::default()
-            },
-            PointLight {
-                color: [1.0, 0.2, 0.1],
-                mode: LightMode::Enhanced,
-                beam: 1.0,
-                intensity: 7.0,
-                ..Default::default()
-            },
-            PointLight {
-                color: [1.0; 3],
-                mode: LightMode::Enhanced,
-                intensity: 9.0,
-                ..Default::default()
-            },
+            light([1.0; 3], spot, 3.0),
+            light([1.0, 0.2, 0.1], spot, 7.0),
+            light([1.0; 3], None, 9.0),
         ];
         scale_traffic_headlights(&mut coronas, &mut lights, 0.25);
         assert_eq!([coronas[0].brightness, coronas[1].brightness], [0.25, 1.0]);
-        assert_eq!(lights.map(|l| l.intensity), [0.75, 2.5, 7.0, 9.0]);
+        assert_eq!(lights.map(|l| l.intensity), [0.75, 7.0, 9.0]);
     }
 
     #[test]
     fn traffic_brightness_zero_disables_road_beams_and_invalid_gain_is_neutral() {
         let mut beam = [PointLight {
             color: [1.0; 3],
-            mode: LightMode::Enhanced,
-            beam: -1.0,
+            d3d_spot: Some(omsi_render::D3dSpot {
+                range: 100.0,
+                source: DVec3::ZERO,
+                player: false,
+            }),
             intensity: 10.0,
             ..Default::default()
         }];

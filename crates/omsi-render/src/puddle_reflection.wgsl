@@ -6,14 +6,14 @@ struct PuddleParams {
     view_proj: mat4x4<f32>,
     inv_view_proj: mat4x4<f32>,
     eye_time: vec4<f32>,
-    // xy: floating origin modulo 1000 m, z: rain without snow, w: probe mip count
+    // xy: floating origin modulo 1000 m, z: rain without snow
     origin_rain: vec4<f32>,
-    // rgb: the main shader's horizon surround, w: probe scale (both pre-exposed)
+    // rgb: the main shader's horizon surround
     sky: vec4<f32>,
     // xy: projection z coefficients, z: diagnostic view (0 normally), w: hit thickness
     projection_trace: vec4<f32>,
     vehicle_plane: vec4<f32>,
-    // xyz: capture count and scene size; w: -1 Vanilla+, 0 Vanilla, 1 Enhanced
+    // xyz: capture count and scene size; w: -1 Classic Plus, 0 Classic
     vehicle_info: vec4<f32>,
     vehicle_parts: array<PuddleVehicleBox, 4>,
     // x: the farthest wet pixel traced (m), y: the most steps a ray takes, z: the picture
@@ -32,7 +32,6 @@ struct PuddleParams {
 @group(0) @binding(3) var t_depth: texture_depth_2d;
 @group(0) @binding(4) var t_trace: texture_2d<f32>;
 @group(0) @binding(5) var s_linear: sampler;
-@group(0) @binding(6) var t_probe: texture_cube<f32>;
 // Opaque scene depth plus reflective windows; receiver reconstruction uses t_depth.
 @group(0) @binding(7) var t_hit_depth: texture_depth_2d;
 @group(0) @binding(8) var t_vehicle: texture_2d<f32>;
@@ -78,17 +77,6 @@ fn scene_colour(c: vec3<f32>) -> vec3<f32> {
 fn trace_miss(depth: f32) -> vec4<f32> {
     return vec4<f32>(select(vec3<f32>(0.0), vec3<f32>(1.0, 0.0, 0.0), p.projection_trace.z == 2.0), depth);
 }
-fn fallback_light(direction: vec3<f32>, px: vec2<i32>) -> vec3<f32> {
-    if (p.vehicle_info.w < 0.5) { return p.sky.rgb; }
-    let lod = 0.03 * (p.origin_rain.w - 1.0);
-    let sky = finite_colour(textureSampleLevel(t_probe, s_linear, direction.xzy, lod).rgb * p.sky.w);
-    let open = smoothstep(-0.05, 0.35, direction.z);
-    let fallback = mix(p.sky.rgb, sky, mix(open, 1.0, 0.25));
-    let mask = textureLoad(t_mask, px, 0);
-    // Sky ambient occlusion removes sky light; a local scene hit already contains its
-    // own lighting and must not be suppressed by the receiver's ambient occlusion.
-    return fallback * clamp(mask.g / max(mask.b * 0.49, 1e-6), 0.0, 1.0);
-}
 fn player_surface(world: vec3<f32>) -> bool {
     for (var i = 0u; i < u32(p.vehicle_info.x); i++) {
         let box = p.vehicle_parts[i];
@@ -126,19 +114,8 @@ fn receiver_normal(px: vec2<i32>, uv: vec2<f32>, world: vec3<f32>, depth: f32) -
     return normalize(n * select(-1.0, 1.0, n.z > 0.0));
 }
 
-// How far from `world` the view ray through `uv` meets the water's plane there (normal
-// `n`): a ray's footprint on it, one way (m).
-fn ray_footprint(uv: vec2<f32>, world: vec3<f32>, n: vec3<f32>) -> f32 {
-    let r = normalize(world_pos(uv, 0.5) - p.eye_time.xyz);
-    let den = dot(r, n);
-    if (abs(den) < 1e-3) { return 1.0; }
-    let t = dot(world - p.eye_time.xyz, n) / den;
-    if (t <= 0.0) { return 1.0; }
-    return min(length(p.eye_time.xyz + r * t - world), 1.0);
-}
-
 // Whether the trace's texel at `q` (its depth `d`) holds water of the same surface as the
-// point `world` (Enhanced): the water lies flat, so a texel of it is at nearly the same
+// point `world`: the water lies flat, so a texel of it is at nearly the same
 // height - a kerb, a bus's side or a wall behind is not. Compared by depth, the texels of a
 // road seen at a slant differ more from row to row than the bilateral filters allowed, and
 // the low quality's rays (4x4 pixels each) were kept apart into blocks.
@@ -179,28 +156,17 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
     if (distance > p.quality.x) { return vec4<f32>(0.0); }
     var surface_normal = p.vehicle_plane.xyz;
     if (!local_vehicle_plane(world)) { surface_normal = receiver_normal(px, uv, world, depth); }
-    // (Enhanced's rain rings, as fine as the ray's footprint on the water lets it see them;
-    // Vanilla+'s own)
-    var ripple = vec3<f32>(0.0);
-    if (p.vehicle_info.w > 0.5) {
-        let span = f32(clamp(i32(p.quality.z), 1, 8));
-        let fp = max(ray_footprint(uv + vec2<f32>(span / f32(size.x), 0.0), world, surface_normal),
-            ray_footprint(uv + vec2<f32>(0.0, span / f32(size.y)), world, surface_normal));
-        ripple = puddle_ripple_seen(world.xy + p.origin_rain.xy, p.eye_time.w, p.origin_rain.z, 1.0, fp);
-    } else {
-        ripple = puddle_ripple_classic(world.xy + p.origin_rain.xy, p.eye_time.w, p.origin_rain.z, 1.0);
-    }
+    let ripple = puddle_ripple_classic(world.xy + p.origin_rain.xy, p.eye_time.w, p.origin_rain.z, 1.0);
     // The discrete screen-space hit must stay on the same ray as the ripple
     // moves. Keep the rain distortion in the filtered planar sample below.
-    let normal = select(normalize(surface_normal + vec3<f32>(ripple.xy, 0.0)), surface_normal, p.vehicle_info.w > 0.5);
+    let normal = normalize(surface_normal + vec3<f32>(ripple.xy, 0.0));
     let direction = reflect(normalize(world - p.eye_time.xyz), normal);
     if (local_vehicle_plane(world)) {
-        let distortion = select(0.006, 0.0015, p.vehicle_info.w > 0.5);
-        let vehicle = textureSampleLevel(t_vehicle, s_linear, uv + ripple.xy * distortion, 0.0);
+        let vehicle = textureSampleLevel(t_vehicle, s_linear, uv + ripple.xy * 0.006, 0.0);
         if (vehicle.a > 0.01) {
             if (p.projection_trace.z == 2.0) { return vec4<f32>(0.0, 1.0, 0.0, depth); }
             if (p.projection_trace.z == 3.0) { return vec4<f32>(finite_colour(vehicle.rgb), depth); }
-            return vec4<f32>((reflection_colour(finite_colour(vehicle.rgb / max(vehicle.a, 1e-5))) - fallback_light(direction, px)) * vehicle.a, depth);
+            return vec4<f32>((reflection_colour(finite_colour(vehicle.rgb / max(vehicle.a, 1e-5))) - p.sky.rgb) * vehicle.a, depth);
         }
     }
     let start = world + normal * 0.025 + direction * 0.08;
@@ -269,7 +235,7 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
                 if (p.projection_trace.z == 2.0) { return vec4<f32>(0.0, 1.0, 0.0, depth); }
                 if (p.projection_trace.z == 3.0) { return vec4<f32>(colour, depth); }
                 // Replace the reflected sky light rather than adding a second reflection.
-                return vec4<f32>((reflection_colour(colour) - fallback_light(direction, px)) * confidence, depth);
+                return vec4<f32>((reflection_colour(colour) - p.sky.rgb) * confidence, depth);
             }
         }
         previous = t;
@@ -286,28 +252,14 @@ fn filter_reflection(px: vec2<i32>, axis: vec2<i32>) -> vec4<f32> {
     let centre = textureLoad(t_trace, px, 0);
     if (centre.a <= 0.0) { return vec4<f32>(0.0); }
     let kernel = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
-    // Enhanced keeps the wider blur, but weights all three texel phases equally.
-    // Sparse taps at a stride of three left those phases isolated in both passes.
-    let enhanced_kernel = array<f32, 13>(
-        1.0, 2.0, 4.0, 6.0, 8.0, 10.0, 10.0, 10.0, 8.0, 6.0, 4.0, 2.0, 1.0,
-    );
     var sum = vec3<f32>(0.0);
     var total = 0.0;
-    let enhanced = p.vehicle_info.w > 0.5;
-    let radius = select(2, 6, enhanced);
-    var here = vec3<f32>(0.0);
-    if (enhanced) {
-        here = world_pos((vec2<f32>(px) + vec2<f32>(0.5)) / vec2<f32>(size), centre.a);
-    }
-    for (var i = -radius; i <= radius; i++) {
+    for (var i = -2; i <= 2; i++) {
         let q = clamp(px + axis * i, vec2<i32>(0), size - vec2<i32>(1));
         let r = textureLoad(t_trace, q, 0);
         let difference = abs(r.a - centre.a) / max(centre.a, 1e-6);
-        var same = 1.0 - smoothstep(0.015, 0.06, difference);
-        if (enhanced && r.a > 0.0) { same = same_water(q, r.a, here); }
-        var tap = enhanced_kernel[u32(i + 6)];
-        if (!enhanced) { tap = kernel[u32(i + 2)]; }
-        let w = tap * same * select(0.0, 1.0, r.a > 0.0);
+        let same = 1.0 - smoothstep(0.015, 0.06, difference);
+        let w = kernel[u32(i + 2)] * same * select(0.0, 1.0, r.a > 0.0);
         sum += r.rgb * w;
         total += w;
     }
@@ -406,11 +358,6 @@ fn fs_resolve(in: PuddleVertex) -> @location(0) vec4<f32> {
     let fraction = fract(q);
     var sum = vec3<f32>(0.0);
     var total = 0.0;
-    let enhanced = p.vehicle_info.w > 0.5;
-    var here = vec3<f32>(0.0);
-    if (enhanced) {
-        here = world_pos(in.uv, depth);
-    }
     for (var y = 0; y < 2; y++) {
         for (var x = 0; x < 2; x++) {
             let c = clamp(origin + vec2<i32>(x, y), vec2<i32>(0), size - vec2<i32>(1));
@@ -419,8 +366,7 @@ fn fs_resolve(in: PuddleVertex) -> @location(0) vec4<f32> {
             // Bilateral upsampling keeps a half-size ray on its receiver. The full-size
             // material mask keeps reflections off kerbs, bus bodies and dry patches.
             let difference = abs(r.a - depth) / max(depth, 1e-6);
-            var same = 1.0 - smoothstep(0.01, 0.04, difference);
-            if (enhanced && r.a > 0.0) { same = same_water(c, r.a, here); }
+            let same = 1.0 - smoothstep(0.01, 0.04, difference);
             let w = f.x * f.y * same * select(0.0, 1.0, r.a > 0.0);
             sum += r.rgb * w;
             total += w;

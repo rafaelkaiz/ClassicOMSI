@@ -100,12 +100,12 @@ fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
 
 #[test]
 fn cancellation_restores_graphics_without_undoing_gameplay_settings() {
-    let old = json!({"graphics":"enhanced", "msaa":2, "road_glare":0.35, "language":"PTB", "passenger_hailing":false});
-    let mut edited = json!({"graphics":"vanilla", "msaa":8, "road_glare":1.6, "language":"ENG", "passenger_hailing":true});
+    let old = json!({"graphics":"classic_plus", "msaa":2, "traffic_headlights":0.35, "language":"PTB", "passenger_hailing":false});
+    let mut edited = json!({"graphics":"classic", "msaa":8, "traffic_headlights":1.6, "language":"ENG", "passenger_hailing":true});
     overlay(&mut edited, &old);
-    assert_eq!(edited["graphics"], "enhanced");
+    assert_eq!(edited["graphics"], "classic_plus");
     assert_eq!(edited["msaa"], 2);
-    assert_eq!(edited["road_glare"], 0.35);
+    assert_eq!(edited["traffic_headlights"], 0.35);
     assert_eq!(edited["language"], "ENG");
     assert_eq!(edited["passenger_hailing"], true);
 }
@@ -113,9 +113,9 @@ fn cancellation_restores_graphics_without_undoing_gameplay_settings() {
 #[test]
 fn rebuild_preserves_active_renderer_mode_and_device_formats() {
     let mut settings =
-        crate::settings::Settings::from_text("graphics=enhanced\nray_tracing=1\nmsaa=8\n");
+        crate::settings::Settings::from_text("graphics=classic\nmsaa=8\n");
     let active = omsi_render::RenderOptions {
-        no_enhanced: true,
+        classic_only: false,
         gpu_texture_compression: false,
         compress_textures: false,
         max_scene: Some((1280, 720)),
@@ -123,21 +123,16 @@ fn rebuild_preserves_active_renderer_mode_and_device_formats() {
     };
     let session = crate::startup::SessionSettings::default();
     let result = session_graphics_options(&session, &settings, active);
-    assert!(result.no_enhanced);
     assert!(
-        !result.ray_tracing,
-        "Vanilla+ cannot acquire Enhanced+ while playing"
+        !result.classic_only,
+        "the mode stays the session's while playing"
     );
     assert!(!result.gpu_texture_compression);
     assert!(!result.compress_textures);
     assert_eq!(result.max_scene, Some((1280, 720)));
 
     settings.msaa = 2;
-    let enhanced = crate::startup::SessionSettings {
-        enhanced: true,
-        ..session
-    };
-    let result = session_graphics_options(&enhanced, &settings, active);
+    let result = session_graphics_options(&session, &settings, active);
     assert_eq!(
         result.msaa, 2,
         "MSAA is an option that can be rebuilt in-game"
@@ -145,20 +140,15 @@ fn rebuild_preserves_active_renderer_mode_and_device_formats() {
 }
 #[test]
 fn classic_texture_policy_stays_fixed_until_restart() {
-    let settings = crate::settings::Settings::from_text("graphics=vanilla\n");
+    let settings = crate::settings::Settings::from_text("graphics=classic\n");
     let classic = crate::startup::SessionSettings {
         classic: true,
         ..Default::default()
     };
     let active = classic.render_options(&settings);
     assert!(active.classic_only);
-    let changed = crate::settings::Settings::from_text("graphics=vanilla_plus\n");
+    let changed = crate::settings::Settings::from_text("graphics=classic_plus\n");
     assert!(session_graphics_options(&classic, &changed, active).classic_only);
     let plus = crate::startup::SessionSettings::default();
     assert!(!plus.render_options(&changed).classic_only);
-    let enhanced = crate::startup::SessionSettings {
-        enhanced: true,
-        ..classic
-    };
-    assert!(!enhanced.render_options(&settings).classic_only);
 }

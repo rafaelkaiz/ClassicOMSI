@@ -550,9 +550,7 @@ impl World {
         extra.pbr = mesh_pbr(extra.pbr, m);
         extra.ambient = Some(ambient);
         extra.no_map_lights = ot.sco.no_map_lighting;
-        // a route arrow ([helparrow]) is a guide over the world, not a light in it:
-        // left out of the Enhanced picture's glow as the bus's own screens are (its
-        // self-lit yellow bloomed like a lamp at night, #1615)
+        // a route arrow ([helparrow]) is a guide over the world, as the bus's own screens
         extra.screen |= ot.sco.is_help_arrow;
         // windy trees: a plant's leaves (its cut-out or blended slots) bend in the wind
         if alpha != AlphaMode::Opaque {

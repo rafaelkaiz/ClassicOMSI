@@ -18,7 +18,7 @@ fn quad(half: f32, y: f32) -> MeshData {
     }
 }
 
-fn changed_by_rain(msaa: u32, enhanced: bool, screen_alpha: f32) -> (usize, usize) {
+fn changed_by_rain(msaa: u32, screen_alpha: f32) -> (usize, usize) {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let mut r = pollster::block_on(Renderer::new_with(
         &instance,
@@ -34,7 +34,6 @@ fn changed_by_rain(msaa: u32, enhanced: bool, screen_alpha: f32) -> (usize, usiz
         },
     ))
     .expect("test renderer");
-    r.instant_exposure = true;
     let mut scene = r.new_scene();
     let wall = r.add_texture(
         &mut scene,
@@ -104,7 +103,6 @@ fn changed_by_rain(msaa: u32, enhanced: bool, screen_alpha: f32) -> (usize, usiz
         far: 100.0,
     };
     let lighting = Lighting {
-        enhanced,
         shadows: false,
         fog_density: 0.0,
         wetness: 1.0,
@@ -138,16 +136,16 @@ fn changed_by_rain(msaa: u32, enhanced: bool, screen_alpha: f32) -> (usize, usiz
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn rain_on_the_pane_stays_behind_a_solid_blended_screen() {
-    for (msaa, enhanced) in [(1, false), (4, false), (1, true), (4, true)] {
-        let (on_screen, beside) = changed_by_rain(msaa, enhanced, 1.0);
-        assert!(beside > 100, "msaa {msaa}, enhanced {enhanced}: no drops");
-        assert_eq!(on_screen, 0, "msaa {msaa}, enhanced {enhanced}");
+    for msaa in [1, 4] {
+        let (on_screen, beside) = changed_by_rain(msaa, 1.0);
+        assert!(beside > 100, "msaa {msaa}: no drops");
+        assert_eq!(on_screen, 0, "msaa {msaa}");
     }
 }
 
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn rain_on_the_pane_is_seen_through_a_see_through_layer() {
-    let (on_screen, beside) = changed_by_rain(4, false, 0.3);
+    let (on_screen, beside) = changed_by_rain(4, 0.3);
     assert!(on_screen > 100 && beside > 100, "{on_screen}, {beside}");
 }

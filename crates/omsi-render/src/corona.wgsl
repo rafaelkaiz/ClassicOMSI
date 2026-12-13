@@ -19,11 +19,7 @@ struct Camera {
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(1) @binding(0) var t_corona: texture_2d<f32>;
 @group(1) @binding(1) var s_corona: sampler;
-// How much of each lamp is in sight, one texel a corona of the frame's list in rows of
-// `GLARE_SIGHT_ROW` (glare_sight.wgsl). One texel: no sight for this picture (a mirror, a
-// headset's eye, a device without the test).
-@group(2) @binding(0) var t_glare_sight: texture_2d<f32>;
-const GLARE_SIGHT_ROW: u32 = 1024u;
+
 
 struct CoronaIn {
     @location(0) pos: vec3<f32>,      // relative to the render origin
@@ -42,9 +38,6 @@ struct CoronaOut {
     // 1 for what is drawn at the scene's level (a precipitation streak, lit fog: a cone or
     // a halo), 0 for a light's glare
     @location(2) kind: f32,
-    // 1 for a vehicle's own outside lamp (a headlamp, a tail or brake lamp, an indicator:
-    // parameter bit 16, `Corona::vehicle_lamp`) in the Enhanced picture
-    @location(3) star: f32,
     // 1 for a light's cone in the fog (OMSI's fan, see below)
     @location(4) beam: f32,
     // the cone's inner and outer half angles (radians)
@@ -52,48 +45,11 @@ struct CoronaOut {
     // a smoke puff's: how high this point is over the ground it fades into (m), and how
     // high the fade reaches (0: not faded)
     @location(6) ground: vec2<f32>,
-    // precipitation (Enhanced, see `precip_light`): the particle's place, w 1 for rain, 2
-    // for snow, 0 for anything else
-    @location(7) wpos: vec4<f32>,
 };
-
-// How many times wider than the light's own sprite the Enhanced picture draws a lamp's quad, for
-// the faint glare round it (`fs_enhanced`) - with *Glow of lights* on: 64 times the pixels.
-const GLARE_K: f32 = 8.0;
-// the glare's strength at the sprite's rim, against the lamp's core
-const GLARE_TAIL: f32 = 0.4;
-
-// How many times its sprite a lamp's quad is drawn: `GLARE_K` with *Glow of lights* on (enh.led.z),
-// and in mist, fog and rain (which have a halo of their own, in the bitmap) only the sprite.
-fn glare_scale(compact: bool) -> f32 {
-    let wet = clamp(enh.fog.x * 400.0 + enh.weather.z * 0.7, 0.0, 1.0);
-    return select(1.0, GLARE_K, !compact && enh.led.z > 0.5 && wet < 1.0);
-}
-
-const VEHICLE_LAMP: u32 = 16u;
-// The largest a vehicle lamp's glow is drawn in the Enhanced picture (m, its radius). A
-// car's `[light_enh_2]` sizes are made for Omsi.exe's flat sprites, which it draws dim -
-// half a metre to a metre and more for a tail lamp. Drawn as bright as a lamp is in the
-// high-range picture, at that size every car's lamps were balls of light wider than its
-// bumper. A lamp's lens is some ten to twenty centimetres; its glare is the glow pass's.
-const VEHICLE_LAMP_MAX: f32 = 0.22;
-// How much of a directional lamp's light still shows from the side, outside its cone
-// (the lens and the reflector catch it): a headlamp seen from the pavement is a lit lamp,
-// not a dark one that snaps on as the eye crosses its cone's edge.
-const SIDE_GLOW: f32 = 0.07;
 
 @vertex
 fn vs_main(in: CoronaIn) -> CoronaOut {
-    return corona_vertex(in, 1.0, false);
-}
 
-@vertex
-fn vs_enhanced(in: CoronaIn) -> CoronaOut {
-    let compact = (u32(in.extra.z + 0.5) & VEHICLE_LAMP) != 0u;
-    return corona_vertex(in, glare_scale(compact), true);
-}
-
-fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
     var out: CoronaOut;
     let corners = array<vec2<f32>, 6>(vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, -1.0), vec2<f32>(1.0, 1.0), vec2<f32>(-1.0, 1.0));
     let c = corners[in.vid % 6u];
@@ -171,7 +127,6 @@ fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
         hout.uv = c * 0.5 + 0.5;
         hout.color = vec4<f32>(in.color.rgb, k);
         hout.kind = 1.0;
-        hout.star = 0.0;
         hout.beam = 0.0;
         hout.cone = vec2<f32>(0.0, 0.0);
         if (k <= 0.001 || on_screen <= 0.01) {
@@ -215,7 +170,6 @@ fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
         bout.uv = c;
         bout.color = vec4<f32>(in.color.rgb, k);
         bout.kind = 1.0;
-        bout.star = 0.0;
         bout.beam = 1.0;
         bout.cone = vec2<f32>(inner, outer);
         if (k <= 0.001 || on_screen <= 0.01) {
@@ -238,15 +192,8 @@ fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
         let outer = acos(clamp(in.dir.w, -1.0, 1.0));
         let inner = select(0.0, acos(clamp(in.extra.x, -1.0, 1.0)), in.extra.x >= -1.0);
         let k = clamp((outer - ang) / max(outer - inner, 0.0001), 0.0, 1.0);
-        if (enhanced) {
-            // (smoothly into the cone, and a trace of it outside, in front of the lamp)
-            let front = clamp(1.0 - (ang - outer) / 0.6, 0.0, 1.0) * select(0.0, 1.0, ang < 1.65);
-            brightness = brightness * max(k * k * (3.0 - 2.0 * k), SIDE_GLOW * front);
-        } else {
-            brightness = brightness * k;
-        }
+        brightness = brightness * k;
     }
-    let compact = enhanced && (u32(in.extra.z + 0.5) & VEHICLE_LAMP) != 0u && !streak && !flake;
     // the light that reaches the eye through the fog: Beer-Lambert's exp(-density x
     // distance), the same law the scene's own fog follows (`shader.wgsl`). Left out, the
     // street lamps and signals shone at full strength to the end of the view in a fog that
@@ -287,18 +234,8 @@ fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
     // 0.9 is measured against Omsi.exe: at the size the game files ask for, every glow reads
     // a shade too wide beside the original, which draws the sprite a little inside the
     // diameter its `size` names. (Streaks keep their size: they are rain, not a light.)
-    var own = in.size * grow;
-    if (compact) {
-        own = min(own, VEHICLE_LAMP_MAX);
-    }
-    // (Enhanced: a lamp smaller on the screen than the distance floor keeps its light, not
-    // its brightness - spread over the floor's sprite it is dimmer, as a far lamp is a
-    // fainter point, instead of every far car's lamps reading as large as near ones)
-    if (enhanced && !streak && !flake && own < dist * 0.002) {
-        let q = own / (dist * 0.002);
-        brightness = brightness * max(q * q, 0.18);
-    }
-    let size = select(max(own, dist * 0.002) * 0.9 * select(glare, 1.0, flake), in.size, streak);
+    let own = in.size * grow;
+    let size = select(max(own, dist * 0.002) * 0.9, in.size, streak);
     let stretch = select(vec2<f32>(1.0, 1.0), vec2<f32>(0.06, 4.0), streak);
     var upv = up;
     if (streak) {
@@ -309,43 +246,12 @@ fn corona_vertex(in: CoronaIn, glare: f32, enhanced: bool) -> CoronaOut {
     }
     // the spot moved towards the viewer by its z offset, so that a lamp inside its housing
     // shows (without one: half its size, at most half a metre)
-    // Glare enlarges the quad, not the physical lamp housing or its depth offset.
-    var pull = select(min(size / max(glare, 1.0) * 0.5, 0.5), in.extra.y, in.extra.y >= 0.0);
-    if (enhanced && !streak && !flake) {
-        // The minimum pixel size is for visibility, not an offset in world space.
-        // Large legacy z offsets must not move a light through an unrelated vehicle.
-        let housing = select(clamp(own * 0.5, 0.08, 0.75), clamp(own * 0.5, 0.05, 0.35), compact);
-        pull = min(pull, housing);
-    }
+    let pull = select(min(size * 0.5, 0.5), in.extra.y, in.extra.y >= 0.0);
     let wp = in.pos + (right * c.x * stretch.x + upv * c.y * stretch.y) * size + select(view_dir * min(pull, dist * 0.9), vec3<f32>(0.0), streak);
     out.clip = camera.view_proj * vec4<f32>(wp, 1.0);
-    // A lamp's glare quad (Enhanced, *Glow of lights*) is `GLARE_K` times its sprite and flat,
-    // facing the eye. Depth-tested as a quad standing in the air it is cut by whatever it
-    // reaches into, along the line where that passes through its plane: the bumper, the road
-    // in front of the bus, and the facade beside a street lamp - a bright slab with a hard
-    // diagonal edge, the larger the further the quad is moved towards the eye. A glare is
-    // the eye's and the lens's, not a thing in the world: where the window's picture has the
-    // lamps' sight (glare_sight.wgsl) the quad is drawn over the scene, as bright as the
-    // lamp is in sight; elsewhere it keeps the depth test, moved towards the eye by the
-    // lamp's own sprite only, so that the cut stays at the lamp, where its core hides it.
-    if (!streak && !flake && glare > 1.0) {
-        let sight_size = textureDimensions(t_glare_sight);
-        if (sight_size.x > 1u) {
-            let at = vec2<i32>(i32(in.iid % GLARE_SIGHT_ROW), i32(in.iid / GLARE_SIGHT_ROW));
-            brightness = brightness * textureLoad(t_glare_sight, at, 0).r;
-            // (in front of all but the nearest centimetres: the reversed depth's near end)
-            out.clip.z = out.clip.w * 0.99999;
-        } else {
-            let push = min(min(own, 0.5), dist * 0.9);
-            let nearer = camera.view_proj * vec4<f32>(wp + view_dir * push, 1.0);
-            out.clip.z = nearer.z / nearer.w * out.clip.w;
-        }
-    }
     out.uv = c * 0.5 + 0.5;
     out.color = vec4<f32>(in.color.rgb, brightness);
     out.kind = select(0.0, 1.0, streak);
-    out.wpos = vec4<f32>(in.pos, select(select(0.0, 2.0, flake), 1.0, streak));
-    out.star = select(0.0, 1.0, compact);
     out.beam = 0.0;
     out.cone = vec2<f32>(0.0, 0.0);
     // (not `<= 0.001`: a NaN brightness is not smaller, and Direct3D drew it as a black
@@ -393,7 +299,7 @@ fn soft_picture(uv: vec2<f32>) -> vec4<f32> {
 }
 
 // The sprite's light: the round texture (in its own colours), and for a star light four thin rays across it.
-fn corona_shape(in: CoronaOut, enhanced: bool) -> vec3<f32> {
+fn corona_shape(in: CoronaOut) -> vec3<f32> {
     // (the sprite keeps the bitmap's own colours, modulated by the light's colour)
     // Read the right way up. `in.uv` is built the way the HUD's is (overlay.wgsl), where
     // v = 0 is the picture's *first*, topmost row; but a sprite's corners are placed by its
@@ -418,134 +324,23 @@ fn corona_shape(in: CoronaOut, enhanced: bool) -> vec3<f32> {
     let tb = soft_picture(fan_uv).r;
     if (in.beam > 0.5) {
         let inside = select(0.0, 1.0, r <= 1.0 && phi <= in.cone.y);
-        // Fade to zero before the fan reaches the edge of its mesh.
-        let radial = 1.0 - smoothstep(0.7, 1.0, r);
-        let angular = 1.0 - smoothstep(in.cone.y * 0.82, max(in.cone.y, 1e-4), phi);
-        let coverage = select(inside, radial * angular, enhanced);
-        return vec3<f32>(tb * coverage);
+        return vec3<f32>(tb * inside);
     }
     return t;
 }
 
 @fragment
 fn fs_main(in: CoronaOut) -> @location(0) vec4<f32> {
-    var shape = corona_shape(in, false);
+    var shape = corona_shape(in);
     if (in.kind < 0.5 && in.beam < 0.5) {
         // A lamp's glare ends softly at its sprite's edge whatever its bitmap does there: a
         // glow picture whose border is not quite black (a model's own, some a few levels
         // off) showed the whole square of the sprite round a bright lamp - the classic
         // picture adds the sprite as it is, and a brightness of 2 doubles the border too.
-        // (the Enhanced picture rounds the sprite off, see `fs_enhanced`)
         let edge = max(abs(in.uv.x - 0.5), abs(in.uv.y - 0.5)) * 2.0;
         shape = shape * (1.0 - smoothstep(0.88, 1.0, edge));
     }
     return vec4<f32>(in.color.rgb * shape * in.color.a, 1.0);
-}
-
-// Enhanced graphics: the corona in the pre-exposed high-range picture - the glare of a
-// lamp is drawn relative to what the eye is adapted to, brighter than white so that the
-// glow filter picks it up; precipitation streaks keep the vanilla level.
-@fragment
-fn fs_enhanced(in: CoronaOut) -> @location(0) vec4<f32> {
-    if (in.wpos.w > 0.5) {
-        let to_eye = normalize(camera.cam_pos.xyz - in.wpos.xyz);
-        let l = precip_light(in.wpos.xyz, to_eye, in.wpos.w > 1.5);
-        return vec4<f32>(in.color.rgb * corona_shape(in, false) * in.color.a * l * enh.exposure.x, 1.0);
-    }
-    // (a fog cone is lit fog, not glare: it keeps the scene's level too)
-    let scale = select(enh.exposure.w, enh.exposure.y, in.kind > 0.5);
-    // (a lamp's quad is `GLARE_K` times its sprite: the sprite's own coordinates are these
-    // stretched out from the middle, and the rest of the quad holds the glare)
-    let lamp = in.kind < 0.5 && in.beam < 0.5;
-    let compact = in.star > 0.5;
-    let glare = glare_scale(compact);
-    var qin = in;
-    if (lamp) {
-        qin.uv = (in.uv - vec2<f32>(0.5)) * glare + vec2<f32>(0.5);
-    }
-    var shape = corona_shape(qin, true);
-    // (taken here, in uniform control flow: how much of the sprite one pixel spans)
-    let r = length(qin.uv - vec2<f32>(0.5)) * 2.0;
-    let px = fwidth(r);
-    // (the same, alike in every direction: `fwidth` of a radius is up to 1.4 times wider
-    // along the diagonals, and a far lamp's spot came out a diamond)
-    let px_round = 2.0 * max(length(dpdx(qin.uv)), length(dpdy(qin.uv)));
-    if (in.kind > 0.5 && in.beam < 0.5) {
-        // This is the pulled-forward fog halo. Compress just its additive light
-        // so the corona core and the volume can still show through it.
-        let radius = 2.0 * length(in.uv - vec2<f32>(0.5));
-        let edge = 1.0 - smoothstep(0.6, 1.0, radius);
-        let light = in.color.rgb * shape * in.color.a * scale * edge;
-        let peak = max(light.r, max(light.g, light.b));
-        return vec4<f32>(light * (0.16 / (0.28 + peak)), 1.0);
-    }
-    var tail = 0.0;
-    // (only with the glow on: off, a lamp is drawn exactly as it was before the option)
-    if (lamp && glare > 1.0) {
-        // The glare of a lens (and of an eye) round a bright source: a long tail falling as the
-        // cube of the distance (the near term of the CIE's glare function, 10 / theta^3), from
-        // the sprite's rim out to the quad's edge, where it is let go. Mist, fog and rain
-        // have their own halo, which the bitmap carries; in clear air this is what is left.
-        let wet0 = clamp(enh.fog.x * 400.0 + enh.weather.z * 0.7, 0.0, 1.0);
-        let k = 0.8;
-        tail = GLARE_TAIL * k * k * k / (r * r * r + k * k * k) * (1.0 - smoothstep(GLARE_K * 0.6, GLARE_K, r)) * (1.0 - wet0);
-    }
-    if (lamp) {
-        // A lamp seen through clear air is a small, very bright core with a faint ring of
-        // glare round it, not a lit disc as wide as its sprite (OMSI's glow bitmaps are
-        // flat discs with soft rims): a narrow core bright enough for the glow pass to
-        // spread it the way a lens does, a short falloff of glare, and a dim trace of the
-        // bitmap (which keeps a star's rays and a streak's shape). Mist, fog and rain
-        // scatter the light round the lamp, and there the full halo comes back.
-        let wet = clamp(enh.fog.x * 400.0 + enh.weather.z * 0.7, 0.0, 1.0);
-        // (the core never narrower than a pixel and a half: a far lamp stays a point of
-        // light, as the sprite's distance floor keeps it on the screen)
-        let lit = textureSampleLevel(t_corona, s_corona, vec2<f32>(0.5, 0.5), 0.0).rgb;
-        // The centre sample is a brightness, not a picture to paste over the sprite: taking
-        // `max(lit, shape)` filled the Gaussian core with the centre's colour even where the
-        // bitmap drew nothing, so a shaped corona collapsed to a dot. Multiplying the bitmap
-        // keeps its outline and hue (#3802).
-        let w = max(0.1, px * 1.5);
-        let core = exp(-r * r / (w * w)) * 3.0 + exp(-r * 9.0) * 0.35;
-        shape = mix(shape * (core + 0.22), shape, wet);
-        // (round, inside the circle the sprite holds: a far lamp's sprite is a few pixels,
-        // the core spans it, and brighter than white even in its corners it showed the
-        // whole quad - a square blot of light for every distant headlamp)
-        shape = shape * (1.0 - smoothstep(1.0 - px, 1.0, r));
-        // (the tail is added after the core is scaled, and soft-limited just under white:
-        // pre-exposed at night it clipped to a flat white disc as wide as the sprite - a
-        // plane of light - where it should fall off smoothly into the dark; the glow filter
-        // takes the core's HDR peak for the halo)
-        let halo = vec3<f32>(tail) * max(lit, vec3<f32>(0.25)) * in.color.a * scale;
-        let soft = vec3<f32>(0.9) * (vec3<f32>(1.0) - exp(-halo / vec3<f32>(0.9)));
-        var light = in.color.rgb * (shape * in.color.a * scale + soft);
-        if (compact) {
-            // (a vehicle lamp's glow held to a few times white: bright enough that the glow
-            // pass gives it a small halo, not so bright that a tail lamp floods the screen)
-            let peak = max(light.r, max(light.g, light.b));
-            light = light * (2.5 / max(peak, 2.5));
-        }
-        // A far lamp's sprite is a few pixels across. Drawn as above, its core spans the
-        // whole sprite and every pixel of it is far brighter than white, so the tone curve
-        // flattens it into a disc cut out of the pixel grid: a small square with its corners
-        // torn off, for every distant headlamp, tail lamp and street lamp. Below a radius of
-        // some eight pixels it becomes a round spot instead, laid out in pixels (a bell at
-        // least three quarters of a pixel wide, so that it does not shrink to one hard
-        // pixel), its peak held to three times white: the tone curve keeps the falloff, and
-        // the spot reads as a point of light in the lamp's own colour.
-        let sprite_px = 1.0 / max(px_round, 1e-4);
-        let small = 1.0 - smoothstep(3.0, 8.0, sprite_px);
-        if (small > 0.0) {
-            let s = max(0.42, 0.75 * px_round);
-            let bell = exp(-0.5 * r * r / (s * s)) * (1.0 - smoothstep(1.0 - px_round, 1.0, r));
-            let point = in.color.rgb * max(lit, vec3<f32>(0.25)) * in.color.a * scale;
-            let top = max(point.r, max(point.g, point.b));
-            let spot = point * (3.0 / max(top, 3.0)) * bell;
-            light = mix(light, spot, small);
-        }
-        return vec4<f32>(light, 1.0);
-    }
-    return vec4<f32>(in.color.rgb * shape * in.color.a * scale, 1.0);
 }
 
 // Smoke ([smoke] particles): the smoke texture tinted with the particle's colour, lit by the
@@ -562,10 +357,4 @@ fn smoke_color(in: CoronaOut) -> vec4<f32> {
 @fragment
 fn fs_smoke(in: CoronaOut) -> @location(0) vec4<f32> {
     return smoke_color(in);
-}
-
-@fragment
-fn fs_smoke_enhanced(in: CoronaOut) -> @location(0) vec4<f32> {
-    let c = smoke_color(in);
-    return vec4<f32>(c.rgb * enh.exposure.y, c.a);
 }

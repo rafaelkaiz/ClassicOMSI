@@ -1252,7 +1252,6 @@ impl Renderer {
             Some(id),
             None,
             false,
-            false,
         );
         self.texture_aspect = None;
     }

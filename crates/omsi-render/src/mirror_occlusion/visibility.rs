@@ -155,12 +155,11 @@ fn cull_context_key(options: &RenderOptions, lighting: &Lighting) -> u64 {
     options.max_obj_dist.to_bits().hash(&mut h);
     options.min_obj_size.to_bits().hash(&mut h);
     options.shadow_blobs.hash(&mut h);
-    options.no_enhanced.hash(&mut h);
+    true.hash(&mut h);
     lighting.min_obj_size.to_bits().hash(&mut h);
     lighting.fog_density.to_bits().hash(&mut h);
-    lighting.fog_base.map(f64::to_bits).hash(&mut h);
     lighting.inside.map(|v| v.0.z.to_bits()).hash(&mut h);
-    lighting.enhanced.hash(&mut h);
+    false.hash(&mut h);
     h.finish()
 }
 

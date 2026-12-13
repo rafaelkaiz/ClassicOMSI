@@ -55,7 +55,7 @@ fn a_player_who_played_before_is_no_first_start() {
 
 #[test]
 fn the_options_brought_from_omsi_2_stay() {
-    let preset = json!({"graphics": "vanilla", "anisotropy": 2, "mirror_size": 128});
+    let preset = json!({"graphics": "classic", "anisotropy": 2, "mirror_size": 128});
     let mut imported = json!({"imported_from_omsi": true, "anisotropy": 16, "mirror_size": 512});
     merge(&mut imported, &preset);
     assert_eq!(
@@ -64,7 +64,7 @@ fn the_options_brought_from_omsi_2_stay() {
             &imported["anisotropy"],
             &imported["mirror_size"]
         ),
-        (&json!("vanilla"), &json!(16), &json!(512))
+        (&json!("classic"), &json!(16), &json!(512))
     );
     let mut fresh = json!({"anisotropy": 8});
     merge(&mut fresh, &preset);
@@ -75,12 +75,12 @@ fn the_options_brought_from_omsi_2_stay() {
 fn the_first_picture_is_drawn_with_the_preset() {
     let mut app = crate::assemble_app(
         crate::cli::Args::parse_from(["classicomsi"]),
-        crate::settings::Settings::from_text("graphics=vanilla_plus\nmirror_size=256\n"),
+        crate::settings::Settings::from_text("graphics=classic_plus\nmirror_size=256\n"),
     );
     take(
         &mut app,
         crate::settings::Settings::from_text(
-            "graphics=vanilla\nmirror_size=128\nrain_quality=low\n",
+            "graphics=classic\nmirror_size=128\nrain_quality=low\n",
         ),
     );
     assert!(app.args.session_settings.classic);
@@ -88,19 +88,5 @@ fn the_first_picture_is_drawn_with_the_preset() {
     assert_eq!(
         app.session.spray.graphics,
         crate::scene::host::GraphicsKind::Classic
-    );
-    let mut app = crate::assemble_app(
-        crate::cli::Args::parse_from(["classicomsi"]),
-        crate::settings::Settings::from_text("graphics=vanilla_plus\n"),
-    );
-    take(
-        &mut app,
-        crate::settings::Settings::from_text("graphics=enhanced\n"),
-    );
-    assert!(app.args.session_settings.enhanced);
-    assert!(app.session.sky.look.enhanced);
-    assert_eq!(
-        app.session.spray.graphics,
-        crate::scene::host::GraphicsKind::Enhanced
     );
 }

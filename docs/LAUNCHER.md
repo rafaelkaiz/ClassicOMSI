@@ -282,7 +282,7 @@ the game reads them when it starts (many also change at once in a running game, 
 - The search box (`Ctrl+F`) searches all settings, their help and their file keys.
 - Tabs: Graphics, Driving, Camera, Sound, Gameplay, General, AI Lists (not on phones). The
   *Troubleshooting* tab opens the Model test.
-- Rows that do not apply are hidden: Enhanced-only rows in Vanilla, Windows-only rows elsewhere.
+- Rows that do not apply are hidden: Classic Plus's rows in Classic, Windows-only rows elsewhere.
 - **Heavy** marks a choice that can cost many frames per second.
 
 The tables below give each setting's name in the file in brackets. Phones and tablets start with
@@ -296,9 +296,7 @@ lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 sha
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Graphics (`graphics`) | Vanilla (as OMSI 2), Vanilla+, Enhanced | Vanilla+ |
-| Real-Time Ray Tracing (`ray_tracing`) | Enhanced: traced sun shadows (when Sun shadows is on), occlusion, reflections; next start | off |
-| Ray-traced global illumination (`rt_gi`) | experimental, with Real-Time Ray Tracing: light bounced between surfaces | off |
+| Graphics (`graphics`) | Classic (as OMSI 2), Classic Plus | Classic Plus |
 | Quality preset | Low, Medium, High, Extra, Max, Ultra, or Custom | Medium |
 | Optimise for my PC | measures your next drive and adjusts the graphics | |
 | Anti-aliasing (`msaa`) | Off, 2x, 4x, 8x MSAA | 2x |
@@ -311,36 +309,24 @@ lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 sha
 | Render scale (`render_scale`) | draw smaller and upscale: Auto, 100 % to 50 % | Auto |
 | Anisotropic (`anisotropy`) | texture filtering, Off to 16x | 8x |
 | Shadow map (`shadow_size`) | 256 to 4096 | 2048 |
-| Ambient occlusion (`ssao`) | not in Vanilla | on |
-| Sun shadows (`shadows`) | all graphics modes: the sun's drawn or ray-traced shadows | on |
+| Ambient occlusion (`ssao`) | not in Classic | on |
+| Sun shadows (`shadows`) | both graphics modes: the sun's shadows | on |
 | Shadows cast by (`shadow_casters`) | every solid mesh, or only `[shadow]` meshes as OMSI | every solid mesh |
 | Shadow distance (`shadow_distance`) | how far smaller things cast shadows: normal (140 m), far or farthest (up to 700 m) | normal |
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
-| Ground bump from texture (`ground_bump`) | Enhanced: fine relief on terrain with no normal map, read from its own texture; road splines need a supplied normal map | off |
 | Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
-| Night brightness (`night_brightness`) | Enhanced: lifts the night, Off to +3 | Off |
-| Nightmap glow (`nightmap_glow`) | Enhanced: glow around nightmap-lit surfaces in the main view, Off to 4 | Off |
-| LED glow (`led_glow`) | Enhanced: LED destination dots' glow, Off to 15 | 6 |
-| LED mip strength (`led_mips`) | Enhanced: LED matrix sharpness vs. shimmer, 0 to 4 | 1.3 |
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
 | Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 100 % |
-| Road glare (`road_glare`) | Enhanced: highlights on roads, 0–200 % | 100 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
 | Clouds (`clouds`) | | on |
-| Cloud quality (`cloud_quality`) | Enhanced: High or Low | High |
-| Street light (`street_light`) | Enhanced: shade and bounced light of a whole street; Auto, On, Off | Off |
-| Light has shadows (`light_shadows`) | Enhanced: Off, Street lamps and vehicles, Every light | Off |
-| Cloud shadows and light shafts (`cloud_shadows`) | Enhanced | off |
-| Glow of lights (`light_glow`) | Enhanced: glare and halos round lights | off |
-| Volumetric fog (`volumetric_fog`) | Enhanced: fog you can see light in | on |
 | Rain quality (`rain_quality`) | High, Medium, Low | High |
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
-| Puddles / Real-Time Reflections (`puddles`) | wet-road reflections: High, Low, Off | High |
+| Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Frosted windows (`window_frost`) | frost on the bus's panes in freezing weather; a warm cabin and the defroster clear it | off |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
 | Detailed trees (`detailed_trees`) | no streaky leaves close up, shaded crowns | on |
 | Built-up snow on roads and roofs (`road_snow`) | snow builds up, with ruts and tracks | off |
-| Road dirt on the vehicles (`procedural_dirt`) | Enhanced: road dirt where it lands, washed by rain; off: the bus's own dirt as in OMSI 2 | on |
+| Road dirt on the vehicles (`procedural_dirt`) | road dirt where it lands, washed by rain; off: the bus's own dirt as in OMSI 2 | on |
 
 ### Display
 
@@ -363,7 +349,6 @@ lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 sha
 | Small objects (`min_obj_size`) | All, Normal, Fewer, Few | Normal |
 | Mirrors (`mirror_size`) | Off, 128, 256, 512, 1024 | 256 |
 | Bus mirror refresh (`mirror_refresh`) | None (frozen), Economical, Full, Every frame | Full |
-| Mirror quality (`mirror_quality`) | Enhanced: Standard, or As the picture | Standard |
 | Mirror panels every frame (`mirror_hud_every_frame`) | the panels' mirrors drawn every frame | off |
 | Shadows in the mirrors (`mirror_shadows`) | | off |
 | Smoke and spray in the mirrors (`mirror_particles`) | | off |
@@ -693,8 +678,7 @@ menus.
 
 | Key | What it does | Default |
 | --- | --- | --- |
-| `post_aa` | Enhanced's edge smoothing: `fxaa` or `off` | `fxaa` |
-| `lamp_shadows` | Enhanced: street lamp and headlamp shadow maps | on |
+| `post_aa` | edge smoothing where MSAA is off: `fxaa` or `off` | `fxaa` |
 | `rain_lights` | in a downpour some house windows light up by day | on |
 | `units` | units of the game's texts: `metric`, `uk`, `us` | `metric` |
 | `info_bar` | OMSI's information bar (`Shift+Y`), as last left | off |

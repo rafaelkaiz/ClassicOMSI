@@ -4,13 +4,11 @@
 pub(crate) mod common;
 pub(crate) mod coronas;
 pub(crate) mod defaults;
-pub(crate) mod enhanced;
 pub(crate) mod errors;
 pub(crate) mod mip;
 pub(crate) mod overlays;
 pub(crate) mod parallel;
 pub(crate) mod passes;
-pub(crate) mod post;
 pub(crate) mod scene;
 pub(crate) mod shadows;
 pub(crate) mod sky;

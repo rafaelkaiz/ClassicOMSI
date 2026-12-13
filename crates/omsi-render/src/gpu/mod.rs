@@ -9,9 +9,7 @@ mod open;
 mod timers;
 mod upscaler_device;
 pub use auxiliary::with_auxiliary_renderer;
-pub(crate) use auxiliary::{
-    AdapterBool, auxiliary_context, update_ceiling, with_auxiliary_context,
-};
+pub(crate) use auxiliary::{auxiliary_context, update_ceiling, with_auxiliary_context};
 
 #[cfg(test)]
 mod isolation_tests;
@@ -298,33 +296,22 @@ pub(crate) fn array_layout_entry_on(
     }
 }
 
-/// The camera group's textures only the enhanced path reads: the reflection probe, the sky
-/// table, the window's clouds and the traced global illumination.
-pub(crate) const ENHANCED_CAMERA_TEXTURES: [u32; 4] = [12, 14, 17, 22];
-
 /// wgpu's OpenGL backend has sixteen texture units for a pipeline - for all its groups and
 /// both its shaders together (wgpu-hal's `MAX_TEXTURE_SLOTS`, whatever the chip has) - while
 /// it lets through sixteen for each shader alone. With the per-draw arrays as textures (see
 /// `ArrayPath`) the scene's camera and material groups held nineteen, and the renderer went
 /// down making its first pipeline ("index out of bounds: the len is 16 but the index is 16"
 /// in wgpu-hal's gles/device.rs, on the phones of #1133, #1154, #1162, #1176: OpenGL was
-/// passed over for Vulkan and the panic reported as the game's end). There the camera group
-/// leaves out the enhanced path's three textures, and the enhanced path is not made
-/// (vanilla and vanilla+ draw as everywhere). OMSI_GL_TEXTURE_UNITS=1 takes this layout on
+/// passed over for Vulkan and the panic reported as the game's end). There the puddles
+/// mirror nothing. OMSI_GL_TEXTURE_UNITS=1 takes this layout on
 /// any device (with OMSI_GPU_ARRAYS, to try it without such a chip).
 pub(crate) fn sixteen_texture_units() -> bool {
     array_path() != ArrayPath::Storage
         && (gl_backend() || omsi_cfg::flags::OMSI_GL_TEXTURE_UNITS.is_set())
 }
 
-/// The camera group's entries on a device whose arrays take `path`, without the enhanced
-/// path's textures where `omit_enhanced`: on the sixteen-texture-unit path (see
-/// `sixteen_texture_units`) and whenever no enhanced pipelines or reflection probe are
-/// prepared (the launcher's preview, or the vanilla GL path).
-pub(crate) fn camera_layout_entries(
-    path: ArrayPath,
-    omit_enhanced: bool,
-) -> Vec<wgpu::BindGroupLayoutEntry> {
+/// The camera group's entries on a device whose arrays take `path`.
+pub(crate) fn camera_layout_entries(path: ArrayPath) -> Vec<wgpu::BindGroupLayoutEntry> {
     let mut camera_entries = vec![
         wgpu::BindGroupLayoutEntry {
             binding: 0,
@@ -381,7 +368,7 @@ pub(crate) fn camera_layout_entries(
             count: None,
         },
         array_layout_entry_on(path, 10, wgpu::ShaderStages::VERTEX, false),
-        // enhanced: its lighting, the reflection probe, a clamped linear sampler, the sky table
+        // the road dirt on the vehicles
         wgpu::BindGroupLayoutEntry {
             binding: 11,
             visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
@@ -389,42 +376,6 @@ pub(crate) fn camera_layout_entries(
                 ty: wgpu::BufferBindingType::Uniform,
                 has_dynamic_offset: false,
                 min_binding_size: None,
-            },
-            count: None,
-        },
-        wgpu::BindGroupLayoutEntry {
-            binding: 12,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                view_dimension: wgpu::TextureViewDimension::Cube,
-                multisampled: false,
-            },
-            count: None,
-        },
-        wgpu::BindGroupLayoutEntry {
-            binding: 13,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
-            count: None,
-        },
-        wgpu::BindGroupLayoutEntry {
-            binding: 14,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                view_dimension: wgpu::TextureViewDimension::D2,
-                multisampled: false,
-            },
-            count: None,
-        },
-        wgpu::BindGroupLayoutEntry {
-            binding: 17,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                view_dimension: wgpu::TextureViewDimension::D2,
-                multisampled: false,
             },
             count: None,
         },
@@ -488,23 +439,6 @@ pub(crate) fn camera_layout_entries(
             wgpu::ShaderStages::FRAGMENT,
             false,
         ));
-    }
-    // the traced global illumination (experimental, `rt_gi`; 02_bindings.wgsl `t_gi`): a
-    // seventeenth texture, only where the device takes it (`gi_binding`)
-    if crate::gi_binding() {
-        camera_entries.push(wgpu::BindGroupLayoutEntry {
-            binding: 22,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Float { filterable: true },
-                view_dimension: wgpu::TextureViewDimension::D2,
-                multisampled: false,
-            },
-            count: None,
-        });
-    }
-    if omit_enhanced {
-        camera_entries.retain(|e| !ENHANCED_CAMERA_TEXTURES.contains(&e.binding));
     }
     camera_entries
 }
@@ -722,14 +656,11 @@ pub(crate) fn gpu_error_text(e: &wgpu::Error) -> String {
     }
 }
 
-/// What the device's error handlers report: errors with multisampling or ray tracing on, out of memory, the device lost.
+/// What the device's error handlers report: errors with multisampling on, out of memory, the device lost.
 pub(crate) struct GpuErrors {
     /// Set by the device's error handler when something failed with multisampling on.
     pub(crate) gpu_error: Arc<std::sync::atomic::AtomicBool>,
-    /// A GPU error while Enhanced+ traces rays: its ray tracing is left out from the next
-    /// frame on (a frame whose commands the device refused shows nothing at all - left to
-    /// go on, the picture stood still on the loading screen while the game ran behind it).
-    pub(crate) rt_error: Arc<std::sync::atomic::AtomicBool>,
+
     /// The card ran out of memory since the last `take_out_of_memory`.
     pub(crate) out_of_memory: Arc<std::sync::atomic::AtomicBool>,
     /// Why the graphics device was lost (a driver reset, the card removed), once it was.
@@ -767,6 +698,3 @@ impl TrackedTexture for wgpu::Device {
         self.create_texture(d)
     }
 }
-
-mod shadow_budget;
-pub(crate) use shadow_budget::ShadowBudget;

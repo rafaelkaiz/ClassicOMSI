@@ -68,7 +68,7 @@ fn without_storage(downlevel: &wgpu::DownlevelLimits, limits: &wgpu::Limits) -> 
 
 pub(crate) fn lamps_fit(downlevel: &wgpu::DownlevelLimits, limits: &wgpu::Limits) -> bool {
     let entries = [
-        camera_layout_entries(ArrayPath::LightTextures, true),
+        camera_layout_entries(ArrayPath::LightTextures),
         material_layout_entries(),
     ]
     .concat();

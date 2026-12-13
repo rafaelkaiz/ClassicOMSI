@@ -27,7 +27,7 @@ updates:
         update-types:
           - minor
           - patch
-    # a new major wgpu changes the experimental ray query API Enhanced+ is built on (and the
+    # a new major wgpu changes the API the renderer is built on (and the
     # gpu-allocator patch): it is moved to by hand
     ignore:
       - dependency-name: "wgpu"

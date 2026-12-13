@@ -2,7 +2,7 @@ use super::*;
 
 /// The middle pixel of an orange panel seen face on by night (`night` 1) or in the shade of a
 /// day, its material given `extra` (and a white mask in the light map's slot, where a
-/// `[matl_glow]` reads it), in the classic or the Vanilla+ picture.
+/// `[matl_glow]` reads it), in the classic or the Classic Plus picture.
 fn panel_pixel(classic: bool, night: f32, extra: MaterialExtra) -> [u8; 3] {
     let adapter = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let mut renderer = pollster::block_on(Renderer::new_with(
@@ -15,7 +15,7 @@ fn panel_pixel(classic: bool, night: f32, extra: MaterialExtra) -> [u8; 3] {
             shadow_size: 1024,
             fxaa: false,
             render_scale: 1.0,
-            no_enhanced: true,
+
             ..Default::default()
         },
     ))
@@ -78,7 +78,7 @@ fn panel_pixel(classic: bool, night: f32, extra: MaterialExtra) -> [u8; 3] {
     };
     let lighting = Lighting {
         classic,
-        enhanced: false,
+
         shadows: false,
         fog_density: 0.0,
         night,
@@ -94,9 +94,9 @@ fn panel_pixel(classic: bool, night: f32, extra: MaterialExtra) -> [u8; 3] {
     [c[0], c[1], c[2]]
 }
 
-/// A mod's own lights (`[matl_glow]`, `[matl_emissive]`) shine in Vanilla and Vanilla+ as in
-/// Enhanced: at night the panel shows its colour, where without them it stood dark (the plain
-/// pictures skipped both keywords), and a `[matl_basecolor]` tints it there too.
+/// A mod's own lights (`[matl_glow]`, `[matl_emissive]`) shine in Classic and Classic Plus:
+/// at night the panel shows its colour, where without them it stood dark (both
+/// keywords were skipped), and a `[matl_basecolor]` tints it there too.
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn the_plain_pictures_draw_a_mods_own_light() {
@@ -133,8 +133,8 @@ fn the_plain_pictures_draw_a_mods_own_light() {
     }
 }
 
-/// A `[matl_basecolor]` colours the slot in Vanilla and Vanilla+ as in Enhanced (the plain
-/// pictures left it out: a model coloured by the factor alone stood white there).
+/// A `[matl_basecolor]` colours the slot in Classic and Classic Plus (without
+/// it a model coloured by the factor alone stood white there).
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn the_plain_pictures_take_the_base_colour() {

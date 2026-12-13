@@ -601,7 +601,6 @@ impl TrolleyView {
                 radius: 6.0 + f.energy.sqrt() * 0.9,
                 color: [0.7, 0.82, 1.0],
                 intensity: (f.energy.sqrt() / 7.0).min(4.0) * k,
-                flash: true,
                 ..Default::default()
             });
         }

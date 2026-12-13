@@ -366,8 +366,6 @@ impl Renderer {
         ) else {
             return;
         };
-        let ground_bound = self.ground_should_bind();
-        self.ground_bound.set(ground_bound);
         let snow_field = self.lights.snow_track.borrow();
         scene.snow_track_seen = self.lights.snow_track_made.get();
         let mut entries = vec![
@@ -397,20 +395,11 @@ impl Renderer {
             },
             wgpu::BindGroupEntry {
                 binding: 8,
-                // (Enhanced+: the traced lighting, full size, in place of the SSAO)
-                // (while the AO is off the ground albedo picture is bound here, see `ground_should_bind`)
                 resource: wgpu::BindingResource::TextureView(
-                    self.rt
+                    self.targets
+                        .ao
                         .as_ref()
-                        .and_then(|r| r.targets.as_ref())
-                        .map(|t| &t.out)
-                        .or(self.targets.ao.as_ref().map(|a| {
-                            match self.targets.ground.as_ref().filter(|_| ground_bound) {
-                                Some((_, g)) => g,
-                                None => &a.blur_view,
-                            }
-                        }))
-                        .unwrap_or(&self.white_texture.view),
+                        .map_or(&self.white_texture.view, |a| &a.blur_view),
                 ),
             },
             wgpu::BindGroupEntry {
@@ -423,11 +412,7 @@ impl Renderer {
             },
             wgpu::BindGroupEntry {
                 binding: 11,
-                resource: self.tone.enh_buf.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
-                binding: 13,
-                resource: wgpu::BindingResource::Sampler(&self.tone.lin_sampler),
+                resource: self.tone.dirt_buf.as_entire_binding(),
             },
             wgpu::BindGroupEntry {
                 binding: 18,
@@ -460,51 +445,12 @@ impl Renderer {
                 resource: grid_buf.binding(),
             });
         }
-        // (the enhanced path's textures: not on the sixteen-texture-unit path, nor in the
-        // launcher's preview, which has no reflection probe - see `camera_layout_entries`)
-        if let (false, Some(probe)) = (sixteen_texture_units(), self.tone.probe.as_ref()) {
-            entries.extend([
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: wgpu::BindingResource::TextureView(&probe.view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 14,
-                    resource: wgpu::BindingResource::TextureView(&self.sky.sky_lut_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 17,
-                    resource: wgpu::BindingResource::TextureView(probe.clouds.display_view()),
-                },
-            ]);
-            if crate::gi_binding() {
-                entries.push(wgpu::BindGroupEntry {
-                    binding: 22,
-                    resource: wgpu::BindingResource::TextureView(
-                        self.rt
-                            .as_ref()
-                            .and_then(|r| r.gi_view())
-                            .unwrap_or(&self.black_texture.view),
-                    ),
-                });
-            }
-        }
         let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("camera"),
             layout: &self.camera_layout,
             entries: &entries,
         });
-        scene.ground_camera_bind_group = ground_bound.then(|| {
-            let mut other = entries.clone();
-            if let Some(e) = other.iter_mut().find(|e| e.binding == 8) {
-                e.resource = wgpu::BindingResource::TextureView(&self.white_texture.view);
-            }
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("camera, ground albedo pass"),
-                layout: &self.camera_layout,
-                entries: &other,
-            })
-        });
+
         scene.camera_bind_group = Some(bg);
         let sbg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("shadow camera"),

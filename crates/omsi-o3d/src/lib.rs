@@ -40,7 +40,7 @@ pub struct Material {
     /// Texture file name, relative to the model's texture directory. Empty = untextured.
     pub texture: String,
     /// A glTF material's metallic and roughness factors (0..1), where it has no
-    /// metallic-roughness texture: the enhanced picture takes them as `[matl_metallic]` and
+    /// metallic-roughness texture: Classic Plus takes them as `[matl_metallic]` and
     /// `[matl_roughness]` (see docs/PBR.md). None for the other formats.
     pub metallic_roughness: Option<[f32; 2]>,
 }

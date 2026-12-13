@@ -72,7 +72,7 @@ fn check_night_coverage(samples: u32) {
         "night coverage: {} {:?}, requested/actual {samples}x MSAA",
         info.name, info.backend
     );
-    for (classic, enhanced) in [(true, false), (false, false), (false, true)] {
+    for classic in [true, false] {
         for case in [
             Case::default(),
             // RGB eligibility is covered by the scene-side alpha guard tests.
@@ -223,7 +223,6 @@ fn check_night_coverage(samples: u32) {
             };
             let lighting = Lighting {
                 classic,
-                enhanced,
                 night: 0.0,
                 shadows: false,
                 fog_density: 0.0,
@@ -253,23 +252,7 @@ fn check_night_coverage(samples: u32) {
                 .get(&(64, 64))
                 .expect("scene depth target");
             assert_eq!(targets.1.texture().sample_count(), samples);
-            if enhanced {
-                let hdr = renderer
-                    .targets
-                    .hdr_targets
-                    .get(&(64, 64))
-                    .expect("HDR target");
-                if samples > 1 {
-                    assert_eq!(
-                        hdr.msaa_view
-                            .as_ref()
-                            .expect("multisampled HDR colour")
-                            .texture()
-                            .sample_count(),
-                        samples
-                    );
-                }
-            } else if samples > 1 {
+            if samples > 1 {
                 assert_eq!(
                     targets
                         .0
@@ -281,25 +264,19 @@ fn check_night_coverage(samples: u32) {
                 );
             }
             let p = &rgba[(32 * 64 + 32) * 4..][..3];
-            eprintln!(
-                "night coverage rendered: {samples}x classic={classic} enhanced={enhanced} {case:?}: {p:?}"
-            );
+            eprintln!("night coverage rendered: {samples}x classic={classic} {case:?}: {p:?}");
             if case.night_alpha == Some(128) {
                 assert!(
                     p[0] > 96,
                     "fractional coverage must retain the red background: {p:?}"
                 );
             }
-            assert_eq!(
-                p[2] > 96,
-                case.visible,
-                "classic={classic} enhanced={enhanced} {case:?}: {p:?}"
-            );
+            assert_eq!(p[2] > 96, case.visible, "classic={classic} {case:?}: {p:?}");
             if case.visible && case.night_rgb == [255; 3] {
                 assert!(
                     p.iter().all(|&channel| channel > 96)
                         && p.iter().max().unwrap() - p.iter().min().unwrap() <= 8,
-                    "white artwork: classic={classic} enhanced={enhanced}: {p:?}"
+                    "white artwork: classic={classic}: {p:?}"
                 );
             }
         }

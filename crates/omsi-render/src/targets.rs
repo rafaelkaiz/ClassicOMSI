@@ -1,66 +1,22 @@
 //! The size-keyed targets a picture is drawn into: depth, multisampled colour and depth,
-//! ambient occlusion, the enhanced HDR chain, the render scale's smaller targets and the
+//! ambient occlusion, the HDR picture of the reflections, the render scale's smaller targets and the
 //! glass's copy of the picture behind it - made on first use and let go of when unused.
 
 use crate::*;
 
-/// High-range colour targets of the enhanced path for one size: the multisampled one the
-/// scene is drawn into, the single-sampled one it resolves into, the glow's levels, the
-/// tone-mapped picture FXAA reads, and the bind groups of the passes between them.
+/// High-range colour targets of a picture with the wet roads' reflections, for one size: the
+/// multisampled one the scene is drawn into and the single-sampled one it resolves into.
 pub(crate) struct HdrTargets {
     pub(crate) msaa_view: Option<wgpu::TextureView>,
     pub(crate) view: wgpu::TextureView,
     /// The screen mask (`MASK_FORMAT`), multisampled and resolved like the picture.
     pub(crate) mask_msaa: Option<wgpu::TextureView>,
     pub(crate) mask: wgpu::TextureView,
-    /// Enhanced+: the reflections' surfaces (`GBUF_FORMAT`, `AUX_FORMAT`): (multisampled,
-    /// resolved) each.
-    pub(crate) gbuf: Option<[(Option<wgpu::TextureView>, wgpu::TextureView); 2]>,
-    /// Glow levels at 1/2, 1/4, ... of the size, and the upsampled sums per level.
-    pub(crate) down: Vec<wgpu::TextureView>,
-    pub(crate) up: Vec<wgpu::TextureView>,
-    pub(crate) ldr: wgpu::TextureView,
-    /// down[i] reads the picture (i = 0) or down[i - 1]; up[i] reads up[i + 1] (or the
-    /// last down level) and down[i].
-    pub(crate) down_bg: Vec<wgpu::BindGroup>,
-    pub(crate) up_bg: Vec<wgpu::BindGroup>,
-    pub(crate) meter_bg: wgpu::BindGroup,
-    /// Tone mapping with the adapted exposure in `adapt[k]`.
-    pub(crate) tonemap_bg: [wgpu::BindGroup; 2],
-    pub(crate) fxaa_bg: wgpu::BindGroup,
-    /// Classic shading is presented directly, without the Enhanced tone curve.
+
+    /// Presents the picture's linear colour.
     pub(crate) classic_bg: wgpu::BindGroup,
     /// Allocated only when wet roads need scene reflections in the main view.
     pub(crate) puddles: Option<puddles::Targets>,
-}
-
-/// The enhanced path's reflection probe: a cube map of the sky around the camera with a
-/// GGX-blurred mip chain, drawn now and then.
-pub(crate) struct Probe {
-    pub(crate) view: wgpu::TextureView,
-    /// Per mip level, per face: the view the level is drawn into.
-    pub(crate) faces: Vec<Vec<wgpu::TextureView>>,
-    /// Per mip level, the two passes' bind groups (faces 0-2 and 3-5).
-    pub(crate) bind_groups: Vec<[wgpu::BindGroup; 2]>,
-    pub(crate) sky_pipeline: wgpu::RenderPipeline,
-    pub(crate) filter_pipeline: wgpu::RenderPipeline,
-    /// The sky table scale it was drawn with (when, see `SkySched`).
-    pub(crate) scale: f32,
-    /// The enhanced sky itself at `SKY_CUBE_SIZE` a face (a cheaper march of the clouds),
-    /// drawn a slice a frame: the probe's sharpest level, which the reflections and the sky
-    /// of the mirrors read. The window's own sky has its clouds traced per pixel (`clouds`).
-    pub(crate) cube_faces: Vec<wgpu::TextureView>,
-    pub(crate) cube_bind_groups: Vec<wgpu::BindGroup>,
-    pub(crate) cube_pipeline: wgpu::RenderPipeline,
-    pub(crate) cube_next: u32,
-    pub(crate) cube_filled: bool,
-    /// Redraws so far (picks the round of the next).
-    pub(crate) cube_round: u32,
-    /// Which slices of the cube are drawn when, and the probe's turn.
-    pub(crate) sched: SkySched,
-    /// The window's volumetric clouds (cloud_pass.rs): the dome reads them (camera binding
-    /// 17).
-    pub(crate) clouds: crate::cloud_pass::CloudPass,
 }
 
 /// The textures of the ambient-occlusion pass for one target size.
@@ -71,20 +27,9 @@ pub(crate) struct AoTargets {
     pub(crate) depth_tex: wgpu::Texture,
     pub(crate) ao_view: wgpu::TextureView,
     pub(crate) blur_view: wgpu::TextureView,
-    /// The last frame's picture (absolute radiance) for the bounced light.
-    pub(crate) hist_view: wgpu::TextureView,
-    /// Whether `hist_view` is a picture (not the single texel of the other pipelines).
-    pub(crate) bounce: bool,
+
     pub(crate) ssao_bg: wgpu::BindGroup,
     pub(crate) blur_bg: wgpu::BindGroup,
-    /// The lamps' light in the fog (`fog_lamps.wgsl`): worked out at half size into
-    /// `fog_view`, then added onto the picture (bind groups of the two passes).
-    pub(crate) fog: Option<FogTargets>,
-}
-
-pub(crate) struct FogTargets {
-    pub(crate) view: wgpu::TextureView,
-    pub(crate) groups: [wgpu::BindGroup; 2],
 }
 
 impl Renderer {
@@ -194,7 +139,7 @@ impl Renderer {
                     | wgpu::TextureUsages::RENDER_ATTACHMENT,
                 view_formats: &[],
             });
-            // (the enhanced picture's copy keeps smaller levels for the wet panes' blur)
+            // (the copy keeps smaller levels for the wet panes' blur)
             self.targets.glass_mips = (tex.mip_level_count() > 1)
                 .then(|| crate::glass_mips::GlassMips::new(&self.device, &tex));
             self.targets.glass_picture = Some(tex.create_view(&Default::default()));
@@ -207,48 +152,12 @@ impl Renderer {
         }
     }
 
-    /// The ambient-occlusion textures for a target of this size (rebuilt on resize).
-    /// The ground albedo picture at this size when `wanted`, let go of when not. True when it
-    /// came, went or changed size (the camera group must be made again).
-    pub(crate) fn ensure_ground(&mut self, w: u32, h: u32, wanted: bool) -> bool {
-        match (&self.targets.ground, wanted) {
-            (None, false) => false,
-            (Some((size, _)), true) if *size == (w, h) => false,
-            (_, false) => {
-                self.targets.ground = None;
-                true
-            }
-            (_, true) => {
-                let view = self
-                    .device
-                    .tracked_texture(&wgpu::TextureDescriptor {
-                        label: Some("ground albedo"),
-                        size: wgpu::Extent3d {
-                            width: w,
-                            height: h,
-                            depth_or_array_layers: 1,
-                        },
-                        mip_level_count: 1,
-                        sample_count: 1,
-                        dimension: wgpu::TextureDimension::D2,
-                        format: pipelines::scene::GROUND_FORMAT,
-                        usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-                            | wgpu::TextureUsages::TEXTURE_BINDING,
-                        view_formats: &[],
-                    })
-                    .create_view(&Default::default());
-                self.targets.ground = Some(((w, h), view));
-                true
-            }
-        }
-    }
-
-    pub(crate) fn ensure_ao(&mut self, w: u32, h: u32, bounce: bool) -> bool {
+    pub(crate) fn ensure_ao(&mut self, w: u32, h: u32) -> bool {
         if self
             .targets
             .ao
             .as_ref()
-            .map(|a| a.size == (w, h) && (a.bounce || !bounce))
+            .map(|a| a.size == (w, h))
             .unwrap_or(false)
         {
             return false;
@@ -285,15 +194,8 @@ impl Renderer {
                 sample_count: 1,
                 dimension: wgpu::TextureDimension::D2,
                 // r the occlusion, g the view depth (m) it was worked out at: the main
-                // pass upsamples it by depth, not bilinearly (see `ao_at` in shader.wgsl);
-                // b and a the light the surfaces round the point send back to it
-                // (ssao.wgsl `bounce_pack`)
-                // (two channels without the bounced light)
-                format: if bounce {
-                    wgpu::TextureFormat::Rgba16Float
-                } else {
-                    wgpu::TextureFormat::Rg16Float
-                },
+                // pass upsamples it by depth, not bilinearly (see `ao_at` in shader.wgsl)
+                format: wgpu::TextureFormat::Rg16Float,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT
                     | wgpu::TextureUsages::TEXTURE_BINDING,
                 view_formats: &[],
@@ -301,29 +203,6 @@ impl Renderer {
         };
         let ao = mk("ssao");
         let blur = mk("ssao blur");
-        // the last frame's picture at this size as absolute radiance, written after the
-        // frame's main pass (post.wgsl `fs_history`) and read by the next frame's AO
-        // (only the Enhanced picture with bounced light has one: another pipeline binds a
-        // single texel)
-        let hist = if bounce {
-            mk("ssao history")
-        } else {
-            self.device.tracked_texture(&wgpu::TextureDescriptor {
-                label: Some("ssao history (unused)"),
-                size: wgpu::Extent3d {
-                    width: 1,
-                    height: 1,
-                    depth_or_array_layers: 1,
-                },
-                mip_level_count: 1,
-                sample_count: 1,
-                dimension: wgpu::TextureDimension::D2,
-                format: wgpu::TextureFormat::Rgba16Float,
-                usage: wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
-            })
-        };
-        let hist_view = hist.create_view(&Default::default());
         let depth_view = depth.create_view(&Default::default());
         let ao_view = ao.create_view(&Default::default());
         let blur_view = blur.create_view(&Default::default());
@@ -345,74 +224,21 @@ impl Renderer {
                         binding: 2,
                         resource: wgpu::BindingResource::TextureView(tex),
                     },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: wgpu::BindingResource::TextureView(&hist_view),
-                    },
                 ],
             })
         };
         // the SSAO pass reads no AO texture, but the layout wants one: bind the blur target
         let ssao_bg = bg("ssao", &blur_view);
         let blur_bg = bg("ssao blur", &ao_view);
-        let fog = self.lights.fog_lamps.as_ref().map(|fog| {
-            let fog_view = self
-                .device
-                .tracked_texture(&wgpu::TextureDescriptor {
-                    label: Some("fog lamps"),
-                    // (one row more: the sun's visibility, see fog_lamps.wgsl)
-                    size: wgpu::Extent3d {
-                        height: half.height + 1,
-                        ..half
-                    },
-                    mip_level_count: 1,
-                    sample_count: 1,
-                    dimension: wgpu::TextureDimension::D2,
-                    format: wgpu::TextureFormat::Rgba16Float,
-                    usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-                        | wgpu::TextureUsages::TEXTURE_BINDING,
-                    view_formats: &[],
-                })
-                .create_view(&Default::default());
-            let groups = {
-                // (the half-size pass reads no result: the layout wants one, the AO's is bound)
-                [&ao_view, &fog_view].map(|read| {
-                    self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                        label: Some("fog lamps"),
-                        layout: &fog.layout,
-                        entries: &[
-                            wgpu::BindGroupEntry {
-                                binding: 0,
-                                resource: fog.buf.as_entire_binding(),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 1,
-                                resource: wgpu::BindingResource::TextureView(&depth_view),
-                            },
-                            wgpu::BindGroupEntry {
-                                binding: 2,
-                                resource: wgpu::BindingResource::TextureView(read),
-                            },
-                        ],
-                    })
-                })
-            };
-            FogTargets {
-                view: fog_view,
-                groups,
-            }
-        });
         self.targets.ao = Some(AoTargets {
             size: (w, h),
             depth_view,
             depth_tex: depth.clone(),
             ao_view,
             blur_view,
-            hist_view,
-            bounce,
+
             ssao_bg,
             blur_bg,
-            fog,
         });
         true
     }
@@ -473,8 +299,8 @@ impl Renderer {
     }
 
     /// The multisampled colour (`color`: where the pass draws into it) and depth attachments
-    /// for a target of this size. The colour is made the first time it is asked for: the
-    /// Enhanced picture draws into a multisampled target of its own and only the depth is
+    /// for a target of this size. The colour is made the first time it is asked for: a
+    /// picture with reflections draws into a multisampled target of its own and only the depth is
     /// used, and a colour of the window's size was made for nothing (130 MB at 4K with 4x).
     pub(crate) fn msaa_targets(
         &mut self,
@@ -533,20 +359,14 @@ impl Renderer {
         t
     }
 
-    /// The HDR colour targets of the enhanced path for this size, with the glow's levels,
-    /// the tone-mapped picture FXAA reads and the post passes' bind groups.
-    pub(crate) fn hdr_targets(&mut self, w: u32, h: u32, surfaces: bool) -> bool {
+    /// The HDR colour targets of the pictures with puddle reflections for this size.
+    pub(crate) fn hdr_targets(&mut self, w: u32, h: u32) -> bool {
         self.targets
             .target_use
             .insert((w, h), std::time::Instant::now());
-        if let Some(hdr) = self.targets.hdr_targets.get(&(w, h)) {
-            if !surfaces || hdr.gbuf.is_some() {
-                return false;
-            }
+        if self.targets.hdr_targets.contains_key(&(w, h)) {
+            return false;
         }
-        // A desktop view may reuse an eye's dimensions. Upgrade once if it needs
-        // ray-reflection surfaces; switching back to VR must not reallocate them.
-        self.targets.hdr_targets.remove(&(w, h));
         self.evict_targets();
         let fmt = wgpu::TextureFormat::Rgba16Float;
         let target = |label: &str, tw: u32, th: u32, format: wgpu::TextureFormat, samples: u32| {
@@ -580,96 +400,6 @@ impl Renderer {
         let mask_msaa = (self.options.msaa > 1)
             .then(|| target("screen mask msaa", w, h, MASK_FORMAT, self.options.msaa));
         let mask = target("screen mask", w, h, MASK_FORMAT, 1);
-        let gbuf = surfaces.then(|| {
-            [GBUF_FORMAT, AUX_FORMAT].map(|f| {
-                (
-                    (self.options.msaa > 1)
-                        .then(|| target("rt surfaces msaa", w, h, f, self.options.msaa)),
-                    target("rt surfaces", w, h, f, 1),
-                )
-            })
-        });
-        // the glow: halving until the smallest level is a few dozen pixels across
-        let levels = GLOW_LEVELS
-            .min((w.min(h).max(16) as f32).log2() as usize - 3)
-            .max(1);
-        let down: Vec<wgpu::TextureView> = (1..=levels)
-            .map(|k| target("glow down", w >> k, h >> k, fmt, 1))
-            .collect();
-        let up: Vec<wgpu::TextureView> = (1..=levels)
-            .map(|k| target("glow up", w >> k, h >> k, fmt, 1))
-            .collect();
-        let ldr = target("tone mapped", w, h, wgpu::TextureFormat::Rgba8Unorm, 1);
-        let bg_with = |src: &wgpu::TextureView,
-                       base: &wgpu::TextureView,
-                       adapt: &wgpu::TextureView,
-                       screen_mask: &wgpu::TextureView| {
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("post"),
-                layout: &self.tone.post_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: self.tone.post_buf.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(src),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&self.tone.post_sampler),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: wgpu::BindingResource::TextureView(base),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 4,
-                        resource: wgpu::BindingResource::TextureView(adapt),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 5,
-                        resource: wgpu::BindingResource::TextureView(screen_mask),
-                    },
-                ],
-            })
-        };
-        let bg = |src: &wgpu::TextureView, base: &wgpu::TextureView, adapt: &wgpu::TextureView| {
-            bg_with(src, base, adapt, &self.black_texture.view)
-        };
-        let none = &self.white_texture.view;
-        // (the first level of the glow reads the screen mask as its `t_base`: no light from
-        // the screens)
-        let down_bg: Vec<wgpu::BindGroup> = (0..levels)
-            .map(|i| {
-                bg(
-                    if i == 0 { &view } else { &down[i - 1] },
-                    if i == 0 { &mask } else { none },
-                    none,
-                )
-            })
-            .collect();
-        let up_bg: Vec<wgpu::BindGroup> = (0..levels)
-            .map(|i| {
-                bg(
-                    if i + 1 == levels {
-                        &down[i]
-                    } else {
-                        &up[i + 1]
-                    },
-                    &down[i],
-                    none,
-                )
-            })
-            .collect();
-        let meter_bg = bg(&down[levels - 1], none, none);
-        let tonemap_bg = [
-            bg_with(&view, &up[0], &self.tone.adapt_views[0], &mask),
-            bg_with(&view, &up[0], &self.tone.adapt_views[1], &mask),
-        ];
-        // (FXAA reads the screen mask as its `t_base` and leaves the screens as they are)
-        let fxaa_bg = bg(&ldr, &mask, none);
         let classic_bg = self.picture_group(&view);
         self.targets.hdr_targets.insert(
             (w, h),
@@ -678,15 +408,7 @@ impl Renderer {
                 view,
                 mask_msaa,
                 mask,
-                gbuf,
-                down,
-                up,
-                ldr,
-                down_bg,
-                up_bg,
-                meter_bg,
-                tonemap_bg,
-                fxaa_bg,
+
                 classic_bg,
                 puddles: None,
             },
@@ -727,16 +449,14 @@ pub(crate) struct Targets {
     pub(crate) msaa_targets: HashMap<(u32, u32), (Option<wgpu::TextureView>, wgpu::TextureView)>,
     /// Screen-space ambient occlusion: depth prepass and AO textures of the window's size.
     pub(crate) ao: Option<AoTargets>,
-    /// The ground albedo picture (`fs_ground`) of the window's size, made only while the
-    /// ground pass can run (`Renderer::ground_eligible`): the camera group's slot 8 holds it.
-    pub(crate) ground: Option<((u32, u32), wgpu::TextureView)>,
-    /// Enhanced path: the HDR targets per size, the post pipelines and their resources.
+
+    /// The HDR targets per size.
     pub(crate) hdr_targets: HashMap<(u32, u32), HdrTargets>,
     pub(crate) scale_targets: HashMap<(u32, u32), (wgpu::TextureView, wgpu::BindGroup)>,
     pub(crate) triple_targets: Option<((u32, u32), Vec<(wgpu::TextureView, wgpu::BindGroup)>)>,
     /// Full-resolution current scene before rain films, in its original colour format.
     pub(crate) glass_picture: Option<wgpu::TextureView>,
-    /// What makes the smaller levels of `glass_picture` (enhanced: the wet panes' blur).
+    /// What makes the smaller levels of `glass_picture` (the wet panes' blur).
     pub(crate) glass_mips: Option<crate::glass_mips::GlassMips>,
     /// When each size of the size-keyed targets (scale, MSAA, HDR) was last asked for.
     pub(crate) target_use: HashMap<(u32, u32), std::time::Instant>,

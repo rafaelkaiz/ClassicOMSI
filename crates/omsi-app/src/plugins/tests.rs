@@ -26,7 +26,7 @@ fn f32_values_reach_lua_as_they_read() {
 #[test]
 fn game_info_names_require_prefix_and_ignore_ascii_case() {
     let io = snapshot(vec![("heading", InfoValue::Num(93.0))]);
-    assert_eq!(io.game_number("CLASSICOMSI_Heading"), Some(93.0));
+    assert_eq!(io.game_number("OPENOMSI_Heading"), Some(93.0));
     for name in [
         "heading",
         "openomsi",

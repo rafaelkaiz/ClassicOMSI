@@ -319,16 +319,6 @@ pub(crate) struct Args {
     /// Where --pack-map writes: the server's content folder (hard links), or a .zip.
     #[arg(long, requires = "pack_map")]
     pub(crate) pack_to: Option<PathBuf>,
-    /// Enhanced graphics, as the settings' `enhanced=1`: the physically based renderer
-    /// (high-range lighting with GGX reflections, a computed sky, soft sun shadows,
-    /// automatic exposure, a glow around real highlights and the PBR Neutral tone curve).
-    #[arg(long)]
-    pub(crate) enhanced: bool,
-    /// Enhanced+ graphics, as the settings' `graphics=enhanced_plus`: Enhanced with
-    /// ray-traced sun shadows, ambient occlusion and reflections (where the graphics card
-    /// can trace rays).
-    #[arg(long)]
-    pub(crate) enhanced_plus: bool,
     /// Skip the launcher and show the in-game start menu instead.
     #[arg(long)]
     pub(crate) menu: bool,

@@ -100,12 +100,10 @@ pub fn option_sections(
         "Graphics" => (
             "Quality and presets",
             &[
-                ("ray_tracing", "Lighting and shadows"),
                 ("shadows", "Lighting and shadows"),
                 ("shadow_size", "Lighting and shadows"),
                 ("reflections", "Lighting and shadows"),
                 ("clouds", "Sky and atmosphere"),
-                ("light_shadows", "Light effects"),
                 ("rain_quality", "Rain and road effects"),
                 ("vehicle_smoke", "Environment effects"),
             ],
@@ -366,30 +364,14 @@ mod tests {
     #[test]
     fn graphics_lighting_has_one_card_with_mode_dependent_rows() {
         let (first, starts) = option_sections("Graphics").unwrap();
-        for (visible, enhanced) in [
-            (vec!["reflections"], false),
-            (vec!["shadows", "shadow_size", "reflections"], false),
-            (
-                vec!["ray_tracing", "shadows", "shadow_size", "reflections"],
-                true,
-            ),
-            (vec!["ray_tracing", "shadow_size"], true),
+        for visible in [
+            vec!["reflections"],
+            vec!["shadows", "shadow_size", "reflections"],
         ] {
             let actions: Vec<_> = ["graphics"]
                 .into_iter()
                 .chain(visible)
                 .chain(["clouds"])
-                .chain(
-                    enhanced
-                        .then_some([
-                            "light_shadows",
-                            "cloud_shadows",
-                            "light_glow",
-                            "volumetric_fog",
-                        ])
-                        .into_iter()
-                        .flatten(),
-                )
                 .chain([
                     "rain_quality",
                     "vehicle_smoke",
@@ -402,15 +384,13 @@ mod tests {
                 .map(|key| (key.to_string(), key.to_string()))
                 .collect();
             let grouped = sectioned_rows(actions.clone(), first, starts, "##adjust");
-            let mut expected = vec![
+            let expected = vec![
                 "Quality and presets",
                 "Lighting and shadows",
                 "Sky and atmosphere",
+                "Rain and road effects",
+                "Environment effects",
             ];
-            if enhanced {
-                expected.push("Light effects");
-            }
-            expected.extend(["Rain and road effects", "Environment effects"]);
             assert_eq!(
                 grouped
                     .iter()

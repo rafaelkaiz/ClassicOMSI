@@ -419,14 +419,10 @@ _version: 2
   en: "Every change is saved at once; the game reads them when it starts."
 "Graphics":
   en: "Graphics"
-"Vanilla (as OMSI 2)":
-  en: "Vanilla (as OMSI 2)"
-"Vanilla+":
-  en: "Vanilla+"
-"Enhanced":
-  en: "Enhanced"
-"Enhanced+":
-  en: "Enhanced+"
+"Classic (as OMSI 2)":
+  en: "Classic (as OMSI 2)"
+"Classic Plus":
+  en: "Classic Plus"
 "Anti-aliasing":
   en: "Anti-aliasing"
 "Off":
@@ -445,10 +441,6 @@ _version: 2
   en: "Sun shadows"
 "Detail texturing up close":
   en: "Detail texturing up close"
-"Ground bump from texture":
-  en: "Ground bump from texture"
-"Enhanced: terrain with no normal map gets fine relief from its own texture, so a low sun catches the grit in soil and the blades in grass":
-  en: "Enhanced: terrain with no normal map gets fine relief from its own texture, so a low sun catches the grit in soil and the blades in grass"
 "Clouds":
   en: "Clouds"
 "Fullscreen":
@@ -1165,10 +1157,6 @@ _version: 2
   en: "Expected"
 "Number plate":
   en: "Number plate"
-"LED glow":
-  en: "LED glow"
-"LED mip strength":
-  en: "LED mip strength"
 "Depot file":
   en: "Depot file"
 "Depot file (HOF)...":
@@ -2109,8 +2097,6 @@ _version: 2
   en: "Enables/Disabled shadows"
 "The ground and large walls get fine grain when close":
   en: "The ground and large walls get fine grain when close"
-"How strongly the dots of LED destination displays glow":
-  en: "How strongly the dots of LED destination displays glow"
 "LED mask mipmaps":
   en: "LED mask mipmaps"
 "Keep the mip chain of the LED masks (smoother from a distance).":
@@ -2765,10 +2751,6 @@ _version: 2
   en: "Vehicle loading stopped unexpectedly"
 "Vehicle loaded":
   en: "Vehicle loaded"
-"Cloud quality":
-  en: "Cloud quality"
-"Enhanced: the volumetric clouds marched in fewer steps - faster, a little grainier":
-  en: "Enhanced: the volumetric clouds marched in fewer steps - faster, a little grainier"
 "DXT/BC textures stay compressed on the GPU":
   en: "DXT/BC textures stay compressed on the GPU"
 "CAVOK":
@@ -3725,12 +3707,6 @@ _version: 2
   en: "Softer"
 "Stronger":
   en: "Stronger"
-"Nightmap glow":
-  en: "Nightmap glow"
-"Enhanced graphics: how strongly nightmap-lit surfaces glow and blur in the main view; 0 keeps the original look, not LED glow or light maps":
-  en: "Enhanced graphics: how strongly nightmap-lit surfaces glow and blur in the main view; 0 keeps the original look, not LED glow or light maps"
-"Night brightness":
-  en: "Night brightness"
 "Rain quality":
   en: "Rain quality"
 "Mirror panels every frame":
@@ -4573,10 +4549,6 @@ _version: 2
   en: "Date +1 week"
 "Date +1 month":
   en: "Date +1 month"
-"Mirror quality":
-  en: "Mirror quality"
-"As the picture (Enhanced)":
-  en: "As the picture (Enhanced)"
 "Every frame (smoothest)":
   en: "Every frame (smoothest)"
 "(the server's clock)":
@@ -4857,8 +4829,6 @@ _version: 2
   en: "Draws the clouds"
 "All graphics modes: how bright the world's light is, whatever the map and the weather; 100 % keeps the original look":
   en: "All graphics modes: how bright the world's light is, whatever the map and the weather; 100 % keeps the original look"
-"Enhanced graphics: how much brighter the night is shown":
-  en: "Enhanced graphics: how much brighter the night is shown"
 "How loud the ambience is":
   en: "How loud the ambience is"
 "The place, the weather, the birds of the season and the town's life, from real recordings":
@@ -4897,8 +4867,6 @@ _version: 2
   en: "Wheel"
 "How often the mirrors are drawn: every frame, the street moves through them as smoothly as through the windscreen":
   en: "How often the mirrors are drawn: every frame, the street moves through them as smoothly as through the windscreen"
-"In Enhanced and Enhanced+: the mirrors shaded as the picture is, with its light and its sky, instead of the plain light":
-  en: "In Enhanced and Enhanced+: the mirrors shaded as the picture is, with its light and its sky, instead of the plain light"
 "The mirror panels in the cab (Ctrl+M) are drawn every frame, as in ETS2, instead of taking turns with the other mirrors":
   en: "The mirror panels in the cab (Ctrl+M) are drawn every frame, as in ETS2, instead of taking turns with the other mirrors"
 "Plain":
@@ -5329,8 +5297,6 @@ _version: 2
   en: "Let's go"
 "Enables/Disables shadows":
   en: "Enables/Disables shadows"
-"Lower: sharper LED dots that shimmer from a distance; higher: calmer, softer dots":
-  en: "Lower: sharper LED dots that shimmer from a distance; higher: calmer, softer dots"
 "PLAYERS":
   en: "PLAYERS"
 "The graphics driver stopped the game. Updating the graphics driver usually helps; Settings → Graphics API can switch to OpenGL.":
@@ -6259,10 +6225,6 @@ _version: 2
   en: "The buses of {name} stay in the list, in no depot."
 "{h} h {m} min":
   en: "{h} h {m} min"
-"Street light":
-  en: "Street light"
-"Enhanced: shade over a whole street and light bounced between surfaces; Auto turns it off on a small or shared graphics chip (about half a millisecond a frame)":
-  en: "Enhanced: shade over a whole street and light bounced between surfaces; Auto turns it off on a small or shared graphics chip (about half a millisecond a frame)"
 "m":
   en: "m"
 "km":
@@ -8303,42 +8265,16 @@ _version: 2
   en: "Lowering the pantograph ..."
 "This vehicle has no pantograph switch":
   en: "This vehicle has no pantograph switch"
-"Real-Time Ray Tracing":
-  en: "Real-Time Ray Tracing"
-"Real-Time Reflections":
-  en: "Real-Time Reflections"
-"Light has shadows":
-  en: "Light has shadows"
 "Reflective objects reflect":
   en: "Reflective objects reflect"
-"Cloud shadows and light shafts":
-  en: "Cloud shadows and light shafts"
 "Graphics set to {preset} for this computer (Options › Graphics changes it)":
   en: "Graphics set to {preset} for this computer (Options › Graphics changes it)"
-"Glow of lights":
-  en: "Glow of lights"
-"Volumetric fog":
-  en: "Volumetric fog"
-"Street lamps and vehicles":
-  en: "Street lamps and vehicles"
-"Every light":
-  en: "Every light"
 "Extra":
   en: "Extra"
 "Max":
   en: "Max"
-"Enhanced: the sun's shadows, the ambient occlusion and the reflections traced with hardware ray queries, where the card has them; the heaviest option (takes effect when the game starts the next time)":
-  en: "Enhanced: the sun's shadows, the ambient occlusion and the reflections traced with hardware ray queries, where the card has them; the heaviest option (takes effect when the game starts the next time)"
-"Enhanced: which lights cast shadows - the street lamps and the vehicles' headlamps, or every light: spots along their own axis and the lamps that shine every way in cube maps. Cached maps, a few passes a frame":
-  en: "Enhanced: which lights cast shadows - the street lamps and the vehicles' headlamps, or every light: spots along their own axis and the lamps that shine every way in cube maps. Cached maps, a few passes a frame"
-"Enhanced: the clouds' shadow moving over the land and the sun's shafts through the gaps of a broken sky":
-  en: "Enhanced: the clouds' shadow moving over the land and the sun's shafts through the gaps of a broken sky"
-"Enhanced: the glare round bright lights and the lamps' halo in the night air":
-  en: "Enhanced: the glare round bright lights and the lamps' halo in the night air"
-"Enhanced: fog you can see the light in - the sun's shafts, drifting banks of mist, the clouds' shadows in the air":
-  en: "Enhanced: fog you can see the light in - the sun's shafts, drifting banks of mist, the clouds' shadows in the air"
-"Sets the graphics mode and most of the options at once, from Low (Vanilla) to Ultra (Enhanced with everything on)":
-  en: "Sets the graphics mode and most of the options at once, from Low (Vanilla) to Ultra (Enhanced with everything on)"
+"Sets the graphics mode and most of the options at once, from Low (Classic) to Ultra (Classic Plus with everything on)":
+  en: "Sets the graphics mode and most of the options at once, from Low (Classic) to Ultra (Classic Plus with everything on)"
 "AI Lists":
   en: "AI Lists"
 "Choose which AI cars and buses a map's traffic is made of, and which buses run on which line. You choose from the vehicles you have installed; nothing new is added, and the map's own lists stay as they are.":
@@ -8711,8 +8647,6 @@ _version: 2
   en: "Clear search"
 "No matching settings":
   en: "No matching settings"
-"Light effects":
-  en: "Light effects"
 "Environment effects":
   en: "Environment effects"
 "Multiplayer session":
@@ -9452,10 +9386,6 @@ _version: 2
   en: "Passengers set off once the bus stands still"
 "With Passengers wait for open doors: they walk up as soon as the bus has stopped, while you open the doors, instead of waiting until a door is open":
   en: "With Passengers wait for open doors: they walk up as soon as the bus has stopped, while you open the doors, instead of waiting until a door is open"
-"Twinkling stars":
-  en: "Twinkling stars"
-"On clear dark nights the stars twinkle and now and then a shooting star crosses the sky (Enhanced graphics)":
-  en: "On clear dark nights the stars twinkle and now and then a shooting star crosses the sky (Enhanced graphics)"
 "The arrows' view stays":
   en: "The arrows' view stays"
 "With a wheel and the arrows turning the head (Arrows switch the cameras off): the view stays where they leave it, as with the mouse, instead of coming back to the road":

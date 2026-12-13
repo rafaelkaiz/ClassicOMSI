@@ -36,137 +36,7 @@ pub(crate) fn post_pass(
     pass.draw(0..3, 0..1);
 }
 
-/// `OMSI_DEBUG_EXPOSURE=1`: the enhanced path's exposure as it adapts - the light model's
-/// pre-exposure, the metered picture and the correction the tone mapping applies, logged
-/// about four times a second (the metered value lives on the GPU and is read back).
-pub(crate) struct ExposureLog {
-    pub(crate) buf: wgpu::Buffer,
-    pub(crate) ready: Arc<std::sync::atomic::AtomicBool>,
-    pub(crate) waiting: bool,
-    pub(crate) frame: u64,
-    pub(crate) started: std::time::Instant,
-    /// the pre-exposure (log2) and the metering settings of the frame being read back
-    pub(crate) pending: (f32, [f32; 6]),
-    /// The tone mapping's metering correction last read back (EV). Self-lit surfaces (a
-    /// display's text, a script texture) are drawn this much brighter or darker in advance,
-    /// so that they come out at their own brightness whatever the metering does to the
-    /// rest of the picture: a destination display was darkened with a sunlit street and
-    /// hardly readable by day.
-    pub(crate) ev: f32,
-    /// `OMSI_DEBUG_EXPOSURE`: log what is read.
-    pub(crate) log: bool,
-}
-
-impl ExposureLog {
-    pub(crate) fn new(device: &wgpu::Device) -> Option<ExposureLog> {
-        let buf = device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("exposure readback"),
-            size: 256,
-            usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-            mapped_at_creation: false,
-        });
-        Some(ExposureLog {
-            buf,
-            ready: Arc::new(std::sync::atomic::AtomicBool::new(false)),
-            waiting: false,
-            frame: 0,
-            started: std::time::Instant::now(),
-            pending: (0.0, [0.0; 6]),
-            ev: 0.0,
-            log: omsi_cfg::flags::OMSI_DEBUG_EXPOSURE.is_set(),
-        })
-    }
-
-    pub(crate) fn sample(
-        &mut self,
-        encoder: &mut wgpu::CommandEncoder,
-        adapted: &wgpu::TextureView,
-        pre_log2: f32,
-        meter: [f32; 6],
-    ) {
-        self.frame += 1;
-        if self.waiting && self.ready.swap(false, std::sync::atomic::Ordering::Relaxed) {
-            {
-                let view = self.buf.slice(0..8).get_mapped_range();
-                let bits = u16::from_le_bytes([view[0], view[1]]);
-                let metered = atmosphere::half_to_f32(bits);
-                let (pre, m) = self.pending;
-                let gap = m[1] - metered;
-                let ev = (gap
-                    * if gap > 0.0 {
-                        shortfall_adaptation(pre, m[3], m[0]).1
-                    } else {
-                        m[0]
-                    })
-                .clamp(-m[2], m[3])
-                    + m[4];
-                if ev.is_finite() {
-                    self.ev = ev;
-                }
-                if self.log {
-                    log::info!(
-                        "exposure t={:.2}s: light model {:+.2} EV, metered picture log2 {:+.2}, correction {:+.2} EV, total {:+.2} EV",
-                        self.started.elapsed().as_secs_f32(),
-                        pre,
-                        metered,
-                        ev,
-                        pre + ev
-                    );
-                }
-            }
-            self.buf.unmap();
-            self.waiting = false;
-        }
-        if self.waiting || self.frame % 8 != 0 {
-            return;
-        }
-        encoder.copy_texture_to_buffer(
-            wgpu::TexelCopyTextureInfo {
-                texture: adapted.texture(),
-                mip_level: 0,
-                origin: wgpu::Origin3d::ZERO,
-                aspect: wgpu::TextureAspect::All,
-            },
-            wgpu::TexelCopyBufferInfo {
-                buffer: &self.buf,
-                layout: wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(256),
-                    rows_per_image: Some(1),
-                },
-            },
-            wgpu::Extent3d {
-                width: 1,
-                height: 1,
-                depth_or_array_layers: 1,
-            },
-        );
-        self.pending = (pre_log2, meter);
-        let ready = self.ready.clone();
-        // mapped once the frame's commands are submitted (see `render_inner`)
-        self.waiting = true;
-        encoder.map_buffer_on_submit(&self.buf, wgpu::MapMode::Read, .., move |r| {
-            ready.store(r.is_ok(), std::sync::atomic::Ordering::Relaxed)
-        });
-    }
-}
-
-pub(crate) use transient::half_to_f32;
-
 impl Renderer {
-    /// Whether the street-scale light (the wide occlusion and the bounced light) is on: the
-    /// setting's, or as the chip allows (`RenderOptions::street_light`).
-    pub(crate) fn street_light(&self) -> bool {
-        self.options.street_light.unwrap_or(true)
-    }
-
-    /// Whether the lamps' shadow atlas holds the cube maps' tiles (made when the game started with
-    /// *Light has shadows: Every light*); without them that setting takes the street lamps' level
-    /// until the next start.
-    pub fn lamp_cube_maps(&self) -> bool {
-        self.shadows.lamp_atlas.has_cubes()
-    }
-
     /// The lightning strikes since the last call, as (seconds until the thunder is heard,
     /// distance in m, direction): the sound plays the thunder of what the picture showed.
     pub fn take_strikes(&mut self) -> Vec<(f32, f32, [f32; 2])> {
@@ -266,20 +136,6 @@ impl Renderer {
             })
         });
         (renderer, error)
-    }
-
-    /// Rebuild without the ray tracing after a GPU error while it was on (see `rt_error`).
-    pub(crate) fn fall_back_without_ray_tracing(&mut self, scene: &mut Scene) {
-        log::error!(
-            "ray tracing failed on {}; Enhanced+ draws as Enhanced from now on",
-            self.adapter_name
-        );
-        let options = RenderOptions {
-            ray_tracing: false,
-            ..self.options
-        };
-        RT_BUFFERS.store(false, std::sync::atomic::Ordering::Relaxed);
-        self.rebuild_in_place(scene, options);
     }
 
     /// The upscaler could not start or stopped working: back to the player's anti-aliasing.
@@ -399,10 +255,9 @@ impl Renderer {
             .or_else(|| self.temporal_kept.take())
             .filter(|_| options.temporal.is_some() || self.upscaler_retry.is_some());
         // Release what the new renderer makes again before it is built. Keeping the old
-        // targets, ray tracing, sky cube and clouds alive while the new renderer is built
-        // turned a recoverable OOM into another allocation failure: the rebuild after the
-        // timetable's preloading filled the card left the clouds, the sky cube and the
-        // precipitation roof map invalid for the rest of the session.
+        // targets alive while the new renderer is built turned a recoverable OOM into
+        // another allocation failure: the rebuild after the timetable's preloading filled
+        // the card left the precipitation roof map invalid for the rest of the session.
         self.release_for_rebuild(scene);
         // (wgpu destroys what was let go of once the GPU is done with it)
         let _ = wait_gpu(&self.device, None);
@@ -440,15 +295,14 @@ impl Renderer {
         }
     }
 
-    /// Let go of what a rebuild makes anew, before it is built: the size-keyed targets, the
-    /// ray tracing, the reflection probe (the sky cube and the clouds), the volumetric fog,
+    /// Let go of what a rebuild makes anew, before it is built: the size-keyed targets,
     /// the recorded passes and the scene's groups that bind them.
     fn release_for_rebuild(&mut self, scene: &mut Scene) {
         self.targets.depth = None;
-        self.pane_depth = None;
+
         self.targets.msaa_targets.clear();
         self.targets.ao = None;
-        self.targets.ground = None;
+
         self.targets.hdr_targets.clear();
         self.targets.scale_targets.clear();
         self.targets.triple_targets = None;
@@ -479,13 +333,11 @@ impl Renderer {
         };
         self.shadows.shadow_view = stand_in();
         self.shadows.shadow_view_far = stand_in();
-        self.rt = None;
-        self.tone.probe = None;
-        self.lights.vol_fog = None;
+
         self.history.main_bundles = Default::default();
         self.history.mirror_bundles = Default::default();
         scene.camera_bind_group = None;
-        scene.ground_camera_bind_group = None;
+
         scene.shadow_bind_group = None;
         scene.precip_bind_group = None;
         scene.sky_bind_group = None;
@@ -499,7 +351,6 @@ impl Renderer {
         upscaler: Option<temporal::Runtime>,
     ) {
         let adapter = self.adapter.clone();
-        let nightmap_glow = self.nightmap_glow;
         let (mesh_pages, frame_generation) = (self.mesh_pages, self.frame_generation.take());
         let (upscaler_retry, upscaler_retried) = (self.upscaler_retry, self.upscaler_retried);
         let rejected = self.errors.rejected.get();
@@ -512,7 +363,6 @@ impl Renderer {
             mesh_pages,
             temporal_kept: upscaler,
             frame_generation,
-            nightmap_glow,
             upscaler_retry,
             upscaler_retried,
             ..built
@@ -532,16 +382,6 @@ impl Renderer {
         self.remake_sky_bind_group(scene);
     }
 
-    /// Strength of the soft glow around nightmap-lit surfaces (0 = off). Set by the game each
-    /// frame; the renderer's default keeps views that never set it unchanged.
-    pub fn set_nightmap_glow(&mut self, strength: f32) {
-        self.nightmap_glow = if strength.is_finite() {
-            strength.clamp(0.0, 4.0)
-        } else {
-            0.0
-        };
-    }
-
     /// Render the scene into `target` (which must have the renderer's format).
     pub fn render(
         &mut self,
@@ -552,7 +392,7 @@ impl Renderer {
         camera: &Camera,
         lighting: &Lighting,
     ) {
-        self.render_view(scene, target, width, height, camera, lighting, false);
+        self.render_view(scene, target, width, height, camera, lighting);
     }
 
     fn render_view(
@@ -563,14 +403,13 @@ impl Renderer {
         height: u32,
         camera: &Camera,
         lighting: &Lighting,
-        main_view: bool,
     ) {
         // (the triple screen's panels are not kept once it is turned off)
         if self.targets.triple_targets.take().is_some() {
             self.history.triple_culling = Default::default();
         }
         self.render_inner(
-            scene, target, width, height, camera, lighting, true, None, None, false, main_view,
+            scene, target, width, height, camera, lighting, true, None, None, false,
         );
     }
 
@@ -586,7 +425,7 @@ impl Renderer {
         lighting: &Lighting,
     ) {
         self.temporal_window = true;
-        self.render_view(scene, target, width, height, camera, lighting, true);
+        self.render_view(scene, target, width, height, camera, lighting);
         self.temporal_window = false;
     }
 
@@ -602,7 +441,7 @@ impl Renderer {
         lighting: &Lighting,
         rig: &TripleScreen,
     ) {
-        self.render_triple_view(scene, target, width, height, camera, lighting, rig, true);
+        self.render_triple_view(scene, target, width, height, camera, lighting, rig);
     }
 
     fn render_triple_view(
@@ -614,7 +453,6 @@ impl Renderer {
         camera: &Camera,
         lighting: &Lighting,
         rig: &TripleScreen,
-        main_view: bool,
     ) {
         if width < 3 || height == 0 || self.device_lost().is_some() {
             return;
@@ -697,7 +535,6 @@ impl Renderer {
                 None,
                 Some(views[i].projection),
                 turn != 0,
-                main_view,
             );
             self.swap_triple_culling(i);
         }
@@ -995,7 +832,6 @@ impl Renderer {
         exclude_texture: Option<TextureId>,
         projection: Option<Mat4>,
         second_eye: bool,
-        main_view: bool,
     ) {
         // the frame's switches from the environment, each read once
         let env = FrameEnv::read();
@@ -1013,13 +849,7 @@ impl Renderer {
             set: self.gpu_timers[timer_view]
                 .as_ref()
                 .filter(|t| {
-                    !t.waiting
-                        && !t.unresolved
-                        && (omsi_cfg::flags::OMSI_GPU_TIMERS.is_set()
-                            || (lighting.enhanced
-                                && lighting.lamp_shadows
-                                && !omsi_cfg::flags::OMSI_NO_ADAPTIVE_GPU_TIMERS.is_set()
-                                && pictures[timer_view] % 8 == 0))
+                    !t.waiting && !t.unresolved && (omsi_cfg::flags::OMSI_GPU_TIMERS.is_set())
                 })
                 .map(|t| t.set.clone()),
             timed: Vec::new(),
@@ -1036,11 +866,10 @@ impl Renderer {
             exclude_texture,
             projection,
             second_eye,
-            main_view,
         };
         let f = self.begin_frame(scene, env, args, &mut clock);
         let sh = self.plan_shadow_cache(scene, &f);
-        let (vp_mat, cu, probe_redraw) = self.frame_uniforms(scene, &f, &sh, &mut clock);
+        let (_, cu) = self.frame_uniforms(scene, &f, &sh);
         // --- what every pass draws, as batches over one draw list (see `Batch`): the shadow
         // casters of each cascade, the depth prepass and the main pass. The list is built
         // and uploaded before any pass is encoded.
@@ -1050,15 +879,6 @@ impl Renderer {
         clock.stage(self, "shadow items", "mirror.shadow items");
         let visible = self.cull_view(scene, &f, &mut clock);
         let mut plan = self.batch_draws(scene, &f, &visible, Vec::new());
-        if plan.ground.active() {
-            // (the frame's uniform was written with the flag off: the base is lit from the ground picture)
-            let flag = 1.0f32;
-            self.queue.write_buffer(
-                &self.camera_buf,
-                (std::mem::offset_of!(CameraUniform, lod) + 4) as u64,
-                bytemuck::bytes_of(&flag),
-            );
-        }
         // (the shadow casters' entries after the passes' own: the main pass's batches keep
         // their places in the list while only the shadows change, and its bundles are kept)
         let at = plan.list.len() as u32;
@@ -1104,7 +924,6 @@ impl Renderer {
                 }),
         };
         self.encode_shadow_maps(&mut enc.shadow, scene, &sh, &shadow_batches, &mut timers);
-        self.encode_lamp_shadows(&mut enc.shadow, scene, &f, &shadow_batches, &mut timers);
         self.encode_precip_map(&mut enc.shadow, scene, &sh, &shadow_batches, &mut timers);
         let prepass_batches = if self.shares_prepass_depth(&f, &plan) {
             plan.prefill_batches()
@@ -1112,34 +931,7 @@ impl Renderer {
             &plan.prepass_batches
         };
         self.encode_depth_prepass(&mut enc.prepass, scene, &f, prepass_batches, &mut timers);
-        if plan.ground.active() {
-            self.encode_ground(&mut enc.prepass, scene, &plan.ground, &mut timers);
-        }
-        self.encode_glare_sight(&mut enc.prepass, scene, &f, vp_mat, &mut timers);
-        if f.enhanced && f.lead_view && f.prepass_on && self.device_lost().is_none() {
-            if let (Some(s), Some(ao)) = (self.tone.lamp_sight.as_mut(), self.targets.ao.as_ref()) {
-                s.encode(
-                    &self.device,
-                    &self.queue,
-                    &mut enc.prepass,
-                    &ao.depth_view,
-                    vp_mat,
-                    f.ro,
-                    f.cam_rel,
-                );
-            }
-        }
-        if f.rt_frame {
-            self.encode_ray_tracing(
-                &mut enc.prepass,
-                scene,
-                timers.set.as_ref(),
-                &mut timers.timed,
-            );
-        }
-        self.encode_sky_cube(&mut enc.prepass, scene, &f, probe_redraw, &mut timers);
-        self.encode_clouds(&mut enc.prepass, scene, &f, vp_mat, &mut timers);
-        self.encode_probe(&mut enc.prepass, scene, probe_redraw, &mut timers);
+
         let mut main_parts = self.encode_main_pass(
             &mut enc.picture,
             scene,
@@ -1168,15 +960,13 @@ impl Renderer {
         }
         let puddles_on =
             self.encode_scene_reflections(&mut enc.picture, scene, &f, &plan, &cu, &mut timers);
-        self.encode_fog_lamps(&mut enc.picture, scene, &f, vp_mat, puddles_on, &mut timers);
+
         self.encode_temporal_glass_mask(&mut enc.picture, scene, &f, &plan);
         self.encode_temporal_late_motion(&mut enc.picture, scene, &f, &plan);
         self.encode_temporal_mask(&mut enc.picture, scene, &f, &plan);
         self.encode_rain_film(&mut enc.picture, scene, &f, &plan, puddles_on);
         self.encode_classic_present(&mut enc.picture, scene, &f, puddles_on);
-        if f.enhanced {
-            self.encode_post(&mut enc.picture, scene, &f, puddles_on, &mut timers);
-        }
+
         self.encode_upscale(&mut enc.picture, scene, &f, &mut timers);
         clock.stage(self, "encode", "mirror.encode");
         self.finish_and_submit(enc, main_parts, big, with_overlays, &mut clock, timers);
@@ -1294,16 +1084,14 @@ impl Renderer {
             })
             .context("offscreen image target could not be allocated on the GPU")?;
         let view = tex.create_view(&Default::default());
-        // a picture on its own: the enhanced exposure is where the light puts it at once
-        self.instant_exposure = true;
         let max_scene = self.options.max_scene.take();
         if let Some(rig) = rig {
-            self.render_triple_view(scene, &view, width, height, camera, lighting, rig, false);
+            self.render_triple_view(scene, &view, width, height, camera, lighting, rig);
         } else {
-            self.render_view(scene, &view, width, height, camera, lighting, false);
+            self.render_view(scene, &view, width, height, camera, lighting);
         }
         self.options.max_scene = max_scene;
-        self.instant_exposure = false;
+
         let mut out = self.read_texture(&tex, wgpu::TextureAspect::All)?;
         // BGRA surfaces → swap
         if matches!(
@@ -1381,49 +1169,15 @@ impl Renderer {
     }
 }
 
-/// The enhanced picture's post pass and exposure: pipelines, metering, the eye's adaptation, the lighting uniform and probe.
+/// The presenting passes' sampler, the vehicles' road dirt and the storm's lightning.
 pub(crate) struct ToneMapping {
-    pub(crate) post: Option<PostPipelines>,
-    pub(crate) post_layout: wgpu::BindGroupLayout,
-    pub(crate) post_buf: wgpu::Buffer,
     pub(crate) post_sampler: wgpu::Sampler,
-    /// The metered mean log luminance (1x1), and the adapted value in two textures drawn
-    /// into by turns (`adapt_front` is the current one), with their bind groups.
-    pub(crate) meter_view: wgpu::TextureView,
-    pub(crate) adapt_views: [wgpu::TextureView; 2],
-    pub(crate) adapt_bg: [wgpu::BindGroup; 2],
-    pub(crate) adapt_front: usize,
-    /// The tone map's table (`fs_tone_lut`) and its bind group, group 1 of the tone map.
-    pub(crate) lut_view: wgpu::TextureView,
-    pub(crate) lut_bg: wgpu::BindGroup,
-    /// OMSI_DEBUG_EXPOSURE: the adapted metering read back now and then, and logged.
-    pub(crate) exposure_log: Option<ExposureLog>,
-    pub(crate) lamp_sight: Option<LampSight>,
-    /// Enhanced, *Glow of lights*: how much of each lamp's corona is in sight, for its glare.
-    pub(crate) glare_sight: Option<GlareSight>,
-    /// Enhanced lighting: its uniform, the sky table, the sampler both use, the reflection
-    /// probe, the sky last computed and the exposure as it follows it.
-    pub(crate) enh_buf: wgpu::Buffer,
-    pub(crate) lin_sampler: wgpu::Sampler,
-    pub(crate) probe: Option<Probe>,
-    /// The lamps' and headlights' light on what the camera looks at (`view_lamp_light`),
-    /// which the eye adapts to by night.
-    pub(crate) view_lamps: Option<f32>,
-    /// The pre-exposure (natural log) as it follows the sky's.
-    pub(crate) exposure: Option<f32>,
-    /// The enhanced lighting uniform as last written (`prepare_enhanced`), for the passes
-    /// that decide on the CPU whether they have anything to draw (`shafts_seen`).
-    pub(crate) enh_last: crate::uniforms::EnhancedUniform,
+
+    /// The vehicles' road dirt (`write_vehicle_dirt`).
+    pub(crate) dirt_buf: wgpu::Buffer,
+
     /// The thunderstorm's flashes (`Lightning`) and the strikes the sound has not yet taken.
     pub(crate) lightning: crate::lighting::Lightning,
-    /// This frame's flash (stepped for every pipeline, drawn by the Enhanced one).
-    pub(crate) flash: crate::lighting::Flash,
-    /// The last frame of the window's picture the bounced light read back: its view and
-    /// projection, render origin, size and where it looked (see `bounce_history`).
-    pub(crate) bounce_prev: Option<(Mat4, DVec3, (u32, u32), Vec3, Vec3)>,
-    /// From a view-space point to the last frame's clip space, and whether that picture can
-    /// be read (0 or 1), for the AO pass.
-    pub(crate) bounce_reproj: ([[f32; 4]; 4], f32),
 }
 
 #[cfg(test)]

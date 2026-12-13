@@ -335,10 +335,8 @@ impl Vr {
                 "OpenXR bus mirror rate override: {rate} pictures/s (-1: every mirror each game frame)"
             );
         }
-        // Release the HAL guards before asking wgpu to compile more pipelines.
         drop(queue);
         drop(device);
-        renderer.prepare_xr_eye_pipelines();
         Ok(Self {
             sync: SwapchainSync::new(&renderer.device, &renderer.queue, images.len()),
             instance,

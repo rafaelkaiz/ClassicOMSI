@@ -59,7 +59,6 @@ fn batches(far_at: f32) -> (f64, f64) {
         far: 1000.0,
     };
     let lighting = Lighting {
-        enhanced: false,
         shadows: false,
         fog_density: 0.0,
         ..Default::default()

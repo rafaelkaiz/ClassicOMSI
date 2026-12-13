@@ -1,6 +1,6 @@
 //! An object's size on the screen, which chooses its `[LOD]` level and drops it when too
-//! small - the same for the picture, its shadows and the ray-traced scene, so that they
-//! all draw the same level.
+//! small - the same for the picture, and its shadows, so that they
+//! both draw the same level.
 
 /// The object's diameter over its distance to the camera as a share of the vertical field
 /// of view, as OMSI 2.2.032 measures it (0x5fde54..0x5fde89, the distance from

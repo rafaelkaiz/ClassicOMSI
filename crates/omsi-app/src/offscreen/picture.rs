@@ -116,36 +116,6 @@ impl Offscreen<'_> {
             args.drive.unwrap_or(0.0) + service_seconds as f32,
             sky,
         );
-        // OMSI_CONDENSATION=<minutes>,<people>[,engine 0/1]: the cabin air and the condensation
-        // on the player's glass after that long with that many aboard
-        if let (Some(spec), Some(p)) = (
-            omsi_cfg::flags::OMSI_CONDENSATION.var(),
-            player_ref.as_ref().or(player.as_ref()),
-        ) {
-            let mut it = spec
-                .split(',')
-                .map(|x| x.trim().parse::<f32>().unwrap_or(0.0));
-            let (minutes, people, engine) = (
-                it.next().unwrap_or(15.0),
-                it.next().unwrap_or(30.0) as usize,
-                it.next().unwrap_or(1.0) > 0.5,
-            );
-            let mut ci = crate::condensation::inputs_for(&p.vehicle, weather, people, 0);
-            ci.engine = engine;
-            // (the bus's own heating script does not run over these minutes: its cabin
-            // temperature would stay where the picture's first frame left it, the street's,
-            // and no pane could mist; the model heats the cabin itself here)
-            ci.scripted = None;
-            let mut cabin = crate::condensation::CabinAir::new();
-            for _ in 0..(minutes * 60.0) as usize {
-                cabin.step(1.0, &ci);
-            }
-            log::info!(
-                "condensation after {minutes} min, {people} aboard: {cabin:?} -> {:?}",
-                cabin.appearance()
-            );
-            lighting.condensation = cabin.appearance();
-        }
         // OMSI_GLASS_WIND=<m/s>: the rain on the glass as the bus would meet it at that speed
         if let (Some(v), Some(p)) = (
             omsi_cfg::flags::OMSI_GLASS_WIND.parse::<f32>(),
@@ -553,7 +523,6 @@ impl Offscreen<'_> {
                 )
             });
             if stereo {
-                renderer.prepare_xr_eye_pipelines();
                 log::info!(
                     "bench stereo: {w}x{h} per eye, symmetric vertical FOV 100, IPD 64 mm; fixed scene, no runtime or desktop pacing"
                 );

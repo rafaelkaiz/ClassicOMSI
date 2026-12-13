@@ -1,5 +1,4 @@
-//! The sky's own resources: the classic sky's textures and weather, and the enhanced
-//! clouds' noise.
+//! The sky's own resources: the classic sky's textures and weather.
 
 use crate::*;
 
@@ -41,19 +40,9 @@ pub(crate) struct VanillaSkyUniform {
     pub(crate) moon: [f32; 4],
 }
 
-/// The enhanced clouds' noise textures (clouds.rs), made once, with their mip chains: the
-/// weather map (2-D RGBA8), the detail volume (3-D R8), the base volume (3-D R8) and the
-/// curl map (2-D RG8), a repeating sampler, and the CPU's copy of what the clouds' shadow is
-/// worked out from. Without `enhanced_noise` (the launcher's preview, which draws no
-/// enhanced sky) each is a texel, and nothing is generated.
-pub(crate) struct CloudTextures {
-    pub weather: wgpu::TextureView,
-    pub detail: wgpu::TextureView,
-    pub base: wgpu::TextureView,
-    pub curl: wgpu::TextureView,
-    pub sampler: wgpu::Sampler,
-    pub cpu: crate::lighting::CloudCpu,
-}
+/// The moon's angular radius as drawn (the real one is 0.0045; a little more, as the eye
+/// sees it).
+pub(crate) const MOON_RADIUS: f32 = 0.0052;
 
 /// Edge of `assets/moon.png` in texels.
 const MOON_MAP_SIZE: u32 = 512;
@@ -124,126 +113,6 @@ pub(crate) fn moon_texture(device: &wgpu::Device, queue: &wgpu::Queue) -> wgpu::
     tex.create_view(&wgpu::TextureViewDescriptor::default())
 }
 
-pub(crate) fn cloud_noise_textures(
-    device: &wgpu::Device,
-    queue: &wgpu::Queue,
-    enhanced_noise: bool,
-) -> CloudTextures {
-    let t0 = std::time::Instant::now();
-    // (made once a process, and kept on the disk between starts: see `clouds::noise`)
-    let none = clouds::Noise {
-        weather: vec![vec![0, 0, 0, 0]],
-        base: vec![vec![0]],
-        detail: vec![vec![0]],
-        curl: vec![vec![128, 128]],
-    };
-    let n = if enhanced_noise {
-        clouds::noise()
-    } else {
-        &none
-    };
-    let make = |label: &str,
-                size: u32,
-                dim: wgpu::TextureDimension,
-                format: wgpu::TextureFormat,
-                bpp: u32,
-                levels: &[Vec<u8>]| {
-        let size = if enhanced_noise { size } else { 1 };
-        let depth = if dim == wgpu::TextureDimension::D3 {
-            size
-        } else {
-            1
-        };
-        let tex = device.tracked_texture(&wgpu::TextureDescriptor {
-            label: Some(label),
-            size: wgpu::Extent3d {
-                width: size,
-                height: size,
-                depth_or_array_layers: depth,
-            },
-            mip_level_count: levels.len() as u32,
-            sample_count: 1,
-            dimension: dim,
-            format,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
-            view_formats: &[],
-        });
-        for (m, data) in levels.iter().enumerate() {
-            let e = (size >> m).max(1);
-            let d = if dim == wgpu::TextureDimension::D3 {
-                e
-            } else {
-                1
-            };
-            queue.write_texture(
-                wgpu::TexelCopyTextureInfo {
-                    texture: &tex,
-                    mip_level: m as u32,
-                    origin: wgpu::Origin3d::ZERO,
-                    aspect: wgpu::TextureAspect::All,
-                },
-                data,
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(e * bpp),
-                    rows_per_image: Some(e),
-                },
-                wgpu::Extent3d {
-                    width: e,
-                    height: e,
-                    depth_or_array_layers: d,
-                },
-            );
-        }
-        tex.create_view(&wgpu::TextureViewDescriptor::default())
-    };
-    use wgpu::TextureDimension::{D2, D3};
-    use wgpu::TextureFormat::{R8Unorm, Rg8Unorm, Rgba8Unorm};
-    let weather = make(
-        "cloud weather",
-        clouds::WEATHER_SIZE,
-        D2,
-        Rgba8Unorm,
-        4,
-        &n.weather,
-    );
-    let detail = make(
-        "cloud detail",
-        clouds::DETAIL_SIZE,
-        D3,
-        R8Unorm,
-        1,
-        &n.detail,
-    );
-    let base = make("cloud base", clouds::BASE_SIZE, D3, R8Unorm, 1, &n.base);
-    let curl = make("cloud curl", clouds::CURL_SIZE, D2, Rg8Unorm, 2, &n.curl);
-    let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
-        label: Some("cloud noise"),
-        address_mode_u: wgpu::AddressMode::Repeat,
-        address_mode_v: wgpu::AddressMode::Repeat,
-        address_mode_w: wgpu::AddressMode::Repeat,
-        mag_filter: wgpu::FilterMode::Linear,
-        min_filter: wgpu::FilterMode::Linear,
-        mipmap_filter: wgpu::MipmapFilterMode::Linear,
-        ..Default::default()
-    });
-    log::info!("cloud noise made in {:.2} s", t0.elapsed().as_secs_f32());
-    // (the second levels kept for the clouds' shadow, `cloud_field`)
-    let cpu = if enhanced_noise {
-        crate::lighting::CloudCpu::new(&n.weather[1], &n.base[1])
-    } else {
-        Default::default()
-    };
-    CloudTextures {
-        weather,
-        detail,
-        base,
-        curl,
-        sampler,
-        cpu,
-    }
-}
-
 impl Renderer {
     /// Sky gradient textures (day, twilight, night); without them the sky is the clear colour.
     pub fn set_sky_textures(&self, scene: &mut Scene, textures: [TextureId; 3]) {
@@ -260,8 +129,7 @@ impl Renderer {
         self.set_sky_textures_vanilla(scene, textures, clouds, None, None)
     }
 
-    /// Sky gradients, the cloud field (`clouds`, the enhanced sky's and its weather's
-    /// picture) and the weather's cloud type texture as it is (`vanilla_clouds`: the
+    /// Sky gradients, the cloud field (`clouds`) and the weather's cloud type texture as it is (`vanilla_clouds`: the
     /// classic sky's cloud layer, see `VanillaSky`).
     pub fn set_sky_textures_vanilla(
         &self,
@@ -305,18 +173,6 @@ impl Renderer {
                     resource: wgpu::BindingResource::Sampler(&self.sampler),
                 },
                 wgpu::BindGroupEntry {
-                    binding: 6,
-                    resource: wgpu::BindingResource::TextureView(&self.sky.cloud_shape_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 7,
-                    resource: wgpu::BindingResource::TextureView(&self.sky.cloud_detail_view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 8,
-                    resource: wgpu::BindingResource::Sampler(&self.sky.cloud_sampler),
-                },
-                wgpu::BindGroupEntry {
                     binding: 9,
                     resource: wgpu::BindingResource::TextureView(match vanilla_clouds {
                         Some(c) => &scene.textures[c].view,
@@ -333,10 +189,6 @@ impl Renderer {
                         Some(s) => &scene.textures[s].view,
                         None => &self.black_texture.view,
                     }),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 12,
-                    resource: self.sky.cloud_view_buf.as_entire_binding(),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -374,41 +226,15 @@ impl Renderer {
     }
 }
 
-/// The sky: its layout, sampler, dome, the classic sky's weather, the enhanced clouds' noise, the sky table and the sky being computed.
+/// The sky: its layout, sampler, dome, the classic sky's weather.
 pub(crate) struct SkyRes {
-    /// The enhanced sky tone-mapped into the plain pass's target: the sky of the mirrors
-    /// of an Enhanced picture (sky_enhanced.wgsl `fs_enhanced_mirror`).
-    pub(crate) sky_mirror_pipeline: Option<wgpu::RenderPipeline>,
     pub(crate) sky_layout: wgpu::BindGroupLayout,
     pub(crate) sky_sampler: wgpu::Sampler,
     /// The classic sky's weather (`VanillaSkyUniform`, sky bind group binding 10).
     pub(crate) vanilla_sky_buf: wgpu::Buffer,
-    /// The enhanced clouds' noise (clouds.rs): the weather map, the detail volume and their
-    /// repeating, mip-mapped sampler (sky bind group bindings 6-8).
-    pub(crate) cloud_shape_view: wgpu::TextureView,
-    pub(crate) cloud_detail_view: wgpu::TextureView,
-    pub(crate) cloud_sampler: wgpu::Sampler,
+
     /// The moon's face (sky bind group binding 13).
     pub(crate) moon_view: wgpu::TextureView,
-    /// Where the screen's clouds were traced from (cloud_pass.rs `CloudView`, sky bind group
-    /// binding 12): the dome looks them up through it.
-    pub(crate) cloud_view_buf: wgpu::Buffer,
-    /// The CPU's copy of the clouds' weather map and base volume, for their shadow on the
-    /// street, and how much of the sun the clouds let through over the camera now (smoothed).
-    pub(crate) cloud_shape_cpu: crate::lighting::CloudCpu,
-    pub(crate) cloud_sun: Option<f32>,
-    /// The clouds' shadow over the land, held in the sky table's texture (`cloud_field`).
-    pub(crate) cloud_field: FieldState,
+
     pub(crate) sky_mesh: (wgpu::Buffer, wgpu::Buffer, u32),
-    pub(crate) sky_lut: wgpu::Texture,
-    pub(crate) sky_lut_view: wgpu::TextureView,
-    pub(crate) sky_state: Option<atmosphere::SkyState>,
-    /// How much the lamps round the camera light the night sky, relative to a city's
-    /// (`lamp_sky_glow`), as the sky is computed with it.
-    pub(crate) city_glow: Option<f32>,
-    /// A sky being computed on a helper thread, for this input.
-    pub(crate) sky_job: Option<(
-        atmosphere::SkyInput,
-        std::sync::mpsc::Receiver<atmosphere::SkyState>,
-    )>,
 }

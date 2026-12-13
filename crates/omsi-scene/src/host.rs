@@ -9,14 +9,12 @@ use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering::Relaxed};
 // vehicles load, where no game state is at hand.
 
 /// The graphics' kind a scene is drawn in (the game's settings and arguments; a world a test
-/// or a tool opens: Vanilla+).
+/// or a tool opens: Classic Plus).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GraphicsKind {
     #[default]
-    VanillaPlus,
-    /// Enhanced graphics (from the settings, `--enhanced`, or OMSI_ENHANCED=1).
-    Enhanced,
-    /// Vanilla graphics: the picture as OMSI 2 draws it (no Vanilla+ extras, see
+    ClassicPlus,
+    /// Classic graphics: the picture as OMSI 2 draws it (no Classic Plus extras, see
     /// `omsi_render::Lighting::classic`).
     Classic,
 }

@@ -118,7 +118,7 @@ pub struct Lighting {
     /// Cloud layer: density 0..1 and the texture offset (wind drift), 0 = no clouds.
     pub cloud_density: f32,
     pub cloud_offset: [f32; 2],
-    /// The weather of the classic sky (Vanilla, Vanilla+): its haze and its cloud layer, as
+    /// The weather of the classic sky (Classic, Classic Plus): its haze and its cloud layer, as
     /// Omsi.exe draws them (sky.wgsl `fs_main`).
     pub vanilla_sky: VanillaSky,
     /// Sun shadow map (off in mirrors and at night).
@@ -146,20 +146,15 @@ pub struct Lighting {
     pub snow_ruts: f32,
     /// The snow track field holds the area around the camera (`set_snow_track_rows`).
     pub snow_tracks: bool,
-    /// Enhanced graphics: the physically based high-range renderer (enhanced.wgsl) with its
-    /// computed sky, automatic exposure, glow and tone mapping (post.wgsl).
-    pub enhanced: bool,
-    /// Vanilla graphics - the picture as OMSI 2 draws it: none of the extras the
-    /// rewrite's own vanilla renderer (Vanilla+) adds (snow laid on the surfaces, rain drops
+
+    /// Classic graphics - the picture as OMSI 2 draws it: none of the extras
+    /// Classic Plus adds (snow laid on the surfaces, rain drops
     /// running down the panes). Shadows, ambient occlusion and the detail grain are switched off by the settings.
     pub classic: bool,
     /// The player's vehicle (origin, heading in degrees, `[boundingbox]` w l h cx cy cz):
     /// no rain sheen or snow cover is shaded inside it.
     pub inside: Option<(DVec3, f64, [f32; 6])>,
-    /// The player's vehicle's body rotation (pitch and roll as well as heading): the
-    /// saloon's lamps look down from the vehicle's own frame (`LampShadow::cabin`). Without
-    /// it the heading alone stands in.
-    pub inside_rotation: Option<Mat4>,
+
     /// Actual road height beneath the player's vehicle; independent of suspension motion.
     /// The local puddle capture is skipped when no road height is known.
     pub puddle_ground: Option<f64>,
@@ -169,68 +164,24 @@ pub struct Lighting {
     /// origins keep shared AI meshes out of the local puddle capture.
     pub puddle_parts: Vec<(DVec3, f64, [f32; 6])>,
     /// Procedural (fractal) detail texturing of the ground and roads up close - the
-    /// `detail_textures` setting; independent of `enhanced`.
+    /// `detail_textures` setting.
     pub detail: bool,
-    /// Enhanced path: fine relief from the ground texture where no normal map is supplied - the
-    /// `ground_bump` setting.
-    pub ground_bump: bool,
-    /// Enhanced path: how closed the cloud cover is (0..1; `sun_intensity` already says
-    /// how much sun comes through), how hard it rains (0..1), the height the weather's fog
-    /// lies on (the ground under the player; `None` = just under the camera), and
-    /// envir.cfg's light colours relative to the stock ones (A sun, B sky, C ambient).
-    pub overcast: f32,
+
     pub rain: f32,
-    /// Enhanced path: the street lamps cast shadows (the shadows setting; unlike the sun's,
-    /// whatever the weather).
-    pub lamp_shadows: bool,
-    /// How hard it snows (0..1): the snowfall's flakes (snow.wgsl, every path), and in the
-    /// enhanced picture the view they take (`enhanced_weather_fog`) - falling snow takes far
-    /// more of it than rain of the same water does.
+
+    /// How hard it snows (0..1): the snowfall's flakes (snow.wgsl).
     pub snowfall: f32,
     /// The weather's wind (m/s, world): the snowfall drifts with it.
     pub wind: Vec3,
-    /// The condensation on the player's bus's panes as optical depths (the share of the
-    /// light they scatter is 1 - e^-depth): windscreen, side windows, rear window, and how
-    /// far the defroster has cleared the windscreen (0..1; enhanced path).
-    pub condensation: [f32; 4],
+
     /// Frost on the player's bus's panes in freezing weather (0..1): the same film slots the
     /// rain drops use, cleared as the cabin warms and the defroster blows.
     pub glass_frost: f32,
     /// How far the defroster has cleared the windscreen (0..1), for the frost's clear patch.
     pub glass_defrost: f32,
-    /// The pitch and roll of `inside` as sin, cos, sin, cos (its `body_rotation`'s): the
-    /// condensation is laid on its panes in the bus's own frame, so it stays on the glass on
-    /// a hill (#3958). Level: `[0, 1, 0, 1]`.
-    pub pane_tilt: [f32; 4],
-    /// How brightly the saloon of the bus the camera is in is lit (0..1, its brightest
-    /// `[interiorlight]`): its glass mirrors the lit cabin at night (enhanced path).
-    pub cabin_light: f32,
-    pub fog_base: Option<f64>,
-    pub envir_tint: [Vec3; 3],
-    /// How bright an LED panel's dots burn (`MaterialExtra::led`; the settings' 16 levels
-    /// give 0 = off .. 3.75): the enhanced picture draws them this much above their own
-    /// colour, bright enough for the glow to bloom a halo around the panel.
-    pub led_glow: f32,
-    /// How much of the mip chain an LED panel is held at - the `\S:n` mask's (`STFilter`)
-    /// and the panel's own grid picture's: both are sampled at the level their screen
-    /// footprint asks for, never coarser than this. 0 point-samples them (the sharpest
-    /// dots, and the worst shimmer - a regular grid is the worst case for a point sample);
-    /// 1.3 (the default) keeps a matrix's dots a couple of pixels across where the full
-    /// chain has run them together, and what shimmer is left is a fraction of a
-    /// full-resolution sample's; 4 is near the calm of the full chain.
-    pub led_mips: f32,
-    /// Enhanced: the volumetric clouds marched in `CLOUD_STEPS_LOW` steps instead of
-    /// `CLOUD_STEPS` (the settings' cloud quality "low"): the same clouds, sampled more
-    /// coarsely - each redraw of the sky cube starts its steps elsewhere and is blended into
-    /// what is there, so the coarser grain mostly averages out.
-    pub low_clouds: bool,
-    /// How much brighter the night is shown, in exposure steps after sunset (the settings' 0 .. 3).
-    pub night_brightness: f32,
-    /// Exposure-independent scene brightness for Enhanced rendering (1 = unchanged).
-    pub brightness: f32,
+
     pub reflection_strength: f32,
-    /// Enhanced: direct road and ground sunlight glare, 1 = original appearance.
-    pub road_glare: f32,
+
     /// The wet roads' reflections (`puddles`): 0 none, 1 low (a quarter of the rays, within
     /// 40 m, no capture of the player's vehicle), 2 high (as they were). Read every frame.
     pub puddles: u8,
@@ -240,33 +191,13 @@ pub struct Lighting {
     /// Windy trees (the `windy_trees` setting): the foliage of trees bends and sways in
     /// `wind` (see shader.wgsl `tree_sway`).
     pub windy_trees: bool,
-    /// The stars twinkle and a shooting star crosses the clear night sky now and then (the
-    /// `stars_twinkle` setting, #3642; sky_enhanced.wgsl `twinkle`, `shooting_star`).
-    pub stars_twinkle: bool,
-    /// Towards the moon (world space) and how much of its disc is lit (0 new .. 1 full):
-    /// the enhanced night's moonlight and the moon in its sky.
+
+    /// Towards the moon (world space) and how much of its disc is lit (0 new .. 1 full).
     pub moon_dir: Vec3,
-    pub moon_illum: f32,
-    /// The day of the year (1..366) and the latitude (degrees north): the season's air.
-    pub day_of_year: f32,
-    pub lat_deg: f32,
-    /// One number per calendar day, which the enhanced sky draws the day's own air from.
+
+    /// One number per calendar day, which seeds the storm's lightning.
     pub day_seed: u32,
-    /// The optical depth of a high ice-cloud veil (0 none .. 2 a thick milky one).
-    pub veil: f32,
-    /// The air as a weather model knows it: aerosol amount relative to a clear day, its
-    /// Ångström exponent and its layer's depth (m); without it the day's own air is drawn
-    /// from the calendar (`day_air`).
-    pub air: Option<[f32; 3]>,
-    /// The cumulus layer's base and top over the ground (m) as a weather model knows them
-    /// (the condensation level and where the convection stops); without it the stock layer
-    /// of 1400-2800 m.
-    pub cloud_layer: Option<[f32; 2]>,
-    /// Altocumulus cover of the layer at 2-6 km (0..1).
-    pub alto: f32,
-    /// The optical depth of the grey deck's liquid water as a weather model knows it;
-    /// without it a stratus' 15 and, in rain, up to a nimbostratus' 60.
-    pub deck_tau: Option<f32>,
+
     /// Thunderstorm activity (0 none .. 1 violent): lightning flashes and the storm's cloud.
     pub storm: f32,
     /// Simulation seconds for scene animation; standalone views use elapsed real time.
@@ -274,21 +205,6 @@ pub struct Lighting {
 }
 
 impl Lighting {
-    /// Whether the sun shadow map is drawn with this light (not once the sun is about a
-    /// degree below the horizon - Omsi.exe's cutoff, sun z -0.02 in sub_754c80 - nor with
-    /// the sun dim, nor with OMSI_NO_SHADOWS).
-    /// By night the moon casts the shadows the sun casts by day (the enhanced path): the
-    /// sun well down, the moon up and more than a quarter lit - a full moon's 0.3 lux leave
-    /// sharp shadows on a road beyond the lamps.
-    pub fn casts_moon_shadows(&self) -> bool {
-        self.enhanced
-            && self.lamp_shadows
-            && self.sun_dir.normalize_or_zero().z < -0.1
-            && self.moon_dir.normalize_or_zero().z > 0.1
-            && self.moon_illum > 0.25
-            && !omsi_cfg::flags::OMSI_NO_SHADOWS.is_set()
-    }
-
     pub fn casts_sun_shadows(&self) -> bool {
         self.shadows
             && self.sun_dir.normalize_or_zero().z > -0.02
@@ -319,12 +235,10 @@ impl Default for Lighting {
             shadows: true,
             snowfall: 0.0,
             wind: Vec3::ZERO,
-            condensation: [0.0; 4],
+
             glass_frost: 0.0,
             glass_defrost: 0.0,
-            pane_tilt: [0.0, 1.0, 0.0, 1.0],
-            cabin_light: 0.0,
-            lamp_shadows: false,
+
             wetness: 0.0,
             air_temp: 12.0,
             rain_lights: 0.0,
@@ -334,40 +248,28 @@ impl Default for Lighting {
             snow_fallen: 0.0,
             snow_ruts: 0.0,
             snow_tracks: false,
-            enhanced: false,
+
             classic: false,
             inside: None,
-            inside_rotation: None,
+
             puddle_ground: None,
             puddle_normal: Vec3::Z,
             puddle_parts: Vec::new(),
             detail: true,
-            ground_bump: false,
-            overcast: 0.0,
+
             rain: 0.0,
-            fog_base: None,
-            envir_tint: [Vec3::ONE; 3],
-            night_brightness: 0.0,
-            brightness: 1.0,
+
             reflection_strength: 1.0,
-            road_glare: 1.0,
+
             puddles: 2,
-            led_glow: 1.5,
-            led_mips: 1.3,
-            low_clouds: false,
+
             glass_wind: Vec3::ZERO,
             windy_trees: false,
-            stars_twinkle: false,
+
             moon_dir: Vec3::new(0.0, -0.5, -0.866),
-            moon_illum: 0.0,
-            day_of_year: 150.0,
-            lat_deg: 52.5,
+
             day_seed: 0,
-            veil: 0.0,
-            air: None,
-            cloud_layer: None,
-            alto: 0.0,
-            deck_tau: None,
+
             storm: 0.0,
             animation_time: None,
         }

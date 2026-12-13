@@ -69,16 +69,16 @@ pub(crate) fn optional_pipeline<T>(
     }
 }
 /// The file that remembers, per graphics adapter, the reduced renderer that worked there
-/// (`~/.classicomsi/gpu-fallback.cfg`, lines `adapter|msaa|basic@<version>[+norain][+rt]`: the
-/// game's version that found the full set failing, see `build_with_fallbacks`, and `+rt` when
-/// the ray tracing was on then; older lines have no version).
+/// (`~/.classicomsi/gpu-fallback.cfg`, lines `adapter|msaa|basic@<version>[+norain]`: the
+/// game's version that found the full set failing, see `build_with_fallbacks`; older lines have
+/// no version).
 pub(crate) fn fallback_path() -> Option<std::path::PathBuf> {
     Some(omsi_cfg::folders::user_dir()?.join("gpu-fallback.cfg"))
 }
 
 /// One remembered fallback: the adapter, the MSAA and basic pipelines that worked, the version
-/// that found them, the rainfall left out, the ray tracing on.
-pub(crate) type FallbackLine = (String, u32, bool, String, bool, bool);
+/// that found them, the rainfall left out.
+pub(crate) type FallbackLine = (String, u32, bool, String, bool);
 
 pub(crate) fn parse_fallbacks(text: &str) -> Vec<FallbackLine> {
     text.lines()
@@ -88,9 +88,6 @@ pub(crate) fn parse_fallbacks(text: &str) -> Vec<FallbackLine> {
             let (basic, version) = last
                 .split_once('@')
                 .map_or((last == "1", ""), |(b, v)| (b == "1", v));
-            let (version, rt) = version
-                .strip_suffix("+rt")
-                .map_or((version, false), |v| (v, true));
             let (version, no_rain) = version
                 .strip_suffix("+norain")
                 .map_or((version, false), |v| (v, true));
@@ -101,7 +98,6 @@ pub(crate) fn parse_fallbacks(text: &str) -> Vec<FallbackLine> {
                 basic,
                 version.to_string(),
                 no_rain,
-                rt,
             ))
         })
         .collect()
@@ -113,10 +109,8 @@ pub(crate) fn game_version() -> &'static str {
 }
 
 /// The reduced renderer (MSAA, basic pipelines) that worked on adapter `name` before, and
-/// whether it was found by this version of the game with the ray tracing as `rt` says: the
-/// ray tracing's pipelines take more textures (#4329), and a fallback found with it on kept
-/// 4x MSAA off once it was switched off again.
-pub(crate) fn fallback_load(name: &str, rt: bool) -> Option<(u32, bool, bool)> {
+/// whether it was found by this version of the game.
+pub(crate) fn fallback_load(name: &str) -> Option<(u32, bool, bool)> {
     if auxiliary_context().is_some() {
         return None;
     }
@@ -125,12 +119,11 @@ pub(crate) fn fallback_load(name: &str, rt: bool) -> Option<(u32, bool, bool)> {
     if e.4 && e.3 == game_version() {
         RAINFALL_LEFT_OUT.store(true, std::sync::atomic::Ordering::Relaxed);
     }
-    Some((e.1, e.2, e.3 == game_version() && e.5 == rt))
+    Some((e.1, e.2, e.3 == game_version()))
 }
 
-/// Remember (`Some`) or forget (`None`) the reduced renderer for adapter `name`, found with the
-/// ray tracing on or off (`rt`).
-pub(crate) fn fallback_store(name: &str, what: Option<(u32, bool)>, rt: bool) {
+/// Remember (`Some`) or forget (`None`) the reduced renderer for adapter `name`.
+pub(crate) fn fallback_store(name: &str, what: Option<(u32, bool)>) {
     if auxiliary_context().is_some() {
         return;
     }
@@ -143,26 +136,18 @@ pub(crate) fn fallback_store(name: &str, what: Option<(u32, bool)>, rt: bool) {
         let no_rain = b
             && (RAINFALL_LEFT_OUT.load(std::sync::atomic::Ordering::Relaxed)
                 || omsi_cfg::flags::OMSI_SAFE_MODE.is_set());
-        all.push((
-            name.to_string(),
-            m,
-            b,
-            game_version().to_string(),
-            no_rain,
-            rt,
-        ));
+        all.push((name.to_string(), m, b, game_version().to_string(), no_rain));
     }
     let text: String = all
         .iter()
-        .map(|(n, m, b, v, r, rt)| {
+        .map(|(n, m, b, v, r)| {
             if v.is_empty() {
                 format!("{n}|{m}|{}\n", *b as u8)
             } else {
                 format!(
-                    "{n}|{m}|{}@{v}{}{}\n",
+                    "{n}|{m}|{}@{v}{}\n",
                     *b as u8,
-                    if *r { "+norain" } else { "" },
-                    if *rt { "+rt" } else { "" }
+                    if *r { "+norain" } else { "" }
                 )
             }
         })
@@ -188,7 +173,6 @@ pub(crate) mod fallback_tests {
                     1,
                     true,
                     String::new(),
-                    false,
                     false
                 ),
                 (
@@ -196,7 +180,6 @@ pub(crate) mod fallback_tests {
                     4,
                     false,
                     String::new(),
-                    false,
                     false
                 ),
                 (
@@ -204,7 +187,6 @@ pub(crate) mod fallback_tests {
                     4,
                     true,
                     "0.2.27".to_string(),
-                    false,
                     false
                 ),
                 (
@@ -212,8 +194,7 @@ pub(crate) mod fallback_tests {
                     1,
                     true,
                     "0.3.35".to_string(),
-                    true,
-                    false
+                    true
                 ),
             ]
         );
@@ -225,31 +206,8 @@ pub(crate) mod fallback_tests {
                 1,
                 false,
                 "0.3.1".to_string(),
-                false,
                 false
             )]
-        );
-        // (found with the ray tracing on, with or without the rainfall)
-        assert_eq!(
-            super::parse_fallbacks("RTX (Vulkan)|1|0@0.3.60+rt\nRTX (Dx12)|1|1@0.3.60+norain+rt\n"),
-            vec![
-                (
-                    "RTX (Vulkan)".to_string(),
-                    1,
-                    false,
-                    "0.3.60".to_string(),
-                    false,
-                    true
-                ),
-                (
-                    "RTX (Dx12)".to_string(),
-                    1,
-                    true,
-                    "0.3.60".to_string(),
-                    true,
-                    true
-                ),
-            ]
         );
     }
 }

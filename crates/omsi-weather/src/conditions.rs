@@ -8,13 +8,12 @@ use std::path::Path;
 /// this crate cannot see (a test in omsi-app holds the two together).
 pub const CLOUD_PERIOD: f32 = 10000.0;
 
-/// The enhanced clouds' drift is kept modulo this many 2500 m tiles: a whole number of
+/// The clouds' drift is kept modulo this many 2500 m tiles: a whole number of
 /// periods of every texture the clouds are read from (the shape map, 13 km: 26 tiles; the
 /// cover field, 14 km x 1 / 0.35 = 40 km: 16 tiles; the billows, 420 m at 1.3 times the
 /// drift: 42 tiles), so the wrap moves none of them. Kept modulo one tile, as it was, the
 /// whole sky jumped by 2500 m whenever the drift went round - every eight minutes or so in a
-/// 5 m/s wind - and the sky cube blended the old clouds and the new for seconds after. The
-/// wrap is 10 920 km of wind now; the high layer's noise (not periodic) jumps once in that.
+/// 5 m/s wind. The wrap is 10 920 km of wind now; the high layer's noise (not periodic) jumps once in that.
 pub const CLOUD_DRIFT_WRAP: f64 = 4368.0;
 
 /// The clouds' drift after `time` seconds of a steady wind (see `cloud_drift_step`).
@@ -31,7 +30,7 @@ pub fn cloud_drift_at(w: &Weather, time: f64) -> [f64; 4] {
 /// whole sky by time x change.) `d[2..4]`: the classic sky's clouds, in metres (modulo
 /// `VANILLA_CLOUD_PERIOD`) as Omsi.exe moves them (0x753428) - by the wind's speed along
 /// its direction taken as degrees x pi/200, its slip from pi/180 kept, so that they drift
-/// the way the original's do. The enhanced clouds take the same direction: they go with
+/// the way the original's do. `d[..2]` take the same direction: they go with
 /// the air the smoke and the rain below them move in (`wind_vector`; the sky samples at
 /// the place plus the drift, so the clouds move against it).
 pub fn cloud_drift_step(d: &mut [f64; 4], w: &Weather, secs: f64) {

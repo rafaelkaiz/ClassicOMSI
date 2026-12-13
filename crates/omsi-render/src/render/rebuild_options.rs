@@ -10,23 +10,7 @@ impl Renderer {
             ..options
         };
         // Rebuilding pipelines cannot add features to an already opened device.
-        let options = if options.ray_tracing
-            && !self
-                .device
-                .features()
-                .contains(wgpu::Features::EXPERIMENTAL_RAY_QUERY)
-        {
-            log::warn!(
-                "ray tracing requires a device opened with ray queries; restart to enable it"
-            );
-            RenderOptions {
-                ray_tracing: false,
-                rt_gi: false,
-                ..options
-            }
-        } else {
-            options
-        };
+        let options = options;
         let options = match ceiling() {
             Some(c) => RenderOptions {
                 msaa: c.msaa_for(options.msaa),
@@ -51,14 +35,7 @@ impl Renderer {
             },
             None => options,
         };
-        let options = if options.ray_tracing
-            && options.msaa > 4
-            && !omsi_cfg::flags::OMSI_FULL_GPU.is_set()
-        {
-            RenderOptions { msaa: 4, ..options }
-        } else {
-            options
-        };
+        let options = options;
         if options == self.options {
             return false;
         }

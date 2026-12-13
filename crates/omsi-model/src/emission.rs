@@ -1,7 +1,7 @@
 //! `[matl_emissive]` and its companions (ClassicOMSI, #2926): a material that gives off light of
 //! a colour and strength of its own, optionally switched, dimmed and tinted by the scripts,
-//! with a temperature colour and a fade. Omsi.exe does not know the keywords and skips them;
-//! only the enhanced picture draws the light (see docs/PBR.md, "Emissive materials").
+//! with a temperature colour and a fade. Omsi.exe does not know the keywords and skips them
+//! (see docs/PBR.md, "Emissive materials").
 
 use super::Model;
 use omsi_cfg::CfgReader;

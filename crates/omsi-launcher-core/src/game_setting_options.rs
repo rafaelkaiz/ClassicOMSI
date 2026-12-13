@@ -1,7 +1,5 @@
 pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
     match key {
-        "cloud_quality" => vec![("high", "High"), ("low", "Low")],
-        "street_light" => vec![("auto", "Auto"), ("on", "On"), ("off", "Off")],
         "rain_quality" => vec![("high", "High"), ("medium", "Medium"), ("low", "Low")],
         "vehicle_smoke" => vec![
             ("all", "All vehicles"),
@@ -15,14 +13,8 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("farthest", "Farthest"),
         ],
         "graphics" => vec![
-            ("vanilla", "Vanilla (as OMSI 2)"),
-            ("vanilla_plus", "Vanilla+"),
-            ("enhanced", "Enhanced"),
-        ],
-        "light_shadows" => vec![
-            ("off", "Off"),
-            ("street", "Street lamps and vehicles"),
-            ("all", "Every light"),
+            ("classic", "Classic (as OMSI 2)"),
+            ("classic_plus", "Classic Plus"),
         ],
         "msaa" => vec![
             ("1", "Off"),
@@ -131,10 +123,6 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("1", "Right mirror"),
             ("3", "Left and right"),
             ("7", "Left, right and front"),
-        ],
-        "mirror_quality" => vec![
-            ("standard", "Standard"),
-            ("enhanced", "As the picture (Enhanced)"),
         ],
         "video_memory" => vec![
             ("0", "Automatic"),

@@ -22,18 +22,6 @@ fn auxiliary_adapter_state_does_not_change_the_game() {
                 .unwrap();
         });
         assert!(AMD_VULKAN.load(Relaxed));
-        let rt = crate::RT_GBUF.load(Relaxed);
-        crate::RT_GBUF.store(!rt, Relaxed);
-        crate::RT_BUFFERS.store(true, Relaxed);
-        std::thread::scope(|scope| {
-            scope
-                .spawn(|| {
-                    assert!(!crate::RT_GBUF.load(Relaxed));
-                    assert!(!crate::RT_BUFFERS.load(Relaxed));
-                })
-                .join()
-                .unwrap();
-        });
         ARRAY_PATH.store(3, Relaxed);
         assert!(matches!(array_path(), ArrayPath::LightTextures));
         BASIC_PIPELINES.store(true, Relaxed);
@@ -114,11 +102,11 @@ fn auxiliary_adapter_state_device_open_does_not_publish_metadata_body() {
         .unwrap();
         let name = "auxiliary-fallback-must-not-be-written";
         let before = fallback_path().and_then(|p| std::fs::read(p).ok());
-        fallback_store(name, Some((1, true)), false);
+        fallback_store(name, Some((1, true)));
         assert_eq!(fallback_path().and_then(|p| std::fs::read(p).ok()), before);
         assert!(ceiling().is_some());
         assert_eq!(published(), published_before);
-        assert!(fallback_load("auxiliary must not load fallbacks", false).is_none());
+        assert!(fallback_load("auxiliary must not load fallbacks").is_none());
         assert_eq!(ADAPTER_TEXTURE_MB.load(Relaxed), texture);
         assert_eq!(ADAPTER_VRAM_MB.load(Relaxed), vram);
         assert_eq!(
@@ -150,95 +138,4 @@ fn auxiliary_adapter_state_device_open_does_not_publish_metadata_body() {
         info
     );
     assert_eq!(published(), published_before);
-}
-
-#[test]
-fn auxiliary_adapter_state_preserves_enhanced_plus_parent() {
-    with_auxiliary_renderer(|| {
-        crate::RT_GBUF.store(true, Relaxed);
-        crate::RT_BUFFERS.store(true, Relaxed);
-        with_auxiliary_renderer(|| {
-            crate::RT_GBUF.store(false, Relaxed);
-            crate::RT_BUFFERS.store(false, Relaxed);
-            assert!(!crate::rt_gbuf());
-        });
-        assert!(crate::rt_gbuf());
-        assert!(crate::RT_BUFFERS.load(Relaxed));
-    });
-}
-
-#[test]
-fn mesh_pages_use_their_device_not_another_renderers_rt_state() {
-    with_auxiliary_renderer(|| {
-        let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-        descriptor.backends = wgpu::Backends::NOOP;
-        descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
-        let instance = wgpu::Instance::new(descriptor);
-        let adapter =
-            pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions::default()))
-                .unwrap();
-        let (device, _) =
-            pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).unwrap();
-        crate::RT_BUFFERS.store(true, Relaxed);
-        let context = auxiliary_context();
-        std::thread::scope(|scope| {
-            scope
-                .spawn(move || {
-                    with_auxiliary_context(context, || {
-                        assert!(
-                            crate::MeshPage::new(&device, 4096, 4096).is_some(),
-                            "a non-RT preview device must not request BLAS input buffers"
-                        );
-                    })
-                })
-                .join()
-                .unwrap();
-        });
-    });
-}
-
-#[test]
-fn mesh_blas_usage_respects_fallback_and_device_features() {
-    with_auxiliary_renderer(|| {
-        for enabled in [false, true] {
-            crate::RT_BUFFERS.store(enabled, Relaxed);
-            for capable in [false, true] {
-                let features = if capable {
-                    wgpu::Features::EXPERIMENTAL_RAY_QUERY
-                } else {
-                    wgpu::Features::empty()
-                };
-                let usage = crate::mesh_blas_usage(features);
-                assert_eq!(
-                    usage.contains(wgpu::BufferUsages::BLAS_INPUT),
-                    enabled && capable
-                );
-                assert_eq!(
-                    usage.contains(wgpu::BufferUsages::STORAGE),
-                    enabled && capable
-                );
-            }
-        }
-    });
-}
-
-#[test]
-fn masked_prefill_budget_accounts_for_the_gi_camera_binding() {
-    with_auxiliary_renderer(|| {
-        let textures = |entries: &[wgpu::BindGroupLayoutEntry]| {
-            entries
-                .iter()
-                .filter(|e| matches!(e.ty, wgpu::BindingType::Texture { .. }))
-                .count() as u32
-        };
-        let material = textures(&material_layout_entries());
-        // the masked prefill adds one depth texture to the camera and material groups
-        crate::GI_BINDING.store(false, Relaxed);
-        let plain = textures(&camera_layout_entries(ArrayPath::Storage, false)) + material + 1;
-        assert_eq!(plain, crate::pipelines::scene::pane_mask_textures(false));
-        crate::GI_BINDING.store(true, Relaxed);
-        let traced = textures(&camera_layout_entries(ArrayPath::Storage, false)) + material + 1;
-        assert_eq!(traced, crate::pipelines::scene::pane_mask_textures(true));
-        assert_eq!(traced, plain + 1);
-    });
 }

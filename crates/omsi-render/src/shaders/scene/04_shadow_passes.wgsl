@@ -61,34 +61,6 @@ fn vs_shadow_far(in: VsIn) -> ShadowOut {
     return out;
 }
 
-// Enhanced: a lamp's shadow map (one of the tiles under the far map). The draw list names
-// the tile above the entry's own bits (`LAMP_ENTRY_BITS` in lamp_slots.rs), and the tile's
-// matrix looks down from a street lamp's head or along the road from a vehicle's headlamps.
-const LAMP_ENTRY_BITS: u32 = 26u;
-
-@vertex
-fn vs_shadow_lamp(in: VsIn) -> ShadowOut {
-    let raw = draw_list[in.inst];
-    let e = raw & ((1u << LAMP_ENTRY_BITS) - 1u);
-    let k = raw >> LAMP_ENTRY_BITS;
-    let pr = inst_params[e * 2u];
-    var out: ShadowOut;
-    if (pr.y < 0.5) {
-        out.clip = vec4<f32>(0.0, 0.0, 2.0, 1.0);
-        return out;
-    }
-    let m = model_matrix(e);
-    let wp = m * vec4<f32>(in.pos, 1.0) + vec4<f32>(tree_sway(in.pos, m), 0.0);
-    out.clip = camera.lamp_view_proj[k] * wp;
-    out.uv = in.uv + pr.zw;
-    out.uv_shift = pr.zw;
-    return out;
-}
-
-@fragment
-fn fs_shadow(in: ShadowIn) {
-}
-
 // Reflection rays need the window surface as well as the opaque interior behind it.
 // This writes a private hit-depth texture after colour compositing; ordinary depth and
 // AO still leave glass transparent. Reject absent/fully faded layers and texture holes.
@@ -150,37 +122,6 @@ fn fs_depth_solid(in: DepthIn) {
     let a = diffuse_border(textureSampleBias(t_diffuse, s_diffuse, duv, camera.lod.x), duv).a
         * material.color.a * in.params.x;
     if (a < 0.99) {
-        discard;
-    }
-}
-
-//MS @group(3) @binding(0) var t_pane_depth: texture_depth_multisampled_2d;
-
-//MS @fragment
-//MS fn fs_depth_masked(in: DepthIn, @builtin(sample_index) sample: u32) {
-//MS     if (in.clip.z <= textureLoad(t_pane_depth, vec2<i32>(in.clip.xy), i32(sample))) {
-//MS         discard;
-//MS     }
-//MS }
-
-// The multisampled prefill's cut-outs (foliage): their depth only where the colour pass
-// is sure to cover every sample - the alpha-to-coverage of an alpha of 1 (`shade_enhanced`:
-// the texture's alpha past the cutoff's smoothed edge, a plain material at full opacity,
-// no pane, LED panel, transmap, ground or shadow blob). The edges, which alpha-to-coverage
-// covers in part, are left to the colour pass: a sample laid here that the colour then
-// left uncovered would hide what lies behind it (the sky showed through the houses).
-@fragment
-fn fs_depth_cover(in: DepthIn) {
-    let mode = material.params.x;
-    if (mode < 0.5 || mode > 1.5 || material.params.z > 0.5 || material.extra.x > 0.5
-        || material.wipe_bounds.z != 0.0 || material.wipe_bounds.w < 0.0 || abs(material.emissive.w) > 1.5
-        || material.color.a < 1.0 || in.params.x < 1.0 || in.surf > 1.5) {
-        discard;
-    }
-    let duv = tex_address(in.uv);
-    let a = diffuse_border(textureSampleBias(t_diffuse, s_diffuse, duv, camera.lod.x), duv).a * tree_card_fade(in.world);
-    let aa = max(fwidth(a) * 0.5, 1.0 / 255.0);
-    if (a < ALPHA_REF + aa + 4.0 / 255.0) {
         discard;
     }
 }
@@ -254,4 +195,3 @@ fn transmap_coverage(uv: vec2<f32>, params: vec4<f32>, bias: f32) {
 // 1 = lit by the sun, 0 = in shadow. Three cascades: the close one (the bus and what is
 // next to it), the near one around the camera and the far one covering the rest of the
 // visible street.
-

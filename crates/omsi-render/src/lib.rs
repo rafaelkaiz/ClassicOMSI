@@ -7,7 +7,7 @@
 //! - `resources/`: meshes, textures, materials, and freed slots taken over again
 //! - `scene/`: the scene and its instances, and their upload each frame
 //! - `view.rs`: camera and lighting parameters; `uniforms.rs`: what the shaders read
-//! - `lighting/`: point lights, coronas and smoke, and the enhanced sky and exposure model
+//! - `lighting/`: point lights, coronas and smoke, and the storm's lightning
 //! - `targets.rs`, `sky.rs`: the size-keyed targets and the sky's resources
 //! - `frame_plan.rs` and `passes/`: what a frame draws, and its passes in order;
 //!   `render.rs`: the entry points (window, triple screen, headset, images)
@@ -16,11 +16,6 @@
 //! Items of these modules are re-exported here, so the crate's paths are flat.
 
 pub mod angle;
-pub mod atmosphere;
-mod cloud_pass;
-pub mod clouds;
-mod cookies;
-pub use cookies::{COOKIE_LAYERS, Cookie};
 mod glass_mips;
 mod gpu_memory;
 pub mod mirror_occlusion;
@@ -38,12 +33,9 @@ mod gpu;
 mod lighting;
 pub mod pipeline_cache;
 mod pipelines;
-mod precip;
 mod puddles;
 mod render;
 mod resources;
-mod rt;
-mod rt_tex;
 mod scene;
 mod shaders;
 mod sky;
@@ -54,7 +46,6 @@ pub mod temporal;
 mod triple;
 mod uniforms;
 mod view;
-mod vol_fog;
 pub(crate) use frame_plan::*;
 pub use gpu::*;
 pub use lighting::*;
@@ -104,25 +95,8 @@ pub(crate) fn fsr1_enabled() -> bool {
     })
 }
 
-/// The enhanced path's post pipelines (post.wgsl).
-struct PostPipelines {
-    down_first: wgpu::RenderPipeline,
-    down: wgpu::RenderPipeline,
-    up: wgpu::RenderPipeline,
-    meter: wgpu::RenderPipeline,
-    adapt: wgpu::RenderPipeline,
-    /// Straight into the target, or gamma-encoded for FXAA.
-    tonemap: wgpu::RenderPipeline,
-    tonemap_encoded: wgpu::RenderPipeline,
-    /// The tone map's table of colours for this frame's grade and exposure.
-    tone_lut: wgpu::RenderPipeline,
-    fxaa: wgpu::RenderPipeline,
-    /// The picture as absolute radiance at half size, for the next frame's bounced light.
-    history: wgpu::RenderPipeline,
-}
-
 /// The pipelines of the main pass for one colour target format: the swap chain's, and
-/// the high-range one of the enhanced path.
+/// the high-range one the wet roads' reflections are laid into.
 struct PassPipelines {
     /// Single-sampled films, drawn after resolving the scene and its reflections.
     rain_pipelines: Vec<wgpu::RenderPipeline>,
@@ -147,10 +121,7 @@ pub struct Renderer {
     material_layout: wgpu::BindGroupLayout,
     mirror_visibility: mirror_occlusion::Visibility,
     pass: PassPipelines,
-    hdr_pass: Option<PassPipelines>,
-    /// Enhanced colour/mask without desktop ray-reflection surface attachments.
-    hdr_eye_pass: Option<PassPipelines>,
-    eye_pipeline_kit: Option<pipelines::passes::EyePipelineKit>,
+
     reflection_pass: Option<PassPipelines>,
     overlay_pipeline: wgpu::RenderPipeline,
     overlay_layout: wgpu::BindGroupLayout,
@@ -177,10 +148,6 @@ pub struct Renderer {
     temporal: Option<TemporalState>,
     temporal_failed: bool,
     temporal_window: bool,
-    /// Strength of the glow around nightmap-lit surfaces, from `Settings::nightmap_glow`. The
-    /// renderer keeps it separately from the lighting so a view that is not the player's own
-    /// (a mirror, a photo, an off-screen picture) can leave it out.
-    nightmap_glow: f32,
     temporal_kept: Option<temporal::Runtime>,
     /// The upscaler failed while the card was out of memory: the options it was drawn with,
     /// tried once more when the texture budget has had its time (`retry_upscaler`), its
@@ -193,23 +160,7 @@ pub struct Renderer {
     frame_generation: Option<temporal::FrameGeneration>,
     /// The frame's numbers, waiting for `temporal_present` at the end of it.
     temporal_pending: Option<TemporalFrame>,
-    /// The same, at the main pass's sample count (colour writes off):
-    /// its own depth laid first (see `encode_prefill`), so that its costly shading runs
-    /// once per visible surface.
-    prepass_msaa_pipelines: Option<[wgpu::RenderPipeline; 6]>,
-    prepass_eye_pipelines: Option<[wgpu::RenderPipeline; 6]>,
-    pane_mask: Option<pipelines::scene::PaneMaskPipelines>,
-    pane_depth: Option<((u32, u32), wgpu::TextureView, wgpu::BindGroup)>,
-    /// The ground albedo pass's pipelines (see `SceneBase::ground_pipeline_at`); none where
-    /// the enhanced path is left out or on OpenGL.
-    ground_pipelines: Option<[wgpu::RenderPipeline; 8]>,
-    /// Whether the camera group's slot 8 (the AO's picture) holds the ground albedo picture
-    /// instead - while the ambient occlusion is off, see `ground_should_bind`.
-    ground_bound: std::cell::Cell<bool>,
-    /// Ambient occlusion and its blur; none on OpenGL (GLES), whose shading language cannot
-    /// read a depth texture texel by texel - the pipelines failed there, AO off or not (#422).
-    ssao_pipeline: Option<wgpu::RenderPipeline>,
-    blur_pipeline: Option<wgpu::RenderPipeline>,
+
     /// (into two-channel targets: see `pipelines::ssao::Ssao`)
     plain_ssao_pipeline: Option<wgpu::RenderPipeline>,
     plain_blur_pipeline: Option<wgpu::RenderPipeline>,
@@ -224,8 +175,7 @@ pub struct Renderer {
     /// on the card (see `gpu_memory`).
     adapter: Option<wgpu::Adapter>,
     gpu_memory_seen: std::cell::RefCell<gpu_memory::Seen>,
-    /// The next frame stands alone (an offscreen picture): the exposure is there at once.
-    pub instant_exposure: bool,
+
     /// The next picture keeps its depth to be read back (`render_to_image_with_depth`): the
     /// depth prepass runs whatever else it would.
     pub(crate) depth_readback: bool,
@@ -240,7 +190,7 @@ pub struct Renderer {
     mirror_sampler: wgpu::Sampler,
     /// The addressing of the next material's textures (`[matl_texadress_*]`).
     pub address_next: std::cell::Cell<TexAddressing>,
-    /// The vehicles' road dirt the enhanced picture lays over them (`set_vehicle_dirt`).
+    /// The vehicles' road dirt the picture lays over them (`set_vehicle_dirt`).
     pub(crate) vehicle_dirt: vehicle_dirt::DirtState,
     /// The next material is lit at night by the tile light maps (`[LightMapMapping]`, the
     /// splines) instead of the map's lamps.
@@ -288,25 +238,24 @@ pub struct Renderer {
     pending_meshes: std::cell::RefCell<Vec<(MeshId, Vec<u8>)>>,
     /// What a freed mesh and a freed material hold (see `free_mesh`), made once.
     freed: std::cell::OnceCell<Freed>,
-    /// Enhanced+: the ray tracer (on a device with ray queries, see `RenderOptions::ray_tracing`).
-    rt: Option<rt::RayTracer>,
+
     /// Meshes share pages of buffers (the adapter draws with a base vertex).
     mesh_pages: bool,
     /// The size-keyed targets (see targets.rs): made on first use, let go of when unused.
     targets: Targets,
     /// The render scale: the pipelines that scale the 3D picture up to the window or copy a panel, and the governor's factor.
     scale: Upscale,
-    /// The sky: its layout, sampler, dome, the classic sky's weather, the enhanced clouds' noise, the sky table and the sky being computed.
+    /// The sky: its layout, sampler, dome, the classic sky's weather.
     sky: SkyRes,
     /// The lights' resources beside the scene's grid: coronas, smoke, snowfall, cookies, the tile light maps and the lamps in the fog.
     lights: LightRes,
-    /// The enhanced picture's post pass and exposure: pipelines, metering, the eye's adaptation, the lighting uniform and probe.
+    /// The presenting passes' sampler, the vehicles' road dirt and the storm's lightning.
     tone: ToneMapping,
     /// The sun's and the lamps' shadow maps, their pipelines, and the cascades as last drawn.
     shadows: ShadowRes,
     /// What the views drew in their last frames, which the next frame's culling and bundles go by.
     history: ViewHistory,
-    /// What the device's error handlers report: errors with multisampling or ray tracing on, out of memory, the device lost.
+    /// What the device's error handlers report: errors with multisampling on, out of memory, the device lost.
     errors: GpuErrors,
 }
 
@@ -358,7 +307,7 @@ pub struct RenderOptions {
     /// `OMSI_NO_BC=1` (the settings' `gpu_texture_compression`, for a driver that
     /// mishandles them).
     pub gpu_texture_compression: bool,
-    /// FXAA over the enhanced path's tone-mapped picture.
+    /// FXAA where there is no multisampling.
     pub fxaa: bool,
     /// The original's `performance_minObjSize` (see `Lighting::min_obj_size`, which may
     /// raise it for one picture, as the mirrors do).
@@ -366,9 +315,7 @@ pub struct RenderOptions {
     /// The original's `performance_maxObjDist` (m): objects farther away are not drawn
     /// unless they say `[noDistanceCheck]`. 0 = no limit.
     pub max_obj_dist: f32,
-    /// The mirrors of an Enhanced picture are shaded as the picture is (the settings'
-    /// `mirror_quality=enhanced`), not with the plain light (see `Renderer::render_inner`).
-    pub mirror_enhanced: bool,
+
     /// The mirrors show the sun's shadows (the window's shadow maps, as they were last drawn,
     /// are looked up from the mirror's camera: no shadow pass of their own).
     pub mirror_shadows: bool,
@@ -390,46 +337,13 @@ pub struct RenderOptions {
     /// The materials' reflection maps (`[matl_envmap]`: the shine of paint, chrome and
     /// glass). Off, nothing mirrors the sky photo - some players find it too strong.
     pub reflections: bool,
-    /// Enhanced graphics are not asked for: a phone or OpenGL then leaves their pipelines,
-    /// sky shader, cloud noise and probe out (compiling the ray-marched clouds' sky killed
-    /// Mali and Adreno drivers before the first frame, #364, #333, #316, #371). Asked for,
-    /// they are built where the texture layout supports them. Native desktop backends
-    /// keep them available for switching modes in-game.
-    pub no_enhanced: bool,
-    /// Fixed Vanilla session: omit PBR maps and specialize the classic shading module.
+
+    /// Fixed Classic session: omit PBR maps and specialize the classic shading module.
     /// Changing this requires reloading scene materials as well as pipelines.
     pub classic_only: bool,
-    /// The launcher's preview (the showroom) in plain graphics: no enhanced pipelines,
-    /// reflection probe or cloud noise are made for it, on any device.
+    /// The launcher's preview (the showroom) in plain graphics, on any device.
     pub preview_only: bool,
-    /// Enhanced+: the enhanced path with ray-traced sun shadows, ambient occlusion and
-    /// reflections, where the device can trace rays (hardware ray queries); elsewhere the
-    /// enhanced picture as it is.
-    pub ray_tracing: bool,
-    /// Experimental, with `ray_tracing`: ray-traced global illumination (the settings'
-    /// `rt_gi`) - the light the surfaces round a point send back to it, one diffuse bounce
-    /// traced at half size and gathered over the frames (rt/gi.rs). Read every frame: it
-    /// needs no rebuild.
-    pub rt_gi: bool,
-    /// The Enhanced picture's street-scale light: the sky's occlusion by houses and trees
-    /// over 18 m, and the light the surfaces send to each other (the settings'
-    /// `street_light`). `None`: as the chip allows (off on a small or shared one, see
-    /// `gpu_memory::lighter_picture`).
-    pub street_light: Option<bool>,
-    /// Which lights cast shadows in the Enhanced picture (the settings' `light_shadows`): 0
-    /// none, 1 the street lamps (looking down) and the vehicles' headlamps, 2 every light - the
-    /// spots too, along their own axis, and the lamps that shine every way in cube maps.
-    pub light_shadows: u8,
-    /// The clouds' shadow over the land and the sun's shafts through a broken sky (the settings'
-    /// `cloud_shadows`).
-    pub cloud_shadows: bool,
-    /// The glare round bright lights and the lamps' halo in the night air (the settings'
-    /// `light_glow`).
-    pub light_glow: bool,
-    /// The Enhanced picture's volumetric fog (the settings' `volumetric_fog`): the air
-    /// marched through, with the sun's shafts, the clouds' shadows and drifting banks of
-    /// fog (volumetric_fog.wgsl). Off, the analytic fog of the main pass as before.
-    pub volumetric_fog: bool,
+
     pub puddle_reflections: bool,
     pub max_scene: Option<(u32, u32)>,
     pub detailed_trees: bool,
@@ -454,23 +368,17 @@ impl Default for RenderOptions {
             fxaa: true,
             min_obj_size: 0.013,
             max_obj_dist: 0.0,
-            mirror_enhanced: false,
+
             mirror_shadows: false,
             mirror_particles: false,
             omsi_shadow_casters: false,
             distant_shadows: 0,
             shadow_blobs: true,
             reflections: true,
-            no_enhanced: false,
+
             classic_only: false,
             preview_only: false,
-            ray_tracing: false,
-            rt_gi: false,
-            street_light: None,
-            light_shadows: 1,
-            cloud_shadows: false,
-            light_glow: false,
-            volumetric_fog: true,
+
             puddle_reflections: true,
             max_scene: None,
             detailed_trees: false,
@@ -483,8 +391,8 @@ impl Default for RenderOptions {
 /// four times the pixels of its size in points - gets a 3D picture of about this many
 /// pixels, scaled up. The HUD is always drawn at full size. Elsewhere (a desktop card on a
 /// 1440p or 4K screen) the picture is drawn at full size up to 4K: scaled down to 2.8
-/// million pixels, a 4K screen showed a picture of 58 % its size, and the enhanced
-/// graphics looked like textures of low quality; the frame-rate governor still steps down
+/// million pixels, a 4K screen showed a picture of 58 % its size, which
+/// looked like textures of low quality; the frame-rate governor still steps down
 /// on a card that cannot keep up.
 pub const AUTO_SCALE_PIXELS: f32 = if cfg!(any(
     target_os = "macos",
@@ -502,45 +410,21 @@ pub const AUTO_SCALE_PIXELS: f32 = if cfg!(any(
 pub const MAX_LAMPS_PER_MESH: u32 = 63;
 pub const LAMP_CODE_STRIDE: u32 = 64;
 
-/// The enhanced pass's second target: r is 1 where the bus's own screens are
-/// (`MaterialExtra::screen`), 0 elsewhere - the glow takes no light from them and FXAA
-/// passes them through; g is 1 on an LED panel's own dots (`MaterialExtra::led`), which the
-/// glow's source keeps and multiplies up (see `post.wgsl`). b carries the puddle's
+/// The second target of a picture with wet roads' reflections: b carries the puddle's
 /// reflected-light weight; a is blend coverage. Sharing this attachment avoids another
 /// geometry pass or a full normal/material buffer just for water.
 const MASK_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-/// Enhanced+: the enhanced pass's third and fourth targets, what the ray-traced reflections
-/// start from (rt.wgsl): the surface's normal (xyz) and how much it reflects (w), and its
-/// view depth and roughness (rg) - all weighted by that reflection (premultiplied), so that
-/// a pane blended over a wet road leaves the stronger reflection's surface in them.
-const GBUF_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
-const AUX_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg16Float;
-/// The renderer is built for Enhanced+: its HDR pipelines and targets have the two above.
-static RT_GBUF: crate::AdapterBool = crate::AdapterBool::new(6);
-fn rt_gbuf() -> bool {
-    RT_GBUF.load(std::sync::atomic::Ordering::Relaxed)
-}
-/// The camera group holds the traced global illumination's result (binding 22, `t_gi`):
-/// with the ray tracing, on a device that takes a seventeenth texture in a shader stage. The
-/// scene's camera and material groups hold sixteen without it - the WebGPU default and all
-/// that the Intel Vulkan profile asks for (`intel_vulkan_profile`); there the scene shader
-/// reads no `t_gi` and the global illumination stays off (rt/gi.rs).
-static GI_BINDING: crate::AdapterBool = crate::AdapterBool::new(8);
-pub(crate) fn gi_binding() -> bool {
-    GI_BINDING.load(std::sync::atomic::Ordering::Relaxed)
-}
+
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
-/// The colour targets of a pipeline drawing into `format`: Enhanced and classic puddle
-/// shading draw into `HDR_FORMAT` with the screen mask beside it,
+/// The colour targets of a pipeline drawing into `format`: the puddle
+/// shading draws into `HDR_FORMAT` with the mask beside it,
 /// written by the scene's own shader only (`mask`), coverage-blended where the colour is.
 fn color_targets_for(
     format: wgpu::TextureFormat,
     blend: Option<wgpu::BlendState>,
     write: wgpu::ColorWrites,
     mask: bool,
-    gbuf: bool,
-    surfaces: bool,
 ) -> Vec<Option<wgpu::ColorTargetState>> {
     let mut v = vec![Some(wgpu::ColorTargetState {
         format,
@@ -564,36 +448,6 @@ fn color_targets_for(
                 wgpu::ColorWrites::empty()
             },
         }));
-        if surfaces {
-            // (premultiplied by the reflection's weight, the shader's alpha)
-            let over = blend.map(|_| wgpu::BlendState {
-                color: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                    operation: wgpu::BlendOperation::Add,
-                },
-                alpha: wgpu::BlendComponent {
-                    src_factor: wgpu::BlendFactor::One,
-                    dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                    operation: wgpu::BlendOperation::Add,
-                },
-            });
-            let write = if gbuf {
-                wgpu::ColorWrites::ALL
-            } else {
-                wgpu::ColorWrites::empty()
-            };
-            v.push(Some(wgpu::ColorTargetState {
-                format: GBUF_FORMAT,
-                blend: over,
-                write_mask: write,
-            }));
-            v.push(Some(wgpu::ColorTargetState {
-                format: AUX_FORMAT,
-                blend: over,
-                write_mask: write,
-            }));
-        }
     }
     v
 }
@@ -626,38 +480,11 @@ impl Renderer {
         self.deferred.take()
     }
 
-    /// Compile Enhanced+ colour-only pipelines once, when a headset session starts.
-    /// Desktop-only renderers never compile the headset variants.
-    pub fn prepare_xr_eye_pipelines(&mut self) {
-        if let Some(kit) = self.eye_pipeline_kit.take() {
-            let (pass, prefill) = kit.build(&self.device);
-            self.prepass_eye_pipelines = Some(prefill);
-            self.hdr_eye_pass = Some(pass);
-        }
-    }
-
-    fn main_pass(&self, enhanced: bool, reflections: bool, eye_color: bool) -> &PassPipelines {
-        if enhanced && eye_color {
-            self.hdr_eye_pass
-                .as_ref()
-                .or(self.hdr_pass.as_ref())
-                .unwrap()
-        } else if enhanced {
-            self.hdr_pass.as_ref().unwrap()
-        } else if reflections {
+    fn main_pass(&self, reflections: bool) -> &PassPipelines {
+        if reflections {
             self.reflection_pass.as_ref().unwrap()
         } else {
             &self.pass
-        }
-    }
-
-    fn prefill_pipelines(&self, eye_color: bool) -> Option<&[wgpu::RenderPipeline; 6]> {
-        if eye_color {
-            self.prepass_eye_pipelines
-                .as_ref()
-                .or(self.prepass_msaa_pipelines.as_ref())
-        } else {
-            self.prepass_msaa_pipelines.as_ref()
         }
     }
 

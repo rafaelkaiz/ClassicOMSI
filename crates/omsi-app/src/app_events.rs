@@ -660,7 +660,7 @@ impl ApplicationHandler for App {
         crate::game_lists::flush_settings(true);
         self.abort_optimiser();
         self.finish_session();
-        // (with the pipelines made since the start: puddles, Enhanced+)
+        // (with the pipelines made since the start: puddles)
         omsi_render::pipeline_cache::save();
         // ("playing now" ends with the game)
         self.integrations.presence = None;

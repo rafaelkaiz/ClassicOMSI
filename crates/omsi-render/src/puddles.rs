@@ -107,7 +107,6 @@ impl Pipelines {
         scene_shader: &wgpu::ShaderModule,
         camera_layout: &wgpu::BindGroupLayout,
         material_layout: &wgpu::BindGroupLayout,
-        enhanced: bool,
     ) -> Self {
         let texture = |binding, sample_type, view_dimension| wgpu::BindGroupLayoutEntry {
             binding,
@@ -149,7 +148,6 @@ impl Pipelines {
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
                     count: None,
                 },
-                texture(6, float, wgpu::TextureViewDimension::Cube),
                 texture(
                     7,
                     wgpu::TextureSampleType::Depth,
@@ -312,7 +310,7 @@ impl Pipelines {
                         multisample: Default::default(),
                         fragment: Some(wgpu::FragmentState {
                             module: scene_shader,
-                            entry_point: Some(if enhanced { "fs_puddle_vehicle" } else { "fs_puddle_vehicle_vanilla" }),
+                            entry_point: Some("fs_puddle_vehicle_vanilla"),
                             targets: &[Some(wgpu::ColorTargetState {
                                 format: HDR_FORMAT,
                                 blend: (kind == PIPE_BLEND || kind == PIPE_BLEND_NO_WRITE).then_some(wgpu::BlendState::ALPHA_BLENDING),
@@ -405,8 +403,7 @@ pub(super) struct Targets {
     blur_y_bg: wgpu::BindGroup,
     accumulate_bg: [wgpu::BindGroup; 2],
     resolve_bg: [wgpu::BindGroup; 2],
-    pub(super) down_bg: wgpu::BindGroup,
-    pub(super) tonemap_bg: [wgpu::BindGroup; 2],
+
     pub(super) classic_bg: wgpu::BindGroup,
 }
 
@@ -523,7 +520,6 @@ impl Targets {
                         binding: 5,
                         resource: wgpu::BindingResource::Sampler(&r.tone.post_sampler),
                     },
-                    binding(6, &r.tone.probe.as_ref().unwrap().view),
                     binding(7, &hit_depth_view),
                     binding(8, &vehicle_view),
                     binding(9, history_view),
@@ -538,31 +534,6 @@ impl Targets {
         // (frame i writes history[i] from the filtered rays and the other history)
         let accumulate_bg = [group(&filtered, &history[1]), group(&filtered, &history[0])];
         let resolve_bg = [group(&history[0], none), group(&history[1], none)];
-        let post_group = |base, adapt, screen_mask| {
-            r.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some("post with puddle reflections"),
-                layout: &r.tone.post_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: r.tone.post_buf.as_entire_binding(),
-                    },
-                    binding(1, &view),
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::Sampler(&r.tone.post_sampler),
-                    },
-                    binding(3, base),
-                    binding(4, adapt),
-                    binding(5, screen_mask),
-                ],
-            })
-        };
-        let down_bg = post_group(&hdr.mask, &r.white_texture.view, &r.black_texture.view);
-        let tonemap_bg = [
-            post_group(&hdr.up[0], &r.tone.adapt_views[0], &hdr.mask),
-            post_group(&hdr.up[0], &r.tone.adapt_views[1], &hdr.mask),
-        ];
         let classic_bg = r.picture_group(&view);
         Self {
             size,
@@ -585,8 +556,7 @@ impl Targets {
             blur_y_bg,
             accumulate_bg,
             resolve_bg,
-            down_bg,
-            tonemap_bg,
+
             classic_bg,
         }
     }
@@ -604,11 +574,7 @@ impl Renderer {
         lighting: &Lighting,
         ro: DVec3,
     ) -> bool {
-        if self.puddles.is_none()
-            || self.targets.ao.is_none()
-            || self.tone.probe.is_none()
-            || (cu.post[0] > 0.5 && self.sky.sky_state.is_none())
-        {
+        if self.puddles.is_none() || self.targets.ao.is_none() {
             return false;
         }
         let Some(hdr) = self.targets.hdr_targets.get(&(w, h)) else {
@@ -641,23 +607,9 @@ impl Renderer {
                 camera.near,
             )
         });
-        let enhanced = cu.post[0] > 0.5;
-        let surround = if enhanced {
-            let st = self.sky.sky_state.as_ref().unwrap();
-            [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z]
-                .into_iter()
-                .map(|n| atmosphere::sh_irradiance(&st.sh, n))
-                .sum::<Vec3>()
-                * (0.25 / (6.0 * std::f32::consts::PI))
-        } else {
-            // Exactly the sky sheen replaced in shade_vanilla; no Enhanced exposure.
-            lighting.secondary * 0.5 + lighting.sun_color * lighting.sun_intensity * 0.35
-        };
-        let pre = if enhanced {
-            self.tone.exposure.unwrap_or(0.0).exp()
-        } else {
-            1.0
-        };
+        // Exactly the sky sheen replaced in shade_vanilla.
+        let surround =
+            lighting.secondary * 0.5 + lighting.sun_color * lighting.sun_intensity * 0.35;
         // (low: no capture of the player's vehicle - the screen-space rays still find it)
         let origins = if low {
             Vec::new()
@@ -691,11 +643,9 @@ impl Renderer {
                 cu.world_origin[0],
                 cu.world_origin[1],
                 lighting.rain.clamp(0.0, 1.0) * (1.0 - lighting.snow.clamp(0.0, 1.0)),
-                PROBE_MIPS as f32,
+                0.0,
             ],
-            sky: (surround * pre)
-                .extend(self.tone.probe.as_ref().unwrap().scale * pre)
-                .to_array(),
+            sky: surround.extend(0.0).to_array(),
             projection_trace: [
                 proj.z_axis.z,
                 proj.w_axis.z,
@@ -709,13 +659,7 @@ impl Renderer {
                 origins.len() as f32,
                 w as f32,
                 h as f32,
-                if enhanced {
-                    1.0
-                } else if lighting.classic {
-                    0.0
-                } else {
-                    -1.0
-                },
+                if lighting.classic { 0.0 } else { -1.0 },
             ],
             vehicle_parts: parts,
             quality: {
@@ -1016,7 +960,7 @@ fn selected_entry_batches<'a>(
     out
 }
 
-// Match the enhanced shader's glass classification, excluding rain films, decals and
+// Match the scene shader's glass classification, excluding rain films, decals and
 // unlit screens. Their colour is already composited over the actual window surface.
 fn reflection_glass(u: &MaterialUniform) -> bool {
     u.extra[0] < 0.5

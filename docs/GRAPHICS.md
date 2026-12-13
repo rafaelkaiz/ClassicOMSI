@@ -10,103 +10,19 @@ Choose the mode in **Settings → Graphics → Graphics** (`graphics` in `settin
 
 | Mode | What it draws |
 | --- | --- |
-| **Vanilla** (`vanilla`) | as OMSI 2 draws it by default: sun shadows off, no ambient occlusion, detail grain, snow cover or rain drops of ClassicOMSI's own |
-| **Vanilla+** (`vanilla_plus`, default) | the same renderer with those extras |
-| **Enhanced** (`enhanced`) | ClassicOMSI's physically based renderer |
-| **Enhanced + Real-Time Ray Tracing** | Enhanced with hardware ray tracing (the old name: Enhanced+) |
+| **Classic** (`classic`) | as OMSI 2 draws it by default: sun shadows off, no ambient occlusion, detail grain, snow cover or rain drops of ClassicOMSI's own |
+| **Classic Plus** (`classic_plus`, default) | the same renderer with those extras |
 
-`--enhanced` and `--enhanced-plus` choose a mode for one game from the command line. A settings
-file with `graphics=enhanced_plus` reads as Enhanced with ray tracing on.
+A settings file or a graphics profile of openOMSI is read too: its Vanilla is Classic, and every other
+mode of it is Classic Plus. The options ClassicOMSI does not have are left out.
 
-**Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Vanilla
-or off in Enhanced, including with Real-Time Ray Tracing. The Low preset starts them off; the
-other presets start them on, and changing them afterwards leaves the mode alone.
+**Sun shadows** (`shadows`) are a separate switch in both modes: they can be turned on in Classic. The
+Low preset starts them off; the other presets start them on, and changing them afterwards leaves the
+mode alone.
 
-### Enhanced
-
-Enhanced uses high-range lighting with energy-conserving diffuse light and GGX reflections
-(roughness from `[matl_envmap]`). It adds:
-
-- a computed atmosphere that also lights the scene: Rayleigh scattering, ozone, haze that changes
-  with the weather, and light scattered many times over. It gives the blue hour its depth and the
-  sunset its colour, different every evening;
-- clouds lit by the sun at their own height, so they glow pink after sunset; high veils dim the
-  sun, and a passing cumulus takes it away from the street;
-- the moon where it really is, with its real phase; stars where the sky is dark enough; a city's
-  lamps lighting its own haze and clouds;
-- contact-hardening sun shadows, aerial perspective and height fog;
-- automatic exposure like a camera, a glow only real highlights produce, and a photographic tone
-  curve with FXAA (`post_aa`).
-
-The bus's own screens (IBIS, ticket and HTML terminals, LCDs) dim at night as a real dashboard's
-do. Gauges and LED destination matrices are left as they are. A mod can mark a material as its
-own light with `[matl_glow]` (see [Content formats](FORMATS.md)).
-
-### Real-Time Ray Tracing
-
-**Real-Time Ray Tracing** (`ray_tracing=1`, Enhanced only, from the next start) lets the
-graphics card trace rays. It needs Apple M3/M4 or newer, or an NVIDIA RTX / AMD RDNA 2 card or
-newer through Vulkan or DirectX 12. Elsewhere, or when the driver refuses, the game draws
-Enhanced.
-
-Every solid mesh within 420 m goes into an acceleration structure each frame. The picture then
-traces:
-
-- the sun's shadow per pixel: soft away from its caster, crisp at the contact (cut-out leaves and
-  fences keep the shadow map);
-- the sky's occlusion within two metres;
-- reflections on wet roads, water, glass and lacquered paint, including what is off screen.
-
-Its occlusion and reflections are tied to ray tracing; the sun's shadows can still be switched
-off with **Sun shadows**.
-
-#### Ray-traced global illumination (experimental)
-
-**Ray-traced global illumination** (`rt_gi=1`, default *Off*) works only while Real-Time Ray
-Tracing is on and can be switched on and off during the drive. It traces the light that surfaces
-send to each other:
-
-- a ray per 4 x 4 pixels leaves each surface within 160 m of the camera in a new direction every
-  frame and looks up to 40 m;
-- where it meets something the last frame's picture showed, it brings back the light the picture
-  had there: everything the scene was lit with (the lamps with their shadows, lit windows and
-  signs) and the bounced light already in it, so the light bounces on from frame to frame;
-- where it meets something off the picture or hidden, that surface is lit by the sun (with its
-  own shadow ray), the sky, the street lamps of the light grid (without their shadow maps) and
-  its own light if it is an unlit material; panes let part of the light through;
-- the rays are gathered over up to 24 frames and over the pixels round each, then brought up to
-  the full picture.
-
-The result replaces approximations of Enhanced:
-
-- the sky light is dimmed by how much of it the rays saw within 40 m (not only within the
-  occlusion's two metres; the ground part of the sky light is replaced by the light the rays
-  brought back from the real ground);
-- the bounced light replaces the multi-bounce brightening of the occlusion and the lamps' guessed
-  bounce from the ground;
-- a rough surface reflects the sky only as much as its rays saw it, so ceilings, the saloon and
-  the space under a roof lose the grey sheen of an open sky;
-- in the saloon the even cabin light keeps a quarter of its share; the rest comes in through the
-  windows and off the seats, the floor and the walls.
-
-The difference is largest in the saloon with a low sun and in enclosed places; on an open square
-it is small.
-
-It costs about 2 ms a frame on an Apple M4 at 1920x1080 (the rays 1.1 ms, the denoiser 0.8 ms,
-the picture taken for the next frame 0.1 ms).
-
-Limits:
-
-- the bounced light lags a few frames behind fast changes (a door opening, a passing bus) and
-  can shimmer in motion;
-- what the picture does not show (behind the camera, round a corner) is lit without the saloon
-  lamps, headlamps, lit windows and the moon;
-- the ground drawn from its albedo picture gets no traced light (as it
-  gets no traced occlusion there), and a graphics card that takes only 16 textures a shader
-  stage (the Intel Vulkan profile) has no global illumination.
-
-`OMSI_DEBUG_ENHANCED=18` shows the bounced light alone, `19` the share of the sky light that
-reaches each point (magenta where nothing was traced).
+The bus's own screens (IBIS, ticket and HTML terminals, LCDs) and its gauges are drawn as the bus's
+files say. A mod can mark a material as its own light with `[matl_glow]` (see
+[Content formats](FORMATS.md)).
 
 ## Quality presets
 
@@ -115,12 +31,12 @@ is shown; anything else reads *Custom*.
 
 | Preset | Mode | Main changes |
 | --- | --- | --- |
-| **Low** | Vanilla | no MSAA, 75 % render scale, 512 shadows, sun shadows off, 128 mirrors (economical), 300 m view, few small objects, low rain, no puddles |
-| **Medium** | Vanilla+ | the defaults: 2x MSAA, 8x anisotropic, 2048 shadows, 256 mirrors |
-| **High** | Enhanced | 2x MSAA, street lamps and vehicles cast shadows, low puddles |
-| **Extra** | Enhanced | 4x MSAA, 512 mirrors, cloud shadows, glow of lights, street light Auto, full puddles |
-| **Max** | Enhanced | 16x anisotropic, 4096 shadows, every light casts shadows, mirrors as the picture, 2000 m view and 1500 m objects, street light On |
-| **Ultra** | Enhanced | Max plus Real-Time Ray Tracing |
+| **Low** | Classic | no MSAA, 75 % render scale, 512 shadows, sun shadows off, 128 mirrors (economical), 300 m view, few small objects, low rain, no puddles |
+| **Medium** | Classic Plus | the defaults: 2x MSAA, 8x anisotropic, 2048 shadows, 256 mirrors |
+| **High** | Classic Plus | 4x MSAA, 16x anisotropic, 512 mirrors |
+| **Extra** | Classic Plus | 4096 shadows, far shadow distance, smaller objects |
+| **Max** | Classic Plus | 1024 mirrors, all small objects, 2000 m view and 1500 m objects |
+| **Ultra** | Classic Plus | 8x MSAA, farthest shadow distance, mirrors redrawn every frame |
 
 The video memory is left as it is. **Sun shadows** can be changed after any preset: Low starts
 with them off, the others with them on.
@@ -131,55 +47,12 @@ settings are saved first; **Restore my previous settings** brings them back.
 
 ## Light and shadows
 
-### Light has shadows
-
-**Light has shadows** (`light_shadows`, Enhanced, default *Off*):
-
-- **Street lamps and vehicles** (`street`): the twenty street lamps, floodlights and platform
-  lights that light the view most each get a shadow map looking down from their head. The
-  headlamps of your bus and of the cars in front of the camera get one along the road. Your own
-  saloon's lamps get sixteen more, drawn in the bus's frame (seats, rails and panels cast shadows;
-  moving parts are left out until they stop).
-- **Every light** (`all`): spots that are no headlamp look along their own axis, and the two
-  strongest lamps that shine every way get a cube map, so a wall far to their side also blocks
-  them.
-
-A pole, a car or a wall then keeps a lamp's light off what lies behind it, and the lamps' beams
-in fog, rain and snow are cut by the same maps. In Enhanced the ground is lit by these lamps
-only; the baked lamp pools of the map belong to Vanilla and Vanilla+. The maps are kept while
-nothing in them moves and take about 8 MB at shadow size 2048 (33 MB at 4096).
-
-### Street light, clouds and fog
-
-| Option | What it adds | Cost |
-| --- | --- | --- |
-| **Street light** (`street_light`) | the shade of houses and trees over a street, and the light surfaces send each other | about 0.5 ms a frame (M4, 1080p) |
-| **Cloud quality** (`cloud_quality`) | Low: the same clouds, a little grainier at the edges | Low saves about 0.8 ms |
-| **Cloud shadows and light shafts** (`cloud_shadows`) | the clouds' shadow over a 9 km square, moving with the wind; sun shafts through gaps out to 7 km | |
-| **Glow of lights** (`light_glow`) | lens glare round bright lights, halos in the night air | |
-| **Volumetric fog** (`volumetric_fog`) | fog you can see the light in: shafts, mist banks, cloud shadows in the air | off saves about 1 ms |
-
-**Street light** *Auto* turns it on except on a small or shared graphics chip, and the optimiser
-turns it off when the graphics card is the limit.
-
-### Other light options
-
 - **Brightness** (`brightness`, 0–150 %): how bright the world's light is, on every map and in
   every weather; 100 % keeps the original look. It is a player preference in Graphics, not a
   property of the weather, so changing maps or loading a saved situation does not change it. An
   old `br=` in custom weather is still read and written, but no longer sets the brightness.
-- **Road glare** (`road_glare`, 0–200 %): highlights of the sun, headlights and street lamps on
-  roads and ground in Enhanced, wet roads included. Daylight is not changed.
 - **Traffic headlight brightness** (`traffic_headlights`, 0–200 %): other vehicles' headlamp
-  glow and beams on the road, in every mode. Your bus and street lamps are not changed.
-- **Night brightness** (`night_brightness`): lifts the night in Enhanced.
-- **Nightmap glow** (`nightmap_glow`, Off to 4): soft glow and blur around surfaces lit by a
-  night map in the main view of Enhanced, like an exterior display, but not a light map or an
-  LED panel's own glow. Off by default; mirrors, photos, off-screen pictures and headset eyes
-  keep their original look.
-- **LED glow** (`led_glow`, 0–15): how bright an LED destination matrix's dots burn, with a halo.
-- **LED mip strength** (`led_mips`, 0–4): how sharp an LED matrix stays. 0 gives the sharpest
-  dots and the worst shimmer; 4 is calm; 1.3 keeps the dots a couple of pixels across.
+  glow and beams on the road, in both modes. Your bus and street lamps are not changed.
 - **OMSI's shadow meshes** (`shadow_blobs`): the flat blob under a vehicle (`[isshadow]`), laid
   on the road. Off, only the sun shadow map shades under a vehicle.
 - **Shadows cast by** (`shadow_casters`): every solid mesh, or only the `[shadow]` meshes as in
@@ -205,16 +78,16 @@ saloon lights to matter.
 
 ### Spray
 
-On a wet road every vehicle's tyres throw up spray, in every mode: a fan of water behind each
+On a wet road every vehicle's tyres throw up spray, in both modes: a fan of water behind each
 wheel and a mist that drifts and settles. It grows with the square of the speed and the depth of
 the puddle, and a bus throws more than a car. Spray shows within 100 m of the camera, at most
 1400 puffs at once, and never inside the bus you are in. Some stock vehicles also spray through
 their own `[smoke]` on a road wet through.
 
-### Puddles and Real-Time Reflections
+### Puddles
 
-Wet roads mirror what stands round them when **Reflective objects reflect** is above 0. The
-setting is called **Puddles**, or **Real-Time Reflections** in Enhanced (`puddles`):
+Wet roads mirror what stands round them when **Reflective objects reflect** is above 0
+(**Puddles**, `puddles`):
 
 - **High** (default): traced up to 100 m at half the picture's size; your own bus (up to three
   coupled parts) is mirrored as real geometry out to 60 m.
@@ -222,8 +95,7 @@ setting is called **Puddles**, or **Real-Time Reflections** in Enhanced (`puddle
 - **Off**: no puddle reflections. Reflections on paint and glass stay.
 
 From inside the bus they are seen through the windows, dimmed by the glass and the rain on it.
-Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sky only. Enhanced
-also shades shallow rain ripples.
+Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sky only.
 
 ### Vehicle smoke
 
@@ -233,17 +105,17 @@ and spray keep their own settings. It works at once.
 
 ### Snow
 
-**Built-up snow on roads and roofs** (`road_snow`, off by default, not in Vanilla): while it
+**Built-up snow on roads and roofs** (`road_snow`, off by default, not in Classic): while it
 snows, snow builds up on roads and roofs, with ruts and tyre tracks, and thaws again. Off, the
 weather's own road snow of OMSI 2 is used.
 
 ### Road dirt
 
-**Road dirt on the vehicles** (`procedural_dirt`, on by default, Enhanced and Enhanced+ only):
+**Road dirt on the vehicles** (`procedural_dirt`, on by default):
 every bus, including stock, DLC and old mod buses, gathers road dirt where it would land, with
 no dirt texture of its own needed. It takes the place of the bus's own dirt overlay (OMSI's
 `Dirt_Norm` layer): with the setting on the overlay is hidden, off the overlay shows as in OMSI 2,
-never both. Vanilla and Vanilla+ always show the bus's own dirt.
+never both.
 
 - **Wet roads:** spray behind and above each wheel, on the lower sides and on the back, where
   the air behind the bus lays a film that reaches higher up.
@@ -259,7 +131,7 @@ How fast it builds up: an hour on wet roads leaves the wheel arches and lower si
 an hour on dry roads barely shows. Only the outside of the body is dirtied: surfaces near the
 `.bus` file's `[boundingbox]` that face out of it. Interior panels, seats and the dashboard stay
 clean. The `Dirt_Norm` and `DirtRate` variables are kept for the scripts, and the windscreen's
-dirt that the wipers clear stays. Dirt is drawn on the six vehicle bodies nearest the camera that
+dirt that the wipers clear stays. Dirt is drawn on the eight vehicle bodies nearest the camera that
 have any. Modders can switch it off for a bus, change how fast it gathers, lay it out on a box of
 their own and keep materials clean (see [Road dirt](MODDING.md#road-dirt)).
 `OMSI_ROAD_DIRT` sets the dirt on every vehicle for pictures (see
@@ -377,9 +249,7 @@ build). With ANGLE the log names the adapter `ANGLE (…Direct3D11…)`.
 
 **Mirrors** (`mirror_size`) sets the resolution of the bus's mirror pictures (0 turns them off).
 **Bus mirror refresh** (`mirror_refresh`) sets how often they are drawn: *None* (a frozen
-picture), *Economical*, *Full* or *Every frame*. **Mirror quality** *As the picture* draws the
-mirrors of an Enhanced picture with its light, sky and sun shadows; *Standard* uses plain light,
-which costs a weak card less. **Shadows in the mirrors** and **Smoke and spray in the mirrors**
+picture), *Economical*, *Full* or *Every frame*. **Shadows in the mirrors** and **Smoke and spray in the mirrors**
 add those (both off).
 
 ### Mirror panels
