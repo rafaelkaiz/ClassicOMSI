@@ -27,6 +27,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   kerbs and walls. ([openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763), [@flnbrt](https://github.com/flnbrt))
 - **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
   displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
+  map's author placed. It switched the dynamic ones only.
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo. ([openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759), [@yazouv](https://github.com/yazouv))
