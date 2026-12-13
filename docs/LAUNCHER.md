@@ -515,7 +515,6 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Boarding (`boarding`) | Pay and take the ticket, The driver sells the ticket, Just walk in | Pay and take the ticket |
 | Standing passengers (`standing_chance`) | Never, 5 % to Always | 5 % |
 | Passenger animations (`passenger_animation`) | Original OMSI, or Natural (procedural, with IK) | Original OMSI |
-| Character models (`character_models`) | Original, or High quality (Rocketbox avatars) | Original |
 | Passengers pay the exact fare (`exact_fare`) | off: they overpay and need change | on |
 | Passengers react to bad driving (`pax_bad_driving`) | complaints, getting off early | on |
 | Passenger connections between lines (`passenger_connections`) | onward trips, single player only | off |
@@ -530,13 +529,6 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Ability to get up (`get_up`) | `Ctrl+Shift+G` gets up and walks | off |
 | Start with a full tank (`full_tank`) | | on |
 | Trip summary (`trip_summary`) | | on |
-
-**High quality** character models draw the people with 91
-[Microsoft Rocketbox avatars](https://github.com/microsoft/Microsoft-Rocketbox) with living faces:
-they blink, look about, smile when they pay and move their lips. It is drawn on your computer
-only; where people go, sit and pay does not change, and in multiplayer the others see their own
-people. The avatars are downloaded once (about 310 MB, into `~/.classicomsi/avatars`); until then
-the people stay the content's own.
 
 ### Traffic
 

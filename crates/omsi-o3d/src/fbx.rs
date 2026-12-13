@@ -44,66 +44,6 @@ fn load_opts() -> ufbx::LoadOpts<'static> {
     }
 }
 
-#[derive(Debug, Clone, Default)]
-pub struct Clip {
-    pub fps: f32,
-    pub names: Vec<String>,
-    pub frames: Vec<Vec<(Vec3, Quat)>>,
-}
-
-pub fn parse_fbx_clip(bytes: &[u8]) -> Result<Clip, O3dError> {
-    let scene =
-        ufbx::load_memory(bytes, load_opts()).map_err(|e| err(e.description.as_ref() as &str))?;
-    let stack = scene
-        .anim_stacks
-        .iter()
-        .next()
-        .ok_or_else(|| err("no animation"))?;
-    let fps = if scene.settings.frames_per_second > 1.0 {
-        scene.settings.frames_per_second
-    } else {
-        30.0
-    };
-    let joints: Vec<usize> = (0..scene.nodes.len())
-        .filter(|&i| scene.nodes[i].bone.is_some())
-        .collect();
-    if joints.is_empty() {
-        return Err(err("no skeleton"));
-    }
-    let names = joints
-        .iter()
-        .map(|&i| (scene.nodes[i].element.name.as_ref() as &str).to_string())
-        .collect();
-    let n = (((stack.time_end - stack.time_begin) * fps).round() as usize).clamp(1, 3_000);
-    let mut frames = Vec::with_capacity(n);
-    for f in 0..n {
-        let t = stack.time_begin + f as f64 / fps;
-        let s = ufbx::evaluate_scene(&scene, &stack.anim, t, ufbx::EvaluateOpts::default())
-            .map_err(|e| err(e.description.as_ref() as &str))?;
-        frames.push(
-            joints
-                .iter()
-                .map(|&i| {
-                    (
-                        pos_rh(&s.nodes[i].node_to_world),
-                        rot_rh(&s.nodes[i].node_to_world),
-                    )
-                })
-                .collect(),
-        );
-    }
-    Ok(Clip {
-        fps: fps as f32,
-        names,
-        frames,
-    })
-}
-
-pub fn load_clip(path: &Path) -> Result<Clip, O3dError> {
-    let bytes = std::fs::read(path).map_err(|e| err(format!("{}: {e}", path.display())))?;
-    parse_fbx_clip(&bytes)
-}
-
 /// Read an FBX file's bytes (`path` names it: textures are looked for beside it).
 pub fn parse_fbx(bytes: &[u8], path: &Path) -> Result<Mesh, O3dError> {
     let scene =

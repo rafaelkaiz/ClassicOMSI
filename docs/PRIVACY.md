@@ -8,7 +8,7 @@ Some functions reach services of others. What they see is your IP address and th
 | Function | Who is asked | Switched off with |
 | --- | --- | --- |
 | Update check, list of broken versions | GitHub (`rafaelkaiz/ClassicOMSI`) | **Settings → General → Updates** |
-| Plugin catalog, add-ons list, avatar and ambience packs | GitHub (repositories of `openOMSI-org`) | not opening those pages, or not downloading the packs |
+| Plugin catalog, add-ons list, ambience pack | GitHub (repositories of `openOMSI-org`) | not opening those pages, or not downloading the pack |
 | Community pictures of the loading screen | GitHub (`openOMSI-org/GameImages`) | pictures of your own, see [Loading screen](LOADING_SCREEN.md) |
 | Public server list and the official openOMSI server | openOMSI's list service, the `ntfy.sh` relay | not opening **Multiplayer** |
 | Joining or hosting a session | the host and the players of that session, and the tunnel or relay the host chose | not playing online |

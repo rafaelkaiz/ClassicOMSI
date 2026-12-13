@@ -59,7 +59,6 @@ The list is kept in `crates/omsi-cfg/src/flags.rs`. A test there fails when the 
 | `OMSI_OPENXR_SCALE` | number; default: the setting | VR: render scale of the eyes. |
 | `OMSI_OPENXR_MIRROR_RATE` | number; default: the setting | VR: how often the mirrors are redrawn. Negative: every mirror every frame. |
 | `OMSI_MIRROR_HUD` | number; default: the setting | Mirror HUD mode. |
-| `OMSI_CHARACTER_MODELS` | `original` or `improved`; default: the setting | Character models for this session: OMSI's people, or the Microsoft Rocketbox avatars (drawn on this computer only). |
 | `OMSI_PAX_ANIMATION` | `original` or `enhanced`; default: the setting | Passenger animation for this session: OMSI's, or procedural IK. |
 | `OMSI_HTML_ENGINE` | `modern`; default `classic` | Run every `[htmltexture]` page on the modern engine (flexbox, modern JavaScript), not only pages that ask for it with `<meta name="omsi-engine" content="modern">`. For comparing the two. |
 | `OMSI_HTML_FALLBACK_FONT` | font file | Font for HTML page characters that Inter lacks (Hangul, CJK). Without it: Malgun Gothic (Windows) or AppleGothic (macOS). |
@@ -145,7 +144,6 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | `OMSI_USER_DIR` | folder; default `~/.classicomsi` | The settings folder (settings, logs, caches), instead of `~/.classicomsi` or the one `classicomsi-folders.cfg` beside the program names (see [LAUNCHER.md](LAUNCHER.md)). |
 | `OMSI_CONTENT_ZIP` | paths, separated like `PATH` | Extra content archives, as `--content-zip`. |
 | `OMSI_AMBIENCE_DIR` | folder | Folder of the ambience recordings (with its `pack.json`), instead of `ambience` beside the program or in `~/.classicomsi`. |
-| `OMSI_AVATARS_DIR` | folder | Folder of the passenger avatars (with its `pack.json`), instead of `avatars` beside the program or in `~/.classicomsi`. |
 | `OMSI_TROLLEY_FILE` | file | An overhead wire description to use instead of the map's own `trolley.txt`. |
 | `OMSI_TOMORROW_API_KEY` | key; default: read from the key file | Private Tomorrow.io API key for live weather. Never put it in map files or logs. |
 | `OMSI_TOMORROW_KEY_FILE` | file; default `settings/tomorrow-api-key.txt` | Private text file holding your Tomorrow.io API key. |
@@ -222,7 +220,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_CULL` | number; unset: off | Log what near and in the picture is left out of the draw list, and why. |
 | `OMSI_DEBUG_DOORS` | flag | Log the door variables of AI buses twice a second. |
 | `OMSI_DEBUG_DRAWS` | flag | Log how many instances changed per prepare. |
-| `OMSI_DEBUG_FACE` | text | Log the avatars' faces as they are posed (the strongest expressions of the near faces, once a second); `smile`, `open` or `blink` also puts that expression on every face. |
 | `OMSI_DEBUG_FLICKER` | flag | Log near instances drawn in one frame and not the next (objects blinking). |
 | `OMSI_DEBUG_FLOAT` | flag | Log objects floating over the ground while placing them. |
 | `OMSI_DEBUG_FOOT` | flag | Log where the walking avatar is drawn. |
@@ -481,8 +478,6 @@ Read only by `cargo test` and the examples, never by the game.
 | `OMSI_AUDIT_LINE` | number | bus_audit example: the line (number and letter code) the IBIS typist enters instead of the bus's own. |
 | `OMSI_PICK_BUSES` | text | cargo test -p omsi-app installed_switches_stay_reachable_from_inside: more .bus files to check, by commas (under the root, or absolute). |
 | `OMSI_API_BLESS` | flag | cargo test -p omsi-plugin api_manifest: write docs/plugin-api.json and the reference tables of docs/PLUGINS.md again from the plugin API registry. |
-| `OMSI_TEST_AVATAR` | text | Test only: an avatar FBX for the avatar loading test (`cargo test -p omsi-sim a_rocketbox_avatar_loads -- --ignored`). |
-| `OMSI_TEST_CLIPS` | text | Test only: a folder of Rocketbox motion clips (`f_walk_neutral_01.fbx`, ...) for the clip test (`cargo test -p omsi-sim rocketbox_clips -- --ignored`, with `OMSI_TEST_AVATAR`). |
 | `OMSI_TEST_PACKAGE_MAP` | text | Test only: the global.cfg of a map that carries a package, for the launcher route map test (`cargo test -p omsi-launcher-model the_package_of_a_real_map_is_exported -- --ignored`). |
 | `OMSI_TEST_WINE_DIR` | text | Plugin demo test: folder holding omsi-plugin-host.exe for Wine. |
 | `OMSI_TEST_LEGACY_TROLLEY_DRIVE` | flag | Test only: set by the trolley test on the child process it starts to run itself with the realistic physics on. |
