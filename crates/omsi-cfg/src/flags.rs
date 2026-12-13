@@ -222,7 +222,6 @@ flags! {
     OMSI_DEBUG_CULL: Num, Debug, Frame, "off", "Log what near and in the picture is left out of the draw list, and why.";
     OMSI_DEBUG_DOORS: Bool, Debug, Use, "off", "Log the door variables of AI buses twice a second.";
     OMSI_DEBUG_DRAWS: Bool, Debug, Frame, "off", "Log how many instances changed per prepare.";
-    OMSI_DEBUG_DRIVER: Bool, Debug, Use, "off", "Log the driver figure's settling (grips, wrists, elbows).";
     OMSI_DEBUG_FACE: Text, Debug, Use, "-", "Log the avatars' faces as they are posed (the strongest expressions of the near faces, once a second); `smile`, `open` or `blink` also puts that expression on every face.";
     OMSI_DEBUG_FLICKER: Bool, Debug, Frame, "off", "Log near instances drawn in one frame and not the next (objects blinking).";
     OMSI_DEBUG_FLOAT: Bool, Debug, Use, "off", "Log objects floating over the ground while placing them.";
@@ -286,8 +285,6 @@ flags! {
     OMSI_DEBUG_WALLS: Bool, Debug, Use, "off", "Log the walls a walking player slides along.";
     OMSI_DEBUG_WARP: Bool, Debug, Use, "off", "Log crossings whose ground was moved by more than a metre.";
     OMSI_DEBUG_WHEELS: Bool, Debug, Use, "off", "Log where the wheel meshes of every vehicle type turn.";
-    OMSI_DRIVER_HANDS: Text, Test, Use, "-", "left,right: both driver hands held at these angles (grip close-ups).";
-    OMSI_DRIVER_SHIFTER: Text, Test, Use, "-", "Part of a variable or file name: force the shifter the driver's hand uses; off: both hands on the wheel.";
     OMSI_DRIVE_PROFILE: Text, Test, Use, "-", "Offscreen: \"t throttle brake [steer]/...\" piecewise constant pedals (crash/kerb tests).";
     OMSI_DRIVE_V0: Num, Test, Use, "-", "Offscreen: the bus's speed in km/h on the first frame.";
     OMSI_DUMP_CLASSES: Bool, Debug, Use, "off", "mapgen_dump example: paint the paving by class (road, footway, yard) in telling colours.";

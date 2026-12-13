@@ -818,10 +818,9 @@ impl Offscreen<'_> {
                 );
             }
         }
-        // the driver's hands follow the wheel frame by frame (as in the window), so
-        // that the snapshots show them where the hand-over-hand has got to
+        // the driver moves with the bus frame by frame (as in the window)
         if settings.driver && !snapshot_times.is_empty() {
-            player.sync_driver(renderer, scene, dt, true, false);
+            player.sync_driver(renderer, scene, true, false);
         }
         // OMSI_SUSP_TRACE=<csv>: every frame, the body's height and vertical speed and
         // each wheel's travel, load and the ground under it (bumps and hops)
@@ -1198,7 +1197,6 @@ impl Offscreen<'_> {
                 scene,
                 lan_audio.as_ref(),
                 &frame,
-                dt,
             );
             sim_view
                 .lan

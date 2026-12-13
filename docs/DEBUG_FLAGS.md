@@ -222,7 +222,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_CULL` | number; unset: off | Log what near and in the picture is left out of the draw list, and why. |
 | `OMSI_DEBUG_DOORS` | flag | Log the door variables of AI buses twice a second. |
 | `OMSI_DEBUG_DRAWS` | flag | Log how many instances changed per prepare. |
-| `OMSI_DEBUG_DRIVER` | flag | Log the driver figure's settling (grips, wrists, elbows). |
 | `OMSI_DEBUG_FACE` | text | Log the avatars' faces as they are posed (the strongest expressions of the near faces, once a second); `smile`, `open` or `blink` also puts that expression on every face. |
 | `OMSI_DEBUG_FLICKER` | flag | Log near instances drawn in one frame and not the next (objects blinking). |
 | `OMSI_DEBUG_FLOAT` | flag | Log objects floating over the ground while placing them. |
@@ -369,8 +368,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_TROLLEY_HANDS` | text | Offscreen: scripted hands on the poles' ropes, "from-to:raise\|pull:poles" separated by ";" (seconds; poles 0, 1 or 01): the player aims at the wire behind the bus. |
 | `OMSI_TROLLEY_DEAD` | text | Section ids of the overhead wire (comma separated) that carry no current, whatever trolley.txt says. |
 | `OMSI_TROLLEY_DEAD_AT` | text | x,y,r;...: the overhead wire the map derives within r metres of each point carries no current (a dead section between two insulators). |
-| `OMSI_DRIVER_HANDS` | text | left,right: both driver hands held at these angles (grip close-ups). |
-| `OMSI_DRIVER_SHIFTER` | text | Part of a variable or file name: force the shifter the driver's hand uses; off: both hands on the wheel. |
 | `OMSI_PAX_WAITING` | number | Number of passengers waiting at each stop. |
 | `OMSI_PAX_CROSS` | text | x,y: send pedestrians across the signalised crossing nearest that point. |
 | `OMSI_FLEET_AHEAD` | number; default: built-in | Minutes ahead the timetable fleet is planned (for tests). |

@@ -290,10 +290,9 @@ impl Traffic {
         let Some(eye) = snap.drivers_eye() else {
             return;
         };
-        let dt = snap.drivers_dt().max(1.0 / 120.0);
         let mut keep: HashSet<u64> = HashSet::new();
         for bus in snap.driver_buses() {
-            let car = crate::driver::SnapshotBus { snap, bus };
+            let car = crate::driver::SnapshotBus { bus };
             let d = (bus.position - eye).length();
             keep.insert(bus.id);
             if !view.drivers.contains_key(&bus.id) {
@@ -319,7 +318,7 @@ impl Traffic {
                 }
             }
             if let (Some(f), Some(r)) = (view.drivers.get_mut(&bus.id), view.cars.get(&bus.id)) {
-                f.update(renderer, scene, &car, &r.body, dt, true, false);
+                f.update(renderer, scene, &car, &r.body, true, false);
             }
         }
         let gone: Vec<u64> = view

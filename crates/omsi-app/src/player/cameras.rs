@@ -53,32 +53,12 @@ impl Player {
         &mut self,
         renderer: &Renderer,
         scene: &mut Scene,
-        dt: f32,
         show: bool,
         mirror_only: bool,
-    ) {
-        self.sync_driver_hands(renderer, scene, dt, show, mirror_only, false, false);
-    }
-
-    /// As [`Player::sync_driver`], with the driver's hands shown in the cab view or not
-    /// (Settings → "Driver's hands in the cab view").
-    /// `like_omsi` sits him as OMSI 2 does, back on the seat with his hands off the wheel (Settings →
-    /// "Driver sits as in OMSI 2").
-    pub(crate) fn sync_driver_hands(
-        &mut self,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        dt: f32,
-        show: bool,
-        mirror_only: bool,
-        hands: bool,
-        like_omsi: bool,
     ) {
         let Some(d) = self.driver.as_mut() else {
             return;
         };
-        d.show_hands_in_cab = hands;
-        d.set_original_pose(like_omsi);
         let cab = self.vehicle.driving_cab();
         if cab != d.cab {
             let seated = match cab {
@@ -101,7 +81,6 @@ impl Player {
                     main: &self.vehicle,
                 },
                 r,
-                dt,
                 show,
                 mirror_only,
             ),
@@ -110,7 +89,6 @@ impl Player {
                 scene,
                 &self.vehicle,
                 &self.render,
-                dt,
                 show,
                 mirror_only,
             ),

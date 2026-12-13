@@ -244,7 +244,6 @@ impl App {
                 scene,
                 self.sound.audio.as_ref(),
                 &frame,
-                dt,
             );
             self.gfx
                 .sim_view
