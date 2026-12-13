@@ -657,10 +657,6 @@ _version: 2
   en: "Collisions with people"
 "Head moves with the bus":
   en: "Head moves with the bus"
-"Driver's hands in the cab view":
-  en: "Driver's hands in the cab view"
-"Driver sits as in OMSI 2":
-  en: "Driver sits as in OMSI 2"
 "Camera glides between viewpoints":
   en: "Camera glides between viewpoints"
 "Throttle":
@@ -2131,10 +2127,6 @@ _version: 2
   en: "How far the view turns at full steering lock"
 "How quickly the view follows the steering":
   en: "How quickly the view follows the steering"
-"Shows the driver's hand on the steering wheel (Cockpit only)":
-  en: "Shows the driver's hand on the steering wheel (Cockpit only)"
-"The driver sits back on the seat with his hands off the wheel, as in OMSI 2, instead of leaning forward to hold it":
-  en: "The driver sits back on the seat with his hands off the wheel, as in OMSI 2, instead of leaning forward to hold it"
 "Shows the driver in the outside views and in the mirrors":
   en: "Shows the driver in the outside views and in the mirrors"
 "Right mouse button turns the view":

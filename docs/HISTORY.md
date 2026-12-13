@@ -315,8 +315,6 @@ Facts from the rounds that are useful for debugging but not covered elsewhere:
 - `OMSI_INPUT` drives the game from a script (for example `orbit <m>`, `touch` commands);
   `OMSI_TOUCH=1` and `OMSI_MOBILE=1` check the phone controls and launcher on a computer.
 - `OMSI_ROAD_PHOTO_SLANT=<m>` photographs the road from a driver's eye height.
-- `OMSI_DRIVER_HANDS=<l>,<r>` holds the driver's hands at fixed angles; `OMSI_DEBUG_DRIVER` logs
-  their frames.
 - `OMSI_CONDENSATION=<min>,<people>[,engine]` and `OMSI_CABIN_LOG=1` check the window
   condensation offscreen.
 - `OMSI_RENDER_CLOCK=<s>` starts the animation clock later for offscreen stills.

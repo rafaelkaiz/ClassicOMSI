@@ -343,14 +343,11 @@ pub(super) fn player_to_scene(cx: PlayerToSceneCx, dt: f32) {
                 || cx.view.camera.as_ref().is_none_or(|c| {
                     (c.position - crate::camera_util::driver_eye(p)).length() < 0.5
                 }));
-    p.sync_driver_hands(
+    p.sync_driver(
         r,
         scene,
-        dt,
         cx.common.settings.driver && cx.people.on_foot.is_none(),
         at_eyes,
-        cx.common.settings.hands_in_cab,
-        cx.common.settings.driver_like_omsi,
     );
 }
 

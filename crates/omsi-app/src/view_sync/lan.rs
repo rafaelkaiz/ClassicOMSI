@@ -83,7 +83,6 @@ pub(crate) fn apply_lan(
     scene: &mut Scene,
     audio: Option<&omsi_audio::AudioEngine>,
     frame: &crate::lan::LanInput,
-    dt: f32,
 ) {
     // (other players' buses are read off the frame, their paint put on the GPU there too)
     if view.prefetching.is_none() {
@@ -213,7 +212,6 @@ pub(crate) fn apply_lan(
                     scene,
                     rv.vehicle(),
                     &v.render,
-                    dt.max(1.0 / 120.0),
                     rv.last.walker.is_none(),
                     false,
                 );

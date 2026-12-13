@@ -15,6 +15,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
   Real-Time Ray Tracing are gone, with the options that only they had. A settings file or a graphics profile
   that names one of the old modes is still read: Vanilla is Classic, every other mode is Classic Plus.
+- **The driver always sits as in OMSI 2**, in every bus: Omsi.exe's own seated pose, back on the seat with the forearms
+  forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
 
 ### Fixes
 
