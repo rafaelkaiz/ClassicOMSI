@@ -21,6 +21,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
 - **The people are always OMSI's own.** The option *Character models* is gone, and with it the *High quality (improved)* models
   and their download of about 310 MB.
+- **The Alt menu looks like OMSI 2's**: brown tiles on black in three rows of five, in OMSI 2's order, with new icons in white
+  and orange, and arrows to turn the pages both ways. The AI driver and the emergency call have their tiles but are
+  always greyed, for the game has neither. The pump and the wash are greyed away from a petrol station. The city map and the
+  wash are on the second page, the player list and the administration on the third.
 - **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
   still work on a touch screen of a computer (`OMSI_TOUCH`).
 

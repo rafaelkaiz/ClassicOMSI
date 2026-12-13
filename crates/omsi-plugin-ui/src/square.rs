@@ -10,6 +10,12 @@ use omsi_ui::{Color, Rect};
 pub(crate) const SQUARE: f32 = 84.0;
 const SQUARE_R: f32 = 2.0;
 const RING: f32 = 2.0;
+/// A two-coloured icon (`name` and `name_hi`) fills more of its tile.
+const ICON: f32 = 0.62;
+const ICON_TWO: f32 = 0.86;
+const SECOND_INK: Color = Color::rgba(255, 122, 26, 1.0);
+const OWN_OFF_INK: Color = Color::rgba(146, 146, 146, 1.0);
+const SECOND_OFF_INK: Color = Color::rgba(182, 182, 182, 1.0);
 // (solid greys: see-through ink blends in linear light and stays bright)
 const OFF_INK: Color = Color::rgba(84, 86, 92, 1.0);
 const OFF_TILE: Color = Color::rgba(46, 48, 54, 0.3);
@@ -20,7 +26,8 @@ impl Layout<'_> {
     pub(crate) fn square_tile(&mut self, e: &Element, r: Rect, icon: &str, focus: bool, off: bool) {
         let side = r.w.min(r.h);
         let b = Rect::new(r.x, r.y + (r.h - side) * 0.5, r.w, side);
-        if focus {
+        let ringed = focus && e.color.is_none();
+        if ringed {
             let ring = Rect::new(b.x - RING, b.y - RING, b.w + 2.0 * RING, b.h + 2.0 * RING);
             self.rounded(ring, SQUARE_R + RING, self.colors.accent, None);
         }
@@ -32,18 +39,20 @@ impl Layout<'_> {
             });
             self.out.hits.len() - 1
         });
-        let fill = if off {
+        let fill = if let Some(own) = e.color {
+            color(own)
+        } else if off {
             if self.colors.ink == INK {
                 OFF_TILE
             } else {
                 self.colors.tile.alpha(0.3)
             }
         } else {
-            e.color.map(color).unwrap_or(self.colors.tile)
+            self.colors.tile
         };
         // (inside the ring a thin dark edge keeps the tile apart from it; solid, or the
         // ring would show through the see-through tile)
-        if focus {
+        if ringed {
             let inner = Rect::new(b.x + 1.0, b.y + 1.0, b.w - 2.0, b.h - 2.0);
             self.rounded(
                 b,
@@ -61,7 +70,9 @@ impl Layout<'_> {
             self.rounded(b, SQUARE_R, fill, hit);
         }
         // (a solid grey: see-through ink blends in linear light and stays bright)
-        let ink = if off {
+        let ink = if off && e.color.is_some() {
+            OWN_OFF_INK
+        } else if off {
             if self.colors.ink == INK {
                 OFF_INK
             } else {
@@ -72,11 +83,22 @@ impl Layout<'_> {
         } else {
             self.colors.ink
         };
+        let second = format!("{icon}_hi");
+        let two = omsi_ui::icons::svg(&second).is_some();
+        let size = (side * if two { ICON_TWO } else { ICON }).round();
         self.out.items.push(Item::Icon {
             name: icon.to_string(),
             center: b.center(),
-            size: (side * 0.62).round(),
+            size,
             color: ink,
         });
+        if two {
+            self.out.items.push(Item::Icon {
+                name: second,
+                center: b.center(),
+                size,
+                color: if off { SECOND_OFF_INK } else { SECOND_INK },
+            });
+        }
     }
 }

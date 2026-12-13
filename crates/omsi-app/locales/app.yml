@@ -3313,8 +3313,10 @@ _version: 2
   en: "Personnel file"
 "Trip summary":
   en: "Trip summary"
-"Alt or Esc closes the menu; the game goes on.":
-  en: "Alt or Esc closes the menu; the game goes on."
+"AI driver":
+  en: "AI driver"
+"Emergency call":
+  en: "Emergency call"
 "Plan":
   en: "Plan"
 "Actual":
