@@ -26,9 +26,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   Collisions with objects are unchanged, and the realistic model (development only) keeps its own
   kerbs and walls. ([openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763), [@flnbrt](https://github.com/flnbrt))
 - **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
-  displays off at the start no longer appears with them on. ([openOMSI #4773](https://github.com/openOMSI-org/openOMSI/pull/4773), [@rafaelkaiz](https://github.com/rafaelkaiz))
-- **Rain drops stay behind solid screens** in the cab. ([openOMSI #4771](https://github.com/openOMSI-org/openOMSI/pull/4771), [@rafaelkaiz](https://github.com/rafaelkaiz))
-- **Bus stop signs show their whole text.** ([openOMSI #4769](https://github.com/openOMSI-org/openOMSI/pull/4769), [@rafaelkaiz](https://github.com/rafaelkaiz))
+  displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo. ([openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759), [@yazouv](https://github.com/yazouv))
 - **A mod installed again while it is switched off** is on again with all its files, and can be switched off again. ([openOMSI #4693](https://github.com/openOMSI-org/openOMSI/pull/4693), [@yazouv](https://github.com/yazouv))
 
