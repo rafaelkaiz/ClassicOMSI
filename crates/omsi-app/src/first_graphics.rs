@@ -10,10 +10,7 @@ const IMPORTED_FROM_OMSI: [&str; 5] = [
 
 pub(crate) fn choose(app: &mut crate::App) -> Option<&'static str> {
     let path = crate::settings::Settings::path()?;
-    if cfg!(any(target_os = "android", target_os = "ios"))
-        || !first_start(path.parent()?)
-        || omsi_cfg::flags::OMSI_GRAPHICS.is_set()
-    {
+    if !first_start(path.parent()?) || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
         return None;
     }
     let adapters = pollster::block_on(

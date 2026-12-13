@@ -35,8 +35,6 @@ impl App {
             return;
         }
         if self.sound.voice.is_none() {
-            // (the first time on this machine: the system asks for the microphone now)
-            crate::platform::request_microphone();
             let first = voice_first_time();
             self.sound.voice = Some(crate::voice_chat::VoiceChat::new(first));
         }

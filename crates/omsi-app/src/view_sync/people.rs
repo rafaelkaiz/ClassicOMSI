@@ -57,7 +57,7 @@ pub(crate) struct PeopleView {
     /// Reusable scratch for the poses of visible people. Avoid a fresh allocation every frame.
     pose_states: Vec<PersonView>,
     pub(crate) sync_frame: u32,
-    /// Animation choice for this session, refreshed on Android in-process launches.
+    /// Animation choice for this session.
     pub(crate) enhanced_poses: bool,
     pub(crate) mirror_hz: Option<f32>,
     /// Simulation time of the last `sync`.

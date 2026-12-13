@@ -111,9 +111,7 @@ struct WeatherEditor: View {
             .padding(.horizontal, 20).padding(.vertical, 14)
         }
         .background(Theme.surface.ignoresSafeArea())
-        #if os(macOS)
         .frame(minWidth: 620, idealWidth: 680, minHeight: 520)
-        #endif
         .task {
             do {
                 w = try Bridge.api(CustomWeather.self, "custom_weather", ["weather": from])

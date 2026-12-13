@@ -14,5 +14,4 @@ test('Windows exposes a single DirectX 11 choice backed by ANGLE', async () => {
   assert.deepEqual(Array.from(choices('windows'), ([key]) => key), ['auto', 'vulkan', 'dx12', 'gl', 'angle']);
   assert.equal(choices('windows').filter(([, label]) => /DirectX 11/.test(label)).length, 1);
   assert.equal(choices('linux').some(([key]) => key === 'angle' || key === 'dx11'), false);
-  assert.equal(choices('android').some(([key]) => key === 'angle' || key === 'dx11'), false);
 });

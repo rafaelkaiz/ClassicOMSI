@@ -275,9 +275,9 @@ fn system_addresses() -> Vec<LocalAddr> {
             let name = std::ffi::CStr::from_ptr(ifa.ifa_name)
                 .to_string_lossy()
                 .into_owned();
-            #[cfg(any(target_os = "macos", target_os = "ios", target_os = "freebsd"))]
+            #[cfg(any(target_os = "macos", target_os = "freebsd"))]
             let bcast = ifa.ifa_dstaddr;
-            #[cfg(not(any(target_os = "macos", target_os = "ios", target_os = "freebsd")))]
+            #[cfg(not(any(target_os = "macos", target_os = "freebsd")))]
             let bcast = ifa.ifa_ifu;
             let broadcast = (flags & libc::IFF_BROADCAST != 0 && !bcast.is_null())
                 .then(|| {

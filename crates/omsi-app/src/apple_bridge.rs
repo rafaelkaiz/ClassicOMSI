@@ -1,6 +1,6 @@
-//! The Swift launcher's way into the launcher's data (iPhone, iPad, Mac).
+//! The Swift launcher's way into the launcher's data (Mac).
 //!
-//! Apple's systems get a launcher of their own, written in SwiftUI (`apple/Shared`) - but what
+//! The Mac gets a launcher of its own, written in SwiftUI (`apple/Shared`) - but what
 //! it knows and does is not written here twice: it is the launcher's model,
 //! `launcher::state::State` (crate omsi-launcher-model: the content lists, the duty chosen, the
 //! timetable, profiles, mods, servers ...), read as JSON and changed by actions through two C
@@ -16,15 +16,14 @@
 //! `map_overview` (the Drive page's map), `act {do: …}` (everything a page changes), `cli`
 //! (the launcher core's own commands: presets, tutorials …).
 //!
-//! On a Mac a game is a process of its own, as the launcher starts it everywhere; on an
-//! iPhone or an iPad it plays in this process (`ios.rs` takes the command line over).
+//! A game is a process of its own, as the launcher starts it everywhere.
 
 use crate::launcher::state::{JoinProto, ServerEntry, State};
 use omsi_launcher_lib as core;
 use serde_json::{Value, json};
 use std::ffi::{CStr, CString, c_char};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -32,11 +31,6 @@ static STATE: Mutex<Option<State>> = Mutex::new(None);
 /// fetches them again only then.
 static LISTS_REV: AtomicU64 = AtomicU64::new(0);
 static LINES_REV: AtomicU64 = AtomicU64::new(0);
-/// A game runs in this process (an iPhone, an iPad) - from the launch until it ended.
-static GAME_RUNNING: AtomicBool = AtomicBool::new(false);
-/// A word from the game's start for the launcher (it could not start ...).
-static GAME_STATUS: Mutex<Option<String>> = Mutex::new(None);
-
 /// The original installation and the content roots, found once for the whole process (a
 /// bare start's `prepare`), and what the launcher shows taken from the settings.
 pub(crate) fn prepare_once() {
@@ -48,22 +42,6 @@ pub(crate) fn prepare_once() {
             log::error!("{e:#}");
         }
     });
-}
-
-/// The game in this process ended (or never started): the launcher is back.
-#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
-pub(crate) fn game_ended() {
-    GAME_RUNNING.store(false, Ordering::Relaxed);
-    if let Some(s) = STATE.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
-        s.launch_hold = None;
-        s.load_profile();
-        s.poll_now();
-    }
-}
-
-#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
-pub(crate) fn game_status(text: &str) {
-    *GAME_STATUS.lock().unwrap_or_else(|e| e.into_inner()) = Some(text.to_string());
 }
 
 // --- the C side ------------------------------------------------------------------------
@@ -115,8 +93,7 @@ fn call(cmd: &str, arg: &str) -> anyhow::Result<Value> {
             Ok(json!({
                 "version": crate::startup::VERSION,
                 "build": crate::startup::BUILD,
-                "platform": if cfg!(target_os = "ios") { "ios" } else { "macos" },
-                "in_process": core::IN_PROCESS_GAMES,
+                "platform": "macos",
                 "store": crate::updater::STORE_BUILD,
             }))
         }
@@ -207,10 +184,6 @@ impl omsi_launcher_api::Platform for Apple {
     ) -> Result<(Value, Vec<u8>), String> {
         Err("the Apple launcher draws its pictures through classicomsi_preview_frame".into())
     }
-    #[cfg(target_os = "ios")]
-    fn previous_run_crash(&self) -> Option<(String, String)> {
-        crate::ios::previous_run_crash()
-    }
 }
 
 fn with_state<R>(f: impl FnOnce(&mut State) -> anyhow::Result<R>) -> anyhow::Result<R> {
@@ -263,26 +236,9 @@ fn tick(s: &mut State, dt: f32) {
     if lines_before != (s.lines_for.clone(), s.lines.len(), s.loading_lines) {
         LINES_REV.fetch_add(1, Ordering::Relaxed);
     }
-    if let Some(text) = GAME_STATUS.lock().unwrap_or_else(|e| e.into_inner()).take() {
-        s.set_status(text, true);
-    }
-    // the launcher's Start: the game's command line goes to the game (a Mac: a process of
-    // its own; an iPhone: this process, `ios.rs` picks it up)
+    // the launcher's Start: the game's command line goes to the game (a process of its own)
     if let Some(d) = s.queued_launch.take() {
-        if core::IN_PROCESS_GAMES {
-            preview_release();
-            match core::launch(&d) {
-                Ok(_) => {
-                    GAME_RUNNING.store(true, Ordering::Relaxed);
-                    s.set_status("Starting the game...", false);
-                    #[cfg(target_os = "ios")]
-                    crate::ios::wake();
-                }
-                Err(e) => s.set_status(format!("{e:#}"), true),
-            }
-        } else {
-            s.spawn_launch(d);
-        }
+        s.spawn_launch(d);
     }
 }
 
@@ -318,11 +274,7 @@ fn snapshot(s: &mut State) -> Value {
         Ok(i) => json!({ "ok": true, "info": i }),
         Err(e) => json!({ "ok": false, "error": e }),
     });
-    let in_game = if core::IN_PROCESS_GAMES {
-        GAME_RUNNING.load(Ordering::Relaxed)
-    } else {
-        s.in_game()
-    };
+    let in_game = s.in_game();
     json!({
         "lists_rev": LISTS_REV.load(Ordering::Relaxed),
         "lines_rev": LINES_REV.load(Ordering::Relaxed),
@@ -514,14 +466,7 @@ fn act(s: &mut State, a: &Value) -> anyhow::Result<Value> {
                 .get("value")
                 .and_then(|v| v.as_f64())
                 .unwrap_or(30.0)
-                .clamp(
-                    0.0,
-                    if cfg!(target_os = "ios") {
-                        120.0
-                    } else {
-                        300.0
-                    },
-                ) as f32;
+                .clamp(0.0, 300.0) as f32;
             s.touched();
         }
         "flag" => {

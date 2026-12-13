@@ -59,7 +59,7 @@ pub(super) fn select_array_path(
 }
 
 fn without_storage(downlevel: &wgpu::DownlevelLimits, limits: &wgpu::Limits) -> ArrayPath {
-    if !cfg!(target_os = "android") && lamps_fit(downlevel, limits) {
+    if lamps_fit(downlevel, limits) {
         ArrayPath::LightTextures
     } else {
         ArrayPath::NoStorage

@@ -8,8 +8,8 @@ ClassicOMSI runs three kinds of plugins.
 
 | Kind | File | Made with | Runs on |
 | --- | --- | --- | --- |
-| Lua plugin | `.lua` | any text editor | Windows, macOS, Linux, Android |
-| Compiled plugin | `.oop` | the ClassicOMSI Development Tools (Lua or Rust) | Windows, macOS, Linux, Android |
+| Lua plugin | `.lua` | any text editor | Windows, macOS, Linux |
+| Compiled plugin | `.oop` | the ClassicOMSI Development Tools (Lua or Rust) | Windows, macOS, Linux |
 | OMSI 2 plugin | `.opl` + DLL | as for OMSI 2 | Windows; macOS and Linux through Wine |
 | Native plugin | `.native.dll`, `.so`, `.dylib` | Rust or any language with a C interface | the system it was built for |
 
@@ -800,7 +800,7 @@ A native plugin is a shared library built for the player's system, loaded into t
 
 | Where | Name |
 | --- | --- |
-| the plugins folder | `<Name>.native.dll` (Windows), `.so` (Linux, Android), `.dylib` (macOS) |
+| the plugins folder | `<Name>.native.dll` (Windows), `.so` (Linux), `.dylib` (macOS) |
 | a plugin's own folder | `<Name>/plugin.native.dll`, `.so` or `.dylib` |
 
 Its data folder is `<Name>.data/` (or `<Name>/data/`), and its own folder is where relative paths start.

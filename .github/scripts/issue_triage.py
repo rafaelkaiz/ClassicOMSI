@@ -33,7 +33,7 @@ AREAS = {
     "Sound": ("area: sound", 4, 5),
     "Launcher, menus and HUD": ("area: launcher and HUD", 4, 5),
     "Modding (vehicle, map and script features)": ("area: modding", None, 6),
-    "A new platform or game mode (VR, mobile, trams...)": ("area: new platform", None, 7),
+    "A new platform or game mode (VR, trams...)": ("area: new platform", None, 7),
 }
 LABEL_COLOURS = {"crash": "b60205", "regression": "e99695"}
 AREA_COLOUR = "c5def5"
@@ -137,7 +137,7 @@ def milestone_number(n: int) -> int | None:
 
 
 def first_line(body: str) -> str:
-    """`ClassicOMSI 0.1.1324 on android` from a crash report: its version and system."""
+    """`ClassicOMSI 0.1.1324 on linux` from a crash report: its version and system."""
     line = (body or "").strip().splitlines()[0] if (body or "").strip() else ""
     return line if line.startswith("ClassicOMSI ") else ""
 

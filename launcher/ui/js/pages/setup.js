@@ -3,7 +3,7 @@
 import { html, useState } from '../../vendor/preact-htm.js';
 import { S, useStore, set, toast } from '../store.js';
 import { t } from '../i18n.js';
-import { call, onPhone } from '../api.js';
+import { call } from '../api.js';
 import { Button, Card, Field, Input, Notice, PageHead } from '../ui.js';
 import { loadContent } from '../data.js';
 import { SteamCard } from './steam.js';
@@ -56,20 +56,16 @@ export function SetupPage() {
       <${SteamCard} />
       <${Card} title="Folders">
         <div class="stack">
-          ${onPhone
-            ? html`<${Field} label="OMSI 2 folder" help="Copy the whole OMSI 2 folder (with Omsi.exe, maps and Vehicles) from a computer into ClassicOMSI/OMSI 2 in the phone's internal storage; it is found there by itself.">
-                <${Input} value=${root} placeholder=${b.root || '/storage/emulated/0/ClassicOMSI/OMSI 2'} onInput=${setRoot} />
-              </${Field}>`
-            : html`<${Field} label="OMSI 2 folder" help="The folder with Omsi.exe, maps and Vehicles. Left empty, the usual places are searched (Steam libraries, Wine bottles).">
-                <div class="row"><div class="grow"><${Input} value=${root} placeholder=${b.root || 'Automatic'} onInput=${setRoot} /></div><${Button} icon="folder" label="Browse…" onClick=${() => browse('pick_folder', 'Choose the OMSI 2 folder', setRoot)} /></div>
-              </${Field}>
-              <${Field} label="Game program" help="The classicomsi program the duties start. Left empty, the one beside the launcher.">
-                <div class="row"><div class="grow"><${Input} value=${game} placeholder=${b.game || 'Automatic'} onInput=${setGame} /></div><${Button} icon="file" label="Browse…" onClick=${() => browse('pick_file', 'Choose the game program', setGame)} /></div>
-              </${Field}>`}
+          <${Field} label="OMSI 2 folder" help="The folder with Omsi.exe, maps and Vehicles. Left empty, the usual places are searched (Steam libraries, Wine bottles).">
+              <div class="row"><div class="grow"><${Input} value=${root} placeholder=${b.root || 'Automatic'} onInput=${setRoot} /></div><${Button} icon="folder" label="Browse…" onClick=${() => browse('pick_folder', 'Choose the OMSI 2 folder', setRoot)} /></div>
+            </${Field}>
+            <${Field} label="Game program" help="The classicomsi program the duties start. Left empty, the one beside the launcher.">
+              <div class="row"><div class="grow"><${Input} value=${game} placeholder=${b.game || 'Automatic'} onInput=${setGame} /></div><${Button} icon="file" label="Browse…" onClick=${() => browse('pick_file', 'Choose the game program', setGame)} /></div>
+            </${Field}>
           <div><${Button} kind="primary" icon="check" label="Save" disabled=${busy} onClick=${save} /></div>
         </div>
       </${Card}>
-      ${!onPhone && html`<${Card} title="Folders of this copy">
+      <${Card} title="Folders of this copy">
         <div class="stack">
           <${Field} label="Settings folder" help="Settings, logs and caches of this copy of ClassicOMSI, so that several copies keep apart. Left empty, the usual one in your user folder.">
             <div class="row"><div class="grow"><${Input} value=${settingsDir} placeholder=${b.data_dir || 'Automatic'} onInput=${setSettingsDir} /></div><${Button} icon="folder" label="Browse…" onClick=${() => browse('pick_folder', 'Choose the settings folder', setSettingsDir)} /></div>
@@ -79,7 +75,7 @@ export function SetupPage() {
           </${Field}>
           <div><${Button} kind="primary" icon="check" label="Save" onClick=${saveFolders} /></div>
         </div>
-      </${Card}>`}
+      </${Card}>
       <${Card} title="Where things are">
         <dl class="facts" style="grid-template-columns:auto 1fr">
           <dt>${t('OMSI 2')}</dt><dd class="selectable" style="text-align:left">${b.root || '-'}</dd>

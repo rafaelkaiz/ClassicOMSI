@@ -52,7 +52,7 @@ It loads the existing OMSI 2 maps, buses, scenery and mods as they are.
   overhead wire for trolleybuses ([docs/RAIL.md](docs/RAIL.md),
   [docs/TROLLEYBUS.md](docs/TROLLEYBUS.md)).
 * **Multiplayer** - LAN sessions and a dedicated server ([docs/SERVER.md](docs/SERVER.md)).
-* **Every platform** - Windows, macOS, Linux and Android; VR through OpenXR on Windows
+* **Every platform** - Windows, macOS and Linux; VR through OpenXR on Windows
   ([docs/VR.md](docs/VR.md)).
 * **More for modders** - PBR materials, larger textures, more lights, HTML textures, interface
   themes, and plugins in Lua or compiled `.oop` (Lua or WebAssembly), plus OMSI's own plugin
@@ -69,7 +69,6 @@ the first release is out, [build it from source](#building-from-source).
 | Windows x64 / ARM64 | `ClassicOMSI-<version>-windows-x64-setup.exe` / `-windows-arm64-setup.exe` - installs ClassicOMSI for you, no administrator rights (or the `.zip`: run `classicomsi.exe`) |
 | macOS (Apple silicon / Intel), macOS 11+ | `ClassicOMSI-<version>-macos-arm64.dmg` / `-macos-x64.dmg` - drag `ClassicOMSI.app` onto Applications (or the `.zip`) |
 | Linux x64 / ARM64 | `ClassicOMSI-<version>-linux-x64.zip` / `-linux-arm64.zip` - run `classicomsi` |
-| Android 8.0+ (arm64) | `ClassicOMSI-<version>-android-arm64.apk` - see [docs/ANDROID.md](docs/ANDROID.md) |
 | Dedicated server | `ClassicOMSI-<version>-server-<linux\|windows>-<x64\|arm64>.zip` - see [docs/SERVER.md](docs/SERVER.md) |
 
 `SHA256SUMS` in each release lists the checksums of all files.
@@ -98,8 +97,6 @@ You need **OMSI 2** installed (Steam or retail) with its stock content.
      **WebKitGTK 4.1** for the launcher window (`libwebkit2gtk-4.1-0` on Debian/Ubuntu,
      `webkit2gtk4.1` on Fedora, `webkit2gtk-4.1` on Arch; for the Steam Deck see
      [Troubleshooting](docs/TROUBLESHOOTING.md#linux-and-steam-deck)).
-   * **Android:** see [docs/ANDROID.md](docs/ANDROID.md) - the OMSI 2 folder is copied onto
-     the device first.
 3. **Find OMSI 2.** The launcher usually finds the installation by itself (Steam libraries and
    the usual folders). If not, open **Setup**, press **Browse…** beside *OMSI 2 folder*, pick
    the folder with `Omsi.exe`, `maps` and `Vehicles` in it (Steam:
@@ -154,7 +151,6 @@ The documentation is in [`docs/`](docs):
 | [Mods](docs/MODS.md) | the content folder, installing mods, the object editor |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | performance, failed starts, logs, bug reports |
 | [Playing together](docs/MULTIPLAYER.md) | hosting and joining a session |
-| [Android](docs/ANDROID.md) | the mobile version: install, touch controls, building the APK |
 | [Virtual reality](docs/VR.md) | OpenXR headsets on Windows |
 | [Dedicated server](docs/SERVER.md) | hosting a multiplayer session without a window |
 | [Modding](docs/MODDING.md) | what ClassicOMSI allows beyond OMSI 2: more lights, larger textures, additions OMSI 2 ignores |
@@ -184,7 +180,6 @@ git clone https://github.com/rafaelkaiz/ClassicOMSI.git && cd ClassicOMSI
 scripts/build-macos.sh        # macOS   → dist/macos/ClassicOMSI.app
 scripts\build-windows.cmd     # Windows → dist\windows\classicomsi.exe
 scripts/build-linux.sh        # Linux   → dist/linux/classicomsi
-scripts/build-android.sh      # Android → dist/android/ClassicOMSI-<version>.apk
 scripts/build-server.sh       # server  → dist/server
 ```
 
@@ -198,8 +193,7 @@ ClassicOMSI/
 ├── crates/        the game, one crate per subsystem (omsi-app is the program `classicomsi`;
 │                  formats, scripts, simulation, renderer, sound, network, plugins, launcher data)
 ├── launcher/      the launcher window (Tauri; web UI in launcher/ui)
-├── android/       the Android app wrapper
-├── apple/         the iPhone, iPad and Mac app wrapper (SwiftUI, not released yet)
+├── apple/         the Mac app wrapper (SwiftUI, not released yet)
 ├── services/      openOMSI's server list and player counter (not run by ClassicOMSI)
 ├── tools/         omsi-check (format coverage), ambience pack builder, voice chat plugin
 ├── scripts/       build scripts for every platform, version.sh, release notes

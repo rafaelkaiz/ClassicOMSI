@@ -4,7 +4,6 @@
 import { html, useEffect, useRef, useState } from '../vendor/preact-htm.js';
 import { Icon } from './icons.js';
 import { t } from './i18n.js';
-import { onPhone } from './api.js';
 
 export { html };
 
@@ -77,11 +76,6 @@ export function Select({ value, options, onChange, disabled, raw, placeholder, a
   useEffect(() => {
     if (open) setHi(shown.length ? 0 : -1);
   }, [q]);
-  if (onPhone) {
-    return html`<select class="select" value=${now} disabled=${disabled} onChange=${(e) => onChange(e.currentTarget.value)}>
-      ${items.map(([v, l]) => html`<option value=${v}>${l}</option>`)}
-    </select>`;
-  }
   const pick = (v) => {
     setOpen(false);
     if (v !== now || always) onChange(v);

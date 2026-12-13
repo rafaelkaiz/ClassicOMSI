@@ -3,7 +3,7 @@ name = "omsi-launcher-api"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "The launcher page's commands (desktop launcher and phone web view alike): JSON in, JSON or picture bytes out"
+description = "The launcher page's commands (the desktop launcher and the Mac app alike): JSON in, JSON or picture bytes out"
 
 [dependencies]
 anyhow.workspace = true

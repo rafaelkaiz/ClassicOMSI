@@ -1,12 +1,6 @@
 {
   "images": [
     {
-      "idiom": "universal",
-      "platform": "ios",
-      "size": "1024x1024",
-      "filename": "ios-1024.png"
-    },
-    {
       "idiom": "mac",
       "scale": "1x",
       "size": "16x16",

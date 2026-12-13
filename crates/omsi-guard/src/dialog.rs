@@ -142,7 +142,7 @@ fn platform_ask(text: &str) -> bool {
     answer == IDYES
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos")))]
 fn platform_ask(text: &str) -> bool {
     let desktop =
         std::env::var_os("DISPLAY").is_some() || std::env::var_os("WAYLAND_DISPLAY").is_some();
@@ -180,7 +180,7 @@ fn platform_ask(text: &str) -> bool {
     }
 }
 
-#[cfg(any(target_os = "android", not(any(unix, windows))))]
+#[cfg(not(any(unix, windows)))]
 fn platform_ask(text: &str) -> bool {
     eprintln!("ClassicOMSI: {text}");
     false
@@ -246,7 +246,7 @@ fn platform_show(text: &str, last: bool) {
     }
 }
 
-#[cfg(all(unix, not(target_os = "macos"), not(target_os = "android")))]
+#[cfg(all(unix, not(target_os = "macos")))]
 fn platform_show(text: &str, last: bool) {
     let kind = if last { "--error" } else { "--info" };
     let shown = std::process::Command::new("zenity")
@@ -269,9 +269,8 @@ fn platform_show(text: &str, last: bool) {
     }
 }
 
-#[cfg(any(target_os = "android", not(any(unix, windows))))]
+#[cfg(not(any(unix, windows)))]
 fn platform_show(text: &str, _last: bool) {
-    // (a phone: the launcher shows what happened; here it goes into the logs)
     eprintln!("ClassicOMSI: {text}");
 }
 

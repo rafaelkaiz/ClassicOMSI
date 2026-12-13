@@ -30,10 +30,6 @@ OMSI_PROFILE=1 /Applications/ClassicOMSI.app/Contents/MacOS/classicomsi
 OMSI_PROFILE=1 ./classicomsi
 ```
 
-**Android:** a phone has no environment to set. Put `NAME=value` lines, one per line, into
-`ClassicOMSI/env.txt` in the content folder. The game sets every `OMSI_*` line from it at start
-and notes each name in the log.
-
 How values are read:
 
 - **flag** in the tables below: on when the variable is set to anything, even `0` or an empty
@@ -52,7 +48,7 @@ The list is kept in `crates/omsi-cfg/src/flags.rs`. A test there fails when the 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
 | `OMSI_GRAPHICS` | `classic` or `classic_plus`; default: the setting | Use another graphics mode for this run. |
-| `OMSI_BACKEND` | `vulkan`, `dx12`, `metal`, `gl`, `angle` (Windows: also `dx11`, `d3d11`); default: the setting | The graphics API tried first. The launcher and Android set it at runtime. |
+| `OMSI_BACKEND` | `vulkan`, `dx12`, `metal`, `gl`, `angle` (Windows: also `dx11`, `d3d11`); default: the setting | The graphics API tried first. The launcher sets it at runtime. |
 | `OMSI_PRESENT_MODE` | `fifo`, `fifo_relaxed`, `mailbox`, `immediate` or `auto`; default `auto` | How frames reach the screen. `fifo` is vsync. A mode the screen does not support falls back to `auto`. |
 | `OMSI_FSR1` | `1`, `true` or `on`; unset: off | Experimental FSR 1 spatial upscaling (EASU + RCAS) for scaled window views. Needs a restart. |
 | `OMSI_OPENXR` | flag | Start in OpenXR (VR) mode. |
@@ -140,7 +136,7 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | Variable | Values / default | What it does |
 | --- | --- | --- |
 | `OMSI_ROOT` | folder; default: found automatically | The OMSI 2 installation folder. Tests that need real content also use it as content root. |
-| `OMSI_CONTENT` | folder; default: beside the game | The content folder (mods, archives, screenshots). Android and iOS set it at runtime. |
+| `OMSI_CONTENT` | folder; default: beside the game | The content folder (mods, archives, screenshots). |
 | `OMSI_USER_DIR` | folder; default `~/.classicomsi` | The settings folder (settings, logs, caches), instead of `~/.classicomsi` or the one `classicomsi-folders.cfg` beside the program names (see [LAUNCHER.md](LAUNCHER.md)). |
 | `OMSI_CONTENT_ZIP` | paths, separated like `PATH` | Extra content archives, as `--content-zip`. |
 | `OMSI_AMBIENCE_DIR` | folder | Folder of the ambience recordings (with its `pack.json`), instead of `ambience` beside the program or in `~/.classicomsi`. |
@@ -189,7 +185,7 @@ do not set them yourself.
 | Variable | Values / default | What it does |
 | --- | --- | --- |
 | `OMSI_SAFE_MODE` | flag | Safe mode: basic render pipelines and no plugins. The start guard sets it after failed starts. |
-| `OMSI_SAFE_GPU` | number; default `0` | After a lost graphics device the game restarts lighter on the card each time; this counts the restarts. Set by the restart and on Android. |
+| `OMSI_SAFE_GPU` | number; default `0` | After a lost graphics device the game restarts lighter on the card each time; this counts the restarts. Set by the restart. |
 | `OMSI_NO_GUARD` | flag | No start guard: a start that crashes or hangs is not healed by an update or by going back to the previous version. |
 | `OMSI_GUARD_DEADLINE` | seconds; default `120` | How long the launcher may take to its first frames before the start counts as hung. The guard then ends it and heals the installation. |
 | `OMSI_LAUNCHER` | path | The program a plain start opens as launcher, instead of `classicomsi-launcher-app` beside the game. |
@@ -450,7 +446,6 @@ that `key V` opened).
 | `OMSI_HIDDEN_WINDOW` | flag | The game's window is made and never shown (no Dock icon on macOS): a run of the whole game (its frame, the plugins, `--exit-after`) beside whoever works at the screen; its frames are drawn into a texture, for benchmarks. |
 | `OMSI_HIDE_WINDOW` | text | from,to: treat the window as hidden between these seconds. |
 | `OMSI_RENDER_OCCLUDED` | flag | Draw frames into a texture while the window is hidden (macOS gives none). |
-| `OMSI_MOBILE` | flag | The phone layout on a computer (screen cut-outs). |
 | `OMSI_TOUCH` | flag | The on-screen touch controls on a computer. |
 | `OMSI_MUTE` | flag | Mix everything as usual but play nothing. |
 | `OMSI_VOICE_TEST_TONE` | text | Voice chat: the microphone is a synthetic tone (1 = 440 Hz, or a pitch in Hz) and the device is never opened - tests of the whole chain without a person. |
@@ -458,7 +453,6 @@ that `key V` opened).
 | `OMSI_LAN_AUDIO` | flag | Offscreen LAN: with the other buses' sounds. |
 | `OMSI_BRIDGE_ONLY` | flag | LAN: forget our own addresses so that only what the rendezvous bridge reports is tried. |
 | `OMSI_CLOUDFLARED_OWN` | flag | LAN tunnel: only the game's own downloaded cloudflared, to test the download. |
-| `OMSI_APPLE_EXIT_AFTER` | number | iPhone/iPad: the session ends by itself after this many seconds (checks the way back to the Swift launcher without a person). |
 | `OMSI_GPU_LIMITS` | `default` or `downlevel` | Request only the WebGPU default (or downlevel) limits. Set by the `small_chip` test. |
 | `OMSI_FAKE_GPU_ERROR` | `open`, `open-panic`, `pipeline`, `lost-build`, `build`, `lost`, `frame` or `mesh` | Simulate this GPU error. Only in builds with the renderer's `test-hooks` feature (on by default). |
 | `OMSI_GUARD_FORCE` | flag | The start guard also watches a development build (one run from a cargo target folder). |
@@ -573,16 +567,14 @@ These are read outside the game's Rust code, so the list in `flags.rs` does not 
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_APPLE_PAGE` | text | iPhone/iPad launcher: open on a page without a person at it: a page name (`settings`, `games`, ...), `tab:more`, `picker:bus`, `sheet:trip` or `onboarding[:step]`. For the Simulator and CI. |
-| `OMSI_APPLE_START` | number | iPhone/iPad launcher: press Start after this many seconds. |
-| `OMSI_APPLE_ORIENT` | `landscape` or `portrait` | iPhone/iPad: turn the screen that way, to check either layout on a Simulator. |
+| `OMSI_APPLE_PAGE` | text | Mac launcher: open on a page without a person at it: a page name (`settings`, `games`, ...), or `picker:bus`. For the CI. |
+| `OMSI_APPLE_START` | number | Mac launcher: press Start after this many seconds. |
 | `CLASSICOMSI_LAUNCHER_SELFTEST` | `1` | Desktop launcher: the window stays hidden, the page checks itself (commands, pictures, font, every page), prints a report and the program exits. `0` or empty is off. |
 | `CLASSICOMSI_WEBVIEW_FRESH` | flag | Windows launcher: set the WebView2 profile aside and start with a fresh one. The game sets it when the launcher window could not open. |
 | `CLASSICOMSI_WEBVIEW_SAFE` | flag | Linux launcher: turn WebKit's accelerated compositing off too. The launcher starts itself again with it when its page drew nothing 7 s after the start. |
 | `CLASSICOMSI_WEBVIEW_RETRY` | flag | Set by the launcher on that second start: when its page stays empty too, it hands the failure to the game program, which offers its own menu. |
 | `CLASSICOMSI_NO_WEBVIEW` | flag | Windows: the desktop launcher could not open for lack of WebView2. The built-in launcher then offers to install it. Set by the game. |
 | `CLASSICOMSI_BIN` | path | The game program the launcher starts. Set by the game when it opens the launcher. |
-| `CLASSICOMSI_CONTAINER` | path | iPhone/iPad: the app's container folder. Set by the app at start. |
 | `CLASSICOMSI_FONTS` | folder | Apple launcher screenshot tool: where to find the Inter font. |
 
 ## Build-time
@@ -596,6 +588,6 @@ Read when compiling, not at runtime.
 | Variable | What it does |
 | --- | --- |
 | `CLASSICOMSI_VERSION` | The version baked into the program. CI sets it; otherwise `build.rs` works it out as `scripts/version.sh` does (see [Versions and releases](VERSIONING.md)). |
-| `CLASSICOMSI_STORE` | A Mac build for the App Store: the game never looks for or offers updates. iPhone and iPad builds always behave so. |
+| `CLASSICOMSI_STORE` | A Mac build for the App Store: the game never looks for or offers updates. |
 | `CLASSICOMSI_MARKETING_VERSION`, `CLASSICOMSI_BUILD_NUMBER`, `CLASSICOMSI_TEAM_ID` | Xcode project (`apple/project.yml`): the app's version, build number and signing team. |
 | `CLASSICOMSI_RUST_TARGET`, `CLASSICOMSI_RUST_PROFILE` | Xcode project: where the Rust libraries are (default `../target`, `release`). |

@@ -1,7 +1,6 @@
 //! The launcher's side in this program. The launchers are other programs or other front ends:
 //! the desktop launcher (`launcher/`, a Tauri window beside this program, see `launcher_link`),
-//! the launcher page in a web view on Android (`android_launcher`) and the Swift launcher on
-//! Apple's systems (`apple_bridge`). What they ask of the game is here: the helper service the
+//! and the Mac's Swift launcher (`apple_bridge`). What they ask of the game is here: the helper service the
 //! desktop launcher runs (`classicomsi --launcher-service`: the bus preview drawn with the game's
 //! own scene in `showroom`, the city map, the controllers), and the program's side of the
 //! launcher's model (`AppHost`): the interface's language, machine translation and the city map
@@ -11,19 +10,11 @@ mod key_actions;
 mod pads;
 mod service;
 pub(crate) mod showroom;
-#[cfg_attr(not(target_os = "android"), allow(unused_imports))]
-pub(crate) use service::InProcess;
 pub(crate) use service::run as run_service;
 
-#[cfg_attr(
-    not(any(target_os = "android", target_os = "ios")),
-    allow(unused_imports)
-)]
+#[allow(unused_imports)]
 pub(crate) use omsi_launcher_model::crash_of;
-#[cfg_attr(
-    not(any(target_os = "macos", target_os = "ios")),
-    allow(unused_imports)
-)]
+#[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub(crate) use omsi_launcher_model::mapview;
 #[allow(unused_imports)]
 pub(crate) use omsi_launcher_model::state;
@@ -50,13 +41,7 @@ pub(crate) fn showroom_options(settings: &crate::settings::Settings) -> omsi_ren
     omsi_render::RenderOptions {
         msaa: settings.msaa.clamp(1, 4),
         ssao: false,
-        shadow_size: settings.shadow_size.min(
-            if cfg!(any(target_os = "android", target_os = "ios")) {
-                512
-            } else {
-                1024
-            },
-        ),
+        shadow_size: settings.shadow_size.min(1024),
         render_scale,
         preview_only: true,
         fsr1: false,
@@ -79,14 +64,6 @@ impl Host for AppHost {
     }
     fn tr(&self, text: &str) -> String {
         omsi_ui::tr(text).into_owned()
-    }
-    #[cfg(target_os = "android")]
-    fn previous_run_crash(&self) -> Option<(String, String)> {
-        crate::android::previous_run_crash()
-    }
-    #[cfg(target_os = "ios")]
-    fn previous_run_crash(&self) -> Option<(String, String)> {
-        crate::ios::previous_run_crash()
     }
     fn city_map(&self, root: &Path, tiles: &[(i32, i32, PathBuf)], chrono: &[PathBuf]) -> CityMap {
         let crate::scene::NavigationMap {
@@ -217,45 +194,5 @@ mod tests {
         assert_eq!(game.rain_quality, "low");
         assert!(!game.mouse_smooth);
         assert!(crate::settings::Settings::from_text("").mouse_smooth);
-    }
-
-    #[test]
-    fn a_phone_launcher_starts_from_the_games_phone_defaults() {
-        let launcher = omsi_launcher_lib::settings_from_text_on(None, true);
-        let game = crate::settings::Settings::from_text(&omsi_launcher_lib::settings_to_text(
-            &launcher, None,
-        ));
-        let d = crate::settings::Settings::phone();
-        assert_eq!(
-            (
-                game.msaa,
-                game.anisotropy,
-                game.ssao,
-                game.shadow_size,
-                game.mirror_size,
-                game.max_fps
-            ),
-            (
-                d.msaa,
-                d.anisotropy,
-                d.ssao,
-                d.shadow_size,
-                d.mirror_size,
-                d.max_fps
-            )
-        );
-        assert_eq!(
-            (game.max_obj_dist, game.pax_density, &game.navigator_corner),
-            (d.max_obj_dist, d.pax_density, &d.navigator_corner)
-        );
-        assert_eq!(
-            (
-                game.shadows,
-                game.detail_textures,
-                game.reflections,
-                &game.graphics
-            ),
-            (d.shadows, d.detail_textures, d.reflections, &d.graphics)
-        );
     }
 }

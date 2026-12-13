@@ -81,7 +81,7 @@ async function setup({ renderDelay = 0, hideCode = false } = {}) {
 
 test('host launch check waits for a pre-existing poll before checking the code', async () => {
   const app = await setup({ renderDelay: 200 });
-  const saved = Object.fromEntries(['choice', 'page', 'poll', 'gameStarted', 'toasts'].map(key => [key, app.state[key]]));
+  const saved = Object.fromEntries(['choice', 'page', 'poll', 'toasts'].map(key => [key, app.state[key]]));
   try {
     const oldPoll = app.startOldPoll();
     assert.match(await app.check(), /^PASS /);
@@ -92,7 +92,7 @@ test('host launch check waits for a pre-existing poll before checking the code',
 
 test('host launch check still fails if the session code never appears', async () => {
   const app = await setup({ hideCode: true });
-  const saved = Object.fromEntries(['choice', 'page', 'poll', 'gameStarted', 'toasts'].map(key => [key, app.state[key]]));
+  const saved = Object.fromEntries(['choice', 'page', 'poll', 'toasts'].map(key => [key, app.state[key]]));
   try {
     await assert.rejects(app.check(), /The launched host code must appear on the same Drive page/);
     app.verifyRestored(saved);

@@ -290,8 +290,7 @@ fn angle_available() -> bool {
     })
 }
 
-/// The graphics interfaces in the order they are tried: Metal on a Mac, an iPhone and an
-/// iPad; on Windows DirectX
+/// The graphics interfaces in the order they are tried: Metal on a Mac; on Windows DirectX
 /// 12 first (the Windows drivers' best-kept path: on Vulkan they reset the device -
 /// "the graphics device was lost" - far more often; with `auto` and a discrete AMD Radeon
 /// Vulkan first, see `vulkan_adapter`), then Vulkan, then OpenGL for a card
@@ -301,7 +300,7 @@ fn angle_available() -> bool {
 /// got round.
 #[rustfmt::skip]
 pub(crate) fn backend_order() -> Vec<GraphicsApi> {
-    if cfg!(any(target_os = "macos", target_os = "ios")) {
+    if cfg!(target_os = "macos") {
         return vec![GraphicsApi::Native(wgpu::Backends::METAL)];
     }
     let settings = crate::settings::Settings::load();

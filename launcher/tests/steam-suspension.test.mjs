@@ -23,7 +23,7 @@ async function card(answer) {
   await module.link((specifier) => {
     const exports = specifier.includes('preact-htm')
       ? 'export const { html, useState, useEffect } = globalThis;'
-      : specifier.endsWith('/api.js') ? 'export const { call } = globalThis; export const onPhone = false;'
+      : specifier.endsWith('/api.js') ? 'export const { call } = globalThis;'
       : specifier.endsWith('/i18n.js') ? 'export const { t } = globalThis; export const language = () => "en";'
       : specifier.endsWith('/ui.js') ? 'export const Button = "Button", Card = "Card", Field = "Field", Input = "Input", Notice = "Notice", Select = "Select", Spinner = "Spinner", Toggle = "Toggle";'
       : specifier.endsWith('/store.js') ? 'export const S = {}, set = () => {}, toast = () => {};'

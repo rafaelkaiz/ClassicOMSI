@@ -67,16 +67,12 @@ mod tests {
         );
         app.open_list(ListKind::Streets);
         app.route_edit_text("haupt");
-        assert!(crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get()));
-        assert_eq!(
-            crate::platform::TEXT_INPUT_ON.with(|t| t.get()),
-            crate::platform::MOBILE
-        );
+        assert!(app.menus.menu_edit_search);
+        assert!(!crate::platform::TEXT_INPUT_ON.with(|t| t.get()));
     }
 
     fn typing_over(app: &App) -> bool {
-        !crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get())
-            && !crate::platform::TEXT_INPUT_ON.with(|t| t.get())
+        !crate::platform::TEXT_INPUT_ON.with(|t| t.get())
             && app.menus.menu_edit.is_none()
             && !app.menus.menu_edit_search
     }

@@ -2,9 +2,8 @@
 use super::Settings;
 
 #[test]
-fn default_is_off_for_desktop_and_phone() {
+fn default_is_off_by_default() {
     assert!(!Settings::desktop().others_detail);
-    assert!(!Settings::phone().others_detail);
     assert!(!Settings::default().others_detail);
     for src in [
         "",
@@ -20,27 +19,22 @@ fn default_is_off_for_desktop_and_phone() {
 #[test]
 fn both_settings_writers_round_trip_others_detail() {
     let key = "others_detail";
-    for phone in [false, true] {
+    assert_eq!(omsi_launcher_lib::settings_from_text(None)[key], false);
+    for on in [false, true, false] {
+        let mut settings = Settings::default();
+        settings.others_detail = on;
+        let native = settings.to_text();
+        let launcher = omsi_launcher_lib::settings_from_text(Some(&native));
+        assert_eq!(launcher[key], on);
+        let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
+        let restored = Settings::from_text(&text);
+        assert_eq!(restored.others_detail, on);
         assert_eq!(
-            omsi_launcher_lib::settings_from_text_on(None, phone)[key],
-            false
+            text.lines()
+                .filter(|line| line.starts_with(&format!("{key}=")))
+                .count(),
+            1
         );
-        for on in [false, true, false] {
-            let mut settings = Settings::default();
-            settings.others_detail = on;
-            let native = settings.to_text();
-            let launcher = omsi_launcher_lib::settings_from_text_on(Some(&native), phone);
-            assert_eq!(launcher[key], on);
-            let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
-            let restored = Settings::from_text(&text);
-            assert_eq!(restored.others_detail, on);
-            assert_eq!(
-                text.lines()
-                    .filter(|line| line.starts_with(&format!("{key}=")))
-                    .count(),
-                1
-            );
-        }
     }
 }
 

@@ -17,7 +17,7 @@ YML = os.path.join(ROOT, "crates", "omsi-app", "locales", "app.yml")
 OUT = os.path.join(ROOT, "apple", "Resources", "Localizable.xcstrings")
 INFO_OUT = os.path.join(ROOT, "apple", "Resources", "InfoPlist.xcstrings")
 LANGS = os.path.join(ROOT, "crates", "omsi-cfg", "src", "lang.rs")
-PLISTS = [os.path.join(ROOT, "apple", p, "Info.plist") for p in ("iOS", "macOS")]
+PLISTS = [os.path.join(ROOT, "apple", "macOS", "Info.plist")]
 
 # app.yml's language codes → Apple's (the same map as AppLanguage.apple)
 APPLE = {"pt": "pt-BR", "pt-pt": "pt-PT", "zh": "zh-Hans", "zh-tw": "zh-Hant", "tl": "fil"}

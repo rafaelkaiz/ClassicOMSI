@@ -1,4 +1,4 @@
-//! The game driven by fingers: a steering wheel (or the phone's tilt), the pedals, the
+//! The game driven by fingers: a steering wheel, the pedals, the
 //! gearbox, the doors, the brakes, the indicators and the horn on the screen, a panel with
 //! the rest of the cab, and the cameras. What no control takes is the cockpit's and the
 //! camera's: a tap works the switch under the finger as a click does, a drag on a switch
@@ -59,7 +59,6 @@ enum Btn {
     /// The Q key, held: the bus's announcement or microphone, whatever its keys put there
     /// (#2107: a phone had no way to play the stop announcement).
     Announce,
-    Tilt,
     Info,
     Navigator,
     InteriorCam,
@@ -195,7 +194,6 @@ pub struct Touch {
     brake: f32,
     /// A finger has the wheel (it stays where it is put; let go, it comes back).
     steering: bool,
-    tilt: bool,
     /// The voice chat's talk buttons held down on the screen: nearby, radio.
     pub(crate) voice_held: [bool; 2],
     panel: bool,
@@ -254,7 +252,6 @@ impl Touch {
             throttle: 0.0,
             brake: 0.0,
             steering: false,
-            tilt: false,
             voice_held: [false; 2],
             panel: false,
             hidden: false,
@@ -370,41 +367,6 @@ fn panel_rects(n: usize, w: f32, h: f32, pad: f32, r: f32, u: f32) -> Vec<Rect> 
 }
 
 impl App {
-    /// Where the controls are, for a picture of `w` x `h` physical pixels, and what they
-    /// show now.
-    /// The controls inside the part of the screen nothing covers (an iPhone's island and
-    /// rounded corners, see `platform::safe_insets`): laid out in it, then moved into place.
-    fn touch_layout(&mut self, w: f32, h: f32) {
-        let (left, top, right, bottom) = crate::platform::safe_insets();
-        self.touch_layout_in((w - left - right).max(1.0), (h - top - bottom).max(1.0));
-        let t = &mut self.input.touch;
-        t.size = (w, h);
-        if left == 0.0 && top == 0.0 {
-            return;
-        }
-        let d = Vec2::new(left, top);
-        for b in &mut t.buttons {
-            b.rect.x += d.x;
-            b.rect.y += d.y;
-        }
-        for r in [&mut t.throttle_r, &mut t.brake_r, &mut t.clutch_r] {
-            r.x += d.x;
-            r.y += d.y;
-        }
-        t.wheel_c += d;
-        t.stick_c += d;
-        if let Some(room) = t.info_room.as_mut() {
-            room[0] += d.x;
-            room[1] += d.x;
-            room[2] += d.y;
-        }
-        if let Some(gap) = t.top_gap.as_mut() {
-            gap[0] += d.x;
-            gap[1] += d.x;
-            gap[2] += d.y;
-        }
-    }
-
     /// A finger on the screen.
     pub(crate) fn on_touch(&mut self, event_loop: &ActiveEventLoop, f: Finger) {
         if !self.input.touch.enabled {
@@ -468,7 +430,6 @@ impl App {
         } else if self.player.is_some()
             && vehicle
             && t.wheel_r > 0.0
-            && !t.tilt
             && p.distance(t.wheel_c) <= t.wheel_r * 1.15
         {
             {
@@ -945,9 +906,6 @@ impl App {
     }
 
     fn touch_button(&mut self, event_loop: &ActiveEventLoop, b: Btn, down: bool) {
-        if down {
-            crate::platform::buzz(12);
-        }
         match b {
             Btn::Menu => {
                 self.input.touch.panel = false;
@@ -1149,16 +1107,6 @@ impl App {
                 }
             }
             Btn::Info => self.set_info_bar(!self.menus.info_bar),
-            Btn::Tilt => {
-                self.input.touch.tilt = !self.input.touch.tilt;
-                crate::platform::set_tilt(self.input.touch.tilt);
-                let t = if self.input.touch.tilt {
-                    "Tilt steering on: hold the phone like a wheel"
-                } else {
-                    "Tilt steering off"
-                };
-                self.touch_note(t);
-            }
         }
     }
 
@@ -1169,11 +1117,7 @@ impl App {
             return;
         }
         let t = &mut self.input.touch;
-        if t.tilt {
-            if let Some(s) = crate::platform::tilt_steering() {
-                t.steer = s;
-            }
-        } else if !t.steering {
+        if !t.steering {
             // let go: back as the bus's wheel comes back by itself with the keys - the castor's
             // pull, slow standing and brisker rolling (OMSI's steady pace with Steering
             // linearity, less at speed with Dynamic steering), not at all with Old Steering;
@@ -1193,7 +1137,7 @@ impl App {
             steer_curve(t.steer),
             t.throttle,
             t.brake,
-            t.steering || t.tilt || t.steer != 0.0,
+            t.steering || t.steer != 0.0,
         );
         let clu = t.clutch;
         if let Some(p) = self.player.as_mut() {
@@ -1218,7 +1162,7 @@ impl App {
     /// `Touch::render` once the game's picture is in the frame).
     pub(crate) fn touch_prepare(&mut self, w: u32, h: u32) {
         if self.input.touch.enabled {
-            self.touch_layout(w as f32, h as f32);
+            self.touch_layout_in(w as f32, h as f32);
             self.touch_paint();
         } else if self.input.touch.cursor.is_some() {
             // (no controls to paint, but the cursor of this frame still goes into the painter,

@@ -83,9 +83,6 @@ pub fn cleanup(scope: &str, clear: bool) -> Result<Status, String> {
 /// The launcher invokes this on regular polls. Disk scanning is throttled, performed
 /// away from the UI thread, and deferred until no registered game is running.
 pub fn automatic_cleanup() {
-    if cfg!(any(target_os = "android", target_os = "ios")) {
-        return;
-    }
     static LAST: Mutex<Option<Instant>> = Mutex::new(None);
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if last.is_some_and(|t| t.elapsed() < Duration::from_secs(120)) {

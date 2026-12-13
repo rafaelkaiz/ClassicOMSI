@@ -46,7 +46,7 @@ jobs:
             exit 1
           fi
           files=$(gh release view "v$VERSION" --json assets --jq '.assets[].name')
-          for f in windows-x64.zip windows-arm64.zip macos-arm64.zip macos-x64.zip linux-x64.zip linux-arm64.zip android-arm64.apk server-linux-x64.zip server-linux-arm64.zip server-windows-x64.zip server-windows-arm64.zip; do
+          for f in windows-x64.zip windows-arm64.zip macos-arm64.zip macos-x64.zip linux-x64.zip linux-arm64.zip server-linux-x64.zip server-linux-arm64.zip server-windows-x64.zip server-windows-arm64.zip; do
             if ! printf '%s\n' "$files" | grep -qx "ClassicOMSI-$VERSION-$f"; then
               echo "::error::v$VERSION has no ClassicOMSI-$VERSION-$f: only a beta of every platform can be promoted"
               exit 1
@@ -56,12 +56,10 @@ jobs:
           if ! printf '%s\n' "$files" | grep -qx "ClassicOMSI-$VERSION-manifest.json.sig"; then
             echo "::warning::v$VERSION has no signed manifest: launchers with the signed updater will not update to it"
           fi
-          for f in ClassicOMSI-android.apk SHA256SUMS; do
-            if ! printf '%s\n' "$files" | grep -qx "$f"; then
-              echo "::error::v$VERSION has no $f"
-              exit 1
-            fi
-          done
+          if ! printf '%s\n' "$files" | grep -qx SHA256SUMS; then
+            echo "::error::v$VERSION has no SHA256SUMS"
+            exit 1
+          fi
           if jq -e --arg v "$VERSION" 'any(.bad[]? | strings; (gsub("^\\s+|\\s+$"; "") | sub("^[vV]+"; "")) == $v)' <(git show origin/main:release/health.json) >/dev/null; then
             echo "::error::v$VERSION is listed as broken in release/health.json"
             exit 1

@@ -61,7 +61,7 @@ impl Renderer {
         };
         // GL replays commands through one context; splitting the render pass adds
         // framebuffer transitions and attachment reloads without parallel GPU execution.
-        let parts = if !cfg!(any(target_os = "macos", target_os = "ios"))
+        let parts = if !cfg!(target_os = "macos")
             && !crate::gl_backend()
             && main_bundles.len() >= 2
             && f.env.main_split

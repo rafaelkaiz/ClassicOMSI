@@ -4,7 +4,7 @@
 import { html, useEffect, useState } from '../../vendor/preact-htm.js';
 import { S, set, toast } from '../store.js';
 import { t, language } from '../i18n.js';
-import { call, onPhone } from '../api.js';
+import { call } from '../api.js';
 import { Button, Card, Field, Input, Notice, Select, Spinner, Toggle } from '../ui.js';
 import { loadContent } from '../data.js';
 
@@ -113,16 +113,14 @@ function ActiveSteamCard() {
 
   let body;
   if (st.login === 'waiting' || st.login === 'scanned') {
-    body = html`<div class=${onPhone ? 'stack' : 'row'} style="align-items:flex-start;gap:20px">
+    body = html`<div class="row" style="align-items:flex-start;gap:20px">
       <div style="width:220px;height:220px;background:#fff;border-radius:8px;padding:6px;display:grid;place-items:center">
         ${st.qr ? html`<div style="width:100%;height:100%" dangerouslySetInnerHTML=${{ __html: st.qr }} />` : html`<${Spinner} />`}
       </div>
       <div class="stack grow">
         ${st.login === 'scanned'
           ? html`<${Notice} icon="check">${t('Scanned. Approve the sign-in in the Steam app.')}</${Notice}>`
-          : html`<div>${t('Open the Steam app on your phone, tap the Steam Guard button, then on the QR code button, and point it at this code. The code changes now and then; the one shown is always the right one.')}</div>
-            ${onPhone && st.qr_url && html`<div class="hint">${t("On this phone: open the code's link in the Steam app instead.")}</div>
-              <div><${Button} small icon="link" label="Open in the Steam app" onClick=${() => call('open_url', { url: st.qr_url })} /></div>`}`}
+          : html`<div>${t('Open the Steam app on your phone, tap the Steam Guard button, then on the QR code button, and point it at this code. The code changes now and then; the one shown is always the right one.')}</div>`}
         <div><${Button} small label="Cancel" onClick=${() => call('steam_login_cancel').then(setSt)} /></div>
       </div>
     </div>`;
@@ -159,7 +157,7 @@ function ActiveSteamCard() {
           </div>
         </${Field}>
         <${Field} label="Folder" help="It becomes the OMSI 2 folder once the download is done. A download that was stopped goes on where it was.">
-          <div class="row"><div class="grow"><${Input} value=${folder} placeholder=${st.default_folder} onInput=${setFolder} /></div>${!onPhone && html`<${Button} icon="folder" label="Browse…" onClick=${browse} disabled=${running} />`}</div>
+          <div class="row"><div class="grow"><${Input} value=${folder} placeholder=${st.default_folder} onInput=${setFolder} /></div><${Button} icon="folder" label="Browse…" onClick=${browse} disabled=${running} /></div>
         </${Field}>
         ${dl && html`<${DownloadState} dl=${dl} />`}
         <div class="row">

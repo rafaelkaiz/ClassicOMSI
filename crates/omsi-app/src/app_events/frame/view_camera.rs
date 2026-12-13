@@ -165,9 +165,7 @@ impl App {
                 // arrow keys) turned the head is eased in, so the picture glides to
                 // the angle asked for instead of jumping to it (off by default); the
                 // seat's head pitch goes on top of it.
-                // Mobile lifecycle events clear held arrows on focus loss/suspension.
-                // A fresh touch can arrive before a corresponding Focused(true) event.
-                let active = (self.input.window_focused || crate::platform::MOBILE)
+                let active = self.input.window_focused
                     && !self.gfx.window_hidden
                     && self.menus.game_menu.is_none()
                     && self.menus.chooser.is_none()

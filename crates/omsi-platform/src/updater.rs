@@ -17,11 +17,6 @@
 //!   longer has go as well (`.classicomsi-files` lists them); nothing else in the folder - the
 //!   mods, the content - is touched. Then the new launcher is started and this one ends; the
 //!   next start deletes the `*.old-update` files.
-//! * **Android**: the APK is downloaded and handed to the system's package installer
-//!   (`OmsiActivity.installApk`, a PackageInstaller session). The system asks the player;
-//!   Cancel comes back as an error here, Update replaces the app (ending this process). The
-//!   new app starts itself again where Android lets it (before Android 10), else it puts up
-//!   a card "Updated to ClassicOMSI x.y.z" that opens it (`OmsiActivity.Updated`).
 //!
 //! The network is not taken for granted: every request is tried again after a pause when it
 //! fails (a timeout, a dropped connection, a 5xx), a download that breaks off goes on where it
@@ -39,9 +34,6 @@
 //! `OMSI_NO_UPDATE=1` switches the check off. A development build (run from a cargo `target`
 //! folder) checks, but never replaces itself. A pull request's test build (a version such as
 //! `0.1.1313-pr1192`) is never offered a release: it would replace the build being tested.
-
-// (a phone installs through the system: the unpacking and swapping below are the computers')
-#![cfg_attr(any(target_os = "android", target_os = "ios"), allow(dead_code))]
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -65,10 +57,9 @@ const RELEASE_PAGES: u32 = 5;
 const NEWEST_API: &str = "https://api.github.com/repos/rafaelkaiz/ClassicOMSI/releases?per_page=10";
 pub const FIRST_SELF_TESTED: &str = "0.2.32";
 
-/// A build the App Store delivers (every iPhone and iPad build, and a Mac build made with
-/// `CLASSICOMSI_STORE=1`): the store installs its updates, and a store app may not fetch and run
-/// a program of its own, so no release is ever looked for or offered.
-pub const STORE_BUILD: bool = cfg!(target_os = "ios") || option_env!("CLASSICOMSI_STORE").is_some();
+/// A build the App Store delivers (a Mac build made with `CLASSICOMSI_STORE=1`): the store
+/// installs its updates, and a store app may not fetch and run a program of its own, so no release is ever looked for or offered.
+pub const STORE_BUILD: bool = option_env!("CLASSICOMSI_STORE").is_some();
 
 /// A release newer than this build, with the file for this platform.
 #[derive(Clone, Debug, PartialEq)]
@@ -104,10 +95,7 @@ pub enum Status {
     /// download): `install` puts this file in place without fetching it again.
     Downloaded(Release),
     Installing(Release),
-    /// Android: the system's installer has the APK and asks the player.
-    #[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
-    WaitingForInstaller(Release),
-    /// A computer: the new launcher is being started; this one ends.
+    /// The new launcher is being started; this one ends.
     Restarting(Release),
     Failed(String),
 }
@@ -203,10 +191,7 @@ impl Updater {
     pub fn install(&mut self, r: Release) {
         if matches!(
             self.status(),
-            Status::Downloading { .. }
-                | Status::Installing(_)
-                | Status::WaitingForInstaller(_)
-                | Status::Restarting(_)
+            Status::Downloading { .. } | Status::Installing(_) | Status::Restarting(_)
         ) {
             return;
         }
@@ -239,7 +224,6 @@ impl Updater {
             Status::Downloading { .. }
                 | Status::Downloaded(_)
                 | Status::Installing(_)
-                | Status::WaitingForInstaller(_)
                 | Status::Restarting(_)
         ) {
             return;
@@ -271,21 +255,6 @@ impl Updater {
                 }
             }
         });
-    }
-
-    /// Android: what the system's installer answered (polled every frame while it has the
-    /// APK). A computer: nothing to poll.
-    pub fn poll(&mut self) {
-        #[cfg(target_os = "android")]
-        if let Status::WaitingForInstaller(r) = self.status() {
-            match crate::android::hooks().and_then(|h| (h.install_status)()) {
-                Some((3, _)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: the installation was cancelled.", r.version))),
-                Some((4, msg)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: {}", r.version, if msg.is_empty() { "the system's installer refused the package." } else { msg.as_str() }))),
-                Some((6, _)) => self.set(Status::Failed(format!("ClassicOMSI was not updated to {}: installing apps was not allowed for ClassicOMSI (Settings → Apps → ClassicOMSI → Install unknown apps).", r.version))),
-                // (2, success: the system ends this process; the new app asks to be opened again)
-                _ => {}
-            }
-        }
     }
 
     /// Forget a failure or an offer (the dialog's "Close" / "Not now").
@@ -336,9 +305,7 @@ fn compare(a: &str, b: &str) -> std::cmp::Ordering {
 
 /// The release file for this platform, as `release.yml` names it.
 pub fn asset_name(version: &str) -> Option<String> {
-    let suffix = if cfg!(target_os = "android") {
-        "android-arm64.apk"
-    } else if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
+    let suffix = if cfg!(all(target_os = "windows", target_arch = "x86_64")) {
         "windows-x64.zip"
     } else if cfg!(all(target_os = "windows", target_arch = "aarch64")) {
         "windows-arm64.zip"
@@ -483,10 +450,7 @@ fn finish_check(
 
 fn check_waits(status: &Status, switched: bool) -> bool {
     match status {
-        Status::Downloading { .. }
-        | Status::Installing(_)
-        | Status::WaitingForInstaller(_)
-        | Status::Restarting(_) => true,
+        Status::Downloading { .. } | Status::Installing(_) | Status::Restarting(_) => true,
         Status::Checking | Status::Downloaded(_) => !switched,
         _ => false,
     }
@@ -523,7 +487,7 @@ fn latest_on(beta: bool) -> anyhow::Result<Option<Release>> {
             &v,
             current_version(),
             &broken,
-            !cfg!(any(target_os = "android", target_os = "ios")),
+            true,
             crate::recovery::is_bad,
         ),
         // (the API: an address over its limit gets 403 for an hour, and some networks reach
@@ -1004,7 +968,6 @@ pub fn install_now(r: &Release) -> anyhow::Result<()> {
 
 fn download_and_install(r: &Release, status: &Mutex<Status>) -> anyhow::Result<()> {
     // (on a computer: where it goes must be writable before 15 MB are fetched for nothing)
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let place = install_place()?;
         if !writable(&place.dir) {
@@ -1026,17 +989,6 @@ fn download_and_install(r: &Release, status: &Mutex<Status>) -> anyhow::Result<(
     download(r, &file, status)?;
     log::info!("update {}: downloaded {}", r.version, file.display());
     *lock(status) = Status::Installing(r.clone());
-    #[cfg(target_os = "android")]
-    {
-        (crate::android::hooks()
-            .ok_or_else(|| anyhow::anyhow!("the system's package installer could not be reached"))?
-            .install_apk)(&file)?;
-        // (the new version is noted: the app that starts after the update says so)
-        let _ = std::fs::write(download_dir().join("updating-to"), &r.version);
-        *lock(status) = Status::WaitingForInstaller(r.clone());
-        Ok(())
-    }
-    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         let place = install_place()?;
         if let Err(e) = install_archive(&file, &place, r.signed_files.as_ref()) {
@@ -1053,11 +1005,6 @@ fn download_and_install(r: &Release, status: &Mutex<Status>) -> anyhow::Result<(
         let _ = std::fs::remove_file(checked_note(&file));
         *lock(status) = Status::Restarting(r.clone());
         Ok(())
-    }
-    #[cfg(target_os = "ios")]
-    {
-        let _ = file;
-        anyhow::bail!("ClassicOMSI {} comes from the App Store", r.version)
     }
 }
 
@@ -1236,6 +1183,7 @@ pub fn install_archive(
     install_archive_checked(zip, place, true, signed_files)
 }
 
+#[cfg(test)]
 pub(crate) fn install_archive_with(
     zip: &Path,
     place: &Place,
@@ -1449,7 +1397,7 @@ pub fn just_updated() -> Option<String> {
     if v.is_empty() {
         return None;
     }
-    // (only when it is this build: a cancelled Android installation leaves the note)
+    // (only when it is this build)
     if !newer(&v, current_version()) {
         let _ = std::fs::remove_file(&p);
         // old APKs and archives go too
@@ -1465,8 +1413,6 @@ pub fn just_updated() -> Option<String> {
 
 /// Open a web page in the system's browser.
 pub fn open_url(url: &str) {
-    #[cfg(target_os = "android")]
-    let _ = crate::android::hooks().map(|h| (h.open_url)(url));
     #[cfg(target_os = "macos")]
     let _ = std::process::Command::new("open").arg(url).spawn();
     #[cfg(target_os = "windows")]
@@ -1474,23 +1420,6 @@ pub fn open_url(url: &str) {
         .arg("url.dll,FileProtocolHandler")
         .arg(url)
         .spawn();
-    #[cfg(target_os = "ios")]
-    {
-        // (the Swift app's UIApplication.open, linked into the same program, see omsi-app's
-        // `apple.rs`)
-        unsafe extern "C" {
-            fn classicomsi_swift_open_url(url: *const std::ffi::c_char);
-        }
-        if let Ok(u) = std::ffi::CString::new(url) {
-            // SAFETY: a nul-terminated string the call only reads
-            unsafe { classicomsi_swift_open_url(u.as_ptr()) }
-        }
-    }
-    #[cfg(all(
-        unix,
-        not(target_os = "macos"),
-        not(target_os = "android"),
-        not(target_os = "ios")
-    ))]
+    #[cfg(all(unix, not(target_os = "macos")))]
     let _ = std::process::Command::new("xdg-open").arg(url).spawn();
 }

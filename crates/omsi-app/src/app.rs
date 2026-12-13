@@ -134,7 +134,7 @@ impl App {
             // back from the background (a phone): the window's surface is made again (on the
             // device whose renderer is still being built, while it is)
             if self.gfx.surface.is_none() {
-                let size = crate::platform::surface_size(&window);
+                let size = window.inner_size();
                 if let Some(r) = self.renderer.as_ref() {
                     let vsync = self.settings.vsync && !self.vr_active();
                     self.gfx.surface = SurfaceState::new_with(
@@ -380,7 +380,7 @@ impl App {
             && self.gfx.loading.start_native(window.clone());
         let early = (start.early() && !native)
             .then(|| {
-                let size = crate::platform::surface_size(&window);
+                let size = window.inner_size();
                 SurfaceState::early(
                     self.gfx.instance.as_ref().expect("graphics instance"),
                     window.clone(),
@@ -567,7 +567,7 @@ impl App {
         }
         crate::lights::load_smoke_texture(&mut renderer, &self.args.root);
         crate::lights::set_corona_root(&self.args.root);
-        let size = crate::platform::surface_size(&window);
+        let size = window.inner_size();
         let vsync = self.settings.vsync && !self.vr_active();
         // the early surface goes on with the renderer; made anew when the renderer is on
         // another device, or when there was none (ANGLE's, see `RendererStart::begin`). A
@@ -610,7 +610,7 @@ impl App {
             surface.set_vsync(
                 &renderer,
                 vsync,
-                (1..1000).contains(&self.settings.max_fps) && !cfg!(target_os = "android"),
+                (1..1000).contains(&self.settings.max_fps),
             );
             let (sw, sh) = renderer.scene_size(size.width, size.height);
             log::info!(
@@ -934,7 +934,7 @@ impl App {
         let (Some(window), Some(renderer), Some(instance)) = (
             self.window.as_ref(), self.renderer.as_ref(), self.gfx.instance.as_ref(),
         ) else { return Ok(()) };
-        let size = crate::platform::surface_size(window);
+        let size = window.inner_size();
         let vsync = self.settings.vsync && !self.vr_active();
         let mut surface = SurfaceState::new_with(
             instance, window.clone(), renderer, size.width, size.height, vsync, None,

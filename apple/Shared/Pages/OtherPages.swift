@@ -1,4 +1,3 @@
-import GameController
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -9,13 +8,12 @@ struct TwoColumns<Left: View, Right: View>: View {
     var rightWidth: CGFloat? = nil
     @ViewBuilder var left: Left
     @ViewBuilder var right: Right
-    @Environment(\.compactLayout) private var compact
 
     @State var width: CGFloat = 1000
 
     var body: some View {
         Group {
-            if !compact && width >= 780 {
+            if width >= 780 {
                 HStack(alignment: .top, spacing: 20) {
                     VStack(spacing: 16) { left }.frame(maxWidth: .infinity)
                     VStack(spacing: 16) { right }.frame(maxWidth: rightWidth ?? .infinity)
@@ -124,7 +122,7 @@ struct ServerCard: View {
             if joined {
                 Button("Leave") { store.act("server_leave") }.buttonStyle(.launcher(.plain, small: true))
             } else {
-                Button("Join") { store.act("server_join", ["address": server.address]); store.page = .drive; store.phoneTab = "drive" }.buttonStyle(.launcher(.primary, small: true))
+                Button("Join") { store.act("server_join", ["address": server.address]); store.page = .drive }.buttonStyle(.launcher(.primary, small: true))
                     .disabled(server.info?.ok != true)
             }
             Button { store.act("server_ask", ["address": server.address, "every": 10]) } label: { Image(systemName: "arrow.clockwise") }
@@ -151,11 +149,7 @@ struct ServerCard: View {
     }
 
     private func picture(_ data: Data) -> Image? {
-        #if os(iOS)
-        UIImage(data: data).map { Image(uiImage: $0) }
-        #else
         NSImage(data: data).map { Image(nsImage: $0) }
-        #endif
     }
 
     private var autoLabel: String {
@@ -178,7 +172,6 @@ func udpByDefault(_ address: String, reachedAt: String?) -> Bool {
 
 struct ProfilePage: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     @State private var newName = ""
     @State private var sex = "M"
     @State private var confirmDelete = false
@@ -200,7 +193,7 @@ struct ProfilePage: View {
                         }
                     }
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: compact ? 140 : 150), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                     StatTile(icon: "clock.fill", value: String(format: "%d h %02d min", Int(p.hours), Int((p.hours * 60).truncatingRemainder(dividingBy: 60))), label: "hours driven")
                     StatTile(icon: "point.topleft.down.to.point.bottomright.curvepath.fill", value: String(format: "%.1f km", p.km), label: "distance")
                     StatTile(icon: "mappin.circle.fill", value: "\(p.stops)", label: "stops served")
@@ -223,7 +216,7 @@ struct ProfilePage: View {
 
     private var driver: some View {
         Card("Driver") {
-            let columns = compact ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+            let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
             LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
                     SelectField(options: store.snapshot.profiles.map { (value: $0, label: $0) }, selection: store.snapshot.config.profile, onChange: { store.act("profile", ["name": $0]) }, placeholder: "Choose a driver")
@@ -255,18 +248,6 @@ struct ProfilePage: View {
         Card("Recent runs") {
             if sessions.isEmpty {
                 EmptyState(icon: "clock.arrow.circlepath", text: "No runs yet. Drive a duty and it shows up here.")
-            } else if compact {
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(sessions.prefix(30), id: \.self) { s in
-                        HStack(spacing: 10) {
-                            if let l = s.line { LineBadge(line: l) }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("\(s.bus.stem) - \(mapName(s.map))").font(.inter(14, .medium)).lineLimit(1)
-                                Text("\(ago(s.time)) - \(duration(s.seconds)) - \(String(format: "%.1f", s.metres / 1000)) km - " + tr("{n} stops", ["n": "\(s.stops)"])).font(.inter(12.5)).foregroundStyle(Theme.muted).lineLimit(1)
-                            }
-                        }
-                    }
-                }
             } else {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 0) {
                     GridRow {
@@ -320,23 +301,11 @@ struct ProfilePage: View {
 
 struct ControlsPage: View {
     @Environment(LauncherStore.self) private var store
-    @State private var keyboard = GCKeyboard.coalesced != nil
 
     var body: some View {
-        let touch = store.platform == "ios"
-        let keys = !touch || keyboard
-        PageScroll("Controls", subtitle: touch ? "Touch, tilt and game controllers." : "Keys, wheels and gamepads.") {
+        PageScroll("Controls", subtitle: "Keys, wheels and gamepads.") {
             TwoColumns {
-                if touch {
-                    Card("Touch controls") {
-                        SettingSelect(label: "Door buttons", key: "touch_door_mode", options: [("standard", "Standard (physical doors)"), ("direct", "Direct OMSI triggers")])
-                        Text("Tilt steering is switched in the game (the steering wheel button). A game controller (Xbox, PlayStation, MFi) works as soon as it is connected.").font(.inter(13)).foregroundStyle(Theme.muted)
-                    }
-                }
                 Card("Key bindings") {
-                    if !keys {
-                        Notice(text: String(localized: "The keys of the game are OMSI's Inputs/keyboard.cfg: the ClassicOMSI launcher of Windows and Linux sets them on its Controls page, which reads and writes the same file."))
-                    }
                     SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "Custom controls (Controls page)"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")])
                 }
             } right: {
@@ -346,12 +315,8 @@ struct ControlsPage: View {
                     SettingToggle(label: "Force feedback and vibration", key: "ff_enabled", fallback: true)
                 }
             }
-            if keys {
-                KeyEditor()
-            }
+            KeyEditor()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidConnect)) { _ in keyboard = true }
-        .onReceive(NotificationCenter.default.publisher(for: .GCKeyboardDidDisconnect)) { _ in keyboard = GCKeyboard.coalesced != nil }
     }
 }
 
@@ -422,7 +387,6 @@ struct GamesPage: View {
 
 struct ModsPage: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     @State private var search = ""
     @State private var kind = "all"
     @State private var mode = "auto"
@@ -505,15 +469,13 @@ struct ModsPage: View {
                     }
                 }
             }
-            if !compact {
-                VStack(spacing: 6) {
-                    Image(systemName: "square.and.arrow.down").font(.system(size: 24))
-                    Text("Drop a folder or an archive here").font(.inter(13))
-                }
-                .foregroundStyle(dropOver ? Theme.accent : Theme.muted)
-                .frame(maxWidth: .infinity).padding(.vertical, 18)
-                .overlay(RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous).strokeBorder(dropOver ? Theme.accent : Theme.surface3, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+            VStack(spacing: 6) {
+                Image(systemName: "square.and.arrow.down").font(.system(size: 24))
+                Text("Drop a folder or an archive here").font(.inter(13))
             }
+            .foregroundStyle(dropOver ? Theme.accent : Theme.muted)
+            .frame(maxWidth: .infinity).padding(.vertical, 18)
+            .overlay(RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous).strokeBorder(dropOver ? Theme.accent : Theme.surface3, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
             if let m = store.snapshot.mods {
                 Text(tr("Free space: {n}", ["n": formatBytes(m.free_bytes)])).font(.inter(12.5)).foregroundStyle(Theme.muted)
             }
@@ -682,38 +644,15 @@ struct ModsPage: View {
     }
 
     private var dropTypes: [UTType] {
-        #if os(macOS)
         [.fileURL]
-        #else
-        [.data]
-        #endif
     }
 
     private func drop(_ providers: [NSItemProvider]) -> Bool {
         guard let p = providers.first else { return false }
-        #if os(macOS)
         _ = p.loadObject(ofClass: URL.self) { url, _ in
             guard let url else { return }
             Task { @MainActor in installFrom(url) }
         }
-        #else
-        guard let inbox = store.snapshot.mods?.inbox, !inbox.isEmpty else { return false }
-        _ = p.loadFileRepresentation(forTypeIdentifier: UTType.data.identifier) { url, error in
-            let failure: String?
-            if let url {
-                do {
-                    try FileManager.default.copyItem(at: url, to: URL(fileURLWithPath: inbox).appendingPathComponent(url.lastPathComponent))
-                    failure = nil
-                } catch { failure = error.localizedDescription }
-            } else {
-                failure = error?.localizedDescription
-            }
-            Task { @MainActor in
-                if let failure { store.say(failure, error: true) }
-                store.act("mods")
-            }
-        }
-        #endif
         return true
     }
 }
@@ -732,14 +671,13 @@ func modTree(_ paths: [String]) -> [(String, [String])] {
 
 struct TutorialsPage: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
 
     var body: some View {
         PageScroll("Tutorials", subtitle: "OMSI 2's lessons: driving the bus, the stops, the ticket printer and the timetable.") {
             if store.tutorials.isEmpty {
                 Card { EmptyState(icon: "book.fill", title: "No tutorial found", text: "The tutorials come with OMSI 2 (its Tutorials folder).") }
             }
-            LazyVGrid(columns: compact ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], alignment: .leading, spacing: 16) {
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], alignment: .leading, spacing: 16) {
                 ForEach(store.tutorials) { t in
                     Card("\(t.n). \(t.title)") {
                         Text(t.text).font(.inter(14)).foregroundStyle(Theme.text2).lineLimit(6).frame(maxWidth: .infinity, minHeight: 60, alignment: .topLeading)
@@ -766,9 +704,7 @@ struct SetupPage: View {
                 if !store.snapshot.root_ok {
                     Notice(text: store.snapshot.root_problem.isEmpty ? String(localized: "The original OMSI 2 was not found.") : store.snapshot.root_problem, kind: .danger)
                 }
-                Field("OMSI 2 folder", help: Platform.isPhone
-                    ? String(localized: "Copy a complete OMSI 2 (the folder with Omsi.exe, maps and Vehicles) into ClassicOMSI in the Files app (On My iPhone / iPad), or from a Mac's Finder over a cable, and choose it here. A copy on iCloud Drive or a USB drive can be chosen as well.")
-                    : String(localized: "The OMSI 2 folder is the one with maps and Vehicles in it (any complete installation).")) {
+                Field("OMSI 2 folder", help: String(localized: "The OMSI 2 folder is the one with maps and Vehicles in it (any complete installation).")) {
                     HStack(spacing: 8) {
                         InputField(prompt: "/path/to/OMSI 2", text: $root) { store.act("root", ["path": root]) }
                         Button("Browse") {
@@ -798,11 +734,9 @@ struct SetupPage: View {
                         Button { Platform.reveal(c) } label: { Label("Show", systemImage: "folder") }.buttonStyle(.secondary)
                         Button { store.act("reload") } label: { Label("Read the content again", systemImage: "arrow.clockwise") }.buttonStyle(.secondary)
                     }
-                    #if os(macOS)
                     if !store.snapshot.data_dir.isEmpty {
                         Button { NSWorkspace.shared.open(URL(fileURLWithPath: store.snapshot.data_dir)) } label: { Label("Open the settings folder", systemImage: "folder") }.buttonStyle(.secondary)
                     }
-                    #endif
                 }
             }
         }

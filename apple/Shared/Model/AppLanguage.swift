@@ -7,7 +7,7 @@ enum AppLanguage {
     /// The interface tables' codes (the game's language list) → Apple's language identifiers.
     static let apple: [String: String] = ["pt": "pt-BR", "pt-pt": "pt-PT", "zh": "zh-Hans", "zh-tw": "zh-Hant", "tl": "fil"]
 
-    /// `home` is the folder the game keeps `.classicomsi` in (the app's data folder on an iPhone).
+    /// `home` is the folder the game keeps `.classicomsi` in.
     static func apply(home: URL) {
         let file = home.appendingPathComponent(".classicomsi/settings.cfg")
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return }

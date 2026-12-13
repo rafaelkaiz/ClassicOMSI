@@ -169,7 +169,6 @@ struct KeyCapture: Identifiable {
 
 struct KeyEditor: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     @State private var kb: KeyLists?
     @State private var loadError = ""
     @State private var saveError = ""
@@ -292,17 +291,10 @@ struct KeyEditor: View {
             if label != b.action { Text(b.action).font(.inter(12)).foregroundStyle(Theme.muted) }
         }
         return Group {
-            if compact {
-                VStack(alignment: .leading, spacing: 6) {
-                    name
-                    HStack { keys; Spacer(minLength: 4); buttons }
-                }
-            } else {
-                HStack(spacing: 12) {
-                    name.frame(maxWidth: .infinity, alignment: .leading)
-                    keys.frame(width: 230, alignment: .leading)
-                    buttons
-                }
+            HStack(spacing: 12) {
+                name.frame(maxWidth: .infinity, alignment: .leading)
+                keys.frame(width: 230, alignment: .leading)
+                buttons
             }
         }
         .padding(.vertical, 8)

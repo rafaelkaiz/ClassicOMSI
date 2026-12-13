@@ -67,8 +67,8 @@ A push to `main` builds every platform but publishes nothing.
 1. Open **Actions → Release → Run workflow** on GitHub and run it from `main`
    (or `gh workflow run release.yml --ref main`).
 2. The workflow (`.github/workflows/release.yml`) works out the version with `scripts/version.sh`.
-3. It builds Windows x64 and ARM64, macOS (Apple silicon and Intel), Linux x64 and ARM64 and
-   Android, and packs the dedicated server from the Linux and Windows builds.
+3. It builds Windows x64 and ARM64, macOS (Apple silicon and Intel), Linux x64 and ARM64,
+   and packs the dedicated server from the Linux and Windows builds.
 4. It creates the pre-release `v<version>`, tagged on that commit.
 
 The release carries:
@@ -79,7 +79,6 @@ The release carries:
 | `ClassicOMSI-<version>-windows-<arch>-setup.exe` | Windows installers (x64, ARM64), built with NSIS |
 | `ClassicOMSI-<version>-windows-<arch>-innosetup.exe` | Optional Windows installers (x64, ARM64), built with Inno Setup |
 | `ClassicOMSI-<version>-macos-<arch>.dmg` | macOS disk images (arm64, x64) |
-| `ClassicOMSI-<version>-android-arm64.apk`, `ClassicOMSI-android.apk` | Android |
 | `ClassicOMSI-<version>-server-<os>-<arch>.zip` | Dedicated server: `linux-x64`, `linux-arm64`, `windows-x64`, `windows-arm64` |
 | `ClassicOMSI-<version>-manifest.json`, `ClassicOMSI-<version>-manifest.json.sig` | The signed manifest (see [Signed updates](#signed-updates)) |
 | `SHA256SUMS` | SHA-256 of every file above |
@@ -90,16 +89,9 @@ The `-setup.exe` is the default Windows installer. The `-innosetup.exe` files ar
 the workflow's **innosetup** input is selected; both install the same files in the same per-user
 folder, so only one of them should be used on a computer.
 
-The workflow has an **only** input (`windows`, `macos`, `linux` or `android`) to release a beta
+The workflow has an **only** input (`windows`, `macos` or `linux`) to release a beta
 of one platform, for a fix only that platform needs. Such a beta never gets the other
 platforms' files, so it cannot be promoted.
-
-For an Android correction between full versions, choose **only: android** and fill in
-**Android-only hotfix summary** (`android_hotfix_notes`). The first hotfix after 0.3.60
-appears on GitHub as **ClassicOMSI 0.3.60a (Android)**. Its tag and app version use
-`0.3.60.1` so existing Beta updaters can order it between 0.3.60 and 0.3.61. Further
-hotfixes increment the fourth number. The next full release is still 0.3.61. The hotfix
-uses the release APK signing key and the usual signed update manifest.
 
 ### Promote a beta to stable
 
@@ -179,16 +171,14 @@ refused there and never offered again.
 
 ## Pull request test builds
 
-Pull requests build Windows x64, macOS (Apple silicon), Linux x64 and Android, without
-publishing. The label `ci:all-platforms` builds all seven platforms from the next push or run.
+Pull requests build Windows x64, macOS (Apple silicon) and Linux x64, without
+publishing. The label `ci:all-platforms` builds all six platforms from the next push or run.
 
 - `.github/workflows/pr_builds.yml` comments on the pull request with a download link per
   platform through [nightly.link](https://nightly.link) (no GitHub account needed), and
   updates the comment on every push. The files are kept for 14 days.
 - The version is `<version>-pr<number>`. The updater never offers a release to a test build,
   so it stays until you delete it.
-- The Android build is a separate app, *ClassicOMSI PR #N* (`org.classicomsi.game.pr`). It installs
-  beside the release and shares its `ClassicOMSI` folder.
 
 Build output never goes into the repository (`target/` and `dist/` are ignored).
 

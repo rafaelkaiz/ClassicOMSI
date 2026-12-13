@@ -329,13 +329,11 @@ fn picture(
     let gl = backend == wgpu::Backend::Gl;
     let shared = if gl { shared_chip_by_name(name) } else { None };
     let weak = (gl && (shared == Some(true) || vram.is_none()))
-        // (a phone's chip, whatever type its driver reports: some say "other")
-        || cfg!(target_os = "android")
         || (device_type == wgpu::DeviceType::IntegratedGpu && backend != wgpu::Backend::Metal)
         || vram.is_some_and(|v| v <= 2560);
     if weak {
         Picture::Weak
-    } else if vram.is_some_and(|v| v <= 4200) || cfg!(target_os = "ios") {
+    } else if vram.is_some_and(|v| v <= 4200) {
         Picture::Modest
     } else {
         Picture::AsAsked
@@ -649,7 +647,7 @@ impl Renderer {
     }
 }
 
-#[cfg(all(test, not(target_os = "android")))]
+#[cfg(test)]
 mod tests {
     use super::{
         Ceiling, GpuMemory, Picture, Seen, allowance_with_ram, ceiling_for, chip_name,

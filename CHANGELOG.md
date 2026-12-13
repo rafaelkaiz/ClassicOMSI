@@ -19,6 +19,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
 - **The people are always OMSI's own.** The option *Character models* is gone, and with it the *High quality (improved)* models
   and their download of about 310 MB.
+- **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
+  still work on a touch screen of a computer (`OMSI_TOUCH`).
 
 ### Fixes
 
