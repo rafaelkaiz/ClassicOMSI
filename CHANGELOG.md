@@ -33,6 +33,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop's kerb on its right bounces off it, and a face met across the wheel's path is driven onto.
   Collisions with objects are unchanged, and the realistic model (development only) keeps its own
   kerbs and walls. ([openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763), [@flnbrt](https://github.com/flnbrt))
+- **A loaded game shows the bus's displays as they were**: the script's variables are saved with their full precision, so a
+  matrix no longer comes back with every dot lit. ([openOMSI #4808](https://github.com/openOMSI-org/openOMSI/pull/4808), [@rmntgx](https://github.com/rmntgx))
 - **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
   displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
