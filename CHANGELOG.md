@@ -19,6 +19,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that names one of the old modes is still read: Vanilla is Classic, every other mode is Classic Plus.
 - **The driver always sits as in OMSI 2**, in every bus: Omsi.exe's own seated pose, back on the seat with the forearms
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
+- **Maps load sooner, above all in winter**: textures are looked up on every core and from the folders' listings.
+  ([openOMSI #4838](https://github.com/openOMSI-org/openOMSI/pull/4838), [@thibautgnt](https://github.com/thibautgnt))
 - **The people are always OMSI's own.** The option *Character models* is gone, and with it the *High quality (improved)* models
   and their download of about 310 MB.
 
