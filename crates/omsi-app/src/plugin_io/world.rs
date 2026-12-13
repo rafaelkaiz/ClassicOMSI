@@ -182,7 +182,7 @@ pub(crate) fn camera(app: &App) -> Option<op::Camera> {
         .map(|s| (s.config.width, s.config.height))
         .or_else(|| {
             app.window.as_ref().map(|w| {
-                let s = crate::platform::surface_size(w);
+                let s = w.inner_size();
                 (s.width, s.height)
             })
         })
@@ -374,7 +374,7 @@ pub(crate) fn settings(app: &App) -> Vec<(&'static str, op::InfoValue)> {
         ("time_sync", Bool(s.time_sync)),
         ("people", Num(s.pax_density as f64)),
         ("units", Text("metric".into())),
-        ("mobile", Bool(crate::platform::MOBILE)),
+        ("mobile", Bool(false)),
         ("vr", Bool(app.vr_active())),
     ]
 }

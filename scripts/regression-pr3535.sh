@@ -42,9 +42,8 @@ rust_tests omsi-net tests::join_queue
 echo "[6/7] Graphics confirmation rollback and active renderer preservation"
 rust_tests omsi-app game_lists::graphics::graphics_confirm_tests
 
-echo "[7/7] Mobile consent, launcher fleet UI, translations and legacy servers"
+echo "[7/7] Launcher fleet UI, translations and legacy servers"
 node --experimental-vm-modules --test \
-  launcher/tests/mobile-fleet-consent.test.mjs \
   launcher/tests/server-fleet.test.mjs \
   launcher/tests/server-fleet-translations.test.mjs
 

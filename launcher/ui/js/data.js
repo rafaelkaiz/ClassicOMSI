@@ -1,6 +1,6 @@
 // Loading the content and keeping the duty: what the pages share.
 
-import { call, on, onPhone, inTauri } from './api.js';
+import { call, on, inTauri } from './api.js';
 import { S, set, toast, remembered, remember } from './store.js';
 import { setLanguage, t, hhmm } from './i18n.js';
 
@@ -24,7 +24,6 @@ export async function boot() {
   if (choice.version < 2) Object.assign(choice, { entry: -1, version: 2 });
   Object.assign(choice, clockPatch(choice, b.settings));
   set({ boot: b, settings: b.settings, config: b.config, choice, favourites: b.favourites || [], ready: true, page: b.root ? 'drive' : 'setup' });
-  if (b.crash) set({ crash: b.crash });
   reconcileTheme(b.settings);
   await applyTheme();
   if (b.root) {
@@ -406,7 +405,6 @@ export const dutyHof = () => (S.choice.hof_manual ? S.choice.hof : S.hof) || '';
 let ibisAsked = '';
 let ibisTrip = null;
 export async function loadIbis(trip = ibisTrip) {
-  if (onPhone) return;
   ibisTrip = trip;
   const c = S.choice;
   const hof = /\.(bus|ovh)/i.test(dutyHof()) ? '' : dutyHof();
@@ -645,7 +643,6 @@ export async function start(extra) {
     }
     d.allow_server_fleet = approved && serverFleetSelection();
     const r = await call('launch', { duty: d });
-    set({ gameStarted: true });
     if (d.lan !== 'off' && d.lan !== 'host' && !d.tutorial) set({ page: 'games' });
     toast(r.others ? t('The game is starting ({n} already running)', { n: r.others }) : t('The game is starting…'), 'ok');
     pollNow();
@@ -718,7 +715,6 @@ function startPolling() {
     if (busy || Date.now() % every < 1000) pollNow();
   }, 1000);
   on('games-ended', () => {
-    set({ gameStarted: false });
     pollNow();
     loadProfiles();
     loadSituations();

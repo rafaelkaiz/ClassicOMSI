@@ -74,7 +74,7 @@ impl App {
             surface.set_vsync(
                 renderer,
                 desktop_vsync,
-                (1..1000).contains(&self.settings.max_fps) && !cfg!(target_os = "android"),
+                (1..1000).contains(&self.settings.max_fps),
             );
         }
         // in the own bus's cab: at the wheel, a passenger's view, or sitting in a

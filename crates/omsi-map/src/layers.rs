@@ -407,13 +407,7 @@ impl Reader<'_> {
 
 /// Where the layers of a map are kept: `~/.classicomsi/cache/mapgen/<name>.bin`.
 pub fn cache_path(map_name: &str) -> Option<std::path::PathBuf> {
-    let base = if cfg!(target_os = "ios") {
-        std::path::PathBuf::from(std::env::var_os("CLASSICOMSI_CONTAINER")?)
-            .join("Library")
-            .join("Caches")
-    } else {
-        omsi_cfg::folders::user_dir()?.join("cache")
-    };
+    let base = omsi_cfg::folders::user_dir()?.join("cache");
     let safe: String = map_name
         .chars()
         .map(|c| {

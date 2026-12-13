@@ -1,7 +1,6 @@
 //! What the launcher's model asks of the program it runs in: the game program (omsi-app)
 //! installs a `Host` once, before the model is made (`set`). Everything here is what only the
-//! game has - the interface's language and machine translation, the previous run's crash on a
-//! phone, the city map read the way the navigator reads it - so the model needs none of the
+//! game has - the interface's language and machine translation, the city map read the way the navigator reads it - so the model needs none of the
 //! game's modules.
 //!
 //! Without a host (the model's own tests) every call answers as if nothing were there.
@@ -21,10 +20,6 @@ pub trait Host: Send + Sync {
     fn mt_protect(&self, _texts: &mut dyn Iterator<Item = &str>) {}
     fn tr(&self, text: &str) -> String {
         text.to_string()
-    }
-    /// A phone: what the previous run said last and the end of its log, when it crashed.
-    fn previous_run_crash(&self) -> Option<(String, String)> {
-        None
     }
     /// A map's roads, read the way the game's city map reads them (the navigator's).
     fn city_map(

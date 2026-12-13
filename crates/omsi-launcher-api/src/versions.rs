@@ -26,7 +26,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 pub fn available() -> bool {
-    !updater::STORE_BUILD && cfg!(not(any(target_os = "android", target_os = "ios")))
+    !updater::STORE_BUILD
 }
 
 fn chosen_file() -> PathBuf {
@@ -188,7 +188,6 @@ fn busy(s: &Status) -> bool {
         Status::Checking
             | Status::Downloading { .. }
             | Status::Installing(_)
-            | Status::WaitingForInstaller(_)
             | Status::Restarting(_)
     )
 }

@@ -58,7 +58,7 @@ pub struct Entry {
 
 impl Entry {
     /// Whether this start failed: it ended before its first frames other than cleanly - or no
-    /// one saw it end and its process is gone (a phone, a watcher that could not run).
+    /// one saw it end and its process is gone (a watcher that could not run).
     pub fn failed(&self, alive: impl Fn(u32) -> bool) -> bool {
         if self.healthy {
             return false;

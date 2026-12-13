@@ -1,9 +1,9 @@
-# The Xcode project of ClassicOMSI for iPhone, iPad and Mac (XcodeGen: `xcodegen` in this folder,
+# The Xcode project of ClassicOMSI for the Mac (XcodeGen: `xcodegen` in this folder,
 # or scripts/build-apple.sh, which also builds the game library). The .xcodeproj is made from
 # this file and not kept in git.
 #
 # The game is the Rust library `classicomsi_game` (crates/omsi-app) built as a static library
-# for each platform (scripts/build-apple.sh rust …) and linked into the Swift app; the Mac app
+# (scripts/build-apple.sh rust macos) and linked into the Swift app, which
 # carries the game program `classicomsi` beside the launcher as well (it runs every drive as a
 # process of its own).
 name: ClassicOMSI
@@ -11,7 +11,6 @@ options:
   bundleIdPrefix: io.github.turbo-devv
   createIntermediateGroups: true
   deploymentTarget:
-    iOS: "18.0"
     macOS: "15.0"
 settings:
   base:
@@ -32,30 +31,6 @@ settings:
     ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
 targets:
-  ClassicOMSI-iOS:
-    type: application
-    platform: iOS
-    sources:
-      - Shared
-      - iOS
-      - Resources
-    settings:
-      base:
-        INFOPLIST_FILE: iOS/Info.plist
-        CODE_SIGN_ENTITLEMENTS: iOS/ClassicOMSI.entitlements
-        TARGETED_DEVICE_FAMILY: "1,2"
-        # (the game library is built for arm64 only: Apple silicon Macs run the Simulator)
-        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
-        SUPPORTS_MACCATALYST: NO
-        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
-        OTHER_SWIFT_FLAGS: -Xcc -DCLASSICOMSI_IOS=1
-        "LIBRARY_SEARCH_PATHS[sdk=iphoneos*]": '"$(CLASSICOMSI_RUST_TARGET)/aarch64-apple-ios/$(CLASSICOMSI_RUST_PROFILE)"'
-        "LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]": '"$(CLASSICOMSI_RUST_TARGET)/aarch64-apple-ios-sim/$(CLASSICOMSI_RUST_PROFILE)"'
-        OTHER_LDFLAGS: -lclassicomsi_game -lc++ -liconv -framework Metal -framework QuartzCore -framework UIKit -framework CoreGraphics -framework CoreAudio -framework AudioToolbox -framework AVFoundation -framework GameController -framework CoreMotion -framework Security -framework SystemConfiguration
-    preBuildScripts:
-      - name: Game library (Rust)
-        script: '"$SRCROOT/../scripts/build-apple.sh" rust-for-xcode'
-        basedOnDependencyAnalysis: false
   ClassicOMSI-macOS:
     type: application
     platform: macOS
@@ -81,14 +56,6 @@ targets:
         script: '"$SRCROOT/../scripts/build-apple.sh" embed-game'
         basedOnDependencyAnalysis: false
 schemes:
-  ClassicOMSI-iOS:
-    build:
-      targets:
-        ClassicOMSI-iOS: all
-    run:
-      config: Release
-    archive:
-      config: Release
   ClassicOMSI-macOS:
     build:
       targets:

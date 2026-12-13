@@ -342,12 +342,8 @@ mod tests {
     fn hud_cursor_matches_the_drawn_ultrawide_viewport() {
         let s = settings::Settings::from_text("hud_safe_area=1\n");
         let v = s.hud_viewport((3440, 1440));
-        if crate::platform::MOBILE {
-            assert_eq!(v, [0.0, 0.0, 3440.0, 1440.0]);
-        } else {
-            assert_eq!(v, [440.0, 0.0, 2560.0, 1440.0]);
-            assert_eq!(hud_size_in_viewport(v), (2560.0, 1440.0));
-        }
+        assert_eq!(v, [440.0, 0.0, 2560.0, 1440.0]);
+        assert_eq!(hud_size_in_viewport(v), (2560.0, 1440.0));
         // a point 123 px into the drawn HUD is 123 px into it for hit-testing too
         assert_eq!(
             hud_cursor_in_viewport((v[0] + 123.0, v[1] + 77.0), v),

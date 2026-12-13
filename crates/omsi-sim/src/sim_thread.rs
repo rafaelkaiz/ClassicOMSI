@@ -4,7 +4,7 @@
 //! The window's frame runs its stages one after the other on the main thread (`WINDOW_FRAME`;
 //! the simulation's once per tick of the fixed step, see `tick`), so a frame costs the
 //! simulation plus the picture. The main thread has to keep the window,
-//! the input and the surface (macOS and iOS want them there); the simulation does not. With
+//! the input and the surface (macOS wants them there); the simulation does not. With
 //! the switch on, a step of the simulation runs on the thread here while the main thread draws
 //! and presents the picture of the frame, and it is back before anything else of the frame
 //! looks at it.

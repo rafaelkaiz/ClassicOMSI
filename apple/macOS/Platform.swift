@@ -3,8 +3,6 @@ import SwiftUI
 
 /// What the Swift side asks of the system on a Mac.
 enum Platform {
-    static let isPhone = false
-
     static func reveal(_ path: String) {
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
     }

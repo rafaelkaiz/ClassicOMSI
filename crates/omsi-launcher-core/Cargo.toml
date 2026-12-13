@@ -33,15 +33,13 @@ omsi-content = { path = "../omsi-content" }
 omsi-model = { path = "../omsi-model" }
 omsi-net = { path = "../omsi-net" }
 mlua = { version = "0.12", features = ["lua54", "vendored"] }
+rfd.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_System_SystemInformation"] }
-
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
-rfd.workspace = true
 
 [dev-dependencies]
 serde-saphyr = "2.2"

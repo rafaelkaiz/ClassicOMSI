@@ -1,7 +1,7 @@
 import { html, useState, useEffect, useRef } from '../../vendor/preact-htm.js';
 import { S, useStore, set, toast, remembered, remember } from '../store.js';
 import { t } from '../i18n.js';
-import { call, onPhone, inTauri } from '../api.js';
+import { call, inTauri } from '../api.js';
 import { Button, Select, Input, Toggle, Slider } from '../ui.js';
 import { saveSettings, applyTheme, fitWindow, launcherSize, LAUNCHER_SIZES, launcherLayout, LAUNCHER_LAYOUTS } from '../data.js';
 import { UpdateRow, checkUpdates } from '../updates.js';
@@ -152,7 +152,7 @@ const CUSTOM = {
   nvidia_dlss_install: () => html`<${NvidiaDlssInstall} />`,
   profiles: () => html`<${ProfilesBlock} />`,
   theme: () => html`<${ThemeRow} />`,
-  launcher_layout: () => !onPhone && html`<${LauncherLayoutRow} />`,
+  launcher_layout: () => html`<${LauncherLayoutRow} />`,
   launcher_size: ({ compact }) => inTauri && html`<${LauncherSizeRow} compact=${compact} />`,
   corner: () => html`<${CornerRow} />`,
   version: () => html`<${VersionRow} />`,
@@ -333,10 +333,10 @@ function ProfilesBlock() {
           <${Button} icon="download" label="Load" disabled=${busy || !list.length} onClick=${load} />
           <${Button} kind="danger" icon="trash" label="Delete" disabled=${busy || !list.length} onClick=${remove} />
         </div>
-        ${!onPhone && html`<div class="settings-profile-actions">
+        <div class="settings-profile-actions">
           <${Button} icon="file" label="Import graphics profile" disabled=${busy} onClick=${() => transfer(true)} />
           <${Button} icon="download" label="Export graphics profile" disabled=${busy || !list.length} onClick=${() => transfer(false)} />
-        </div>`}
+        </div>
       </section>
       <section class="settings-profile-save" aria-labelledby="save-graphics-profile">
         <h4 id="save-graphics-profile">${t('Save current graphics settings')}</h4>

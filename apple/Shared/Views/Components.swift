@@ -93,7 +93,6 @@ struct PageScroll<Content: View, Actions: View>: View {
     var maxWidth: CGFloat? = nil
     @ViewBuilder var actions: Actions
     @ViewBuilder var content: Content
-    @Environment(\.compactLayout) private var compact
 
     init(_ title: LocalizedStringKey, subtitle: LocalizedStringKey? = nil, maxWidth: CGFloat? = nil, @ViewBuilder actions: () -> Actions = { EmptyView() }, @ViewBuilder content: () -> Content) {
         self.title = title
@@ -110,9 +109,9 @@ struct PageScroll<Content: View, Actions: View>: View {
                 content
             }
             .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
-            .padding(.horizontal, compact ? 16 : 32)
-            .padding(.top, compact ? 12 : 28)
-            .padding(.bottom, compact ? 24 : 40)
+            .padding(.horizontal, 32)
+            .padding(.top, 28)
+            .padding(.bottom, 40)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .scrollIndicators(.automatic)
@@ -149,7 +148,6 @@ struct LabeledRow<Control: View>: View {
     var detail: String?
     var warn: String?
     @ViewBuilder var control: Control
-    @Environment(\.compactLayout) private var compact
 
     init(_ label: LocalizedStringKey, detail: String? = nil, warn: String? = nil, @ViewBuilder control: () -> Control) {
         self.label = label
@@ -171,7 +169,7 @@ struct LabeledRow<Control: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             control
-                .frame(width: compact ? 170 : 210, alignment: .trailing)
+                .frame(width: 210, alignment: .trailing)
         }
         .padding(.vertical, 1)
     }
@@ -229,10 +227,6 @@ struct InputField: View {
             .frame(minHeight: 36)
             .fieldBackground()
             .onSubmit(onSubmit)
-            #if os(iOS)
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            #endif
     }
 }
 
@@ -423,10 +417,6 @@ struct SearchField: View {
                 .textFieldStyle(.plain)
                 .font(.inter(14))
                 .foregroundStyle(Theme.text)
-                #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                #endif
             if !text.isEmpty {
                 Button { text = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.muted) }.buttonStyle(.plain)
             }
@@ -731,18 +721,6 @@ struct StatusToast: View {
             .shadow(color: .black.opacity(0.35), radius: 15, y: 10)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
-    }
-}
-
-/// The phone's narrower layout, as the pages ask for it.
-private struct CompactLayoutKey: EnvironmentKey {
-    static let defaultValue = false
-}
-
-extension EnvironmentValues {
-    var compactLayout: Bool {
-        get { self[CompactLayoutKey.self] }
-        set { self[CompactLayoutKey.self] = newValue }
     }
 }
 

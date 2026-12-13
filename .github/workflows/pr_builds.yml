@@ -60,14 +60,12 @@ jobs:
                   linux-*) what="Linux ${name#linux-} (game and dedicated server)" ;;
                   macos-arm64) what="macOS (Apple silicon)" ;;
                   macos-x64) what="macOS (Intel)" ;;
-                  android) what="Android (arm64)" ;;
                   *) what="$name" ;;
                 esac
                 echo "| $what | [$name.zip](https://nightly.link/$REPO/actions/runs/$RUN_ID/$name.zip) |"
               done
               echo
               echo "- Unpack the download into a **new folder**, not over your ClassicOMSI. The launcher shows the version as \`...-pr$pr\`, and a test build is never updated. It shares your settings and OMSI 2 folder; mods you installed into your ClassicOMSI folder are only seen when you unpack it into a copy of that folder."
-              echo "- Android: the download holds an APK that installs as a separate app, *ClassicOMSI PR #$pr*, beside the release, and shares its ClassicOMSI folder."
               echo "- What to try is under **How to test** in the description. Please comment with what you found and the version the launcher shows."
               echo "- The links work for 14 days after the build."
             fi

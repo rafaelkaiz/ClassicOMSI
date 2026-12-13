@@ -73,7 +73,6 @@ struct BusTree: View {
                     let has = f.versions.contains { $0.v.file == chosen }
                     Button {
                         if open.contains(f.key) { open.remove(f.key) } else { open.insert(f.key) }
-                        Haptics.tap()
                     } label: {
                         HStack(spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
@@ -106,7 +105,7 @@ struct BusTree: View {
 
     private func row(_ v: VehicleInfo, title: String, sub: String, indent: Bool) -> some View {
         HStack(spacing: 4) {
-            Button { onPick(v); Haptics.tap() } label: {
+            Button { onPick(v) } label: {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title).font(.inter(big ? 15 : 14, .medium)).foregroundStyle(Theme.text).lineLimit(1)

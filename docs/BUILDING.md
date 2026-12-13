@@ -13,7 +13,7 @@ updated.
 ### macOS
 
 - Xcode Command Line Tools: `xcode-select --install`.
-- For the iPhone, iPad and Mac App Store apps: Xcode and XcodeGen (`brew install xcodegen`).
+- For the Mac app: Xcode and XcodeGen (`brew install xcodegen`).
 
 The game draws with Metal.
 
@@ -36,16 +36,6 @@ sudo apt install build-essential pkg-config libasound2-dev libudev-dev libgtk-3-
 ```
 
 WebKitGTK 4.1 is for the desktop launcher. To play, you need Vulkan drivers (Mesa or NVIDIA).
-
-### Android
-
-- The Rust target: `rustup target add aarch64-linux-android`.
-- JDK 17.
-- An Android SDK with platform 34 or newer, build-tools and the NDK.
-
-`scripts/build-android.sh` finds them through `android/env.sh`. It reads `ANDROID_HOME` (or
-`ANDROID_SDK_ROOT`), `ANDROID_NDK_HOME` and `JAVA_HOME`, and picks the newest NDK, build-tools
-and platform it finds. See [Android](ANDROID.md) for the app itself.
 
 ## Get the code
 
@@ -71,8 +61,7 @@ work. The result goes into `dist/<platform>/`.
 | Windows | `scripts\build-windows.cmd` | `dist\windows\` |
 | Windows, from macOS or Linux | `scripts/build-windows-cross.sh` | `dist/windows/` (no desktop launcher) |
 | Linux | `scripts/build-linux.sh` | `dist/linux/` |
-| Android | `scripts/build-android.sh` | `dist/android/ClassicOMSI-<version>.apk` |
-| iPhone, iPad, Mac app | `scripts/build-apple.sh <command>` | `apple/ClassicOMSI.xcodeproj`, `dist/apple/` |
+| Mac app | `scripts/build-apple.sh <command>` | `apple/ClassicOMSI.xcodeproj`, `dist/apple/` |
 | Dedicated server | `scripts/build-server.sh [folder]` | `dist/server/` |
 | 32-bit plugin host | `scripts/build-plugin-host.sh` | `dist/omsi-plugin-host32.exe` |
 
@@ -160,21 +149,6 @@ To check it without a window, run `CLASSICOMSI_LAUNCHER_SELFTEST=1 classicomsi-l
 on the page in a browser, serve `launcher/` with `python3 -m http.server -d launcher` and open
 `/ui/`. `launcher/README.md` has the details and the page tests.
 
-### Android
-
-```bash
-scripts/build-android.sh            # build the APK
-scripts/build-android.sh install    # build it and install it over USB (adb)
-```
-
-The game is built as a library, `libclassicomsi_game.so`, for a NativeActivity. The launcher's page
-runs in a web view over the game's window. The build uses the `android` Cargo profile (release
-without debug info).
-
-The APK is signed with `android/debug.keystore`; the script makes one when it is missing. With
-`CLASSICOMSI_PR=<number>` the build is a separate app, "ClassicOMSI PR #N", that installs beside the
-release.
-
 ### Apple
 
 `scripts/build-apple.sh` builds the game library (Rust) and the Swift app around it. The Xcode
@@ -183,17 +157,15 @@ project is made by XcodeGen from `apple/project.yml`.
 | Command | What it does |
 | --- | --- |
 | `project` | Makes `apple/ClassicOMSI.xcodeproj` |
-| `rust ios\|ios-sim\|macos` | Builds only the game library (on a Mac also the game program) |
-| `sim [device]` | Builds for the iOS Simulator, installs and starts it |
+| `rust` | Builds only the game library and the game program |
 | `mac` | `dist/apple/ClassicOMSI.app` |
-| `ipa` | `dist/apple/ClassicOMSI.ipa`, an App Store build |
 | `mac-store` | `dist/apple/ClassicOMSI.pkg`, for the Mac App Store |
 | `shots <out> WxH [pages]` | The Swift launcher's pages as PNG files |
 
 Signing uses `CLASSICOMSI_TEAM_ID`. The App Store and notarising also need an App Store Connect API
 key: `CLASSICOMSI_ASC_KEY_ID`, `CLASSICOMSI_ASC_ISSUER` and `CLASSICOMSI_ASC_KEY` (the `.p8` file).
-Without a team the apps are unsigned; the Simulator needs no signing. `CLASSICOMSI_MAC_ARCHS`
-sets the Mac architectures (`"arm64 x86_64"` for a release). See [iPhone, iPad and Mac](APPLE.md).
+Without a team the app is unsigned. `CLASSICOMSI_MAC_ARCHS`
+sets the Mac architectures (`"arm64 x86_64"` for a release). See [The Mac app](APPLE.md).
 
 ### Dedicated server
 
@@ -295,9 +267,6 @@ fontTools. It also renders the pictures of the Windows installer and the macOS d
 | Windows: linker or SDK headers missing | Install the Build Tools' **Desktop development with C++** and the Windows SDK. |
 | Linux: `pkg-config` cannot find `alsa`, `libudev`, `gtk+-3.0` or `webkit2gtk-4.1` | Install the packages listed under [Linux](#linux). |
 | "Install MinGW: brew install mingw-w64" | Needed for the cross build and the plugin host. |
-| "The Android NDK was not found" | Install the NDK, or set `ANDROID_NDK_HOME`. |
-| "No Android platform" / "No build-tools" | `sdkmanager "platforms;android-35"` and `sdkmanager "build-tools;35.0.0"` |
-| "libclassicomsi_game.so needs symbols no system library of API … has" | A dependency uses an API newer than `ANDROID_API` (26). Find the dependency that pulls in that symbol. |
 | "Install XcodeGen" | `brew install xcodegen` |
 | The game says the launcher is missing | Build `launcher/src-tauri` into the same target folder (see [Plain cargo](#plain-cargo)). |
 | The disk fills up | `target/` grows to many gigabytes. Run one build at a time, and `cargo clean` old targets. |

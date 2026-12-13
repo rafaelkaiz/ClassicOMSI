@@ -263,11 +263,11 @@ fn switch_frame_generation(app: &mut App) -> bool {
         app.settings.frame_generation_kind(),
         app.settings.vsync && !app.vr_active(),
     );
-    let capped = (1..1000).contains(&app.settings.max_fps) && !cfg!(target_os = "android");
+    let capped = (1..1000).contains(&app.settings.max_fps);
     let (Some(window), Some(renderer)) = (app.window.clone(), app.renderer.as_mut()) else {
         return true;
     };
-    let size = crate::platform::surface_size(&window);
+    let size = window.inner_size();
     omsi_render::switch_frame_generation(
         &mut app.gfx.surface,
         app.gfx

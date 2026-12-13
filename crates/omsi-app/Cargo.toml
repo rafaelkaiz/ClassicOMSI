@@ -5,11 +5,9 @@ edition.workspace = true
 license.workspace = true
 description = "The ClassicOMSI application: loads a map and renders it"
 
-# The game is a library with a small `main` around it: the Android build takes the same
-# library as a shared object (`cargo rustc --lib --crate-type cdylib`, see
-# scripts/build-android.sh), which the phone's NativeActivity loads; the iPhone, iPad and
-# Mac apps link it as a static library (`--crate-type staticlib`, see scripts/build-apple.sh)
-# into the Swift app, whose launcher talks to it through `apple_bridge`.
+# The game is a library with a small `main` around it: the Mac app links
+# it as a static library (`--crate-type staticlib`, see scripts/build-apple.sh) into the Swift
+# app, whose launcher talks to it through `apple_bridge`.
 [lib]
 name = "classicomsi_game"
 path = "src/lib.rs"
@@ -92,12 +90,10 @@ zip.workspace = true
 # the launcher preview's pictures: a JPEG encoder a few times faster than image's
 jpeg-encoder = { version = "0.7.1", features = ["simd"] }
 
-# the desktop's clipboard and file dialogs (a phone has neither in this form; an iPhone's
-# come from the Swift side, see `apple`)
-[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+# the clipboard and file dialogs
 arboard = { version = "3", default-features = false }
 rfd.workspace = true
-# the allocator of the desktop game (see main.rs). Its version 2: version 3, the crate's
+# the allocator of the game (see main.rs). Its version 2: version 3, the crate's
 # default, counts bits with the POPCNT instruction wherever MSVC builds it, and a processor
 # without it (a Core 2) stopped on an illegal instruction before the game began (0xC000001D,
 # from 0.2.36 on, #2484); version 2 needs nothing past the x86-64 every Windows PC has.
@@ -124,14 +120,6 @@ features = ["angle"]
 
 # the interface's machine translation (`mt`): CTranslate2 with Meta's NLLB model, as the
 # `trad` crate does it (Apple's Accelerate for the maths; Apple silicon only)
-# Android: winit's NativeActivity backend, the system log, and JNI for the few things only
-# Java offers (storage permission, the screen's cut-outs, vibration)
-[target.'cfg(target_os = "android")'.dependencies]
-winit = { workspace = true, features = ["android-native-activity"] }
-android_logger = "0.15"
-jni = "0.21"
-ndk-context = "0.1"
-
 [dev-dependencies]
 # Test-only access to the actual clickable control rectangles in the pause menu.
 omsi-ui = { path = "../omsi-ui", features = ["test-support"] }
@@ -139,8 +127,3 @@ omsi-ui = { path = "../omsi-ui", features = ["test-support"] }
 omsi-input = { path = "../omsi-input", features = ["test-support"] }
 # the stages' declared groups held against what their code reaches (`frame_stages/access_tests.rs`)
 omsi-srcscan = { path = "../omsi-srcscan" }
-
-# iPhone and iPad: the window the game draws in is put on the app's scene (UIKit's scene life
-# cycle, which the Swift app keeps) through the Objective-C runtime
-[target.'cfg(target_os = "ios")'.dependencies]
-objc2 = { version = "0.6", default-features = false, features = ["std"] }

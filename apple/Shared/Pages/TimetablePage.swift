@@ -86,7 +86,6 @@ final class TimetableEditor {
     var until = "22:00"
     var newLine = ""
     var armed = false
-    var level = 0
 
     var lineIndex: Int? { data?.lines.firstIndex { $0.name == line } }
 
@@ -100,7 +99,6 @@ final class TimetableEditor {
         ver = [:]
         drafts = [:]
         armed = false
-        level = 0
         Task { @MainActor in
             do {
                 let d = try await offMain { try Bridge.api(TTData.self, "timetable", ["map": m]) }
@@ -238,7 +236,6 @@ final class TimetableEditor {
 
 struct TimetablePage: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     @State private var width: CGFloat = 1000
     private var tt: TimetableEditor { TimetableEditor.shared }
 
@@ -261,18 +258,7 @@ struct TimetablePage: View {
                 let tourIndex = line.map { min(tt.tour, max(0, $0.tours.count - 1)) } ?? 0
                 let hasTour = line.map { !$0.tours.isEmpty } ?? false
                 Group {
-                    if compact {
-                        switch (tt.level, line) {
-                        case (1, .some(let l)):
-                            back(String(localized: "Lines")) { tt.level = 0 }
-                            ToursCard(line: l, tour: tourIndex) { tt.level = 2 }
-                        case (2, .some(let l)) where hasTour:
-                            back(tr("Line {name}", ["name": l.name])) { tt.level = 1 }
-                            TripsCard(line: l, tour: tourIndex)
-                        default:
-                            LinesCard(maps: maps) { tt.level = 1 }
-                        }
-                    } else if width >= 1050 {
+                    if width >= 1050 {
                         HStack(alignment: .top, spacing: 16) {
                             LinesCard(maps: maps).frame(width: 270)
                             if let l = line { ToursCard(line: l, tour: tourIndex).frame(width: 260) }
@@ -299,25 +285,11 @@ struct TimetablePage: View {
             if let want, want != tt.map || (tt.data == nil && tt.error == nil) { tt.read(want) }
         }
     }
-
-    private func back(_ title: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold))
-                Text(title).font(.inter(15))
-            }
-            .foregroundStyle(Theme.text2)
-            .frame(minHeight: 36)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
 }
 
 private struct LinesCard: View {
     @Environment(LauncherStore.self) private var store
     var maps: [MapInfo]
-    var opened: (() -> Void)? = nil
     private var tt: TimetableEditor { TimetableEditor.shared }
 
     var body: some View {
@@ -333,13 +305,11 @@ private struct LinesCard: View {
                 }
                 VStack(spacing: 0) {
                     ForEach(d.lines, id: \.name) { l in
-                        ListItem(title: l.name, subtitle: tr("{n} tours", ["n": "\(l.tours.count)"]), selected: opened == nil && l.name == tt.line) {
+                        ListItem(title: l.name, subtitle: tr("{n} tours", ["n": "\(l.tours.count)"]), selected: l.name == tt.line) {
                             tt.line = l.name
                             tt.pickTour(0)
-                            opened?()
                         } trailing: {
                             if tt.dirty.contains(l.name) { Circle().fill(Theme.accent).frame(width: 8, height: 8) }
-                            if opened != nil { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted) }
                         }
                     }
                 }
@@ -362,7 +332,6 @@ private struct ToursCard: View {
     @Environment(LauncherStore.self) private var store
     var line: TTLine
     var tour: Int
-    var opened: (() -> Void)? = nil
     private var tt: TimetableEditor { TimetableEditor.shared }
 
     var body: some View {
@@ -375,11 +344,9 @@ private struct ToursCard: View {
             VStack(spacing: 0) {
                 ForEach(Array(line.tours.enumerated()), id: \.offset) { i, x in
                     ListItem(title: tr("Tour {n}", ["n": "\(x.number)"]), subtitle: [x.trips.first.map { ttTime($0.departure) } ?? "", tr("{n} trips", ["n": "\(x.trips.count)"])].filter { !$0.isEmpty }.joined(separator: " - "),
-                             selected: opened == nil && i == tour) {
+                             selected: i == tour) {
                         tt.pickTour(i)
-                        opened?()
                     } trailing: {
-                        if opened != nil { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted) }
                     }
                 }
             }

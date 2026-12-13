@@ -166,7 +166,7 @@ impl Renderer {
             std::sync::atomic::Ordering::Relaxed,
         );
         MULTISAMPLED_SHADING.store(
-            !cfg!(any(target_os = "android", target_vendor = "apple"))
+            !cfg!(target_vendor = "apple")
                 && info.backend != wgpu::Backend::Gl
                 && adapter
                     .get_downlevel_capabilities()
@@ -486,13 +486,6 @@ fn device_features(
         .or_else(|| {
             surface.map(|s| {
                 let formats = s.get_capabilities(adapter).formats;
-                // (an Android driver lists the plain RGBA8 first: the picture, written in
-                // linear light for an sRGB target, came out dark and flat)
-                if cfg!(target_os = "android") {
-                    if let Some(f) = formats.iter().find(|f| f.is_srgb()) {
-                        return *f;
-                    }
-                }
                 formats[0]
             })
         })
@@ -740,9 +733,8 @@ impl Renderer {
         let mut attempts: Vec<(u32, bool)> = match found {
             // (a computer tries the full set again once with every new version of the game:
             // remembered for good, one failure - a driver of the time, a device lost once -
-            // took the snowfall off DirectX 12 for ever; a phone keeps to what worked, its
-            // second build took long enough for Android to close the app, #1708)
-            Some((m, true, false)) if !cfg!(any(target_os = "android", target_os = "ios")) => vec![
+            // took the snowfall off DirectX 12 for ever)
+            Some((m, true, false)) => vec![
                 (m.min(options.msaa).max(1), false),
                 (m.min(options.msaa).max(1), true),
                 (1, true),
@@ -754,19 +746,12 @@ impl Renderer {
             // once per version whatever comes of it: failed, it is not made again at every
             // start; crashing the driver or losing the device, the next start keeps to what
             // worked (see the device-lost path in `new_on`).
-            Some((m, b, false))
-                if !cfg!(any(target_os = "android", target_os = "ios")) && m < options.msaa =>
-            {
+            Some((m, b, false)) if m < options.msaa => {
                 fallback_store(name, Some((m, b)));
                 MSAA_RETRY.store(true, std::sync::atomic::Ordering::Relaxed);
                 vec![(options.msaa, b), (m.max(1), b), (1, true)]
             }
             Some((m, b, _)) => vec![(m.min(options.msaa).max(1), b), (1, true)],
-            // (a phone starts with the basic set: the full one failed on Adreno and the
-            // second build after it took long enough for Android to close the app)
-            None if cfg!(any(target_os = "android", target_os = "ios")) => {
-                vec![(options.msaa, true), (1, true)]
-            }
             None => vec![(options.msaa, false), (1, false), (1, true)],
         };
         attempts.dedup();

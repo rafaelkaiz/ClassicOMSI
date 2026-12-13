@@ -5,7 +5,7 @@ draws at the window's physical resolution up to 3840 × 2160 and filters transpa
 sprite edges when scaling. A separate presenter module displays the canvas without
 a game scene, its shaders or the render scale used for gameplay.
 
-On Windows, Linux and Android the screen can appear before the graphics adapter
+On Windows and Linux the screen can appear before the graphics adapter
 has been selected. While Vulkan or Direct3D 12 compiles shaders on Windows, the
 window uses its software presenter. The game hands the drawable back to WGPU
 after the worker finishes. Compatible desktop backends also build fixed map
@@ -65,7 +65,7 @@ are omitted. The reference ZIP, HTML and source animation stay outside the runti
 build.
 
 The launcher and game menus use their original logos. Application and window icons,
-Android launcher icons, Apple asset catalogs and Windows/macOS installer artwork
+Apple asset catalogs and Windows/macOS installer artwork
 also use the original assets.
 
 ## Validation still needed

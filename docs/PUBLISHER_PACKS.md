@@ -113,8 +113,8 @@ one exact manifest, with an expiry date. It contains the pack's key.
 - The game stores it in the macOS Keychain or in Windows user-scoped DPAPI storage, with no
   plaintext fallback. It checks signature, expiry and manifest whenever the pack opens. An expired
   or invalid entitlement fails closed.
-- Encrypted packs therefore play only on **Windows and macOS**. Linux, Android and iOS have no key
-  store yet and load unencrypted packs only.
+- Encrypted packs therefore play only on **Windows and macOS**. Linux has no key
+  store yet and loads unencrypted packs only.
 - Any program of the user can read the Keychain item, so the signed game, its launcher and their
   updates read it without a prompt. macOS still asks for unsigned builds and builds signed without
   a team (local and CI builds).

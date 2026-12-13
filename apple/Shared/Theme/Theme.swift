@@ -69,11 +69,6 @@ enum Theme {
         }
     }
 
-    #if os(iOS)
-    static func uiFont(_ size: CGFloat, _ weight: Font.Weight = .regular) -> UIFont {
-        UIFont(name: interName(weight), size: size) ?? .systemFont(ofSize: size)
-    }
-    #endif
 }
 
 extension Font {
@@ -155,14 +150,5 @@ extension ButtonStyle where Self == LauncherButtonStyle {
     static var destructive: LauncherButtonStyle { LauncherButtonStyle(kind: .danger) }
     static func launcher(_ kind: LauncherButtonStyle.Kind, big: Bool = false, small: Bool = false, wide: Bool = false) -> LauncherButtonStyle {
         LauncherButtonStyle(kind: kind, big: big, small: small, wide: wide)
-    }
-}
-
-/// A small press feedback on a phone (nothing on a Mac).
-enum Haptics {
-    static func tap() {
-        #if os(iOS)
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        #endif
     }
 }

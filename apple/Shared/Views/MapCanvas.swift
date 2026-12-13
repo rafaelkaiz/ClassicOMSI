@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The route map, drawn as the desktop and phone launchers draw it (`launcher/ui/js/routemap.js`):
+/// The route map, drawn as the desktop launcher draws it (`launcher/ui/js/routemap.js`):
 /// the map's roads as the game's own city map draws them - every road's casing first, then
 /// every road's surface, at the road's own width in metres but never thinner than 2.4 / 1.4
 /// points, main roads brighter, in the city map's colours - the trip's route in the map's red

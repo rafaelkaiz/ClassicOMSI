@@ -1,6 +1,4 @@
-// The game library's C functions the Swift app calls (crates/omsi-app/src/apple_bridge.rs,
-// crates/omsi-app/src/ios.rs). The functions the game calls back are Swift's own
-// (`@_cdecl`, apple/iOS/GameHost.swift).
+// The game library's C functions the Swift app calls (crates/omsi-app/src/apple_bridge.rs).
 
 #ifndef CLASSICOMSI_H
 #define CLASSICOMSI_H
@@ -20,12 +18,5 @@ int32_t classicomsi_preview_frame(uint32_t w, uint32_t h, uint8_t *out, size_t c
 void classicomsi_preview_orbit(float dx, float dy);
 void classicomsi_preview_zoom(float k);
 void classicomsi_preview_view(uint32_t view);
-
-#if defined(CLASSICOMSI_IOS)
-/// The app's `main`: runs the game's event loop (UIKit's run loop), never returns.
-void classicomsi_ios_main(void);
-/// The scene is connected: the game may put its window on it.
-void classicomsi_ios_scene_ready(void);
-#endif
 
 #endif

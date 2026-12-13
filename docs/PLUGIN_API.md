@@ -3774,7 +3774,7 @@ Parameters: `text` string; `kind` string, optional; `seconds` number, optional.
 
 `omsi.game.platform()` → string
 
-The system the game runs on: `"windows"`, `"macos"`, `"linux"`, `"android"`.
+The system the game runs on: `"windows"`, `"macos"`, `"linux"`.
 
 *Since 0.2.22.*
 

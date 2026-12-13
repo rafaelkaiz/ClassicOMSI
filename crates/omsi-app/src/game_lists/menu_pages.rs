@@ -1183,7 +1183,6 @@ fn hud_safe_area_row(app: &App) -> Option<(String, String)> {
         "16:9 HUD safe area",
         "Centre the interface in a 16:9 area in very wide windows; off: OMSI 2's edge-to-edge layout",
     )
-    .filter(|_| !crate::platform::MOBILE)
 }
 
 fn triple_rows(app: &App) -> Vec<Option<(String, String)>> {
@@ -1246,7 +1245,7 @@ fn triple_rows(app: &App) -> Vec<Option<(String, String)>> {
 }
 
 fn touch_camera_rows(app: &App) -> Vec<(String, String)> {
-    if !crate::platform::MOBILE && !app.input.touch.enabled {
+    if !app.input.touch.enabled {
         return Vec::new();
     }
     [

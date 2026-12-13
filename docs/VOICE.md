@@ -7,7 +7,7 @@ Voice chat is **off by default**. Each player switches it on for themselves.
 
 1. Open **Settings → Sound** in the launcher and switch on **Voice chat** (under *Voice chat in multiplayer*).
    In the game: `Esc` → Options → Sound → **Voice chat in multiplayer**.
-2. The first time, the system asks for the microphone (Windows privacy settings, macOS and iOS, Android). Allow it.
+2. The first time, the system asks for the microphone (Windows privacy settings, macOS). Allow it.
 3. Join or host a session, and hold a talk key.
 
 The session must allow voice too. A session hosted from a game always does. A dedicated server decides with its `voice` key ([Dedicated server](SERVER.md#voice-chat)).

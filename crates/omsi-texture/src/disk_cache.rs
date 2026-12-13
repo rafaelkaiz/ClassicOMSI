@@ -11,11 +11,7 @@ const MAGIC: &[u8; 4] = b"OOTC";
 pub const FORMAT_VERSION: u32 = 1;
 const BUILD: &str = env!("TEXTURE_SOURCE_HASH");
 // Leave room in the shared local budget for indexes, translations and map data.
-pub const DEFAULT_CAP: u64 = if cfg!(any(target_os = "ios", target_os = "android")) {
-    512 << 20
-} else {
-    700_000_000
-};
+pub const DEFAULT_CAP: u64 = 700_000_000;
 const MAX_ENTRY: u64 = 1 << 30;
 const STALE_TEMP: Duration = Duration::from_secs(600);
 const ENTRY_EXT: &str = "tex";
@@ -92,15 +88,6 @@ impl DiskCache {
             .get_or_init(|| {
                 if omsi_cfg::flags::OMSI_NO_TEXTURE_CACHE.is_set() {
                     return None;
-                }
-                if cfg!(target_os = "ios") {
-                    let container = PathBuf::from(std::env::var_os("CLASSICOMSI_CONTAINER")?);
-                    return container.is_absolute().then(|| {
-                        DiskCache::new(
-                            container.join("Library").join("Caches").join("textures"),
-                            DEFAULT_CAP,
-                        )
-                    });
                 }
                 let dir = omsi_cfg::folders::user_dir()?;
                 dir.is_absolute()

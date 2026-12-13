@@ -4,7 +4,7 @@ The launcher's **Add-ons** page lists projects other people make for ClassicOMSI
 
 ## The Add-ons page
 
-Find it in the launcher's menu under **Content → Add-ons** (on a phone: **More → Add-ons**).
+Find it in the launcher's menu under **Content → Add-ons**.
 
 Each entry is a card with the project's name, author, a short description and an **Open website** button. The button says which site you are going to, then opens the project's page in your browser.
 

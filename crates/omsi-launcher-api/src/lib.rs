@@ -1,6 +1,5 @@
-//! The launcher page's commands, the same for every window that shows the page: the desktop
-//! launcher (Tauri, `launcher/src-tauri`) and the phone app's web view (`omsi-app`'s
-//! `android_launcher`). A command is a name and its arguments as JSON; it answers JSON, or the
+//! The launcher page's commands, for the desktop launcher (Tauri,
+//! `launcher/src-tauri`). A command is a name and its arguments as JSON; it answers JSON, or the
 //! bytes of a picture (`call_bytes`), or an error text the page shows as it is. What only the
 //! window around the page can do - its events, stepping aside while a game runs, drawing with
 //! the game's renderer - it is asked through `Platform`.
@@ -36,18 +35,6 @@ pub trait Platform: Send + Sync {
         None
     }
     fn before_update(&self) {}
-    /// Writes the support package in this process, returning its actual path. `out` suggests
-    /// a filename; a platform may choose a user-accessible folder. There is no game program to
-    /// start for it (Android: the game is a library of the app). None: not here, the game
-    /// program writes it.
-    fn support_package(&self, _out: &Path) -> Option<Result<std::path::PathBuf, String>> {
-        None
-    }
-    /// What ended the last game run, when it crashed and no launcher was there to see it
-    /// (Android: the app itself went down with the game): what happened and the log's end.
-    fn previous_run_crash(&self) -> Option<(String, String)> {
-        None
-    }
     fn quit(&self) {}
 }
 
@@ -93,13 +80,7 @@ fn bootstrap(p: &dyn Platform) -> Answer {
         .iter()
         .map(|(code, name, iso, _, _)| json!({ "code": code, "name": name, "iso": iso }))
         .collect();
-    // (a crash the last run left behind with nobody to tell: shown at the start, as the
-    // game's own launcher did)
-    let crash = p
-        .previous_run_crash()
-        .map(|(what, tail)| crash_json(&what, &tail));
     Ok(json!({
-        "crash": crash,
         "version": omsi_platform::VERSION,
         "platform": std::env::consts::OS,
         "config": config,
@@ -967,7 +948,7 @@ fn controllers(p: &dyn Platform, op: &str, mut req: Value, wait: u64) -> Answer 
 
 /// The support package (logs, settings, the machine), written by the game program into
 /// the data folder; answers where it went.
-fn support_package(p: &dyn Platform) -> Answer {
+fn support_package() -> Answer {
     let out = core::data_dir().join(format!(
         "support-{}.zip",
         std::time::SystemTime::now()
@@ -975,9 +956,6 @@ fn support_package(p: &dyn Platform) -> Answer {
             .map(|d| d.as_secs())
             .unwrap_or(0)
     ));
-    if let Some(done) = p.support_package(&out) {
-        return Ok(json!(done?.to_string_lossy()));
-    }
     let game = core::game_binary().ok_or("the game program was not found")?;
     let status = std::process::Command::new(game)
         .arg("--export-diagnostics")
@@ -1017,61 +995,12 @@ fn arg<T: serde::de::DeserializeOwned>(args: &Value, name: &str) -> Result<T, St
         .map_err(|e| format!("{name}: {e}"))
 }
 
-/// Run a command of the page (on the caller's thread: a window runs it on a worker).
-/// A folder's sub-folders and (`archives`) its mod archives, for the page's own browser on a
-/// phone, which has no file dialog: up to 0.2.34 the phone's launcher browsed the storage
-/// itself to install a mod, and since the page took over "Add folder" and "Add ZIP" did
-/// nothing there (#2513, #2526, #2567). No path: the shared storage (or the home folder).
-fn list_dir(path: Option<String>, archives: bool) -> Answer {
-    let start = || {
-        ["/storage/emulated/0", "/sdcard"]
-            .iter()
-            .map(std::path::PathBuf::from)
-            .find(|p| p.is_dir())
-            .or_else(|| {
-                std::env::var_os("HOME")
-                    .or_else(|| std::env::var_os("USERPROFILE"))
-                    .map(std::path::PathBuf::from)
-            })
-            .unwrap_or_else(|| std::path::PathBuf::from("/"))
-    };
-    let dir = path
-        .filter(|p| !p.trim().is_empty())
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(start);
-    let rd = std::fs::read_dir(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
-    let (mut dirs, mut files) = (Vec::new(), Vec::new());
-    for e in rd.flatten() {
-        let name = e.file_name().to_string_lossy().to_string();
-        if name.starts_with('.') {
-            continue;
-        }
-        let Ok(kind) = e.file_type() else { continue };
-        if kind.is_dir() {
-            dirs.push(name);
-        } else if archives
-            && [".zip", ".7z", ".rar"]
-                .iter()
-                .any(|x| name.to_ascii_lowercase().ends_with(x))
-        {
-            files.push(name);
-        }
-    }
-    dirs.sort_by_key(|n| n.to_lowercase());
-    files.sort_by_key(|n| n.to_lowercase());
-    Ok(json!({
-        "path": dir.to_string_lossy(),
-        "parent": dir.parent().map(|p| p.to_string_lossy().to_string()),
-        "dirs": dirs,
-        "files": files,
-    }))
-}
-
 /// The AI Lists' layer (#3523): empty for the map, else a scenario's folder below `Chrono`.
 fn layer(args: &Value) -> Result<String, String> {
     Ok(arg::<Option<String>>(args, "layer")?.unwrap_or_default())
 }
 
+/// Run a command of the page (on the caller's thread: a window runs it on a worker).
 pub fn call(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
     answer(cmd, args, p).map_err(|e| core::i18n::tr(&e))
 }
@@ -1094,10 +1023,6 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
         ),
         "steam_cancel" => steam::cancel(),
         "maps" => maps(),
-        "list_dir" => list_dir(
-            arg::<Option<String>>(args, "path")?,
-            arg::<Option<bool>>(args, "archives")?.unwrap_or(false),
-        ),
         "vehicles" => vehicles(p),
         "weather" => weather(),
         "nearest_airport" => nearest_airport(arg::<String>(args, "map")?),
@@ -1375,7 +1300,7 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
             json!({ "token": arg::<Option<u64>>(args, "token")? }),
             5,
         ),
-        "support_package" => support_package(p),
+        "support_package" => support_package(),
         "versions" => versions::list(),
         "version_install" => versions::install(arg::<String>(args, "version")?),
         "version_status" => versions::status(),
@@ -1610,36 +1535,4 @@ fn content_check(path: String, deep: bool) -> Answer {
         }
     }
     Ok(v)
-}
-
-#[cfg(test)]
-mod support_package_tests {
-    use super::*;
-
-    struct PhoneFolder;
-    impl Platform for PhoneFolder {
-        fn emit(&self, _: &str, _: Value) {}
-        fn launched(&self) {}
-        fn renderer(&self, _: Value, _: Duration) -> Result<(Value, Vec<u8>), String> {
-            unreachable!()
-        }
-        fn support_package(&self, suggested: &Path) -> Option<Result<std::path::PathBuf, String>> {
-            Some(Ok(
-                Path::new("/storage/emulated/0/ClassicOMSI").join(suggested.file_name().unwrap())
-            ))
-        }
-    }
-
-    #[test]
-    fn returns_the_platforms_actual_export_path() {
-        let actual = support_package(&PhoneFolder).unwrap();
-        let path = Path::new(actual.as_str().unwrap());
-        assert_eq!(
-            path.parent(),
-            Some(Path::new("/storage/emulated/0/ClassicOMSI"))
-        );
-        let filename = path.file_name().unwrap().to_str().unwrap();
-        assert!(filename.starts_with("support-"), "{filename}");
-        assert!(filename.ends_with(".zip"), "{filename}");
-    }
 }

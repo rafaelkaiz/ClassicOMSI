@@ -36,11 +36,9 @@ export async function run(root) {
     remember('settings-section-graphics', 'display');
     const { SettingsPage } = await import('../ui/js/pages/settings.js');
     const { SETTINGS_TABS } = await import('../ui/js/pages/settings-schema.js');
-    const layoutRow = { type: 'custom', id: 'launcher_layout' };
     const sizeRow = { type: 'custom', id: 'launcher_size' };
-    assert(!isSettingVisible(layoutRow, saved, 'android', { onPhone: true, inTauri: true }), 'Launcher layout must be unavailable on phones');
-    assert(!isSettingVisible(sizeRow, saved, 'windows', { onPhone: false, inTauri: false }), 'Launcher size must be unavailable outside Tauri');
-    report.push('PASS launcher-specific controls follow phone and Tauri availability');
+    assert(!isSettingVisible(sizeRow, saved, 'windows', { inTauri: false }), 'Launcher size must be unavailable outside Tauri');
+    report.push('PASS launcher-specific controls follow Tauri availability');
     const mount = async () => {
       set({ boot: { platform: 'windows', version: 'test' }, settings: { ...saved }, config: {}, page: 'settings' });
       render(html`<div class="shell settings-test-shell"><main class="main"><div class="page page-settings"><${SettingsPage} /></div></main></div>`, root);
@@ -160,7 +158,7 @@ export async function run(root) {
     const savedFavourites = ['graphics:fullscreen', 'graphics:@nvidia_dlss_install', 'graphics:ssao', 'graphics:missing_setting', 'general:@launcher_layout'];
     remember('settings-favourites', JSON.stringify(savedFavourites));
     await mount();
-    set({ boot: { ...S.boot, platform: 'android' }, settings: { ...S.settings, graphics: 'classic' } });
+    set({ boot: { ...S.boot, platform: 'linux' }, settings: { ...S.settings, graphics: 'classic' } });
     await sleep(100);
     await click('[data-settings-category=favourites]');
     const favouriteCount = () => Number(root.querySelector('[data-settings-category=favourites] small').textContent);
@@ -168,13 +166,12 @@ export async function run(root) {
       assert(favouriteCount() === expected, 'Favourite count must exclude hidden and stale saved IDs');
       assert(root.querySelectorAll('.settings-entry.control').length === expected, 'Favourite count must match the displayed controls');
     };
-    assertFavouriteCount(1);
-    assert(!root.querySelector('[data-setting-key="launcher_layout"]'), 'Android must not show launcher layout Help or favourite controls');
+    assertFavouriteCount(2);
     const favouriteSearch = root.querySelector('.settings-search input');
     favouriteSearch.value = 'shadow_casters';
     favouriteSearch.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(80);
-    assert(favouriteCount() === 1, 'Searching must not change the visible favourite count');
+    assert(favouriteCount() === 2, 'Searching must not change the visible favourite count');
     await click('[data-settings-category=favourites]');
     set({ boot: { ...S.boot, platform: 'windows' } });
     await sleep(100);

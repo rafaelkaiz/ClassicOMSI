@@ -1,8 +1,6 @@
 //! Loading visuals and their operation-scoped resources.
 
 mod gpu;
-// Android's software drawing can keep its native window connected to the CPU producer
-// after softbuffer is dropped. Let WGPU own the window from its first frame there.
 #[cfg(any(windows, target_os = "linux"))]
 mod native;
 
@@ -235,9 +233,5 @@ impl Active {
 }
 
 fn surface_size(window: &winit::window::Window) -> winit::dpi::PhysicalSize<u32> {
-    if cfg!(target_os = "ios") {
-        window.outer_size()
-    } else {
-        window.inner_size()
-    }
+    window.inner_size()
 }

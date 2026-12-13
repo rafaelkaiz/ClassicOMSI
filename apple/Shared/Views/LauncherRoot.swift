@@ -1,24 +1,15 @@
 import SwiftUI
 
-/// The launcher: the desktop launcher's sidebar and pages on a Mac, an iPad and an unfolded
-/// phone; on a phone the same sections behind the system's tab bar. Which one is the window's
-/// size's to say, so a foldable phone or an iPad in Split View changes it as it changes.
+/// The launcher: the desktop launcher's sidebar and pages.
 struct LauncherRoot: View {
     @Environment(LauncherStore.self) private var store
 
     var body: some View {
         GeometryReader { geo in
-            let phone = geo.size.width < 700 || geo.size.height < 500
             ZStack {
                 Theme.bg.ignoresSafeArea()
-                if phone {
-                    PhoneLauncher()
-                        .environment(\.compactLayout, true)
-                } else {
-                    DesktopLauncher(railOnly: geo.size.width < 1040)
-                }
+                DesktopLauncher(railOnly: geo.size.width < 1040)
             }
-            .accessibilityHidden(store.onboarding)
         }
         .font(.inter(14))
         .foregroundStyle(Theme.text)
@@ -30,14 +21,6 @@ struct LauncherRoot: View {
             }
         }
         .animation(.easeOut(duration: 0.15), value: store.starting)
-        #if os(iOS)
-        .overlay {
-            if store.onboarding {
-                Onboarding().transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.25), value: store.onboarding)
-        #endif
         .sheet(item: Bindable(store).picker) { p in
             Group {
                 switch p {
@@ -74,8 +57,8 @@ struct StartingOverlay: View {
             .shadow(color: .black.opacity(0.35), radius: 15, y: 10)
         }
         .task {
-            // (a computer's game runs beside the launcher: the overlay goes once it runs)
-            try? await Task.sleep(nanoseconds: store.inProcess ? 30_000_000_000 : 4_000_000_000)
+            // (the game runs beside the launcher: the overlay goes once it runs)
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
             store.starting = false
         }
     }
@@ -242,23 +225,16 @@ struct DriverChip: View {
 /// A crash of the last game, a server that sent the player away.
 struct Dialogs: View {
     @Environment(LauncherStore.self) private var store
-    @State private var bootCrash: CrashReport?
 
     var body: some View {
         Group {
             if let c = store.snapshot.crash {
                 crashDialog(CrashReport(what: c.why, tail: c.log)) { store.act("dismiss_crash") }
-            } else if let c = bootCrash {
-                crashDialog(c) { bootCrash = nil }
             } else if let d = store.snapshot.disconnected {
                 dialog(title: "Disconnected from the server", text: d, detail: nil) {
                     store.act("dismiss_disconnected")
                 }
             }
-        }
-        .task(id: store.platform) {
-            guard store.platform == "ios", bootCrash == nil else { return }
-            bootCrash = (try? await offMain { try Bridge.api(BootCrash.self, "bootstrap") })?.crash
         }
     }
 

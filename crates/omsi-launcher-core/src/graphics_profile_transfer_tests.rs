@@ -119,10 +119,7 @@ fn graphics_profile_transfer_accepts_legacy_files_and_numeric_choices() {
 #[test]
 fn graphics_profile_transfer_accepts_every_current_preset_and_default() {
     let dir = folder("presets");
-    let mut profiles = vec![
-        ("Desktop default", settings_from_text_on(None, false)),
-        ("Phone default", settings_from_text_on(None, true)),
-    ];
+    let mut profiles = vec![("Default", settings_from_text(None))];
     profiles.extend(graphics_presets());
     for (name, settings) in profiles {
         save_graphics_profile_in(&dir, name, &settings).unwrap();
@@ -131,14 +128,12 @@ fn graphics_profile_transfer_accepts_every_current_preset_and_default() {
         let imported = import_graphics_profile_in(&dir, &path).unwrap();
         let all = graphics_profiles_in(&dir);
         assert_eq!(all[&imported], all[name]);
-        for phone in [false, true] {
-            let persisted = settings_from_text_on(Some(&settings_to_text(&settings, None)), phone);
-            save_graphics_profile_in(&dir, name, &persisted).unwrap();
-            export_graphics_profile_in(&dir, name, &path).unwrap();
-            let imported = import_graphics_profile_in(&dir, &path).unwrap();
-            let all = graphics_profiles_in(&dir);
-            assert_eq!(all[&imported], all[name], "{name}, phone={phone}");
-        }
+        let persisted = settings_from_text(Some(&settings_to_text(&settings, None)));
+        save_graphics_profile_in(&dir, name, &persisted).unwrap();
+        export_graphics_profile_in(&dir, name, &path).unwrap();
+        let imported = import_graphics_profile_in(&dir, &path).unwrap();
+        let all = graphics_profiles_in(&dir);
+        assert_eq!(all[&imported], all[name], "{name}");
     }
     std::fs::remove_dir_all(dir).unwrap();
 }

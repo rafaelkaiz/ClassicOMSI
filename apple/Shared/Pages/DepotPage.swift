@@ -57,14 +57,12 @@ func depotMapName(_ m: String) -> String {
 
 struct DepotPage: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     @State private var buses: [DepotBus] = []
     @State private var groups: [String] = []
     @State private var error: String?
     @State private var loaded = false
     @AppStorage("depot-group") private var group = ""
     @State private var selected: String?
-    @State private var opened = false
     @State private var adding = false
     @State private var naming: Naming?
     @State private var name = ""
@@ -81,52 +79,25 @@ struct DepotPage: View {
         let g = group == Self.none || groups.contains(group) ? group : ""
         let list = g.isEmpty ? buses : buses.filter { g == Self.none ? $0.group.isEmpty : $0.group == g }
         let b = list.first { $0.id == selected } ?? list.first
-        Group {
-        if compact, opened, let b {
-            VStack(spacing: 0) {
-                HStack(spacing: 6) {
-                    Button { opened = false } label: {
-                        Image(systemName: "chevron.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(Theme.text)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    Text("Depot").font(.inter(15)).foregroundStyle(Theme.muted)
-                    Spacer()
-                }
-                .padding(.horizontal, 8)
-                Scroll {
-                    DepotDetail(b: b, groups: groups, reload: load) { selected = nil; opened = false }
-                        .id(b.id)
-                        .padding(.horizontal, 16).padding(.bottom, 24)
-                }
-            }
-        } else {
-            PageScroll("Depot", subtitle: "Your own buses: each keeps its number plate, its kilometres and the state you left it in.", maxWidth: 1200) {
-                Button { adding = true } label: { Label("Add a bus", systemImage: "plus") }
-                    .buttonStyle(.primary).disabled(store.lists.vehicles.isEmpty)
-            } content: {
-                if let error { Notice(text: error, kind: .danger) }
-                if buses.isEmpty && groups.isEmpty {
-                    Card { EmptyState(icon: "door.garage.closed", text: loaded ? "Your buses show up here once added." : nil) }
-                } else if compact {
+        PageScroll("Depot", subtitle: "Your own buses: each keeps its number plate, its kilometres and the state you left it in.", maxWidth: 1200) {
+            Button { adding = true } label: { Label("Add a bus", systemImage: "plus") }
+                .buttonStyle(.primary).disabled(store.lists.vehicles.isEmpty)
+        } content: {
+            if let error { Notice(text: error, kind: .danger) }
+            if buses.isEmpty && groups.isEmpty {
+                Card { EmptyState(icon: "door.garage.closed", text: loaded ? "Your buses show up here once added." : nil) }
+            } else {
+                HStack(alignment: .top, spacing: 20) {
                     VStack(alignment: .leading, spacing: 12) {
                         groupBar(g)
-                        listCard(list, b) { selected = $0; opened = true }
+                        listCard(list, b) { selected = $0 }
                     }
-                } else {
-                    HStack(alignment: .top, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            groupBar(g)
-                            listCard(list, b) { selected = $0 }
-                        }
-                        .frame(width: 320)
-                        if let b {
-                            DepotDetail(b: b, groups: groups, reload: load) { selected = nil }.id(b.id)
-                        }
+                    .frame(width: 320)
+                    if let b {
+                        DepotDetail(b: b, groups: groups, reload: load) { selected = nil }.id(b.id)
                     }
                 }
             }
-        }
         }
         .task { load() }
         .sheet(isPresented: $adding) {
@@ -173,12 +144,11 @@ struct DepotPage: View {
             LazyVStack(spacing: 0) {
                 ForEach(list) { x in
                     let sub = [x.plate, x.number.isEmpty ? "" : "#\(x.number)", x.odometer.map { "\(Int($0.rounded()).formatted()) km" } ?? ""].filter { !$0.isEmpty }.joined(separator: " - ")
-                    ListItem(title: x.name, subtitle: sub, icon: "bus.fill", selected: !compact && x.id == b?.id) { open(x.id) } trailing: {
+                    ListItem(title: x.name, subtitle: sub, icon: "bus.fill", selected: x.id == b?.id) { open(x.id) } trailing: {
                         if !x.faults.isEmpty {
                             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 13)).foregroundStyle(Theme.warn)
                                 .help(x.faults.map { NSLocalizedString($0.label, comment: "") }.joined(separator: ", "))
                         }
-                        if compact { Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.muted) }
                     }
                 }
             }
@@ -240,7 +210,6 @@ struct DepotPage: View {
 
 struct DepotDetail: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     var b: DepotBus
     var groups: [String]
     var reload: () -> Void
@@ -252,7 +221,7 @@ struct DepotDetail: View {
     var body: some View {
         let v = store.lists.vehicles.first { sameBusFile($0.file, b.bus) }
         let busName = v?.name ?? b.bus.stem
-        let columns = compact ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+        let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
         VStack(alignment: .leading, spacing: 16) {
             Card {
                 HStack(alignment: .top, spacing: 10) {
@@ -322,7 +291,7 @@ struct DepotDetail: View {
                     Button { service("repair") } label: { Label("Repair all", systemImage: "wrench.and.screwdriver.fill") }.buttonStyle(.launcher(.plain, small: true)).disabled(b.faults.isEmpty)
                 }
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: compact ? 140 : 150), spacing: 12)], spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                 StatTile(icon: "gauge.with.dots.needle.67percent", value: b.odometer.map { "\(Int($0.rounded()).formatted()) km" } ?? String(localized: "never"), label: "Odometer")
                 StatTile(icon: "point.topleft.down.to.point.bottomright.curvepath.fill", value: String(format: "%.1f km", b.metres / 1000), label: "distance")
                 StatTile(icon: "clock.fill", value: tr("{h} h {m} min", ["h": "\(Int(b.seconds) / 3600)", "m": String(format: "%02d", (Int(b.seconds) % 3600) / 60)]), label: "hours driven")
@@ -419,8 +388,6 @@ struct DepotDetail: View {
         store.act("number", ["number": b.number])
         store.act("plate", ["plate": b.plate])
         store.page = .drive
-        store.phoneMore = nil
-        store.phoneTab = "drive"
         store.say(tr("{name} is ready under Drive: choose the time and the duty.", ["name": b.name]), error: false)
     }
 }
