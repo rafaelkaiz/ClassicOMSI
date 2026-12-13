@@ -33,6 +33,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   kerbs and walls. ([openOMSI #4763](https://github.com/openOMSI-org/openOMSI/pull/4763), [@flnbrt](https://github.com/flnbrt))
 - **The repaint's `[setvar]` values are applied after `{init}`**, as OMSI 2 does: a bus whose script switches its
   displays off at the start no longer appears with them on. ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Mouse steering on Windows follows the pointer speed**, as in OMSI 2. ([openOMSI #4814](https://github.com/openOMSI-org/openOMSI/pull/4814), [@yazouv](https://github.com/yazouv))
 - **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
   map's author placed. It switched the dynamic ones only.
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
