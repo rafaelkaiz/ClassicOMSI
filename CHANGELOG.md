@@ -37,6 +37,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo. ([openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759), [@yazouv](https://github.com/yazouv))
 - **A mod installed again while it is switched off** is on again with all its files, and can be switched off again. ([openOMSI #4693](https://github.com/openOMSI-org/openOMSI/pull/4693), [@yazouv](https://github.com/yazouv))
+- **A tram or train without a `[boundingbox]` no longer lights its own front** with its headlight; the road ahead is
+  lit as before. ([openOMSI #4804](https://github.com/openOMSI-org/openOMSI/pull/4804), [@yazouv](https://github.com/yazouv))
 
 ## 0.3.60
 
