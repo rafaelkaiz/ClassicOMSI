@@ -5,7 +5,7 @@ const groups = {
     ['lighting', 'Lighting', 'shadow_size ssao shadows shadow_casters shadow_distance brightness shadow_blobs reflections traffic_headlights puddles'],
     ['weather', 'Weather & effects', 'clouds rain_quality vehicle_smoke window_frost windy_trees detailed_trees road_snow'],
     ['mirrors', 'Mirrors', 'mirror_*'],
-    ['resources', 'World & memory', '#World_&_memory view_distance max_obj_dist min_obj_size video_memory texture_compression gpu_texture_compression @optimise'],
+    ['resources', 'World & memory', '#World_&_memory view_distance max_obj_dist min_obj_size video_memory texture_vram_saver texture_compression gpu_texture_compression @optimise'],
     ['profiles', 'Profiles', '#Profiles @profiles'],
   ],
   driving: [

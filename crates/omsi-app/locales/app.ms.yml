@@ -3208,6 +3208,9 @@
 "P pauses the game; Alt+S saves the situation": "P · Jeda / Alt+S · Simpan situasi"
 "Shift+Y shows the information bar: the time, the speed, the temperatures and the next stop": "Shift+Y · Bar maklumat"
 
+"Lower texture quality to save video memory": "Kurangkan kualiti tekstur untuk menjimatkan memori video"
+"On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Hidup: apabila kad grafik kekurangan memori, tekstur dikaburkan untuk memberi ruang. Menghidupkannya boleh mengelakkan kehabisan memori video pada kad grafik kecil, dengan tekstur yang kabur. Mati: tekstur sentiasa mengekalkan kualiti penuh."
+
 "Missing font replacement": "Gantian fon yang hilang"
 
 "Community photo by: \"{author}\"": "Foto komuniti oleh: “{author}”"
