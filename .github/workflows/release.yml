@@ -531,7 +531,7 @@ jobs:
             exit 1
           fi
           git push origin "v$VERSION"
-          title="ClassicOMSI $VERSION"
+          title="ClassicOMSI ${VERSION%.*} beta $((${VERSION##*.} + 1))"
           sh scripts/release-notes.sh "$VERSION" > notes.md
           cd out
           files=$(ls *.zip *.dmg *.exe *-manifest.json *-manifest.json.sig 2>/dev/null || true)

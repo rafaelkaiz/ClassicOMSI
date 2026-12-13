@@ -71,5 +71,5 @@ jobs:
             exit 1
           fi
           sh scripts/release-notes.sh "$VERSION" "$stable" > notes.md
-          gh release edit "v$VERSION" --prerelease=false --latest --notes-file notes.md
+          gh release edit "v$VERSION" --prerelease=false --latest --title "ClassicOMSI $VERSION" --notes-file notes.md
           echo "### ClassicOMSI $VERSION is the stable release (after $stable)" >> "$GITHUB_STEP_SUMMARY"
