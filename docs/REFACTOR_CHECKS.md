@@ -59,7 +59,6 @@ is spawned.
 | `grundorf_night` | Night maps, lamps, coronas (23:30) | none |
 | `grundorf_rain` | Rain, wet ground, puddles (`Schmuddelwetter.owt`) | none |
 | `grundorf_fog_dusk` | Fog, dusk light (`Daemmerungsnebel.owt`, 20:45) | none |
-| `grundorf_enhanced` | The Enhanced renderer (18:30) | 0.01 % |
 | `grundorf_bus_outside` | A bus from outside: model, materials, reflections (SD80) | none |
 | `grundorf_cockpit` | The cab: interior, gauges, mirrors, HUD (SD202 D86) | 0.01 % |
 | `grundorf_drive_traffic` | Engine start, gearbox, driving physics, AI traffic, script state | 1 % |
@@ -79,7 +78,7 @@ Also compare the ends of the `grundorf_drive_traffic` logs (`drove ... in 12 s, 
 - Each run's settings turn `windy_trees` off. The renderer's animation clock is real time since
   start, so swaying trees never come out alike.
 - The allowances cover the rest of that clock: the exhaust smoke in the drive scene's left mirror
-  (about 0.3 % of pixels), a dozen pixels of a cab instrument, a few pixels in the Enhanced scene,
+  (about 0.3 % of pixels), a dozen pixels of a cab instrument,
   and now and then one pixel on Spandau.
 - The simulation itself repeats: two runs of the drive scene log the same distance, speed, engine
   speed and traffic figures.
@@ -150,12 +149,12 @@ and the window sessions played the same sounds.
 Measure a speed change on the window's own frame, without a window on the screen:
 
 ```bash
-scripts/bench-window.sh /path/to/before/classicomsi /tmp/bench/before enhanced
-scripts/bench-window.sh /path/to/after/classicomsi  /tmp/bench/after  enhanced
+scripts/bench-window.sh /path/to/before/classicomsi /tmp/bench/before
+scripts/bench-window.sh /path/to/after/classicomsi  /tmp/bench/after
 scripts/compare-performance.py /tmp/bench/before.json /tmp/bench/after.json
 ```
 
-The full form is `bench-window.sh <binary> <out prefix> [plain|enhanced] [seconds] [extra args ...]`.
+The full form is `bench-window.sh <binary> <out prefix> [seconds] [extra args ...]`.
 The run is Berlin-Spandau at 08:00 with the MAN EN92, traffic 30, passengers and the timetable,
 in the driver's view at 1280×720. At 44 s the bus drives off. The run lasts 110 s by default and
 writes `<out prefix>.log` and `<out prefix>.json` (`OMSI_PROFILE`'s exit summary: frame-time

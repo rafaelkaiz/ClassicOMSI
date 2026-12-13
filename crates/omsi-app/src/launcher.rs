@@ -40,10 +40,8 @@ pub(crate) fn install() {
 }
 
 /// Keep the player's shading, anti-aliasing, render scale and texture options. A bus on
-/// a floor needs only a small shadow map, with no ambient occlusion or ray tracing.
-/// Plain graphics still omit the enhanced resources on every backend.
+/// a floor needs only a small shadow map, with no ambient occlusion.
 pub(crate) fn showroom_options(settings: &crate::settings::Settings) -> omsi_render::RenderOptions {
-    let enhanced = showroom_enhanced(settings);
     let render_scale = if settings.render_scale > 0.0 {
         settings.render_scale
     } else {
@@ -60,18 +58,11 @@ pub(crate) fn showroom_options(settings: &crate::settings::Settings) -> omsi_ren
             },
         ),
         render_scale,
-        preview_only: !enhanced,
-        no_enhanced: !enhanced,
-        ray_tracing: false,
+        preview_only: true,
         fsr1: false,
         temporal: None,
         ..settings.render_options()
     }
-}
-
-pub(crate) fn showroom_enhanced(settings: &crate::settings::Settings) -> bool {
-    crate::startup::SessionSettings::for_showroom(settings).enhanced
-        && !cfg!(any(target_os = "android", target_os = "ios"))
 }
 
 struct AppHost;
@@ -154,7 +145,7 @@ mod tests {
 
     #[test]
     fn showroom_keeps_player_quality_without_the_expensive_passes() {
-        for graphics in ["vanilla", "vanilla_plus", "enhanced", "enhanced_plus"] {
+        for graphics in ["classic", "classic_plus"] {
             let settings = crate::settings::Settings::from_text(&format!(
                 "graphics={graphics}\nmsaa=1\nrender_scale=0.75\nshadow_size=2048\nanisotropy=2\nreflections=0\n"
             ));
@@ -164,9 +155,7 @@ mod tests {
             assert_eq!(options.anisotropy, 2);
             assert_eq!(options.reflections, settings.reflections > 0.0);
             assert_eq!(options.shadow_size, 1024);
-            assert_eq!(options.preview_only, !super::showroom_enhanced(&settings));
-            assert_eq!(options.no_enhanced, !super::showroom_enhanced(&settings));
-            assert!(!options.ssao && !options.ray_tracing);
+            assert!(options.preview_only && !options.ssao);
         }
     }
 
@@ -205,14 +194,14 @@ mod tests {
     fn only_drawing_settings_make_the_preview_anew() {
         let quality =
             |text: &str| super::showroom::Quality::of(&crate::settings::Settings::from_text(text));
-        let base = quality("graphics=vanilla_plus\nmsaa=2\nvolume=0.5\ndetail_textures=1\n");
-        let louder = quality("graphics=vanilla_plus\nmsaa=2\nvolume=NaN\ndetail_textures=1\n");
+        let base = quality("graphics=classic_plus\nmsaa=2\nvolume=0.5\ndetail_textures=1\n");
+        let louder = quality("graphics=classic_plus\nmsaa=2\nvolume=NaN\ndetail_textures=1\n");
         assert!(base.options == louder.options && base.light == louder.light);
-        let plain = quality("graphics=vanilla_plus\nmsaa=2\nvolume=0.5\ndetail_textures=0\n");
+        let plain = quality("graphics=classic_plus\nmsaa=2\nvolume=0.5\ndetail_textures=0\n");
         assert!(base.options == plain.options && base.light != plain.light);
-        let classic = quality("graphics=vanilla\nmsaa=2\nvolume=0.5\ndetail_textures=1\n");
+        let classic = quality("graphics=classic\nmsaa=2\nvolume=0.5\ndetail_textures=1\n");
         assert!(base.options == classic.options && base.light != classic.light);
-        let sharper = quality("graphics=vanilla_plus\nmsaa=4\nvolume=0.5\ndetail_textures=1\n");
+        let sharper = quality("graphics=classic_plus\nmsaa=4\nvolume=0.5\ndetail_textures=1\n");
         assert!(base.options != sharper.options);
     }
 
@@ -221,11 +210,11 @@ mod tests {
     #[test]
     fn the_game_reads_what_the_settings_page_saves() {
         let mut s = omsi_launcher_lib::settings_from_text(None);
-        s["cloud_quality"] = json!("low");
+        s["rain_quality"] = json!("low");
         s["mouse_smooth"] = json!(false);
         let saved = omsi_launcher_lib::settings_to_text(&s, None);
         let game = crate::settings::Settings::from_text(&saved);
-        assert_eq!(game.cloud_quality, "low");
+        assert_eq!(game.rain_quality, "low");
         assert!(!game.mouse_smooth);
         assert!(crate::settings::Settings::from_text("").mouse_smooth);
     }

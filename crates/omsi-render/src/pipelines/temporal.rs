@@ -236,9 +236,8 @@ pub(crate) fn build(
     let glass = upscaler.glass_mask_entry();
     // (a device that takes fewer leaves the parts drawn after a cab's first pane the street's
     // motion, rather than the renderer failing)
-    // (its fragment stage takes what the pane mask's does: the scene's camera and material
-    // groups and the panes' mask)
-    let need = super::scene::pane_mask_textures(gi_binding());
+    // (its fragment stage takes the scene's camera and material groups and the panes' mask)
+    let need = 14;
     let late = device.limits().max_sampled_textures_per_shader_stage >= need;
     if !late {
         log::warn!(

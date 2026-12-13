@@ -3,7 +3,7 @@
 # OMSI_HIDDEN_WINDOW (never shown, frames drawn into a texture of its size) and OMSI_PROFILE,
 # its exit summary as JSON for scripts/compare-performance.py.
 #
-#   scripts/bench-window.sh <classicomsi binary> <out prefix> [plain|enhanced] [seconds] [extra args ...]
+#   scripts/bench-window.sh <classicomsi binary> <out prefix> [seconds] [extra args ...]
 #
 # The scene: Berlin-Spandau at 08:00, the MAN EN92 started (--autostart), traffic 30, the
 # passengers and the timetable, the driver's view at 1280x720; at 44 s the parking brake
@@ -28,13 +28,12 @@ set -euo pipefail
 
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 [ $# -ge 2 ] || { sed -n '2,/^set -euo/p' "$0" | grep '^#' | sed 's/^# \{0,1\}//'; exit 2; }
-bin="$1"; out="$2"; mode="${3:-plain}"; secs="${4:-110}"
-shift $(( $# < 4 ? $# : 4 ))
+bin="$1"; out="$2"; secs="${3:-110}"
+shift $(( $# < 3 ? $# : 3 ))
 [ -x "$bin" ] || { echo "not an executable: $bin" >&2; exit 2; }
 root="${OMSI_ROOT:-$(dirname "$repo")/OMSI 2 Original}"
 [ -d "$root/maps" ] || { echo "no OMSI 2 install at $root (set OMSI_ROOT)" >&2; exit 2; }
 extra=()
-[ "$mode" = enhanced ] && extra+=(--enhanced)
 home="$(mktemp -d "${TMPDIR:-/tmp}/bench-home.XXXXXX")"
 trap 'rm -rf "$home"' EXIT
 mkdir -p "$home/.classicomsi"

@@ -642,7 +642,7 @@ pub(crate) fn throw_spray(
         );
     }
     spray.frame(dt, &vehicles, eye, wind, &|x, y, z| {
-        // (none under a bridge or a canopy: Enhanced draws the road dry there)
+        // (none under a bridge or a canopy)
         if world.roofed_at(x, y, z) {
             return puddles::Water::default();
         }
@@ -704,11 +704,9 @@ pub(crate) fn picture_lighting(
         ),
         None => lights::lighting_from(daylight, 50000.0),
     };
-    lighting.lamp_shadows &= settings.lamp_shadows;
     // Cloud rendering follows the live menu option; the weather/precipitation remains.
     if !settings.clouds {
         lighting.cloud_density = 0.0;
-        lighting.cloud_layer = None;
     }
     lighting.wetness = omsi_cfg::flags::OMSI_WETNESS.parse().unwrap_or(wetness);
     dress_lighting(&mut lighting, world, inside, settings);
@@ -718,7 +716,6 @@ pub(crate) fn picture_lighting(
         .unwrap_or_default()
         - weather.map(crate::rain::weather_wind).unwrap_or_default();
     lighting.animation_time = Some(animation_time);
-    lighting.condensation = cabin_air.appearance();
     // (the cabin's air against the street's cold decides how much ice grows on the panes;
     // the defroster's reach is how far up the windscreen it has cleared)
     let outside = weather.map_or(cabin_air.temp, |w| w.temp.0);
@@ -728,28 +725,8 @@ pub(crate) fn picture_lighting(
         0.0
     };
     lighting.glass_defrost = omsi_weather::condensation::defrost(cabin_air);
-    lighting.cabin_light = inside.map(|v| v.interior_light()).unwrap_or(0.0);
-    // an LED panel's dots burn this much above their own colour (16 levels,
-    // see `Settings::led_glow`); the panel's picture and its mask are held at
-    // this mip level at most (`Settings::led_mips`)
-    lighting.led_glow = settings.led_glow as f32 * 0.25;
-    lighting.led_mips = settings.led_mips;
-    // the enhanced clouds marched in fewer steps (`Settings::cloud_quality`)
-    lighting.low_clouds = settings.cloud_quality == "low";
     omsi_scene::road_snow::light(&mut lighting, settings.road_snow);
     lighting
-}
-
-/// The pitch and roll `body_rotation` turns the body by, as sin, cos, sin, cos: a body
-/// turned round by a negative `[boogies]` leans the other way in its own frame.
-fn pane_tilt(v: &omsi_sim::VehicleInstance) -> [f32; 4] {
-    let turn = if omsi_sim::vehicle::body_reversed(&v.ty.def, false) {
-        -1.0
-    } else {
-        1.0
-    };
-    let (p, b) = ((turn * v.pitch).to_radians(), (turn * v.bank).to_radians());
-    [p.sin(), p.cos(), b.sin(), b.cos()]
 }
 
 /// What the lighting needs of the bus the camera may be in (`inside`: its box keeps the
@@ -767,12 +744,6 @@ pub(crate) fn dress_lighting(
             .bounding_box
             .map(|bb| (v.position, v.body_heading(), bb))
     });
-    lighting.inside_rotation = inside
-        .filter(|v| v.ty.def.bounding_box.is_some())
-        .map(|v| v.body_rotation());
-    lighting.pane_tilt = inside
-        .filter(|v| v.ty.def.bounding_box.is_some())
-        .map_or([0.0, 1.0, 0.0, 1.0], pane_tilt);
     let puddle_surface = lighting
         .inside
         .and_then(|(o, _, _)| world.and_then(|w| w.puddle_surface(o)));
@@ -785,16 +756,11 @@ pub(crate) fn dress_lighting(
         .take(3)
         .collect();
     lighting.detail = settings.detail_textures;
-    lighting.ground_bump = settings.ground_bump;
     lighting.windy_trees = settings.windy_trees();
-    lighting.stars_twinkle = settings.stars_twinkle;
     if !settings.rain_lights {
         lighting.rain_lights = 0.0;
     }
-    lighting.night_brightness = settings.night_brightness;
-    lighting.brightness = settings.brightness;
     lighting.reflection_strength = settings.reflections;
-    lighting.road_glare = settings.road_glare;
     lighting.puddles = match settings.puddles.as_str() {
         "off" => 0,
         "low" => 1,

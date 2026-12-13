@@ -191,13 +191,11 @@ fn gpu_texture_compression_and_the_launchers_defaults() {
     assert_eq!(
         (
             &game.mirror_refresh,
-            game.gpu_texture_compression,
-            &game.cloud_quality
+            game.gpu_texture_compression
         ),
         (
             &d.mirror_refresh,
-            d.gpu_texture_compression,
-            &d.cloud_quality
+            d.gpu_texture_compression
         )
     );
 }
@@ -244,64 +242,9 @@ fn gamepad_settings_round_trip_and_are_clamped() {
     );
 }
 
-/// The enhanced clouds' quality is kept, `high` unless the file says `low`.
-#[test]
-fn street_light_round_trips_and_reaches_the_renderer() {
-    assert_eq!(Settings::default().street_light, "off");
-    assert_eq!(
-        Settings::default().render_options().street_light,
-        Some(false)
-    );
-    for phone in [false, true] {
-        let launcher = omsi_launcher_lib::settings_from_text_on(None, phone);
-        assert_eq!(launcher["street_light"], "off");
-        let game = Settings::from_text(&omsi_launcher_lib::settings_to_text(&launcher, None));
-        assert_eq!(game.render_options().street_light, Some(false));
-    }
-    for (q, want) in [("auto", None), ("on", Some(true)), ("off", Some(false))] {
-        let s = Settings::from_text(&format!("graphics=enhanced\nstreet_light={q}\n"));
-        assert_eq!(Settings::from_text(&s.to_text()).street_light, q);
-        assert_eq!(s.render_options().street_light, want);
-    }
-    assert_eq!(
-        Settings::from_text("street_light=OFF\n").street_light,
-        "off"
-    );
-    assert_eq!(
-        Settings::from_text("street_light=broken\n").street_light,
-        "auto"
-    );
-}
 
-#[test]
-fn cloud_quality_round_trips() {
-    assert_eq!(Settings::default().cloud_quality, "high");
-    for q in ["high", "low"] {
-        let s = Settings::from_text(&format!("graphics=enhanced\ncloud_quality={q}\n"));
-        assert_eq!(Settings::from_text(&s.to_text()).cloud_quality, q);
-    }
-    assert_eq!(
-        Settings::from_text("cloud_quality=auto\n").cloud_quality,
-        "high"
-    );
-    assert_eq!(
-        Settings::from_text("cloud_quality=LOW\n").cloud_quality,
-        "low"
-    );
-    assert_eq!(
-        Settings::from_text("cloud_quality=broken\n").cloud_quality,
-        "high"
-    );
-    assert_eq!(Settings::default().rain_quality, "high");
-    for q in ["high", "medium", "low"] {
-        let s = Settings::from_text(&format!("rain_quality={q}\n"));
-        assert_eq!(Settings::from_text(&s.to_text()).rain_quality, q);
-    }
-    assert_eq!(
-        Settings::from_text("rain_quality=ultra\n").rain_quality,
-        "high"
-    );
-}
+
+
 
 /// The information bar is as the last session left it (#1164); off at first.
 #[test]
@@ -598,110 +541,46 @@ fn passenger_animation_setting_round_trip() {
 
 #[test]
 fn graphics_modes() {
-    // an old file: its vanilla renderer is Vanilla+ now, enhanced stays enhanced
-    assert_eq!(Settings::from_text("enhanced=0\n").graphics, "vanilla_plus");
-    assert_eq!(Settings::from_text("enhanced=1\n").graphics, "enhanced");
+    assert_eq!(Settings::from_text("").graphics, "classic_plus");
+    // a file of openOMSI: its Vanilla is Classic, every other mode Classic Plus
+    for theirs in ["vanilla_plus", "enhanced", "enhanced_plus"] {
+        let s = Settings::from_text(&format!("graphics={theirs}\nray_tracing=1\n"));
+        assert!(s.graphics == "classic_plus" && !s.classic(), "{theirs}");
+        assert!(!s.render_options().classic_only);
+    }
     let v_old = Settings::from_text("graphics=vanilla\nshadows=1\nssao=1\n");
     assert!(
         v_old.classic()
             && !v_old.shadows
             && !v_old.ssao
             && !v_old.detail_textures
-            && !v_old.ground_bump
-            && !v_old.enhanced
     );
-    let v = Settings::from_text("version=5\ngraphics=vanilla\nshadows=1\nssao=1\n");
+    let v = Settings::from_text("version=5\ngraphics=classic\nshadows=1\nssao=1\n");
     assert!(
-        v.classic() && v.shadows && !v.ssao && !v.detail_textures && !v.ground_bump && !v.enhanced
+        v.classic() && v.shadows && !v.ssao && !v.detail_textures
     );
-    assert!(Settings::from_text("graphics=enhanced\nenhanced=0\n").enhanced);
-    assert_eq!(graphics_mode("Vanilla+"), "vanilla_plus");
-    assert_eq!(graphics_mode("OMSI 2"), "vanilla");
-    assert_eq!(graphics_mode("Enhanced+"), "enhanced_plus");
-    let rt = Settings::from_text("graphics=enhanced_plus\nshadows=0\nssao=0\nreflections=0\n");
-    assert!(rt.enhanced && rt.ray_tracing() && !rt.shadows && rt.ssao && rt.reflections == 1.0);
+    assert_eq!(graphics_mode("Classic Plus"), "classic_plus");
+    assert_eq!(graphics_mode("OMSI 2"), "classic");
     assert_eq!(
         ["1", "0", "true", "off", "0.35", "7", "x"]
             .map(|v| Settings::from_text(&format!("reflections={v}\n")).reflections),
         [1.0, 0.0, 1.0, 0.0, 0.35, 1.0, 0.0]
     );
-    assert!(rt.render_options().ray_tracing && !rt.render_options().no_enhanced);
-    let switched = crate::startup::SessionSettings {
-        enhanced: true,
+    let classic = crate::startup::SessionSettings {
+        classic: true,
         ..Default::default()
     };
-    assert!(
-        Settings::default().render_options().no_enhanced
-            && !switched.render_options(&Settings::default()).no_enhanced
-    );
+    assert!(classic.render_options(&Settings::default()).classic_only);
     let s = Settings {
-        graphics: "enhanced".into(),
-        enhanced: true,
+        graphics: "classic".into(),
+        ssao: false,
+        detail_textures: false,
         ..Default::default()
     };
     assert_eq!(Settings::from_text(&s.to_text()), s);
 }
 
-/// Ray tracing is a switch of Enhanced, not a mode of its own; the lights' shadows, the clouds' and
-/// the glow are Enhanced's options, kept and read back.
-#[test]
-fn enhanced_options_and_ray_tracing() {
-    let on = Settings::from_text(
-        "graphics=enhanced\nray_tracing=1\nlight_shadows=all\ncloud_shadows=0\nlight_glow=0\nvolumetric_fog=0\n",
-    );
-    assert!(
-        on.ray_tracing()
-            && on.enhanced
-            && on.graphics == "enhanced"
-            && on.mode() == "enhanced_plus"
-    );
-    let o = on.render_options();
-    assert_eq!(
-        (
-            o.ray_tracing,
-            o.light_shadows,
-            o.cloud_shadows,
-            o.light_glow,
-            o.volumetric_fog
-        ),
-        (true, 2, false, false, false)
-    );
-    let text = on.to_text();
-    assert!(
-        text.contains("graphics=enhanced\n")
-            && text.contains("ray_tracing=1\n")
-            && text.contains("light_shadows=all\n")
-            && text.contains("volumetric_fog=0\n"),
-        "{text}"
-    );
-    assert_eq!(Settings::from_text(&text), on);
-    // without Enhanced it traces nothing; expensive light shadows are off by default
-    let plain = Settings::from_text("graphics=vanilla_plus\nray_tracing=1\n");
-    assert!(
-        !plain.ray_tracing()
-            && !plain.render_options().ray_tracing
-            && plain.mode() == "vanilla_plus"
-    );
-    let d = Settings::default().render_options();
-    assert_eq!(
-        (
-            d.light_shadows,
-            d.cloud_shadows,
-            d.light_glow,
-            d.volumetric_fog,
-            d.ray_tracing
-        ),
-        (0, false, false, true, false)
-    );
-    assert_eq!(
-        ["off", "street", "all", "every", "x", "0"]
-            .map(|v| Settings::from_text(&format!("light_shadows={v}\n")).light_shadows),
-        ["off", "street", "all", "all", "street", "off"]
-    );
-    // a file of the days of Enhanced+ is written back as Enhanced with ray tracing
-    let old = Settings::from_text("graphics=enhanced_plus\n");
-    assert!(old.to_text().contains("ray_tracing=1\n") && !old.to_text().contains("enhanced_plus"));
-}
+
 
 #[test]
 fn mirror_size_zero_disables_mirror_rendering() {
@@ -913,8 +792,8 @@ fn voice_chat_is_off_by_default_and_round_trips() {
 
 #[test]
 fn post_aa_is_read_and_written() {
-    assert_eq!(Settings::from_text("enhanced=1\n").post_aa, "fxaa");
-    let off = Settings::from_text("enhanced=1\npost_aa=off\n");
+    assert_eq!(Settings::from_text("").post_aa, "fxaa");
+    let off = Settings::from_text("post_aa=off\n");
     assert_eq!(off.post_aa, "off");
     assert!(!off.render_options().fxaa);
     assert!(Settings::from_text("post_aa=FXAA").render_options().fxaa);
@@ -1075,16 +954,7 @@ fn ui_theme_light_helper_is_the_only_runtime_boolean_conversion() {
     assert!(Settings::from_text("ui_theme=light\n").is_light_theme());
 }
 
-#[test]
-fn lamp_shadows_on_by_default_and_round_trip_through_the_launcher() {
-    assert!(Settings::from_text("").lamp_shadows);
-    let mut ui = omsi_launcher_lib::settings_from_text(None);
-    assert!(Settings::from_text(&omsi_launcher_lib::settings_to_text(&ui, None)).lamp_shadows);
-    ui["lamp_shadows"] = serde_json::json!(false);
-    let game = Settings::from_text(&omsi_launcher_lib::settings_to_text(&ui, None));
-    assert!(!game.lamp_shadows);
-    assert_eq!(Settings::from_text(&game.to_text()), game);
-}
+
 
 /// The cab wheel's rotation: the bus's own (0) at first and in a file from before it; under 90
 /// Automatic, else rounded within 180..=1800, as the launcher reads it; kept through both
@@ -1210,40 +1080,31 @@ fn graphics_brightness_defaults_clamp_and_roundtrip() {
     let defaults = Settings::from_text("");
     assert_eq!(
         (
-            defaults.road_glare,
             defaults.traffic_headlights,
-            defaults.nightmap_glow,
             defaults.brightness
         ),
-        (1.0, 1.0, 0.0, 1.0)
+        (1.0, 1.0)
     );
     let value = Settings::from_text(
-        "graphics=enhanced\nroad_glare=0.25\ntraffic_headlights=1.75\nnightmap_glow=2.5\nbrightness=0.6\n",
+        "traffic_headlights=1.75\nbrightness=0.6\n",
     );
-    assert_eq!((value.road_glare, value.traffic_headlights), (0.25, 1.75));
-    assert!((value.nightmap_glow - 2.5).abs() < 0.0001);
+    assert_eq!(value.traffic_headlights, 1.75);
     assert!((value.brightness - 0.6).abs() < 0.0001);
     let clamped = Settings::from_text(
-        "road_glare=-5\ntraffic_headlights=999\nnightmap_glow=99\nbrightness=99\n",
+        "traffic_headlights=999\nbrightness=99\n",
     );
-    assert_eq!((clamped.road_glare, clamped.traffic_headlights), (0.0, 2.0));
-    assert_eq!(clamped.nightmap_glow, 4.0);
+    assert_eq!(clamped.traffic_headlights, 2.0);
     assert_eq!(clamped.brightness, 2.0);
     let invalid = Settings::from_text(
-        "road_glare=NaN\ntraffic_headlights=inf\nnightmap_glow=NaN\nbrightness=NaN\n",
+        "traffic_headlights=inf\nbrightness=NaN\n",
     );
-    assert_eq!((invalid.road_glare, invalid.traffic_headlights), (1.0, 1.0));
-    assert_eq!(invalid.nightmap_glow, 0.0);
+    assert_eq!(invalid.traffic_headlights, 1.0);
     assert_eq!(invalid.brightness, 1.0);
     let mut ui = omsi_launcher_lib::settings_from_text(None);
-    ui["road_glare"] = serde_json::json!(0.3);
     ui["traffic_headlights"] = serde_json::json!(1.6);
-    ui["nightmap_glow"] = serde_json::json!(1.25);
     ui["brightness"] = serde_json::json!(1.75);
     let game = Settings::from_text(&omsi_launcher_lib::settings_to_text(&ui, None));
-    assert!((game.road_glare - 0.3).abs() < 0.0001);
     assert!((game.traffic_headlights - 1.6).abs() < 0.0001);
-    assert!((game.nightmap_glow - 1.25).abs() < 0.0001);
     assert!((game.brightness - 1.75).abs() < 0.0001);
 }
 

@@ -51,7 +51,7 @@ fn classic_spot_does_not_light_its_own_vehicle() {
         radius: 150.0,
         direction: Vec3::Y,
         cone: [10f32.to_radians().cos(), 35f32.to_radians().cos()],
-        mode: LightMode::Vanilla,
+        over_light_map: true,
         d3d_spot: Some(D3dSpot {
             range: 100.0,
             source: DVec3::new(0.0, 0.0, 1.0),
@@ -60,7 +60,6 @@ fn classic_spot_does_not_light_its_own_vehicle() {
         ..Default::default()
     });
     let mut lighting = Lighting {
-        enhanced: false,
         sun_intensity: 0.0,
         sun_color: Vec3::ZERO,
         secondary: Vec3::ZERO,
@@ -144,7 +143,6 @@ fn classic_spot_preserves_vertex_lit_pool() {
         far: 100.0,
     };
     let mut lighting = Lighting {
-        enhanced: false,
         sun_intensity: 0.0,
         sun_color: Vec3::ZERO,
         secondary: Vec3::ZERO,
@@ -159,7 +157,7 @@ fn classic_spot_preserves_vertex_lit_pool() {
         radius: 150.0,
         direction: Vec3::Y,
         cone: [10f32.to_radians().cos(), 15f32.to_radians().cos()],
-        mode: LightMode::Vanilla,
+        over_light_map: true,
         d3d_spot: Some(D3dSpot {
             range: 100.0,
             source: DVec3::ZERO,

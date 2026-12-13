@@ -3,27 +3,20 @@ use crate::*;
 
 mod dirt;
 
-#[test]
-#[ignore = "requires a DX12 adapter and the Windows FXC compiler"]
-fn enhanced_scene_compiles_with_optimized_fxc() {
-    compile_scene_with_optimized_fxc("fs_enhanced", &[]);
-}
-
-/// The vanilla scene's fragment shader, with every pipeline constant `SceneBase::pipeline`
+/// The scene's fragment shader, with every pipeline constant `SceneBase::pipeline`
 /// sets: FXC's optimizer overflowed its 32 MB stack on one of them (the game died at start
 /// on DX12 without DXC, `renderer pipelines N has overflowed its stack`).
 #[test]
 #[ignore = "requires a DX12 adapter and the Windows FXC compiler"]
 fn vanilla_scene_compiles_with_optimized_fxc() {
-    for bits in 0..64u32 {
+    for bits in 0..32u32 {
         let flag = |b: u32| if bits & (1 << b) != 0 { 1.0 } else { 0.0 };
         let constants = [
             ("ALPHA_TEST", flag(0)),
             ("ALPHA_TO_COVERAGE", flag(1)),
-            ("TERRAIN_PAINT", flag(2)),
-            ("DETAILED_TREES", flag(3)),
-            ("RICH", flag(4)),
-            ("DIRT", flag(5)),
+            ("DETAILED_TREES", flag(2)),
+            ("RICH", flag(3)),
+            ("DIRT", flag(4)),
         ];
         eprintln!("fs_main {constants:?}");
         compile_scene_with_optimized_fxc("fs_main", &constants);
@@ -42,7 +35,7 @@ fn compile_scene_with_optimized_fxc(fs: &str, constants: &[(&str, f64)]) {
     let (device, _) =
         pollster::block_on(adapter.request_device(&Default::default())).expect("DX12 device");
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("enhanced FXC regression"),
+        label: Some("FXC regression"),
         source: wgpu::ShaderSource::Wgsl(shaders::scene_shader_dx12(ArrayPath::Storage).into()),
     });
     let attributes = wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
@@ -56,17 +49,12 @@ fn compile_scene_with_optimized_fxc(fs: &str, constants: &[(&str, f64)]) {
         blend: None,
         write_mask: wgpu::ColorWrites::ALL,
     });
-    let vs = if fs == "fs_enhanced" {
-        "vs_enhanced_main"
-    } else {
-        "vs_main"
-    };
     let _ = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
         label: Some("optimized scene FXC regression"),
         layout: None,
         vertex: wgpu::VertexState {
             module: &shader,
-            entry_point: Some(vs),
+            entry_point: Some("vs_main"),
             buffers: &buffers,
             compilation_options: Default::default(),
         },
@@ -88,7 +76,7 @@ fn compile_scene_with_optimized_fxc(fs: &str, constants: &[(&str, f64)]) {
 }
 
 /// Pixel readback through the production renderer: indexed/instanced textured meshes,
-/// a hidden instance, a translated instance and overlapping depth in all three modes.
+/// a hidden instance, a translated instance and overlapping depth in both modes.
 /// Run in separate processes for each hot-shader A/B so global adapter state cannot leak.
 #[test]
 #[ignore = "requires Windows DX12 (hardware or WARP)"]
@@ -124,7 +112,6 @@ fn dx12_scene_pixels() {
             shadow_size: 1024,
             fxaa: false,
             render_scale: 1.0,
-            street_light: Some(false),
             ..Default::default()
         },
     ))
@@ -208,14 +195,9 @@ fn dx12_scene_pixels() {
         near: 0.1,
         far: 100.0,
     };
-    for (name, classic, enhanced) in [
-        ("vanilla", true, false),
-        ("vanilla-plus", false, false),
-        ("enhanced", false, true),
-    ] {
+    for (name, classic) in [("classic", true), ("classic-plus", false)] {
         let lighting = Lighting {
             classic,
-            enhanced,
             shadows: false,
             fog_density: 0.0,
             sun_dir: -Vec3::Y,

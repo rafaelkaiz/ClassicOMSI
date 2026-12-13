@@ -87,7 +87,6 @@ fn an_enabled_lightmap_keeps_its_texture_readable_at_night() {
         far: 100.0,
     };
     let lighting = Lighting {
-        enhanced: true,
         night: 1.0,
         sun_dir: -Vec3::Z,
         sun_intensity: 0.0,

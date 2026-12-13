@@ -38,32 +38,7 @@ impl Frustum {
         // nothing behind the fog is drawn: where the fog has swallowed 99 % of a thing
         // there is nothing left to see of it (a storm's 700 m of sight cuts the draws
         // of a city map by two thirds)
-        //
-        // The enhanced picture's fog is another one: none at all below the weather's
-        // 1e-4 (the clear air there is the sky model's, kilometres deep), and above it a
-        // layer that thins out with height (`layer_depth` in enhanced_common.wgsl, 300 m
-        // scale height over the fog's base). Culled by the vanilla density, whatever stood
-        // in thin fog went missing in plain sight - most of all seen from above, with the
-        // camera zoomed out.
-        let fog_far = if f.enhanced_frame {
-            if lighting.fog_density > 1e-4 {
-                let base = lighting
-                    .fog_base
-                    .or(lighting.inside.map(|v| v.0.z))
-                    .unwrap_or(camera.position.z - 2.0);
-                let kh = ((camera.position.z - base).max(0.0) / 300.0) as f32;
-                // a point on the ground seen from the camera's height: the thinnest fog a
-                // line of sight down to the scenery passes through
-                let thin = if kh < 1e-3 {
-                    1.0
-                } else {
-                    (1.0 - (-kh).exp()) / kh
-                };
-                (4.6 / (lighting.fog_density * thin)).min(camera.far)
-            } else {
-                camera.far
-            }
-        } else if lighting.fog_density > 1e-7 {
+        let fog_far = if lighting.fog_density > 1e-7 {
             (4.6 / lighting.fog_density).min(camera.far)
         } else {
             camera.far
@@ -82,8 +57,7 @@ impl Frustum {
 /// How far a mirror draws the objects smaller than a terrain tile (m).
 const MIRROR_REACH: f32 = 600.0;
 
-/// A mirror leaves out what is small past its reach: the Enhanced picture keeps every
-/// road piece and mark, and they were four fifths of a city street's mirror.
+/// A mirror leaves out what is small past its reach.
 /// (`r`: bounding radius, `z`: distance along the view direction)
 fn mirror_leaves_out(main_view: bool, inside: bool, r: f32, z: f32) -> bool {
     !inside && !main_view && r <= 100.0 && z - r > MIRROR_REACH
@@ -98,8 +72,7 @@ impl Renderer {
         f: &FrameCtx,
         clock: &mut StageClock,
     ) -> Vec<(usize, f32, bool)> {
-        let (camera, lighting, with_overlays, enhanced_frame) =
-            (f.camera, f.lighting, f.with_overlays, f.enhanced_frame);
+        let (camera, lighting, with_overlays) = (f.camera, f.lighting, f.with_overlays);
         let debug_cull = f.env.debug_cull;
         let fr = Frustum::new(f);
         let Frustum {
@@ -168,10 +141,7 @@ impl Renderer {
             if !inside && z + r < camera.near {
                 return None;
             }
-            // (the enhanced sky is not the fog's colour below the horizon: ground
-            // left out for the fog let it show through, road-shaped holes in the
-            // terrain seen from above, so the ground is always drawn there)
-            if !inside && z - r > fog_far && !(enhanced_frame && (inst.surface || r > 100.0)) {
+            if !inside && z - r > fog_far {
                 return None;
             }
             if mirror_leaves_out(main_view, inside, r, z) {
@@ -288,7 +258,7 @@ impl Renderer {
                 return true;
             }
             !(z + r < camera.near
-                || (!enhanced_frame && z - r > fog_far)
+                || (z - r > fog_far)
                 || v.x.abs() > z * tan_x + r / cos_x
                 || v.y.abs() > z * tan_y + r / cos_y)
         };

@@ -85,8 +85,6 @@ fn 312 crates/omsi-render::evaluate crates/omsi-render/src/temporal/streamline.r
 fn 301 crates/omsi-render::build crates/omsi-render/src/gpu/open.rs
 fn 415 crates/omsi-render::frame_uniforms crates/omsi-render/src/passes/setup.rs
 fn 381 crates/omsi-render::plan_shadow_casters crates/omsi-render/src/passes/shadow_plan.rs
-fn 321 crates/omsi-render::prepare_enhanced crates/omsi-render/src/lighting/enhanced.rs
-fn 369 crates/omsi-render::prepare_ray_tracing crates/omsi-render/src/rt.rs
 fn 341 crates/omsi-scene::place_tile crates/omsi-scene/src/place.rs
 fn 308 crates/omsi-scene::read_object_type crates/omsi-scene/src/open.rs
 fn 338 crates/omsi-scene::type_gpu crates/omsi-scene/src/upload.rs

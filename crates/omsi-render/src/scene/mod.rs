@@ -107,7 +107,7 @@ pub struct Instance {
     pub mirror_only: bool,
     /// A vehicle's flat shadow blob (`[isshadow]`, a surface). It is drawn always, as OMSI
     /// draws it: it stood in for the sun shadow map only while that was off, and with the
-    /// map on (the usual case, Enhanced always) no bus had anything under it - the sun's
+    /// map on (the usual case) no bus had anything under it - the sun's
     /// shadow falls beside the bus at any but a noon sun, while the blob is the sky light
     /// the body keeps off the road, which no shadow map and no screen-space AO supplies.
     pub blob: bool,
@@ -272,9 +272,7 @@ pub struct Scene {
     pub(crate) camera_bind_group: Option<wgpu::BindGroup>,
     /// Which snow track field `camera_bind_group` binds (see `LightRes::snow_track_made`).
     pub(crate) snow_track_seen: u32,
-    /// The same with slot 8 not the ground albedo picture, for the pass that draws into it
-    /// (a texture is not read and drawn into at once).
-    pub(crate) ground_camera_bind_group: Option<wgpu::BindGroup>,
+
     pub(crate) shadow_bind_group: Option<wgpu::BindGroup>,
     /// As `shadow_bind_group`, with the precipitation roof map's camera.
     pub(crate) precip_bind_group: Option<wgpu::BindGroup>,
@@ -350,16 +348,7 @@ pub struct Scene {
     /// kept for the next: every car's exhaust is thousands of sprites, and lists made anew
     /// each time grew by copying and went back to the system (see `grid_scratch`).
     pub(crate) smoke_scratch: (Vec<(f64, GpuCorona)>, Vec<(f64, u32)>, Vec<GpuCorona>),
-    /// The world's lamps that have a shadow map and the tile of each (the places of the lamps
-    /// in centimetres): they keep it against a lamp only a little stronger (`prepare_lights`).
-    pub(crate) lamp_slots: WorldSlots,
-    /// The same for the lamps of the player's saloon (`Cabin`).
-    pub(crate) cabin_slots: CabinSlots,
-    /// The lamps that hold a cube map (`CUBE_SLOTS`).
-    pub(crate) cube_slots: CubeSlots,
-    /// Where each of `interior_lights` hangs in the player's vehicle's frame, as last taken for
-    /// its tile (`lamp_tiles`).
-    pub(crate) cabin_places: Vec<Vec3>,
+
     pub(crate) last_lights: Vec<u8>,
     /// Material bind groups and uniform buffers made since the last `prepare`, by what they
     /// hold: materials made in one go with the same textures and values share them (a C2's

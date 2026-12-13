@@ -5,6 +5,7 @@
 //! weather was kept out of the player's own bus alone, and only by its box, and from the
 //! outside view it rained and snowed in every saloon, under every bridge and shelter.
 
+use super::shadow_plan::{PRECIP_LIST, SHADOW_LISTS};
 use super::*;
 
 /// How far the map reaches either side of the camera (m), and its texels a side: 8 cm.

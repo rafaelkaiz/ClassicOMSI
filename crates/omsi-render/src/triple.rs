@@ -423,9 +423,8 @@ mod tests {
                 false,
             );
             scene.overlays.push((white, [0.0, 0.0, 192.0, 4.0]));
-            for enhanced in [false, true] {
+            {
                 let lighting = Lighting {
-                    enhanced,
                     shadows: true,
                     fog_density: 0.0,
                     rain: 0.5,
@@ -440,7 +439,7 @@ mod tests {
                     let pixel = &rgba[at..at + 3];
                     assert!(
                         pixel[i] > 80 && pixel[i] > pixel[(i + 1) % 3] * 2,
-                        "panel {i}, msaa {msaa}, enhanced {enhanced}: {pixel:?}"
+                        "panel {i}, msaa {msaa}: {pixel:?}"
                     );
                     let at = ((2 * 192 + i * 64 + 32) * 4) as usize;
                     assert!(
@@ -465,15 +464,8 @@ mod tests {
                 let data = renderer
                     .read_texture(behind, wgpu::TextureAspect::All)
                     .unwrap();
-                let at = ((behind.height() / 2 * behind.width() + behind.width() / 2)
-                    * if enhanced { 8 } else { 4 }) as usize;
-                if enhanced {
-                    let channel =
-                        |i: usize| u16::from_le_bytes([data[at + i * 2], data[at + i * 2 + 1]]);
-                    assert!(channel(2) > channel(0) && channel(2) > channel(1));
-                } else {
-                    assert!(data[at + 2] > data[at] && data[at + 2] > data[at + 1]);
-                }
+                let at = ((behind.height() / 2 * behind.width() + behind.width() / 2) * 4) as usize;
+                assert!(data[at + 2] > data[at] && data[at + 2] > data[at + 1]);
                 scene.overlays[0].1 = [64.0, 0.0, 128.0, 4.0];
                 let centred = renderer
                     .render_triple_to_image(&mut scene, 193, 64, &cam, &lighting, &rig)

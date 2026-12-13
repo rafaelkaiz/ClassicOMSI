@@ -318,7 +318,7 @@ impl WorldData {
     }
 
     /// The wetness a puddle would use at world (x, y): `wetness` where a road surface is
-    /// under the point (the same `[moisture]` ground `enhanced.wgsl`'s reflective puddle
+    /// under the point (the same `[moisture]` ground the picture's reflective puddle
     /// patches sit on), 0 on bare terrain or where no surface is loaded there yet. Approximate
     /// on purpose - `puddles::water_at` only needs to agree with the shader's own mask
     /// closely enough that a tyre's spray starts where the reflection does, not to the texel.
@@ -339,9 +339,8 @@ impl WorldData {
 
     /// Whether the rain is kept off the road at world (x, y, z), `z` the road's height there:
     /// something the picture draws as ground - a bridge deck, a canopy over a forecourt, the
-    /// ground over a tunnel - stands 1.5 to 60 m over it. Enhanced keeps the road dry there
-    /// (its dry map, which has the roofs of buildings as well: those are not ground here, so
-    /// a tyre in a depot hall still throws spray), and the tyres throw no spray from it.
+    /// ground over a tunnel - stands 1.5 to 60 m over it: the tyres throw no spray from it. (The
+    /// roofs of buildings are not ground here.)
     pub fn roofed_at(&self, x: f64, y: f64, z: f64) -> bool {
         self.drawn_ground(x, y, z + 60.0)
             .is_some_and(|g| g > z + 1.5)

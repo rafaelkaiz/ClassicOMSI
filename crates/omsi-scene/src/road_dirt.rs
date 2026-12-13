@@ -122,11 +122,10 @@ fn bodies(v: &VehicleInstance) -> impl Iterator<Item = VehicleDirt> + '_ {
 }
 
 /// One frame: the dirt of the `vehicles` nearest `eye` with any on them, or none (`on`: the
-/// setting). Every picture draws it, Vanilla and Vanilla+ as well as Enhanced; with the
+/// setting). Both graphics modes draw it; with the
 /// setting off the vehicles keep their own dirt overlays
 /// (`omsi_sim::vehicle::road_dirt::set_procedural_dirt`).
-/// The picture holds `DIRT_VEHICLES` bodies (`DIRT_VEHICLES_CLASSIC` in Vanilla and
-/// Vanilla+, `Renderer::vehicle_dirt_room`); the vehicles are given them whole, nearest
+/// The picture holds a few bodies (`Renderer::vehicle_dirt_room`); the vehicles are given them whole, nearest
 /// first, and each is told whether it got them (`VehicleInstance::road_dirt_drawn`): one
 /// that did not keeps its own dirt overlays, a clean one has nothing to lay on.
 pub fn frame(r: &Renderer, on: bool, eye: DVec3, vehicles: &[(u64, &VehicleInstance)]) {

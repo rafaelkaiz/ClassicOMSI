@@ -22,30 +22,27 @@ rust_tests() {
   rm -f "$output"
 }
 
-echo "[1/8] Debug flag registry and generated documentation"
+echo "[1/7] Debug flag registry and generated documentation"
 rust_tests omsi-cfg flags::tests
 
-echo "[2/8] Cache budgets, game leases, server pins and symlink safety"
+echo "[2/7] Cache budgets, game leases, server pins and symlink safety"
 rust_tests omsi-cfg cache_budget::tests
 rust_tests omsi-cfg cache_activity::tests
 
-echo "[3/8] Simulated unreachable mod channel and verified local fleet fallback"
+echo "[3/7] Simulated unreachable mod channel and verified local fleet fallback"
 rust_tests omsi-lan game::local_fleet::tests
 
-echo "[4/8] Fleet validation and authenticated loopback request"
+echo "[4/7] Fleet validation and authenticated loopback request"
 rust_tests omsi-lan mods::server_fleet::tests
 rust_tests omsi-lan mods::server::tests::selected_bus_request_is_rejected_without_an_authorized_fleet --exact
 
-echo "[5/8] Renderer road-glare vs. ground-pass flag regression"
-rust_tests omsi-render shaders::tests::road_glare_uses_dedicated_lod_lane --exact
-
-echo "[6/8] Concurrent joins, FIFO/WAIT, legacy peers and per-IP limits"
+echo "[5/7] Concurrent joins, FIFO/WAIT, legacy peers and per-IP limits"
 rust_tests omsi-net tests::join_queue
 
-echo "[7/8] Graphics confirmation rollback and active renderer preservation"
+echo "[6/7] Graphics confirmation rollback and active renderer preservation"
 rust_tests omsi-app game_lists::graphics::graphics_confirm_tests
 
-echo "[8/8] Mobile consent, launcher fleet UI, translations and legacy servers"
+echo "[7/7] Mobile consent, launcher fleet UI, translations and legacy servers"
 node --experimental-vm-modules --test \
   launcher/tests/mobile-fleet-consent.test.mjs \
   launcher/tests/server-fleet.test.mjs \

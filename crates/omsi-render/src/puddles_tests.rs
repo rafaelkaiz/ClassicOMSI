@@ -66,7 +66,6 @@ fn glass_hit_depth_preserves_receiver_depth_across_resizes() {
         far: 100.0,
     };
     let mut lighting = Lighting {
-        enhanced: true,
         wetness: 1.0,
         shadows: false,
         ..Default::default()
@@ -170,25 +169,26 @@ fn test_quad(
     r.add_instance(scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![material])
 }
 
-fn refraction_source(r: &Renderer, enhanced: bool) -> Vec<f32> {
+fn refraction_source(r: &Renderer) -> Vec<f32> {
     let texture = r.targets.glass_picture.as_ref().unwrap().texture();
     let bytes = r.read_texture(texture, wgpu::TextureAspect::All).unwrap();
     if texture.format() != HDR_FORMAT {
         return bytes.into_iter().map(|v| v as f32 / 255.0).collect();
     }
-    let pre = if enhanced {
-        r.tone.exposure.unwrap().exp()
-    } else {
-        1.0
-    };
     bytes
         .chunks_exact(2)
-        .enumerate()
-        .map(|(i, b)| {
-            atmosphere::half_to_f32(u16::from_le_bytes(b.try_into().unwrap()))
-                / if i % 4 == 3 { 1.0 } else { pre }
-        })
+        .map(|b| half_to_f32(u16::from_le_bytes(b.try_into().unwrap())))
         .collect()
+}
+
+fn half_to_f32(h: u16) -> f32 {
+    let sign = if h >> 15 == 1 { -1.0 } else { 1.0 };
+    let (exp, man) = (((h >> 10) & 31) as i32, (h & 1023) as f32);
+    sign * match exp {
+        0 => man * 2f32.powi(-24),
+        31 => f32::INFINITY,
+        _ => (1.0 + man / 1024.0) * 2f32.powi(exp - 15),
+    }
 }
 
 fn image_difference(a: &[u8], b: &[u8]) -> u64 {
@@ -297,9 +297,8 @@ fn wet_scene_reflections_survive_bus_glass_in_every_graphics_mode() {
             near: 0.1,
             far: 100.0,
         };
-        for (enhanced, classic) in [(false, true), (false, false), (true, false)] {
+        for classic in [true, false] {
             let lighting = Lighting {
-                enhanced,
                 classic,
                 wetness: 1.0,
                 rain: 0.8,
@@ -327,7 +326,7 @@ fn wet_scene_reflections_survive_bus_glass_in_every_graphics_mode() {
                     .sum();
                 assert!(
                     red_change > 1000,
-                    "missing reflection: {red_change}; MSAA={msaa}, enhanced={enhanced}, classic={classic}, glass={glass}"
+                    "missing reflection: {red_change}; MSAA={msaa}, classic={classic}, glass={glass}"
                 );
                 reflection.push(red_change);
             }
@@ -350,7 +349,7 @@ fn wet_scene_reflections_survive_bus_glass_in_every_graphics_mode() {
             let clean = r
                 .render_to_image(&mut scene, 128, 128, &camera, &steady)
                 .unwrap();
-            let behind = refraction_source(&r, enhanced);
+            let behind = refraction_source(&r);
             r.set_params(&mut scene, rain, &[1.0], true, &[]);
             for _ in 0..4 {
                 let wet = r
@@ -360,7 +359,7 @@ fn wet_scene_reflections_survive_bus_glass_in_every_graphics_mode() {
                     image_difference(&wet, &clean) > 300,
                     "rain film was not exercised"
                 );
-                let current = refraction_source(&r, enhanced);
+                let current = refraction_source(&r);
                 let drift = current
                     .iter()
                     .zip(&behind)
@@ -369,7 +368,7 @@ fn wet_scene_reflections_survive_bus_glass_in_every_graphics_mode() {
                     / current.len() as f32;
                 assert!(
                     drift < 0.002,
-                    "rain/wiper feedback: {drift}; MSAA={msaa}, enhanced={enhanced}, classic={classic}"
+                    "rain/wiper feedback: {drift}; MSAA={msaa}, classic={classic}"
                 );
             }
             r.set_params(&mut scene, rain, &[0.0], true, &[]);

@@ -326,7 +326,8 @@ fn load_from(themes: &[(String, PathBuf)], id: &str) -> Result<Theme, String> {
 /// The value of the setting `ui_theme_pack` as read: one line, "" for ClassicOMSI's own look.
 pub(crate) fn setting(v: &str) -> String {
     let v = v.trim();
-    if v.eq_ignore_ascii_case("openomsi") || v.eq_ignore_ascii_case("default") || !valid_id(v) {
+    let own = ["classicomsi", "openomsi", "default"];
+    if own.iter().any(|o| v.eq_ignore_ascii_case(o)) || !valid_id(v) {
         return String::new();
     }
     v.to_string()
@@ -488,7 +489,7 @@ mod tests {
         assert!(load_from(&found, "plain").is_err());
         // the setting: one id, ClassicOMSI's own look by any of its names
         assert_eq!(setting(" omsihub "), "omsihub");
-        for own in ["", "ClassicOMSI", "default", "a b", "../x"] {
+        for own in ["", "ClassicOMSI", "openOMSI", "default", "a b", "../x"] {
             assert_eq!(setting(own), "", "{own}");
         }
     }

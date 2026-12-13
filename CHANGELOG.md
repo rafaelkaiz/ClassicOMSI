@@ -12,6 +12,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A name, logos and colour of its own**: ClassicOMSI is green. Its settings are in `~/.classicomsi` and it
   installs beside openOMSI, so both can be used on one computer.
 - **No connection to openOMSI's "playing now" counter, Discord application or updates.**
+- **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
+  Real-Time Ray Tracing are gone, with the options that only they had. A settings file or a graphics profile
+  that names one of the old modes is still read: Vanilla is Classic, every other mode is Classic Plus.
 
 ### Fixes
 

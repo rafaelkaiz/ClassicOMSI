@@ -7,8 +7,6 @@ use super::*;
 pub(crate) mod batch;
 mod cull;
 mod effects;
-mod ground;
-mod headlamp_shadow;
 mod main_pass;
 mod post;
 mod precip_map;
@@ -21,13 +19,6 @@ mod shadow_plan;
 mod submit;
 
 pub(crate) use batch::DrawPlan;
-pub(crate) use ground::GroundPlan;
-pub(crate) use headlamp_shadow::{
-    HEADLAMP_SHADOW_REACH, VehicleBox, headlamp_shadow, own_headlamp,
-};
-#[cfg(test)]
-pub(crate) use setup::glass_picture_needed;
-pub(crate) use shadow::{CabinMotion, LampTiles};
 pub(crate) use shadow_plan::ShadowPlan;
 
 /// The frame's switches from the environment: read once at the start of every frame
@@ -36,20 +27,19 @@ pub(crate) struct FrameEnv {
     /// `OMSI_FAKE_GPU_ERROR`: `lost` / `frame`, the device-loss and fallback test hooks
     #[cfg(feature = "test-hooks")]
     pub fake_gpu_error: Option<&'static str>,
-    pub no_enhanced: bool,
+
     pub no_fxaa: bool,
     pub no_glass_picture: bool,
-    pub mirror_enhanced: bool,
+
     pub no_puddle_reflections: bool,
-    pub no_rt_frame: bool,
+
     pub no_ao: bool,
     pub no_ao_reach: bool,
     pub shadow_near_every_frame: bool,
     pub shadow_far_every_frame: bool,
-    pub lamp_shadows_every_frame: bool,
+
     pub debug_shadow_far: bool,
-    pub debug_view_lamps: bool,
-    pub debug_sky: bool,
+
     pub debug_draws: bool,
     /// `OMSI_DEBUG_CULL`: set at all, and its value (`x,y,radius`: the instances to dump)
     pub debug_cull: bool,
@@ -61,20 +51,17 @@ pub(crate) struct FrameEnv {
     pub only_surfaces: bool,
     pub skip_pipe: Option<&'static str>,
     pub no_bundles: bool,
-    pub no_msaa_prepass: bool,
+
     pub main_split: bool,
     pub no_post_split: bool,
     pub no_smoke: bool,
     pub no_snowfall: bool,
     pub no_rain: bool,
-    pub no_ground_pass: bool,
+
     pub no_precip_roof: bool,
     pub no_coronas: bool,
-    pub no_glare: bool,
-    pub debug_fog_lamps: bool,
-    pub no_rt_grade: bool,
+
     pub no_own_vehicle_lamp_block: bool,
-    pub sky_cube_every_frame: bool,
 }
 
 impl FrameEnv {
@@ -82,20 +69,19 @@ impl FrameEnv {
         FrameEnv {
             #[cfg(feature = "test-hooks")]
             fake_gpu_error: omsi_cfg::flags::OMSI_FAKE_GPU_ERROR.var(),
-            no_enhanced: omsi_cfg::flags::OMSI_NO_ENHANCED.is_set(),
+
             no_fxaa: omsi_cfg::flags::OMSI_NO_FXAA.is_set(),
             no_glass_picture: omsi_cfg::flags::OMSI_NO_GLASS_PICTURE.is_set(),
-            mirror_enhanced: omsi_cfg::flags::OMSI_MIRROR_ENHANCED.is_set(),
+
             no_puddle_reflections: omsi_cfg::flags::OMSI_NO_PUDDLE_REFLECTIONS.is_set(),
-            no_rt_frame: omsi_cfg::flags::OMSI_NO_RT_FRAME.is_set(),
+
             no_ao: omsi_cfg::flags::OMSI_NO_AO.is_set(),
             no_ao_reach: omsi_cfg::flags::OMSI_NO_AO_REACH.is_set(),
             shadow_near_every_frame: omsi_cfg::flags::OMSI_SHADOW_NEAR_EVERY_FRAME.is_set(),
             shadow_far_every_frame: omsi_cfg::flags::OMSI_SHADOW_FAR_EVERY_FRAME.is_set(),
-            lamp_shadows_every_frame: omsi_cfg::flags::OMSI_LAMP_SHADOWS_EVERY_FRAME.is_set(),
+
             debug_shadow_far: omsi_cfg::flags::OMSI_DEBUG_SHADOW_FAR.is_set(),
-            debug_view_lamps: omsi_cfg::flags::OMSI_DEBUG_VIEW_LAMPS.is_set(),
-            debug_sky: omsi_cfg::flags::OMSI_DEBUG_SKY.is_set(),
+
             debug_draws: omsi_cfg::flags::OMSI_DEBUG_DRAWS.is_set(),
             debug_cull: omsi_cfg::flags::OMSI_DEBUG_CULL.is_set(),
             debug_cull_at: omsi_cfg::flags::OMSI_DEBUG_CULL.var(),
@@ -105,20 +91,17 @@ impl FrameEnv {
             only_surfaces: omsi_cfg::flags::OMSI_ONLY_SURFACES.is_set(),
             skip_pipe: omsi_cfg::flags::OMSI_SKIP_PIPE.var(),
             no_bundles: omsi_cfg::flags::OMSI_NO_BUNDLES.is_set(),
-            no_msaa_prepass: omsi_cfg::flags::OMSI_NO_MSAA_PREPASS.is_set(),
+
             main_split: omsi_cfg::flags::OMSI_MAIN_SPLIT.is_set(),
             no_post_split: omsi_cfg::flags::OMSI_NO_POST_SPLIT.is_set(),
             no_smoke: omsi_cfg::flags::OMSI_NO_SMOKE.is_set(),
             no_snowfall: omsi_cfg::flags::OMSI_NO_SNOWFALL.is_set(),
             no_rain: omsi_cfg::flags::OMSI_NO_RAIN.is_set(),
-            no_ground_pass: omsi_cfg::flags::OMSI_NO_GROUND_PASS.is_set(),
+
             no_precip_roof: omsi_cfg::flags::OMSI_NO_PRECIP_ROOF.is_set(),
             no_coronas: omsi_cfg::flags::OMSI_NO_CORONAS.is_set(),
-            no_glare: omsi_cfg::flags::OMSI_NO_GLARE.is_set(),
-            debug_fog_lamps: omsi_cfg::flags::OMSI_DEBUG_FOG_LAMPS.is_set(),
-            no_rt_grade: omsi_cfg::flags::OMSI_NO_RT_GRADE.is_set(),
+
             no_own_vehicle_lamp_block: omsi_cfg::flags::OMSI_NO_OWN_VEHICLE_LAMP_BLOCK.is_set(),
-            sky_cube_every_frame: omsi_cfg::flags::OMSI_SKY_CUBE_EVERY_FRAME.is_set(),
         }
     }
 }
@@ -134,9 +117,6 @@ pub(crate) struct FrameArgs<'a> {
     pub exclude_texture: Option<TextureId>,
     pub projection: Option<Mat4>,
     pub second_eye: bool,
-    /// The window's own view (including a triple screen's panels), not a mirror, an off-screen
-    /// picture or a headset eye: only such a frame may use the nightmap glow setting.
-    pub main_view: bool,
 }
 
 /// What every phase of a frame shares: the view drawn, the frame's mode switches and its
@@ -150,7 +130,7 @@ pub(crate) struct FrameCtx<'a> {
     pub exclude_texture: Option<TextureId>,
     pub projection: Option<Mat4>,
     pub second_eye: bool,
-    pub main_view: bool,
+
     /// the render origin
     pub ro: DVec3,
     /// the window's width (the HUD is drawn at the window's size)
@@ -169,19 +149,16 @@ pub(crate) struct FrameCtx<'a> {
     pub aspect: f32,
     pub cam_rel: Vec3,
     pub xr_view: bool,
-    pub eye_color: bool,
+
     pub lead_view: bool,
-    pub enhanced_frame: bool,
-    pub enhanced: bool,
+
     pub puddles_wanted: bool,
     pub reflection_frame: bool,
     pub masked_frame: bool,
     pub grid: [f32; 4],
-    pub lamp_shadows: Vec<LampShadow>,
-    pub rt_frame: bool,
+
     pub ao_on: bool,
-    /// The frame may lay the terrain's paint into one albedo picture (see `plan_ground`).
-    pub ground_ok: bool,
+
     pub prepass_on: bool,
     pub prepass_reach: f32,
     pub dt: f32,

@@ -97,8 +97,6 @@ classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 
 | Flag | Meaning | Default |
 | --- | --- | --- |
-| `--enhanced` | the Enhanced renderer | from the settings |
-| `--enhanced-plus` | Enhanced with Real-Time Ray Tracing | |
 | `--view-distance <m>` | how far round the camera tiles stay loaded | 1200 |
 | `--radius <n>` | load only tiles within n tiles of the start, all at once | 2 offscreen |
 | `--all` | load every tile of the map | |

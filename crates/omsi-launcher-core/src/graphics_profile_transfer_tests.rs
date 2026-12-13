@@ -18,14 +18,14 @@ fn graphics_profile_transfer_roundtrip_filters_machine_settings() {
     let dir = folder("roundtrip");
     let source = dir.join("source");
     let destination = dir.join("destination");
-    let settings = json!({"msaa": 4, "graphics": "enhanced", "fullscreen": true, "graphics_api": "vulkan", "language": "CHT"});
+    let settings = json!({"msaa": 4, "graphics": "classic_plus", "fullscreen": true, "graphics_api": "vulkan", "language": "CHT"});
     save_graphics_profile_in(&source, "Shared", &settings).unwrap();
     let path = dir.join("shared.json");
     export_graphics_profile_in(&source, "Shared", &path).unwrap();
     let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
     assert_eq!(
         file,
-        json!({"name": "Shared", "graphics": {"msaa": 4, "graphics": "enhanced"}})
+        json!({"name": "Shared", "graphics": {"msaa": 4, "graphics": "classic_plus"}})
     );
     assert_eq!(
         import_graphics_profile_in(&destination, &path).unwrap(),
@@ -79,11 +79,11 @@ fn graphics_profile_transfer_rejects_invalid_files_without_writing() {
         r#"{"name":"X","graphics":{"msaa":[]}}"#,
         r#"{"name":"X","graphics":{"msaa":"oops"}}"#,
         r#"{"name":"X","graphics":{"shadows":"yes"}}"#,
-        r#"{"name":"X","graphics":{"lamp_shadows":"true"}}"#,
-        r#"{"name":"X","graphics":{"lamp_shadows":1}}"#,
+        r#"{"name":"X","graphics":{"shadow_blobs":"true"}}"#,
+        r#"{"name":"X","graphics":{"shadow_blobs":1}}"#,
         r#"{"name":"X","graphics":{"graphics":42}}"#,
         r#"{"name":"X","graphics":{"upscaler":42}}"#,
-        r#"{"name":"X","graphics":{"graphics":"enhanced\n[fullscreen]"}}"#,
+        r#"{"name":"X","graphics":{"graphics":"classic\n[fullscreen]"}}"#,
     ] {
         std::fs::write(&path, text).unwrap();
         assert!(
@@ -211,7 +211,7 @@ fn graphics_profile_transfer_replaces_exports_and_cleans_up_failed_replacements(
 fn graphics_profile_transfer_accepts_settings_written_and_read_by_the_launcher() {
     let dir = folder("persisted-settings");
     let settings = settings_from_text(Some(&settings_to_text(&settings_from_text(None), None)));
-    assert_eq!(settings["lamp_shadows"], true);
+    assert_eq!(settings["shadow_blobs"], true);
     for key in GRAPHICS_PROFILE_KEYS {
         assert!(!settings[key].is_null(), "missing persisted setting: {key}");
     }
@@ -224,11 +224,11 @@ fn graphics_profile_transfer_accepts_settings_written_and_read_by_the_launcher()
         graphics_profiles_in(&dir)["Persisted"]
     );
     let mut disabled = settings.clone();
-    disabled["lamp_shadows"] = json!(false);
+    disabled["shadow_blobs"] = json!(false);
     save_graphics_profile_in(&dir, "Disabled", &disabled).unwrap();
     export_graphics_profile_in(&dir, "Disabled", &path).unwrap();
     let imported = import_graphics_profile_in(&dir, &path).unwrap();
-    assert_eq!(graphics_profiles_in(&dir)[&imported]["lamp_shadows"], false);
+    assert_eq!(graphics_profiles_in(&dir)[&imported]["shadow_blobs"], false);
     std::fs::remove_dir_all(dir).unwrap();
 }
 

@@ -39,7 +39,7 @@ impl Renderer {
             draw_buf: None,
             draw_sent: Vec::new(),
             camera_bind_group: None,
-            ground_camera_bind_group: None,
+
             shadow_bind_group: None,
             precip_bind_group: None,
             sky_bind_group: None,
@@ -78,10 +78,7 @@ impl Renderer {
             grid_strength: Vec::new(),
             grid_marks: Vec::new(),
             smoke_scratch: Default::default(),
-            lamp_slots: Default::default(),
-            cabin_slots: Default::default(),
-            cube_slots: Default::default(),
-            cabin_places: Vec::new(),
+
             last_lights: Vec::new(),
             bind_groups: HashMap::new(),
             looks: hashbrown::HashMap::new(),

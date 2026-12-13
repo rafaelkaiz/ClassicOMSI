@@ -94,11 +94,8 @@ struct SettingsPage: View {
     // --- graphics --------------------------------------------------------------------------
 
     private var graphics: some View {
-        let mode = store.setting("graphics")?.string ?? "vanilla_plus"
-        let classic = mode == "vanilla"
-        let enhanced = mode.hasPrefix("enhanced")
-        // (Real-Time Ray Tracing is a switch of Enhanced; a file of the days of Enhanced+ names it as a mode)
-        let traced = enhanced && (mode == "enhanced_plus" || store.flag("ray_tracing", false))
+        let mode = store.setting("graphics")?.string ?? "classic_plus"
+        let classic = mode == "classic"
         // (the upscalers this machine has beside the two that are always there: Apple MetalFX
         // on a Mac; one at work takes the place of the anti-aliasing and the render scale)
         let temporal = Choices.temporal(store.setting("temporal_upscalers"))
@@ -106,14 +103,11 @@ struct SettingsPage: View {
         let generators = Choices.temporal(store.setting("frame_generation_choices"))
         let generationOn = temporalOn && generators.contains { $0.0 == store.setting("upscaler")?.string }
         return Card("Graphics") {
-            SettingSelect(label: "Graphics", key: "graphics", options: [("vanilla", "Vanilla (as OMSI 2)"), ("vanilla_plus", "Vanilla+"), ("enhanced", "Enhanced")])
-            if enhanced {
-                SettingToggle(label: "Real-Time Ray Tracing", key: "ray_tracing", fallback: false)
-            }
+            SettingSelect(label: "Graphics", key: "graphics", options: [("classic", "Classic (as OMSI 2)"), ("classic_plus", "Classic Plus")])
             PresetRow(mode: mode)
             OptimiseBlock()
             if !temporalOn {
-                SettingSelect(label: "Anti-aliasing", key: "msaa", options: Choices.msaa, heavy: { $0 == "8" && !traced })
+                SettingSelect(label: "Anti-aliasing", key: "msaa", options: Choices.msaa, heavy: { $0 == "8" })
             }
             SettingSelect(label: "Upscaling", key: "upscaler", options: [("default", "Standard (Catmull-Rom)"), ("fsr1", "AMD FSR 1 (experimental)")] + temporal, help: temporal.isEmpty ? nil : "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start")
             if temporalOn {
@@ -130,42 +124,21 @@ struct SettingsPage: View {
                 SettingSelect(label: "Render scale", key: "render_scale", options: Choices.renderScale)
             }
             SettingSelect(label: "Anisotropic", key: "anisotropy", options: [("1", "Off"), ("2", "2x"), ("4", "4x"), ("8", "8x"), ("16", "16x")])
-            SettingToggle(label: "Sun shadows", key: "shadows", fallback: true, help: "All graphics modes: the sun's shadows, drawn or ray-traced; independent of the quality preset")
+            SettingToggle(label: "Sun shadows", key: "shadows", fallback: true, help: "All graphics modes: the sun's shadows; independent of the quality preset")
             if !classic {
                 SettingSelect(label: "Shadow map", key: "shadow_size", options: Choices.shadowSize)
-                if !traced {
-                    SettingToggle(label: "Ambient occlusion", key: "ssao", fallback: true)
-                }
+                SettingToggle(label: "Ambient occlusion", key: "ssao", fallback: true)
                 SettingSelect(label: "Shadows cast by", key: "shadow_casters", options: [("all", "Every solid mesh"), ("omsi", "[shadow] meshes, as OMSI")])
                 SettingToggle(label: "Detail texturing up close", key: "detail_textures", fallback: true)
             }
             SettingSlider(label: "Brightness", key: "brightness", range: 0 ... 2, step: 0.05, fallback: 1) { String(format: "%.0f %%", $0 * 100) }
-            if enhanced {
-                SettingToggle(label: "Ground bump from texture", key: "ground_bump", fallback: false)
-                SettingSlider(label: "Night brightness", key: "night_brightness", range: 0 ... 3, step: 0.25, fallback: 0) { $0 < 0.01 ? off : String(format: "+%.2f", $0) }
-                SettingSlider(label: "Nightmap glow", key: "nightmap_glow", range: 0 ... 4, step: 0.25, fallback: 0) { $0 < 0.01 ? off : String(format: "%.2f", $0) }
-                SettingSlider(label: "LED glow", key: "led_glow", range: 0 ... 15, step: 1, fallback: 6) { $0 < 0.5 ? off : "\(Int($0))" }
-                SettingSlider(label: "LED mip strength", key: "led_mips", range: 0 ... 4, step: 0.05, fallback: 1.3) { $0 < 0.005 ? off : String(format: "%.2f", $0) }
-            }
             SettingToggle(label: "OMSI's shadow meshes (under vehicles)", key: "shadow_blobs", fallback: true)
-            if !traced { SettingSlider(label: "Reflective objects reflect", key: "reflections", range: 0 ... 1, step: 0.05, fallback: 1) { $0 < 0.005 ? off : pct($0) } }
+            SettingSlider(label: "Reflective objects reflect", key: "reflections", range: 0 ... 1, step: 0.05, fallback: 1) { $0 < 0.005 ? off : pct($0) }
             SettingToggle(label: "Clouds", key: "clouds", fallback: true)
-            if enhanced && store.flag("clouds", true) {
-                SettingSelect(label: "Cloud quality", key: "cloud_quality", options: Choices.cloudQuality)
-            }
             SettingSelect(label: "Rain quality", key: "rain_quality", options: Choices.rainQuality)
-            if enhanced && !traced {
-                SettingSelect(label: "Street light", key: "street_light", options: [("auto", "Auto"), ("on", "On"), ("off", "Off")])
-            }
-            if enhanced {
-                SettingSelect(label: "Light has shadows", key: "light_shadows", options: [("off", "Off"), ("street", "Street lamps and vehicles"), ("all", "Every light")])
-                SettingToggle(label: "Cloud shadows and light shafts", key: "cloud_shadows", fallback: true)
-                SettingToggle(label: "Glow of lights", key: "light_glow", fallback: true)
-                SettingToggle(label: "Volumetric fog", key: "volumetric_fog", fallback: true)
-            }
             SettingSelect(label: "Vehicle smoke", key: "vehicle_smoke", options: [("all", "All vehicles"), ("player", "Player only"), ("off", "Off")], help: "Controls the vehicles' smoke particles, not scenery effects or glowing particles.")
             if (store.setting("reflections")?.double ?? 1) > 0.005 {
-                SettingSelect(label: enhanced ? "Real-Time Reflections" : "Puddles", key: "puddles", options: [("high", "High"), ("low", "Low"), ("off", "Off")])
+                SettingSelect(label: "Puddles", key: "puddles", options: [("high", "High"), ("low", "Low"), ("off", "Off")])
             }
             SettingToggle(label: "Lights on in a downpour", key: "rain_lights", fallback: true, help: "By day in a heavy rain some of the houses' windows are lit, as it gets dark enough to switch the light on")
             SettingToggle(label: "Frosted windows", key: "window_frost", fallback: false, help: "In freezing weather the bus's panes grow a white film where the rain drops would be; a warm cabin and the defroster clear it again")
@@ -178,7 +151,6 @@ struct SettingsPage: View {
     }
 
     private var display: some View {
-        let enhanced = (store.setting("graphics")?.string ?? "vanilla_plus").hasPrefix("enhanced")
         let mirrors = store.setting("mirror_size")?.string ?? "256"
         return Card("Display") {
             if !phone {
@@ -195,9 +167,6 @@ struct SettingsPage: View {
             SettingSelect(label: "Small objects", key: "min_obj_size", options: Choices.smallObjects)
             SettingSelect(label: "Mirrors", key: "mirror_size", options: Choices.mirrorSize)
             SettingSelect(label: "Bus mirror refresh", key: "mirror_refresh", options: Choices.mirrorRefresh, fallback: "full", heavy: { $0 == "every" && mirrors != "0" })
-            if enhanced {
-                SettingSelect(label: "Mirror quality", key: "mirror_quality", options: [("standard", "Standard"), ("enhanced", "As the picture (Enhanced)")])
-            }
             SettingToggle(label: "Mirror panels every frame", key: "mirror_hud_every_frame")
             SettingSelect(label: "Video memory", key: "video_memory", options: [("0", "Automatic"), ("1000", "1 GB"), ("1500", "1.5 GB"), ("2000", "2 GB"), ("3000", "3 GB"), ("4000", "4 GB"), ("6000", "6 GB"), ("8000", "8 GB"), ("12000", "12 GB"), ("16000", "16 GB")], help: "Everything the game keeps on the graphics card: textures, models and the picture itself. Automatic is nine tenths of the card.")
             SettingToggle(label: "Compress textures on loading", key: "texture_compression", fallback: true)
@@ -577,7 +546,6 @@ enum Choices {
         }
     }
     static let shadowSize = [("256", "256"), ("512", "512"), ("1024", "1024"), ("2048", "2048"), ("4096", "4096")]
-    static let cloudQuality = [("high", "High"), ("low", "Low")]
     static let rainQuality = [("high", "High"), ("medium", "Medium"), ("low", "Low")]
     static let viewDistance = [("auto", "Default (1200 m)"), ("300", "300 m"), ("600", "600 m"), ("900", "900 m"), ("1200", "1200 m"), ("1500", "1500 m"), ("2000", "2000 m"), ("2500", "2500 m")]
     static let objectDistance = [("auto", "Automatic"), ("300", "300 m"), ("500", "500 m"), ("750", "750 m"), ("900", "900 m"), ("1500", "1500 m"), ("3000", "3000 m")]
@@ -587,7 +555,7 @@ enum Choices {
 
     static let rows: [String: (label: String, options: [(String, String)])] = [
         "max_fps": ("Frame limit", maxFps), "msaa": ("Anti-aliasing", msaa), "render_scale": ("Render scale", renderScale), "shadow_size": ("Shadow map", shadowSize),
-        "cloud_quality": ("Cloud quality", cloudQuality), "rain_quality": ("Rain quality", rainQuality), "view_distance": ("View distance", viewDistance),
+        "rain_quality": ("Rain quality", rainQuality), "view_distance": ("View distance", viewDistance),
         "max_obj_dist": ("Object distance", objectDistance), "min_obj_size": ("Small objects", smallObjects), "mirror_size": ("Mirrors", mirrorSize),
         "mirror_refresh": ("Bus mirror refresh", mirrorRefresh), "ssao": ("Ambient occlusion", []), "shadows": ("Sun shadows", []),
         "sim_thread": ("Simulation on its own thread", []),

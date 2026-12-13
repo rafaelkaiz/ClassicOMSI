@@ -77,7 +77,7 @@ fn catmull_rom(uv: vec2<f32>, size: vec2<f32>) -> vec3<f32> {
     return c;
 }
 
-// FXAA as the Enhanced post pass does it (after Lottes' FXAA 3.11), on a picture with
+// FXAA (after Lottes' FXAA 3.11), on a picture with
 // linear values: the luma is taken of their square roots, near enough to the gamma curve.
 fn luma(c: vec3<f32>) -> f32 {
     return dot(sqrt(max(c, vec3<f32>(0.0))), vec3<f32>(0.299, 0.587, 0.114));

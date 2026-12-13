@@ -1,31 +1,23 @@
-//! Depth and MSAA prefill planning, including authored pane coverage.
+//! Planning of the depth prepass, including authored pane coverage.
 
 use super::*;
 
-pub(super) type PrepassPlan = (
-    Vec<u32>,
-    Vec<Batch>,
-    Option<Vec<Batch>>,
-    Vec<Batch>,
-    MaskedPrefill,
-);
+/// The draw list, every part's batches, the batches without the parts a depth-writing pane
+/// before them hides (`None`: there are none), and those parts.
+pub(super) type PrepassPlan = (Vec<u32>, Vec<Batch>, Option<Vec<Batch>>, Option<Vec<Batch>>);
 
 pub(super) fn prepass_items(
     pool: Option<&rayon::ThreadPool>,
     scene: &Scene,
     visible: &[(usize, f32, bool)],
-    deferred: bool,
     reach: f32,
     bands: &order::DepthBands,
 ) -> PrepassPlan {
     let mut items: Vec<DrawItem> = Vec::new();
     let mut kept: Vec<DrawItem> = Vec::new();
     let mut cut_items: Vec<DrawItem> = Vec::new();
-    let mut pane_items: Vec<DrawItem> = Vec::new();
     let mut any_cut = false;
-    let mut safe_items = None;
     let first_panes = first_depth_panes(scene, visible);
-    let any_ordered = !first_panes.is_empty();
     for &(i, z, _) in visible {
         let inst = &scene.instances[i];
         let far = z > reach
@@ -58,17 +50,6 @@ pub(super) fn prepass_items(
             if inst.ordered && writes_depth {
                 cut = true;
             }
-            if any_ordered && writes_depth && (!surface_phase || inst.presurface) {
-                let biased = instance_depth_bias(inst, mat) as u8;
-                pane_items.push(DrawItem {
-                    pipe: cull as u8 + 2 * biased,
-                    mesh: inst.mesh as u32,
-                    range: ri as u32,
-                    material: 0,
-                    look: 0,
-                    entry: inst.base + *slot,
-                });
-            }
             // Ground blends compose before they may occlude later scenery.
             // The transmap body prepass is for ordinary meshes, not these
             // authored surface layers (including their terrain brush masks).
@@ -90,11 +71,6 @@ pub(super) fn prepass_items(
                     look,
                     entry: inst.base + *slot,
                 };
-                // Ground must finish composing before its coverage can occlude later layers.
-                if deferred {
-                    let safe = !cut && phase as u8 >= RenderPhase::BeforeNormal as u8;
-                    track_safe_prefill(&mut safe_items, &items, item, safe);
-                }
                 if cut {
                     if !any_cut {
                         kept.extend_from_slice(&items);
@@ -118,35 +94,17 @@ pub(super) fn prepass_items(
         (list, batches)
     };
     let sort = &sort;
-    let (mut all, mut kept_sorted, mut safe_sorted) =
-        ((Vec::new(), Vec::new()), None, (Vec::new(), Vec::new()));
-    let (mut panes_sorted, mut cut_sorted) = (None, None);
-    let all_safe = deferred && safe_items.is_none();
-    let mut safe_items = safe_items.unwrap_or_default();
-    if !any_cut && safe_items.is_empty() {
+    let (mut all, mut kept_sorted, mut cut_sorted) = ((Vec::new(), Vec::new()), None, None);
+    if !any_cut {
         let (list, batches) = sort(&mut items);
-        let safe = if all_safe {
-            batches.clone()
-        } else {
-            Vec::new()
-        };
-        return (list, batches, None, safe, None);
+        return (list, batches, None, None);
     }
     in_scope(pool, |s| {
-        if any_cut {
-            let (k, out) = (&mut kept, &mut kept_sorted);
+        let (k, out) = (&mut kept, &mut kept_sorted);
+        s.spawn(move |_| *out = Some(sort(k)));
+        if !cut_items.is_empty() {
+            let (k, out) = (&mut cut_items, &mut cut_sorted);
             s.spawn(move |_| *out = Some(sort(k)));
-            // No opaque draws behind panes: no mask pass or pane draw list is needed.
-            if !cut_items.is_empty() {
-                let (k, out) = (&mut pane_items, &mut panes_sorted);
-                s.spawn(move |_| *out = Some(sort(k)));
-                let (k, out) = (&mut cut_items, &mut cut_sorted);
-                s.spawn(move |_| *out = Some(sort(k)));
-            }
-        }
-        if !safe_items.is_empty() {
-            let (k, out) = (&mut safe_items, &mut safe_sorted);
-            s.spawn(move |_| *out = sort(k));
         }
         all = sort(&mut items);
     });
@@ -160,11 +118,8 @@ pub(super) fn prepass_items(
         b
     };
     let prefill = kept_sorted.map(&mut append);
-    let safe_batches = append(safe_sorted);
-    let masked = panes_sorted
-        .zip(cut_sorted)
-        .map(|(p, c)| (append(p), append(c)));
-    (list, batches, prefill, safe_batches, masked)
+    let cut = cut_sorted.map(&mut append);
+    (list, batches, prefill, cut)
 }
 
 fn blend_writes_depth(mat: &Material) -> bool {
@@ -193,48 +148,4 @@ fn first_depth_panes(scene: &Scene, visible: &[(usize, f32, bool)]) -> HashMap<[
         }
     }
     first
-}
-
-// Until the first excluded draw, the safe subset is identical to the full list.
-// Only allocate a separate list when the two actually diverge.
-fn track_safe_prefill(
-    subset: &mut Option<Vec<DrawItem>>,
-    preceding: &[DrawItem],
-    item: DrawItem,
-    safe: bool,
-) {
-    if safe {
-        if let Some(kept) = subset {
-            kept.push(item);
-        }
-    } else if subset.is_none() {
-        *subset = Some(preceding.to_vec());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn safe_subset_is_allocated_only_when_coverage_differs() {
-        let make = |entry| DrawItem {
-            pipe: 0,
-            mesh: 0,
-            range: 0,
-            material: 0,
-            look: 0,
-            entry,
-        };
-        let mut subset = None;
-        let first = make(0);
-        let excluded = make(1);
-        let last = make(2);
-        track_safe_prefill(&mut subset, &[], first, true);
-        assert!(subset.is_none());
-        track_safe_prefill(&mut subset, &[first], excluded, false);
-        track_safe_prefill(&mut subset, &[first, excluded], last, true);
-        let entries: Vec<_> = subset.unwrap().iter().map(|d| d.entry).collect();
-        assert_eq!(entries, [0, 2]);
-    }
 }

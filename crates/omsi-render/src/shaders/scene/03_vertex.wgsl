@@ -63,39 +63,6 @@ fn unpack_scene_varyings(v: SceneInput) -> FsIn {
         v.ambient_spot_y.xyz, v.local_spot_z.xyz);
 }
 
-// Enhanced lighting is per fragment; omit the four unused classic-lighting vectors.
-struct EnhancedVertexOut {
-    @builtin(position) @invariant clip: vec4<f32>,
-    @location(0) world_env_x: vec4<f32>,
-    @location(1) normal_env_y: vec4<f32>,
-    @location(2) uv_wipe_xy: vec4<f32>,
-    @location(3) @interpolate(flat) params: vec4<f32>,
-    @location(4) @interpolate(flat) params2: vec4<f32>,
-    @location(5) local_wipe_z: vec4<f32>,
-};
-struct EnhancedSceneInput {
-    @builtin(position) clip: vec4<f32>,
-    @location(0) world_env_x: vec4<f32>,
-    @location(1) normal_env_y: vec4<f32>,
-    @location(2) uv_wipe_xy: vec4<f32>,
-    @location(3) @interpolate(flat) params: vec4<f32>,
-    @location(4) @interpolate(flat) params2: vec4<f32>,
-    @location(5) local_wipe_z: vec4<f32>,
-};
-
-fn pack_enhanced_varyings(v: FsIn) -> EnhancedVertexOut {
-    return EnhancedVertexOut(v.clip, vec4<f32>(v.world, v.env_uv.x),
-        vec4<f32>(v.normal, v.env_uv.y), vec4<f32>(v.uv, v.wipe_uv.xy),
-        v.params, v.params2, vec4<f32>(v.local, v.wipe_uv.z));
-}
-
-fn unpack_enhanced_varyings(v: EnhancedSceneInput) -> FsIn {
-    let zero = vec3<f32>(0.0);
-    return FsIn(v.clip, v.world_env_x.xyz, v.normal_env_y.xyz, v.uv_wipe_xy.xy,
-        v.params, v.params2, zero, zero, vec2<f32>(v.world_env_x.w, v.normal_env_y.w),
-        vec3<f32>(v.uv_wipe_xy.zw, v.local_wipe_z.w), zero, zero, v.local_wipe_z.xyz);
-}
-
 // Direct3D's D3DTSS_TCI_SPHEREMAP, by which Omsi.exe's environment stage reads the sphere
 // map of a [matl_envmap] (0x7ff670): at the vertex, from the reflection R in camera space
 // (x right, y up, z ahead), u = Rx/m + 0.5 and v = Ry/m + 0.5 with m = 2|R - (0, 0, 1)| -
@@ -388,7 +355,7 @@ fn tree_card_fade(world: vec3<f32>) -> f32 {
     return mix(1.0, smoothstep(0.3, 0.62, facing), upright);
 }
 
-fn scene_vertex(in: VsIn, classic_lighting: bool) -> FsIn {
+fn scene_vertex(in: VsIn) -> FsIn {
     let e = draw_list[in.inst];
     let pr = inst_params[e * 2u];
     var out: FsIn;
@@ -408,20 +375,16 @@ fn scene_vertex(in: VsIn, classic_lighting: bool) -> FsIn {
         out.normal = tree_crown_normal(in.pos, m, out.normal);
     }
     let params2 = inst_params[e * 2u + 1u];
-    // Only the classic fragment shader consumes the vertex-lit specular and headlamp terms.
-    // Enhanced computes both lighting contributions per fragment.
-    if (classic_lighting) {
-        let sp = vertex_specular(wp.xyz, out.normal);
-        out.spec_sun = sp[0];
-        out.spec_sky = sp[1];
-        // Never light our own body or cabin with its exterior headlamps.
-        if (camera.spot[0].w > 0.0) {
-            let own_vehicle = params2.w < -500.0 && near_player_vehicle(wp.xyz) > 0.5;
-            if (!own_vehicle) {
-                let spot = classic_spot(wp.xyz, out.normal);
-                out.spot_diffuse = spot[0];
-                out.spot_ambient = spot[1];
-            }
+    let sp = vertex_specular(wp.xyz, out.normal);
+    out.spec_sun = sp[0];
+    out.spec_sky = sp[1];
+    // Never light our own body or cabin with its exterior headlamps.
+    if (camera.spot[0].w > 0.0) {
+        let own_vehicle = params2.w < -500.0 && near_player_vehicle(wp.xyz) > 0.5;
+        if (!own_vehicle) {
+            let spot = classic_spot(wp.xyz, out.normal);
+            out.spot_diffuse = spot[0];
+            out.spot_ambient = spot[1];
         }
     }
     out.env_uv = vec2<f32>(0.5);
@@ -442,12 +405,7 @@ fn scene_vertex(in: VsIn, classic_lighting: bool) -> FsIn {
 
 @vertex
 fn vs_main(in: VsIn) -> VsOut {
-    return pack_scene_varyings(scene_vertex(in, true));
-}
-
-@vertex
-fn vs_enhanced_main(in: VsIn) -> EnhancedVertexOut {
-    return pack_enhanced_varyings(scene_vertex(in, false));
+    return pack_scene_varyings(scene_vertex(in));
 }
 
 // What the depth-only passes (the depth prepass, the multisampled prefill) take from a
@@ -546,4 +504,3 @@ fn vs_puddle_chassis(@builtin(vertex_index) i: u32, @builtin(instance_index) par
     let reflected = world - 2.0 * plane.xyz * (dot(plane.xyz, world) - plane.w);
     return camera.view_proj * vec4<f32>(reflected, 1.0);
 }
-

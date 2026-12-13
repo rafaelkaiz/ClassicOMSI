@@ -69,7 +69,7 @@ fn merge(v: &mut serde_json::Value, preset: &serde_json::Value) {
 fn take(app: &mut crate::App, settings: crate::settings::Settings) {
     app.settings = settings;
     app.args.session_settings =
-        crate::startup::SessionSettings::for_session(&app.settings, &app.args);
+        crate::startup::SessionSettings::for_session(&app.settings);
     app.session.sky.look = app.args.session_settings;
     app.session.spray.graphics = app.args.session_settings.graphics();
 }

@@ -397,37 +397,6 @@ pub(crate) fn pipe_kind(pipe: u8) -> u8 {
     pipe / 16
 }
 
-/// Whether `pipe` is the slot of the rich shading without the panes' weather (`WEATHER_GLASS`):
-/// a blended kind with neither the plain nor the dirt bit, a code `pipe_code` never gives (the
-/// rich shading always has the dirt).
-pub(crate) fn dry_glass_slot(pipe: u8) -> bool {
-    pipe & (PIPE_PLAIN | PIPE_DIRT) == 0
-        && matches!(
-            pipe_kind(pipe),
-            PIPE_BLEND | PIPE_BLEND_NO_WRITE | PIPE_TERRAIN_PAINT
-        )
-}
-
-/// Whether the panes have no weather the shader would draw: the rain on the traffic's windows
-/// (`pane_rain`, under 0.01 of road wetness) and the condensation on the player's
-/// (`glass_condensation`, every pane's film under 0.001).
-pub(crate) fn panes_dry(wetness: f32, condensation: [f32; 4]) -> bool {
-    wetness.clamp(0.0, 1.0) * 1.3 <= 0.01 && condensation[..3].iter().all(|&c| c <= 0.001)
-}
-
-/// While the panes are dry the rich blended draws take `dry_glass_slot`: that code, never run
-/// then, still cost the panes a third of their shading on Apple's GPUs (its registers).
-pub(crate) fn dry_glass(items: &mut [DrawItem], dry: bool) {
-    if !dry {
-        return;
-    }
-    for it in items {
-        if it.pipe & (PIPE_PLAIN | PIPE_DIRT) == PIPE_DIRT && dry_glass_slot(it.pipe & !PIPE_DIRT) {
-            it.pipe &= !PIPE_DIRT;
-        }
-    }
-}
-
 /// Whether the draw takes the shading with the road dirt: the rich shading always, the plain
 /// one only on a vehicle part while a body is dirty or the roads are wet (the drops on the
 /// bodies; the shader's own condition, from upload.rs).
@@ -515,25 +484,13 @@ pub(crate) fn record_bundles(
     camera: &wgpu::BindGroup,
     format: wgpu::TextureFormat,
     samples: u32,
-    surfaces: bool,
 ) -> Vec<Option<wgpu::RenderBundle>> {
-    let color_formats = [
-        Some(format),
-        Some(MASK_FORMAT),
-        Some(GBUF_FORMAT),
-        Some(AUX_FORMAT),
-    ];
+    let color_formats = [Some(format), Some(MASK_FORMAT)];
     let record = |chunk: &[Batch]| -> wgpu::RenderBundle {
         let mut bundle =
             device.create_render_bundle_encoder(&wgpu::RenderBundleEncoderDescriptor {
                 label: Some("main pass part"),
-                color_formats: &color_formats[..if format != HDR_FORMAT {
-                    1
-                } else if surfaces {
-                    4
-                } else {
-                    2
-                }],
+                color_formats: &color_formats[..if format != HDR_FORMAT { 1 } else { 2 }],
                 depth_stencil: Some(wgpu::RenderBundleDepthStencil {
                     format: DEPTH_FORMAT,
                     depth_read_only: false,
@@ -589,12 +546,7 @@ pub(crate) struct ShadowRes {
     /// [near opaque, near alpha-tested, far opaque, far alpha-tested, close opaque, close
     /// alpha-tested], then the lamps' (6 + kind; not with `basic_pipelines`)
     pub(crate) shadow_pipelines: Vec<wgpu::RenderPipeline>,
-    /// Where the lamps' tiles lie under the far cascade (the shaders read it from the
-    /// camera uniform).
-    pub(crate) lamp_atlas: LampAtlas,
-    /// The lamps' matrices as the window's last frame drew them: the mirrors look the tiles
-    /// up with them (see `Renderer::prepare_camera`).
-    pub(crate) lamp_matrices: std::cell::RefCell<Vec<Mat4>>,
+
     /// The far shadow cascade as last drawn: its light matrix, frames since, the render
     /// origin and the sun it was drawn for.
     pub(crate) shadow_far_cache: std::cell::Cell<(Mat4, u32, DVec3, Vec3)>,
@@ -610,10 +562,7 @@ pub(crate) struct ShadowRes {
     /// Depth-only pipeline that fills its viewport with the far depth: clears the close
     /// cascade's part of the atlas when the near part is kept from the frame before.
     pub(crate) shadow_clear_pipeline: wgpu::RenderPipeline,
-    /// What the street lamps' shadow tiles hold, kept while nothing in them changes.
-    pub(crate) lamp_tiles: std::cell::Cell<passes::LampTiles>,
-    /// Which parts of the player's vehicle stand still in it (the saloon's lamp tiles hold those).
-    pub(crate) cabin_motion: std::cell::RefCell<passes::CabinMotion>,
+
     /// What stands over the ground round the camera, for the rain and the snow.
     pub(crate) precip: passes::PrecipMap,
 }
@@ -656,15 +605,7 @@ impl MaterialUniform {
         self.emissive[3] > 0.5
     }
 
-    /// Whether the shader's PBR or glass code reads anything of it: a PBR map flag or factor
-    /// bit, a pane (`emissive.w`, or what the enhanced shader takes for `glass`: blended,
-    /// no depth write, with an envmap or a transmap, not terrain nor a screen) or a snow pane
-    /// (`wipe_bounds.w`).
-    pub(crate) fn is_rich(&self) -> bool {
-        self.is_rich_in(false)
-    }
-
-    /// Vanilla does not need the PBR lighting variants. A diffuse base-colour
+    /// Classic does not need the PBR lighting variants. A diffuse base-colour
     /// factor is still a material colour, not a lighting model; preserve it
     /// (including glTF materials). Glass, water and snow keep the same variants.
     pub(crate) fn is_rich_in(&self, classic: bool) -> bool {

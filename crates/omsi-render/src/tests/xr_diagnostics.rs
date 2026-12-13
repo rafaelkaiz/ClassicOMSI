@@ -12,7 +12,7 @@ fn xr_diagnostics_keep_views_separate_and_collect_each_readback_once() {
         RenderOptions {
             msaa: 1,
             ssao: false,
-            ray_tracing: false,
+
             shadow_size: 1024,
             ..Default::default()
         },
@@ -60,7 +60,6 @@ fn xr_diagnostics_keep_views_separate_and_collect_each_readback_once() {
     };
     let projection = Mat4::perspective_rh(90f32.to_radians(), 1.0, camera.far, camera.near);
     let lighting = Lighting {
-        enhanced: false,
         shadows: false,
         fog_density: 0.0,
         ..Default::default()

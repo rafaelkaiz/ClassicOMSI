@@ -3,7 +3,7 @@
 
 use crate::*;
 
-/// The scene shader: the vanilla path and the enhanced fragment shader in one module.
+/// The scene shader.
 ///
 /// On OpenGL a texture has one sampler (GLSL's combined sampler2D), so there the tile
 /// masks are read through `s_diffuse` at a UV clamped half a texel inside the tile, which
@@ -22,13 +22,13 @@ pub(crate) fn scene_shader_source(gl: bool) -> String {
     }
 }
 
-/// Restore the original full-precision classic interface without packing unrelated
-/// values into one location. Keep Enhanced's smaller interface untouched.
+/// Restore the original full-precision interface without packing unrelated values into one
+/// location.
 pub(crate) fn classic_unpacked_varyings(source: String) -> String {
     let Some(start) = source.find("struct VsOut {") else {
         return source;
     };
-    let Some(end) = source[start..].find("struct EnhancedVertexOut {") else {
+    let Some(end) = source[start..].find("// Direct3D's D3DTSS_TCI_SPHEREMAP") else {
         return source;
     };
     let mut source = source;
@@ -251,7 +251,7 @@ pub(crate) fn scene_shader_forms(gl: bool, amd_vulkan: bool, multisampled_shadin
 /// bodies from the one source so the backend workaround cannot drift from it.
 fn dx12_vertex_entry_points(original: &str) -> String {
     let original = original.replace("\r\n", "\n");
-    let signature = "fn scene_vertex(in: VsIn, classic_lighting: bool) -> FsIn {";
+    let signature = "fn scene_vertex(in: VsIn) -> FsIn {";
     let start = original
         .find(signature)
         .expect("shared scene vertex helper");
@@ -263,19 +263,11 @@ fn dx12_vertex_entry_points(original: &str) -> String {
         .trim_end()
         .strip_suffix('}')
         .expect("scene vertex helper body");
-    let mut out = format!("{}{}", &original[..start], &original[end..]);
-    for (classic, pack) in [
-        ("true", "pack_scene_varyings"),
-        ("false", "pack_enhanced_varyings"),
-    ] {
-        let body = body
-            .replace("classic_lighting", classic)
-            .replace("return out;", &format!("return {pack}(out);"));
-        let call = format!("    return {pack}(scene_vertex(in, {classic}));");
-        assert_eq!(out.matches(&call).count(), 1, "DX12 vertex entry point");
-        out = out.replacen(&call, body.trim_matches('\n'), 1);
-    }
-    out
+    let out = format!("{}{}", &original[..start], &original[end..]);
+    let body = body.replace("return out;", "return pack_scene_varyings(out);");
+    let call = "    return pack_scene_varyings(scene_vertex(in));";
+    assert_eq!(out.matches(call).count(), 1, "DX12 vertex entry point");
+    out.replacen(call, body.trim_matches('\n'), 1)
 }
 
 /// FXC overflows while optimizing the rich classic helper call, even with any
@@ -325,7 +317,7 @@ fn dx12_classic_fragments(source: &str) -> String {
     let replacement = format!("    let eye = camera.cam_pos.xyz;{reflected}");
     out.replace_range(start..end, &replacement);
     let capture = "return shade_vanilla(input, &unused_vanilla, eye);";
-    assert_eq!(out.matches(capture).count(), 2);
+    assert_eq!(out.matches(capture).count(), 1);
     out.replace(
         capture,
         &format!(
@@ -368,39 +360,12 @@ fn scene_shader_forms_with_scene(
         } else {
             crate::shaders::hot_wgsl(include_str!("../road_snow_off.wgsl"), "road_snow_off.wgsl")
         },
-        crate::shaders::hot_wgsl(
-            include_str!("../enhanced_common.wgsl"),
-            "enhanced_common.wgsl",
-        ),
-        crate::shaders::hot_wgsl(include_str!("../puddle_common.wgsl"), "puddle_common.wgsl"),
-        crate::shaders::hot_wgsl(
-            include_str!("../beam_shadow_none.wgsl"),
-            "beam_shadow_none.wgsl",
-        ),
-        crate::shaders::hot_wgsl(include_str!("../lamp_air.wgsl"), "lamp_air.wgsl"),
-        shaders::enhanced_part(),
     ]
     .join("\n");
-    // Enhanced+: the enhanced pass writes the reflections' surfaces as well (`GBUF_FORMAT`)
-    let src = if rt_gbuf() {
-        src.replace("//RT ", "")
-    } else {
-        src
-    };
     let src = if basic_pipelines() {
         lean_scene(src)
     } else {
         src
-    };
-    // (the traced global illumination's result only where the camera group holds it,
-    // `gi_binding`: elsewhere none, and the lookup goes)
-    let src = if crate::gi_binding() || gl {
-        src
-    } else {
-        src.replace(
-            "gi_at(in.clip.xy, in.world)",
-            "vec4<f32>(0.0, 0.0, 0.0, -1.0)",
-        )
     };
     let src = backend_forms(src, gl, amd_vulkan, multisampled_shading);
     if !gl {
@@ -412,8 +377,8 @@ fn scene_shader_forms_with_scene(
              vec2<f32>(1.0) - 0.5 / vec2<f32>(textureDimensions({t}))), {bias})"
         )
     };
-    // No SSAO and no ray tracing on OpenGL (camera.clouds.w stays 0, see `lighter_picture`):
-    // their lookups are left out of the module. With them in the scene fragment shader, the
+    // No SSAO on OpenGL (camera.clouds.w stays 0, see `lighter_picture`): its lookup is left
+    // out of the module. With it in the scene fragment shader, the
     // D3D compiler under ANGLE (fxc) recursed without end in CProgram::CheckAssertion_Group
     // and the game closed before its first frame (#197).
     let out = without_tree_fade(&src)
@@ -425,116 +390,38 @@ fn scene_shader_forms_with_scene(
             "textureSampleBias(t_night, s_tile, uv, camera.lod.x)",
             &clamped("t_night", "camera.lod.x"),
         )
-        .replace("ao = ao_at(in.clip.xy, in.world);", "ao = 1.0;")
-        .replace(
-            "let ag = ao_gi_at(in.clip.xy, in.world, surface_rt);",
-            "let ag = vec4<f32>(1.0, 0.0, 0.0, 0.0);",
-        )
-        .replace(
-            "rt_at(in.clip.xy, in.world)",
-            "vec4<f32>(1.0, 0.0, -1.0, 0.0)",
-        )
-        .replace(
-            "gi_at(in.clip.xy, in.world)",
-            "vec4<f32>(0.0, 0.0, 0.0, -1.0)",
-        );
+        .replace("ao = ao_at(in.clip.xy, in.world);", "ao = 1.0;");
     debug_assert!(!out.contains("s_tile, uv)") && !out.contains("s_tile, uv, "));
-    debug_assert!(
-        !out.contains("ao_at(in.")
-            && !out.contains("ao_gi_at(in.")
-            && !out.contains("rt_at(in.")
-            && !out.contains("gi_at(in.")
-    );
+    debug_assert!(!out.contains("ao_at(in."));
     out
 }
 
-/// The scene shader without the parts 0.2.0 added to every pixel's lighting that a phone's
-/// shader compiler gives up on (`basic_pipelines`): the street lamps' shadow maps read in
-/// the loop over the lamps, and the sun's soft shadow taken a second and a third time for
-/// the moon and a debug view. Adreno 740/830 (Galaxy S23-S25) failed the scene pipelines
-/// with these inlined into the enhanced fragment shader, and every frame stopped on an
-/// invalid 'omsi' pipeline (#1633, #1663, #1708).
+/// The scene shader for the basic set (`basic_pipelines`): no drops on the panes, only their
+/// film and blur. FXC unrolls the drops' cell loops into each of the shader's glass paths, and
+/// Direct3D 11 on WARP spent over two minutes on the scene pipelines (the ANGLE startup check
+/// timed out).
 pub(crate) fn lean_scene(src: String) -> String {
-    let out = src
-        .replace("irr = irr * lamp_shadow_at(li, p, n, thin);", "")
-        .replace(
-            "seen_light = seen_light + share * lamp_shadow_at(li, p, n, false);",
-            "seen_light = seen_light + share;",
-        )
-        .replace("ms = sun_shadow_soft(in.world, n, thin);", "ms = 1.0;")
-        .replace(
-            "let sm = sun_shadow_soft(in.world, n, thin);",
-            "let sm = 1.0;",
-        );
-    debug_assert_eq!(out.matches("sun_shadow_soft(in.world").count(), 1);
-    debug_assert!(!out.contains("* lamp_shadow_at("));
-    // and no drops on the panes, only their film and blur: FXC unrolls the drops' cell
-    // loops into each of the shader's glass paths, and Direct3D 11 on WARP spent over two
-    // minutes on the scene pipelines (the ANGLE startup check timed out)
     stub_body(
-        &out,
+        &src,
         "fn glass_drops(a: ptr<function, DropAcc>, b: PaneBase, p: PaneProj, w: f32, wet: f32, heavy: f32, bank: f32, size: f32, world: vec3<f32>, t: f32, hatch: bool) {",
         "",
     )
 }
 
-/// The sky dome (both paths) and the enhanced reflection probe.
-pub(crate) fn sky_shader_source() -> String {
-    [
-        crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
-        crate::shaders::hot_wgsl(include_str!("../sky.wgsl"), "sky.wgsl"),
-        crate::shaders::hot_wgsl(
-            include_str!("../enhanced_common.wgsl"),
-            "enhanced_common.wgsl",
-        ),
-        crate::shaders::hot_wgsl(include_str!("../sky_enhanced.wgsl"), "sky_enhanced.wgsl"),
-        crate::shaders::hot_wgsl(include_str!("../clouds_ss.wgsl"), "clouds_ss.wgsl"),
-    ]
-    .join("\n")
-}
-
-/// The snowfall (snow.wgsl), with the lamps the enhanced picture lights it by (none
-/// without storage buffers).
+/// The snowfall (snow.wgsl).
 pub(crate) fn snow_shader_source() -> String {
-    let src = precip_shader_source(crate::shaders::hot_wgsl(
+    precip_shader_source(crate::shaders::hot_wgsl(
         include_str!("../snow.wgsl"),
         "snow.wgsl",
-    ));
-    if basic_pipelines() {
-        lean_snow(src)
-    } else {
-        src
-    }
+    ))
 }
 
-/// The snowfall as the basic set makes it: lit without the loop over the lamps (one more
-/// thing a phone's compiler can fail on, see `lean_scene`), by the sky's light from above.
-pub(crate) fn lean_snow(src: String) -> String {
-    // (no line end in the pattern: a Windows checkout turns the file's into CRLF)
-    const LAMPS: &str = "l = (precip_light(in.pos, to_eye, true) + up) * 0.5 * 0.85";
-    debug_assert_eq!(src.matches(LAMPS).count(), 1);
-    src.replace(LAMPS, "l = (up + up) * 0.5 * 0.85")
-}
-
-/// The rainfall (rain.wgsl), as the snowfall.
+/// The rainfall (rain.wgsl).
 pub(crate) fn rain_shader_source() -> String {
-    let src = precip_shader_source(crate::shaders::hot_wgsl(
+    precip_shader_source(crate::shaders::hot_wgsl(
         include_str!("../rain.wgsl"),
         "rain.wgsl",
-    ));
-    if basic_pipelines() {
-        lean_rain(src)
-    } else {
-        src
-    }
-}
-
-pub(crate) fn lean_rain(src: String) -> String {
-    // (no line end in the pattern: a Windows checkout turns the file's into CRLF)
-    const LAMPS: &str =
-        "l = max(precip_light(in.pos, to_eye, true) - round, vec3<f32>(0.0)) * 1.5 + l;";
-    debug_assert_eq!(src.matches(LAMPS).count(), 1);
-    src.replace(LAMPS, "")
+    ))
 }
 
 pub(crate) fn roof_as_float(src: String) -> String {
@@ -552,34 +439,13 @@ pub(crate) fn precip_shader_source(own: &str) -> String {
     let src = [
         crate::shaders::hot_wgsl(include_str!("../precip_common.wgsl"), "precip_common.wgsl"),
         own,
-        crate::shaders::hot_wgsl(
-            include_str!("../enhanced_common.wgsl"),
-            "enhanced_common.wgsl",
-        ),
-        FOG_LAMP_LIGHTS,
-        crate::shaders::hot_wgsl(
-            include_str!("../beam_shadow_none.wgsl"),
-            "beam_shadow_none.wgsl",
-        ),
-        crate::shaders::hot_wgsl(include_str!("../lamp_air.wgsl"), "lamp_air.wgsl"),
     ]
     .join("\n");
-    let src = if gl_backend() {
+    if gl_backend() {
         roof_as_float(src)
     } else {
         src
-    };
-    if array_path().no_storage() {
-        let src = src
-            .replace("@group(0) @binding(3) var<storage, read> lights: array<PointLight>;", "fn lights_at(i: u32) -> PointLight { return PointLight(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0)); }")
-            .replace("@group(0) @binding(4) var<storage, read> grid: array<u32>;", "fn grid_at(i: u32) -> u32 { return 0xffffffffu; }");
-        return indexing_as_calls(
-            &indexing_as_calls(&src, "lights", "lights_at"),
-            "grid",
-            "grid_at",
-        );
     }
-    src
 }
 
 #[repr(C)]
@@ -590,9 +456,6 @@ pub(crate) struct SnowUniform {
     /// The roof map's matrix, and x 1 when there is one (`passes::PrecipMap::uniform`).
     pub(crate) roof: [[f32; 4]; 4],
     pub(crate) roof_on: [f32; 4],
-    /// Enhanced: where the veil's panels begin, how many, the gusts' strength, the picture's
-    /// height (px).
-    pub(crate) ext: [f32; 4],
 }
 
 /// The snowfall's flakes for a snowfall of strength `s` (0..1): how many each layer of
@@ -620,15 +483,6 @@ pub(crate) struct RainUniform {
     pub(crate) view: [f32; 4],
     pub(crate) roof: [[f32; 4]; 4],
     pub(crate) roof_on: [f32; 4],
-    /// Enhanced: where the veil's panels begin, how many, the gusts' strength, the quality.
-    pub(crate) ext: [f32; 4],
-}
-
-/// The enhanced rain's and snow's far veil (rain.wgsl, snow.wgsl `veil_corner`): twelve
-/// panels a ring, one ring on the `rain_quality` setting's low, two above it (a third, at
-/// 78 m, cost a tenth of a millisecond of fragments for little to see).
-pub(crate) fn veil_panels(quality: u8) -> u32 {
-    12 * (quality.min(1) as u32 + 1)
 }
 
 /// How many drops each layer of rain.wgsl holds in a rain of strength `r` (0..1) at the
@@ -647,90 +501,19 @@ pub(crate) fn rainfall_drops(r: f32, quality: u8) -> [u32; 4] {
     ]
 }
 
-/// Enhanced: the lamps' light in the fog over the drawn picture (`fog_lamps.wgsl`; not
-/// without storage buffers, where there are no lamps).
-pub(crate) fn fog_lamps_shader_source() -> String {
-    [
-        crate::shaders::hot_wgsl(include_str!("../fog_lamps.wgsl"), "fog_lamps.wgsl"),
-        crate::shaders::hot_wgsl(
-            include_str!("../enhanced_common.wgsl"),
-            "enhanced_common.wgsl",
-        ),
-        FOG_LAMP_LIGHTS,
-        if omsi_cfg::flags::OMSI_NO_BEAM_SHADOWS.is_set() {
-            crate::shaders::hot_wgsl(
-                include_str!("../beam_shadow_none.wgsl"),
-                "beam_shadow_none.wgsl",
-            )
-        } else {
-            crate::shaders::hot_wgsl(include_str!("../beam_shadow.wgsl"), "beam_shadow.wgsl")
-        },
-        crate::shaders::hot_wgsl(include_str!("../lamp_air.wgsl"), "lamp_air.wgsl"),
-    ]
-    .join("\n")
-}
-
-/// The scene's point lights and their grid as the fog pass reads them (`lamp_air.wgsl`):
-/// the scene shader's declarations.
-pub(crate) const FOG_LAMP_LIGHTS: &str = "struct PointLight {
-    pos: vec4<f32>,
-    color: vec4<f32>,
-    dir: vec4<f32>,
-    extra: vec4<f32>,
-};
-@group(0) @binding(3) var<storage, read> lights: array<PointLight>;
-@group(0) @binding(4) var<storage, read> grid: array<u32>;
-const CELL_CAP: u32 = 32u;
-";
-
-/// The light coronas (both paths).
+/// The light coronas and the smoke.
 pub(crate) fn corona_shader_source() -> String {
-    let src = [
-        crate::shaders::hot_wgsl(include_str!("../corona.wgsl"), "corona.wgsl"),
-        crate::shaders::hot_wgsl(
-            include_str!("../enhanced_common.wgsl"),
-            "enhanced_common.wgsl",
-        ),
-        FOG_LAMP_LIGHTS,
-        crate::shaders::hot_wgsl(
-            include_str!("../beam_shadow_none.wgsl"),
-            "beam_shadow_none.wgsl",
-        ),
-        crate::shaders::hot_wgsl(include_str!("../lamp_air.wgsl"), "lamp_air.wgsl"),
-    ]
-    .join("\n");
-    // (the basic set lights rain by the sky alone: the loop over the lamps is one more
-    // thing a phone's compiler can fail on, see `lean_scene`)
-    let src = if basic_pipelines() {
-        src.replace(
-            "let l = precip_light(in.wpos.xyz, to_eye, in.wpos.w > 1.5);",
-            "let l = sh_irradiance(vec3<f32>(0.0, 0.0, 1.0)) / PI;",
-        )
-    } else {
-        src
-    };
-    // (without storage buffers the precipitation has no lamps to be lit by)
-    if array_path().no_storage() {
-        let src = src
-            .replace("@group(0) @binding(3) var<storage, read> lights: array<PointLight>;", "fn lights_at(i: u32) -> PointLight { return PointLight(vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0)); }")
-            .replace("@group(0) @binding(4) var<storage, read> grid: array<u32>;", "fn grid_at(i: u32) -> u32 { return 0xffffffffu; }");
-        return indexing_as_calls(
-            &indexing_as_calls(&src, "lights", "lights_at"),
-            "grid",
-            "grid_at",
-        );
-    }
-    src
+    crate::shaders::hot_wgsl(include_str!("../corona.wgsl"), "corona.wgsl").to_string()
 }
 
 #[cfg(test)]
 mod tree_detail_tests {
     #[test]
-    fn classic_unpacked_interface_validates_without_changing_enhanced() {
+    fn the_unpacked_interface_validates_and_changes_nothing_else() {
         let source = super::scene_shader_for(false, crate::ArrayPath::Storage);
         let alternate = super::classic_unpacked_varyings(source.clone());
         assert_ne!(source, alternate);
-        let marker = "struct EnhancedVertexOut {";
+        let marker = "// Direct3D's D3DTSS_TCI_SPHEREMAP";
         let original_tail = source.split_once(marker).unwrap().1;
         let alternate_tail = alternate.split_once(marker).unwrap().1;
         assert_eq!(original_tail, alternate_tail);

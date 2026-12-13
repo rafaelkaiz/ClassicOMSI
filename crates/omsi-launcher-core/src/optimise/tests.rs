@@ -82,7 +82,7 @@ fn run_on(machine: &mut Bench, settings: Value, target: u32, hw: Machine) -> (Ou
 }
 
 fn pc_1440p() -> Value {
-    json!({ "graphics": "enhanced", "msaa": 4, "mirror_size": 1024, "mirror_refresh": "full", "ssao": true, "shadows": true, "shadow_size": 2048, "render_scale": "auto", "max_obj_dist": "auto", "min_obj_size": 0.013, "max_fps": 1000, "sim_thread": true, "clouds": true, "cloud_quality": "high", "rain_quality": "high" })
+    json!({ "graphics": "classic_plus", "msaa": 4, "mirror_size": 1024, "mirror_refresh": "full", "ssao": true, "shadows": true, "shadow_size": 2048, "render_scale": "auto", "max_obj_dist": "auto", "min_obj_size": 0.013, "max_fps": 1000, "sim_thread": true, "clouds": true, "rain_quality": "high" })
 }
 
 fn changed(o: &Outcome, key: &str) -> Option<Value> {
@@ -118,11 +118,6 @@ fn a_card_that_cannot_keep_up_gets_a_lighter_picture_until_the_target() {
         "the aim was reached without what only the next start would bring"
     );
     assert!(!o.restart);
-    assert_eq!(
-        changed(&o, "cloud_quality"),
-        None,
-        "the clouds cost nothing here: {o:?}"
-    );
     assert_eq!(
         changed(&o, "max_obj_dist"),
         None,
@@ -188,7 +183,7 @@ fn a_device_without_2x_is_not_tried_at_2x() {
             .iter()
             .any(|s| s.key == "msaa" && s.to == json!(2))
     );
-    let low = json!({ "graphics": "enhanced", "msaa": 1, "ssao": false });
+    let low = json!({ "graphics": "classic_plus", "msaa": 1, "ssao": false });
     let up: Vec<Value> = heavier_steps(&low, &low, &apple)
         .into_iter()
         .filter(|s| s.key == "msaa")
@@ -254,7 +249,7 @@ fn a_fast_machine_gets_a_finer_picture_and_keeps_its_margin() {
         cpu_ms: 2.0,
         restarts: 0,
     };
-    let low = json!({ "graphics": "enhanced", "msaa": 1, "mirror_size": 256, "mirror_refresh": "eco", "ssao": false, "shadows": true, "shadow_size": 1024, "render_scale": "0.75", "max_obj_dist": "500", "min_obj_size": 0.03, "max_fps": 0 });
+    let low = json!({ "graphics": "classic_plus", "msaa": 1, "mirror_size": 256, "mirror_refresh": "eco", "ssao": false, "shadows": true, "shadow_size": 1024, "render_scale": "0.75", "max_obj_dist": "500", "min_obj_size": 0.03, "max_fps": 0 });
     let (o, after) = run(&mut m, low.clone(), 60);
     assert!(o.after_fps >= 72.0, "{o:?}");
     assert_eq!(after["render_scale"], json!("auto"));
@@ -284,12 +279,12 @@ fn a_machine_on_target_is_left_alone() {
 
 #[test]
 fn the_steps_fit_the_graphics_mode() {
-    let vanilla = json!({ "graphics": "vanilla", "msaa": 4, "ssao": true, "shadows": true, "shadow_size": 4096, "mirror_size": 0 });
+    let classic = json!({ "graphics": "classic", "msaa": 4, "ssao": true, "shadows": true, "shadow_size": 4096, "mirror_size": 0 });
     let hw = Machine {
         cores: 8,
         ..Default::default()
     };
-    let keys: Vec<&str> = lighter_steps(&vanilla, Limit::Gpu, &hw)
+    let keys: Vec<&str> = lighter_steps(&classic, Limit::Gpu, &hw)
         .iter()
         .map(|s| s.key)
         .collect();
@@ -301,74 +296,11 @@ fn the_steps_fit_the_graphics_mode() {
         !keys.contains(&"mirror_refresh"),
         "no mirrors, nothing to save there"
     );
-    let traced = json!({ "graphics": "enhanced_plus", "msaa": 2, "ssao": true });
-    assert!(
-        !lighter_steps(&traced, Limit::Gpu, &hw)
-            .iter()
-            .any(|s| s.key == "ssao")
-    );
     let two_cores = json!({ "sim_thread": false });
     assert!(
         !lighter_steps(&two_cores, Limit::Cpu, &Machine { cores: 2, ..hw })
             .iter()
             .any(|s| s.key == "sim_thread")
-    );
-}
-
-/// "Optimise for my PC" knows Enhanced's light: ray tracing goes first, then every light's shadows,
-/// the clouds' shadow, the volumetric fog and the glow, the street lamps' shadows last; and none of it
-/// for the plain modes.
-#[test]
-fn the_steps_know_enhanceds_light() {
-    let hw = Machine {
-        cores: 8,
-        ..Default::default()
-    };
-    let full = json!({ "graphics": "enhanced", "ray_tracing": true, "light_shadows": "all", "cloud_shadows": true, "volumetric_fog": true, "light_glow": true, "msaa": 2, "ssao": true, "shadows": true, "shadow_size": 2048 });
-    let keys: Vec<&str> = lighter_steps(&full, Limit::Gpu, &hw)
-        .iter()
-        .map(|s| s.key)
-        .collect();
-    let at = |k: &str| {
-        keys.iter()
-            .position(|x| *x == k)
-            .unwrap_or_else(|| panic!("{k} in {keys:?}"))
-    };
-    assert!(
-        at("ray_tracing") < at("light_shadows")
-            && at("light_shadows") < at("cloud_shadows")
-            && at("cloud_shadows") < at("volumetric_fog")
-            && at("volumetric_fog") < at("light_glow")
-    );
-    // the street lamps' shadows are a step of their own, after Every light's
-    let street =
-        json!({ "graphics": "enhanced", "light_shadows": "street", "msaa": 1, "shadows": true });
-    let steps = lighter_steps(&street, Limit::Gpu, &hw);
-    assert_eq!(
-        steps
-            .iter()
-            .find(|s| s.key == "light_shadows")
-            .map(|s| s.to.clone()),
-        Some(json!("off"))
-    );
-    // ray tracing needs a restart, the rest takes effect at once
-    let rt = lighter_steps(&full, Limit::Gpu, &hw)
-        .into_iter()
-        .find(|s| s.key == "ray_tracing")
-        .unwrap();
-    assert_eq!((rt.to, rt.apply), (json!(false), Apply::NextStart));
-    // Vanilla+ has none of it
-    let plain = json!({ "graphics": "vanilla_plus", "light_shadows": "all", "cloud_shadows": true, "volumetric_fog": true, "light_glow": true, "msaa": 1 });
-    let keys: Vec<&str> = lighter_steps(&plain, Limit::Gpu, &hw)
-        .iter()
-        .map(|s| s.key)
-        .collect();
-    assert!(
-        !keys.contains(&"light_shadows")
-            && !keys.contains(&"cloud_shadows")
-            && !keys.contains(&"light_glow")
-            && !keys.contains(&"volumetric_fog"),
-        "{keys:?}"
     );
 }
 

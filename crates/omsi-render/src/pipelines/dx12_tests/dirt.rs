@@ -88,12 +88,7 @@ fn fxc_dirt_control_flow_probe() {
         step_mode: wgpu::VertexStepMode::Vertex,
         attributes: &attributes,
     }];
-    let mut constants = vec![
-        ("ALPHA_TEST", 0.0),
-        ("ALPHA_TO_COVERAGE", 0.0),
-        ("TERRAIN_PAINT", 0.0),
-        ("OPAQUE_SCENE", 1.0),
-    ];
+    let mut constants = vec![("ALPHA_TEST", 0.0), ("ALPHA_TO_COVERAGE", 0.0)];
     if !rich {
         constants.push(("RICH", 0.0));
     }

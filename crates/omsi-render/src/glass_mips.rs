@@ -4,10 +4,8 @@
 //! A film of water on a window scatters what is behind it into a soft haze a degree or two
 //! wide. The rain films read the clean picture of the frame (copied before they are drawn,
 //! see `encode_rain_film`) at a mip level that grows with the water on the pane
-//! (enhanced/07_glass.wgsl `glass_film`), so each level is made from the one above by a
+//! (scene/09_vanilla.wgsl `glass_film_classic`), so each level is made from the one above by a
 //! small tent filter: four bilinear reads a texel apart, sixteen texels with tent weights.
-//! Every picture's copy, the enhanced picture's HDR one and the classic pictures' own (their
-//! wet panes blur the same way, scene/09_vanilla.wgsl `glass_film_classic`).
 
 use crate::pipelines::common::*;
 
@@ -143,8 +141,7 @@ impl GlassMips {
     }
 }
 
-/// The levels a glass picture of this size gets, in any format: the enhanced picture's HDR
-/// copy and the classic pictures' own blur their wet panes alike.
+/// The levels a glass picture of this size gets, in any format.
 pub(crate) fn glass_mip_levels(width: u32, height: u32, _format: wgpu::TextureFormat) -> u32 {
     let most = 32 - width.min(height).max(1).leading_zeros();
     GLASS_MIP_LEVELS.min(most)
@@ -166,7 +163,7 @@ mod tests {
         .expect("glass mip WGSL must validate");
     }
 
-    /// Every copy gets its blur chain, the classic picture's as the enhanced one's, and
+    /// Every copy gets its blur chain, and
     /// small pictures as many levels as they have.
     #[test]
     fn every_copy_gets_its_levels() {

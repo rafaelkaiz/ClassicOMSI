@@ -14,7 +14,7 @@ impl Renderer {
         f: &FrameCtx,
         plan: &DrawPlan,
     ) {
-        let Some((_, cut_batches)) = plan.masked.as_ref().filter(|(_, cut)| !cut.is_empty()) else {
+        let Some(cut_batches) = plan.cut.as_ref().filter(|cut| !cut.is_empty()) else {
             return;
         };
         if !f.temporal_frame || plan.prefill.is_none() || !self.shares_prepass_depth(f, plan) {

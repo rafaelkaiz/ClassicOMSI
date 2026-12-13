@@ -53,7 +53,10 @@ impl UiState {
     /// game has no theme of that id.
     pub fn ask_theme(&mut self, id: &str) -> Result<(), String> {
         let id = id.trim();
-        let id = if id.eq_ignore_ascii_case("openomsi") {
+        let id = if ["classicomsi", "openomsi"]
+            .iter()
+            .any(|own| id.eq_ignore_ascii_case(own))
+        {
             ""
         } else {
             id

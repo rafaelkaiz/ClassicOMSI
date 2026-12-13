@@ -7,17 +7,9 @@ const SKY_ATTRIBUTES: [wgpu::VertexAttribute; 1] = wgpu::vertex_attr_array![0 =>
 
 pub(crate) struct SkyBase {
     pub layout: wgpu::BindGroupLayout,
-    pub cloud_shape_view: wgpu::TextureView,
-    pub cloud_detail_view: wgpu::TextureView,
-    /// The clouds' base volume and curl map: read by the passes that march the clouds (the
-    /// sky cube and the screen's clouds, cloud_pass.rs), not by the dome.
-    pub cloud_base_view: wgpu::TextureView,
-    pub cloud_curl_view: wgpu::TextureView,
-    pub cloud_sampler: wgpu::Sampler,
+
     pub moon_view: wgpu::TextureView,
-    pub cloud_shape_cpu: crate::lighting::CloudCpu,
-    /// Where the screen's clouds were traced from (`CloudView`, binding 12).
-    pub cloud_view_buf: wgpu::Buffer,
+
     /// The classic sky's weather (`VanillaSkyUniform`, binding 10).
     pub vanilla_buf: wgpu::Buffer,
     pub shader: wgpu::ShaderModule,
@@ -25,16 +17,12 @@ pub(crate) struct SkyBase {
 }
 
 impl SkyBase {
-    /// With no enhanced pass, use the vanilla sky module and placeholder noise textures.
-    /// This includes ANGLE's texture-unit fallback, not only the launcher's preview.
     pub(crate) fn new(
         device: &wgpu::Device,
         queue: &wgpu::Queue,
         camera_layout: &wgpu::BindGroupLayout,
-        enhanced: bool,
     ) -> SkyBase {
         // sky dome
-        let float_2d = wgpu::TextureSampleType::Float { filterable: true };
         let sky_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("sky"),
             entries: &[
@@ -44,23 +32,18 @@ impl SkyBase {
                 sampler_entry(3),
                 float_texture_entry(4),
                 sampler_entry(5),
-                float_texture_entry(6),
-                texture_entry(7, float_2d, wgpu::TextureViewDimension::D3),
-                sampler_entry(8),
                 float_texture_entry(9),
                 uniform_entry(10, wgpu::ShaderStages::FRAGMENT),
                 float_texture_entry(11),
-                uniform_entry(12, wgpu::ShaderStages::FRAGMENT),
                 float_texture_entry(13),
             ],
         });
-        let clouds = cloud_noise_textures(device, queue, enhanced);
         log::info!("renderer: compiling the sky and clouds shaders");
         let sky_shader = compile_shader(
             device,
             wgpu::ShaderModuleDescriptor {
                 label: Some("sky"),
-                source: wgpu::ShaderSource::Wgsl(shader_source(enhanced).into()),
+                source: wgpu::ShaderSource::Wgsl(shader_source().into()),
             },
         );
         let sky_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -73,21 +56,11 @@ impl SkyBase {
             "vanilla sky",
             std::mem::size_of::<VanillaSkyUniform>() as u64,
         );
-        let cloud_view_buf = uniform_buffer(
-            device,
-            "cloud view",
-            std::mem::size_of::<crate::cloud_pass::CloudView>() as u64,
-        );
         SkyBase {
             layout: sky_layout,
-            cloud_shape_view: clouds.weather,
-            cloud_detail_view: clouds.detail,
-            cloud_base_view: clouds.base,
-            cloud_curl_view: clouds.curl,
-            cloud_sampler: clouds.sampler,
+
             moon_view: crate::sky::moon_texture(device, queue),
-            cloud_shape_cpu: clouds.cpu,
-            cloud_view_buf,
+
             vanilla_buf,
             shader: sky_shader,
             pl: sky_pl,
@@ -110,23 +83,12 @@ pub(crate) struct SkyPipelineBase {
 }
 
 impl SkyPipelineBase {
-    pub(crate) fn pipeline(
-        &self,
-        device: &wgpu::Device,
-        f: wgpu::TextureFormat,
-        fs: &str,
-        msaa: u32,
-    ) -> wgpu::RenderPipeline {
-        self.pipeline_for(device, f, fs, msaa, rt_gbuf())
-    }
-
     pub(crate) fn pipeline_for(
         &self,
         device: &wgpu::Device,
         f: wgpu::TextureFormat,
         fs: &str,
         msaa: u32,
-        surfaces: bool,
     ) -> wgpu::RenderPipeline {
         let sky_vertex = wgpu::VertexBufferLayout {
             array_stride: 12,
@@ -161,14 +123,7 @@ impl SkyPipelineBase {
                 fragment: Some(wgpu::FragmentState {
                     module: &self.shader,
                     entry_point: Some(fs),
-                    targets: &color_targets_for(
-                        f,
-                        None,
-                        wgpu::ColorWrites::COLOR,
-                        false,
-                        false,
-                        surfaces,
-                    ),
+                    targets: &color_targets_for(f, None, wgpu::ColorWrites::COLOR, false),
                     compilation_options: Default::default(),
                 }),
                 multiview_mask: None,
@@ -178,16 +133,12 @@ impl SkyPipelineBase {
     }
 }
 
-fn shader_source(enhanced: bool) -> String {
-    if enhanced {
-        sky_shader_source()
-    } else {
-        [
-            crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
-            crate::shaders::hot_wgsl(include_str!("../sky.wgsl"), "sky.wgsl"),
-        ]
-        .join("\n")
-    }
+pub(crate) fn shader_source() -> String {
+    [
+        crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
+        crate::shaders::hot_wgsl(include_str!("../sky.wgsl"), "sky.wgsl"),
+    ]
+    .join("\n")
 }
 
 #[cfg(test)]
@@ -195,25 +146,9 @@ mod tests {
     use super::shader_source;
     use wgpu::naga;
 
-    /// The Enhanced sky (the stars' twinkle and the shooting star among it, #3642) parses and
-    /// validates.
     #[test]
-    fn the_enhanced_sky_validates() {
-        let source = shader_source(true);
-        let module = naga::front::wgsl::parse_str(&source).expect("enhanced sky WGSL");
-        naga::valid::Validator::new(
-            naga::valid::ValidationFlags::all(),
-            naga::valid::Capabilities::all(),
-        )
-        .validate(&module)
-        .expect("enhanced sky validation");
-    }
-
-    /// The fallback sky must actually omit the raymarch/probe entry points and remain
-    /// valid on GLES, not merely refrain from drawing its enhanced pipelines.
-    #[test]
-    fn fallback_sky_translates_without_enhanced_entry_points() {
-        let source = shader_source(false);
+    fn the_sky_translates_to_gles() {
+        let source = shader_source();
         let module = naga::front::wgsl::parse_str(&source).expect("vanilla sky WGSL");
         let info = naga::valid::Validator::new(
             naga::valid::ValidationFlags::all(),
@@ -227,7 +162,6 @@ mod tests {
             .map(|e| e.name.as_str())
             .collect();
         assert_eq!(names, ["vs_main", "fs_main"]);
-        assert!(shader_source(true).contains("fn fs_sky_cube"));
         for version in [300, 310] {
             let options = naga::back::glsl::Options {
                 version: naga::back::glsl::Version::Embedded {

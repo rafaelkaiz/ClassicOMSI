@@ -765,7 +765,7 @@ impl PluginIo for Game {
     }
     fn settings(&self) -> Vec<(&'static str, InfoValue)> {
         vec![
-            ("graphics", InfoValue::Text("enhanced".into())),
+            ("graphics", InfoValue::Text("classic_plus".into())),
             ("units", InfoValue::Text("metric".into())),
         ]
     }

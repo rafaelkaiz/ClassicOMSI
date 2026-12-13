@@ -126,7 +126,7 @@ fn smoke_puffs_are_drawn() {
         has_alpha: true,
     });
     let mut scene = renderer.new_scene();
-    for (classic, enhanced) in [(true, false), (false, false), (false, true)] {
+    for classic in [true, false] {
         scene.smoke = vec![SmokeParticle {
             position: DVec3::new(0.0, 5.0, 0.0),
             size: 1.0,
@@ -138,7 +138,7 @@ fn smoke_puffs_are_drawn() {
             shadows: false,
             fog_density: 0.0,
             classic,
-            enhanced,
+
             ..Default::default()
         };
         let rgba = renderer
@@ -147,7 +147,7 @@ fn smoke_puffs_are_drawn() {
         let c = &rgba[(32 * 64 + 32) * 4..(32 * 64 + 32) * 4 + 3];
         assert!(
             c[0] > 120 && c[1] < 60 && c[2] < 60,
-            "a red puff 5 m ahead (classic {classic}, enhanced {enhanced}): {c:?}"
+            "a red puff 5 m ahead (classic {classic}): {c:?}"
         );
     }
 }
@@ -194,12 +194,12 @@ fn a_smoke_puff_fades_into_its_ground() {
     });
     let mut scene = renderer.new_scene();
     let red = |row: usize, rgba: &[u8]| rgba[(row * 64 + 32) * 4] as i32;
-    for (classic, enhanced) in [(true, false), (false, false), (false, true)] {
+    for classic in [true, false] {
         let lighting = Lighting {
             shadows: false,
             fog_density: 0.0,
             classic,
-            enhanced,
+
             ..Default::default()
         };
         // 5 m ahead with the ground at its middle: drawn 0.9 m round, a pixel row 9 cm
@@ -222,7 +222,7 @@ fn a_smoke_puff_fades_into_its_ground() {
         scene.smoke[0].ground = Some(0.0);
         let faded = profile(&mut scene, &mut renderer);
         let (at, full) = (|row: usize| faded[row - 24], |row: usize| plain[row - 24]);
-        let mode = format!("classic {classic}, enhanced {enhanced}: {faded:?} against {plain:?}");
+        let mode = format!("classic {classic}: {faded:?} against {plain:?}");
         assert!(
             full(25) > 30 && full(33) > 30,
             "the plain puff is drawn ({mode})"
@@ -252,7 +252,7 @@ fn a_smoke_puff_fades_into_its_ground() {
             .unwrap();
         assert!(
             (red(30, &rgba) - red(56, &rgba)).abs() < 6,
-            "a puff under its ground drawn (classic {classic}, enhanced {enhanced})"
+            "a puff under its ground drawn (classic {classic})"
         );
     }
 }
@@ -370,57 +370,6 @@ fn a_smoke_sprite_carries_its_spin_ground_and_z_offset() {
     assert!(smoke_sprite(&SmokeParticle { alpha: 0.0, ..p }, ro).is_none());
 }
 
-/// The launcher's preview (`RenderOptions::preview_only`) makes no enhanced pipeline,
-/// reflection probe, ray tracer or cloud noise, its camera group leaves the enhanced
-/// textures out, and it draws a frame with that group.
-#[test]
-fn launcher_preview_initializes_without_enhanced_or_ray_tracing_resources() {
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = wgpu::Backends::NOOP;
-    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
-    let instance = wgpu::Instance::new(descriptor);
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            preview_only: true,
-            no_enhanced: true,
-            ray_tracing: false,
-            ..Default::default()
-        },
-    ))
-    .unwrap();
-    assert!(renderer.hdr_pass.is_none());
-    assert!(renderer.tone.probe.is_none());
-    assert!(renderer.rt.is_none());
-    assert!(renderer.sky.cloud_shape_cpu.is_empty());
-    let bindings: Vec<u32> = camera_layout_entries(ArrayPath::Storage, true)
-        .into_iter()
-        .map(|e| e.binding)
-        .collect();
-    for binding in ENHANCED_CAMERA_TEXTURES {
-        assert!(
-            !bindings.contains(&binding),
-            "preview camera layout must omit enhanced binding {binding}"
-        );
-    }
-    let mut scene = renderer.new_scene();
-    let camera = Camera {
-        position: DVec3::new(0.0, -35.0, 30.0),
-        yaw: 0.0,
-        pitch: -40.0,
-        roll: 0.0,
-        fov_deg: 60.0,
-        near: 0.1,
-        far: 1000.0,
-    };
-    renderer
-        .render_to_image(&mut scene, 16, 16, &camera, &Lighting::default())
-        .unwrap();
-}
-
 #[test]
 fn noop_backend_initializes_renderer() {
     let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
@@ -442,299 +391,6 @@ fn noop_backend_initializes_renderer() {
         "renderer should initialize on noop backend: {:?}",
         res.err()
     );
-}
-
-/// The GL fallback must omit probe resources and match its camera bind group to the
-/// vanilla pipelines. Exercise the full build and a frame, rather than the policy alone.
-#[test]
-fn vanilla_gl_build_omits_unused_enhanced_resources() {
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = wgpu::Backends::NOOP;
-    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
-    let instance = wgpu::Instance::new(descriptor);
-    let base = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            shadow_size: 256,
-            ..Default::default()
-        },
-    ))
-    .unwrap();
-    let mut renderer = Renderer::build(
-        base.device.clone(),
-        base.queue.clone(),
-        "OpenGL regression adapter".into(),
-        wgpu::TextureFormat::Rgba8UnormSrgb,
-        RenderOptions {
-            msaa: 1,
-            shadow_size: 256,
-            no_enhanced: true,
-            ..Default::default()
-        },
-        &|_| {},
-    );
-    assert!(renderer.hdr_pass.is_none());
-    assert!(renderer.tone.probe.is_none());
-    assert!(renderer.sky.cloud_shape_cpu.is_empty());
-    let mut scene = renderer.new_scene();
-    let camera = Camera {
-        position: DVec3::new(0.0, -35.0, 30.0),
-        yaw: 0.0,
-        pitch: -40.0,
-        roll: 0.0,
-        fov_deg: 60.0,
-        near: 0.1,
-        far: 1000.0,
-    };
-    let scope = renderer
-        .device
-        .push_error_scope(wgpu::ErrorFilter::Validation);
-    renderer
-        .render_to_image(&mut scene, 16, 16, &camera, &Lighting::default())
-        .unwrap();
-    assert!(pollster::block_on(scope.pop()).is_none());
-    // A desktop's native backend still prepares Enhanced for changing modes in-game.
-    assert!(base.hdr_pass.is_some());
-    assert!(base.tone.probe.is_some());
-}
-
-#[test]
-fn excavation_keeps_ordinary_depth_prefilling_without_a_gpu() {
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = wgpu::Backends::NOOP;
-    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
-    let instance = wgpu::Instance::new(descriptor);
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 4,
-            ssao: true,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("noop renderer");
-    renderer.profiling = true;
-    let mut scene = renderer.new_scene();
-    let material = renderer.add_material(&mut scene, None, AlphaMode::Opaque, [1.0; 4], true);
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-2.0, 4.0, -2.0),
-                Vec3::new(2.0, 4.0, -2.0),
-                Vec3::new(2.0, 4.0, 2.0),
-                Vec3::new(-2.0, 4.0, 2.0),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![glam::Vec2::ZERO; 4],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            ranges: vec![(0, 6, 0)],
-            ..Default::default()
-        },
-    );
-    let floor = renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    scene.instances[floor].presurface = true;
-    let transparent = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Blend,
-        [1.0, 1.0, 1.0, 0.0],
-        true,
-    );
-    let cover = renderer.add_surface_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![transparent],
-    );
-    scene.instances[cover].presurface = true;
-    let glass_material = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Blend,
-        [1.0, 1.0, 1.0, 0.25],
-        true,
-    );
-    let glass = renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![glass_material],
-    );
-    let scenery = renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    // Exercise the actual render planner on CI's CPU-only backend. A presurface
-    // must not turn off prefilling for ordinary scenery, but ground must stay out:
-    // its authored blends have to finish before later surface coverage writes depth.
-    for phase in RenderPhase::DRAW_ORDER {
-        scene.instances[scenery].render_phase = phase;
-        renderer.counts.borrow_mut().clear();
-        renderer
-            .render_to_image(&mut scene, 16, 16, &camera, &lighting)
-            .unwrap();
-        let batches = renderer
-            .counts
-            .borrow()
-            .get("msaa prepass batches")
-            .copied()
-            .unwrap_or(0.0);
-        let ordinary = matches!(
-            phase,
-            RenderPhase::BeforeNormal
-                | RenderPhase::Normal
-                | RenderPhase::AfterNormal
-                | RenderPhase::AfterVehicles
-        );
-        assert_eq!(batches > 0.0, ordinary, "phase {phase:?}");
-    }
-    // The explicit presurface flag overrides even an ordinary authored phase.
-    scene.instances[scenery].render_phase = RenderPhase::Normal;
-    scene.instances[scenery].presurface = true;
-    renderer.counts.borrow_mut().clear();
-    renderer
-        .render_to_image(&mut scene, 16, 16, &camera, &lighting)
-        .unwrap();
-    assert_eq!(renderer.counts.borrow().get("msaa prepass batches"), None);
-    if cfg!(target_vendor = "apple") {
-        scene.instances[scenery].presurface = false;
-        scene.instances[glass].visible = false;
-        renderer.counts.borrow_mut().clear();
-        renderer
-            .render_to_image(&mut scene, 16, 16, &camera, &lighting)
-            .unwrap();
-        assert_eq!(
-            renderer.counts.borrow().get("msaa prepass batches"),
-            None,
-            "an opaque-only view keeps native hidden-surface removal even with an excavation"
-        );
-    }
-}
-
-#[test]
-fn an_excavation_is_prefilled_at_1x_only_on_apple_graphics() {
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = wgpu::Backends::NOOP;
-    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
-    let instance = wgpu::Instance::new(descriptor);
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: true,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("noop renderer");
-    renderer.profiling = true;
-    let mut scene = renderer.new_scene();
-    let material = renderer.add_material(&mut scene, None, AlphaMode::Opaque, [1.0; 4], true);
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-2.0, 4.0, -2.0),
-                Vec3::new(2.0, 4.0, -2.0),
-                Vec3::new(2.0, 4.0, 2.0),
-                Vec3::new(-2.0, 4.0, 2.0),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![glam::Vec2::ZERO; 4],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            ranges: vec![(0, 6, 0)],
-            ..Default::default()
-        },
-    );
-    let floor = renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    scene.instances[floor].presurface = true;
-    let glass_material = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Blend,
-        [1.0, 1.0, 1.0, 0.25],
-        true,
-    );
-    renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![glass_material],
-    );
-    renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    renderer.counts.borrow_mut().clear();
-    renderer
-        .render_to_image(&mut scene, 16, 16, &camera, &lighting)
-        .unwrap();
-    let prefilled = renderer
-        .counts
-        .borrow()
-        .get("presurface prepass batches")
-        .is_some_and(|n| *n > 0.0);
-    assert_eq!(prefilled, cfg!(target_vendor = "apple"));
 }
 
 #[test]
@@ -1044,46 +700,24 @@ fn shaders_validate_and_match_the_uniforms() {
         ("scene", scene_shader_source(false)),
         ("scene DX12", scene_shader_dx12(ArrayPath::Storage)),
         ("scene opaque", scene_shader_source(false)),
-        ("scene terrain paint", scene_shader_source(false)),
         ("scene film", scene_shader_source(false)),
-        ("sky", sky_shader_source()),
+        ("sky", crate::pipelines::sky::shader_source()),
         ("corona", corona_shader_source()),
-        ("fog lamps", fog_lamps_shader_source()),
-        ("volumetric fog", crate::vol_fog::shader_source()),
         ("snow", snow_shader_source()),
         ("rain", rain_shader_source()),
         (
             "rain basic",
-            lean_rain(precip_shader_source(include_str!("../rain.wgsl"))),
+            precip_shader_source(include_str!("../rain.wgsl")),
         ),
         (
             "snow basic",
-            lean_snow(precip_shader_source(include_str!("../snow.wgsl"))),
+            precip_shader_source(include_str!("../snow.wgsl")),
         ),
-        ("post", include_str!("../post.wgsl").to_string()),
         ("ssao", include_str!("../ssao.wgsl").to_string()),
         ("puddles", puddles::shader_source()),
         ("upscale", include_str!("../upscale.wgsl").to_string()),
         ("mip", include_str!("../mip.wgsl").to_string()),
         ("xr_ui", include_str!("../xr_ui.wgsl").to_string()),
-        ("lamp sight", include_str!("../lamp_sight.wgsl").to_string()),
-        (
-            "glare sight",
-            include_str!("../glare_sight.wgsl").to_string(),
-        ),
-        // Enhanced+: the scene's pass with its reflection targets, the ray tracing
-        (
-            "scene (Enhanced+)",
-            scene_shader_source(false).replace("//RT ", ""),
-        ),
-        ("ray-traced lighting", rt::lighting_source()),
-        ("ray-traced reflections", rt::reflect_source()),
-        ("ray-traced reflections denoiser", rt::denoise_source()),
-        ("texture means", include_str!("../rt_avg.wgsl").to_string()),
-        (
-            "rt texture coordinates",
-            include_str!("../rt_uv.wgsl").to_string(),
-        ),
         (
             "temporal motion",
             format!(
@@ -1094,19 +728,10 @@ fn shaders_validate_and_match_the_uniforms() {
         ),
     ];
     let sizes: &[(&str, usize)] = &[
-        ("Enhanced", std::mem::size_of::<EnhancedUniform>()),
-        ("PostParams", std::mem::size_of::<PostUniform>()),
-        ("FogLampParams", std::mem::size_of::<FogLampUniform>()),
-        (
-            "VolFogParams",
-            std::mem::size_of::<crate::vol_fog::VolFogUniform>(),
-        ),
+        ("VehicleDirt", std::mem::size_of::<VehicleDirtUniform>()),
         ("SnowParams", std::mem::size_of::<SnowUniform>()),
         ("RainParams", std::mem::size_of::<RainUniform>()),
         ("PuddleParams", std::mem::size_of::<puddles::Uniform>()),
-        ("Sight", std::mem::size_of::<SightUniform>()),
-        ("GlareSightU", crate::lighting::GLARE_SIGHT_UNIFORM_SIZE),
-        ("SightCorona", std::mem::size_of::<GpuCorona>()),
         (
             "VehicleReflection",
             std::mem::size_of::<puddles::VehicleUniform>(),
@@ -1115,12 +740,6 @@ fn shaders_validate_and_match_the_uniforms() {
         ("Camera", std::mem::size_of::<CameraUniform>()),
         ("MaterialParams", std::mem::size_of::<MaterialUniform>()),
         ("Motion", std::mem::size_of::<MotionUniform>()),
-        (
-            "CloudView",
-            std::mem::size_of::<crate::cloud_pass::CloudView>(),
-        ),
-        ("RtParams", rt::PARAMS_SIZE),
-        ("Record", rt::RECORD_SIZE),
     ];
     let mut checked = std::collections::HashSet::new();
     for (name, src) in &modules {
@@ -1132,13 +751,10 @@ fn shaders_validate_and_match_the_uniforms() {
         )
         .validate(&module)
         .unwrap_or_else(|e| panic!("{name}: {e:?}"));
-        // Exercise the painted-ground specialization as well as the default shader.
+        // Exercise the specializations as well as the default shader.
         let mut constants = naga::back::PipelineConstants::default();
         if name.starts_with("scene ") {
             constants.insert("ALPHA_TEST".into(), 0.0);
-        }
-        if *name == "scene terrain paint" {
-            constants.insert("TERRAIN_PAINT".into(), 1.0);
         }
         if *name == "scene film" {
             constants.insert("FILM".into(), 1.0);
@@ -1248,9 +864,7 @@ fn the_scene_shader_translates_to_glsl() {
         )
         .validate(&module)
         .expect("validate");
-        let constants = [("ALPHA_TEST".into(), 0.0), ("TERRAIN_PAINT".into(), 1.0)]
-            .into_iter()
-            .collect();
+        let constants = [("ALPHA_TEST".into(), 0.0)].into_iter().collect();
         let versions = [
             glsl::Version::Embedded {
                 version: 310,
@@ -1390,9 +1004,11 @@ fn the_corona_shader_translates_to_glsl() {
             ..Default::default()
         };
         let mut done = 0;
-        for entry in module.entry_points.iter().filter(|e| {
-            ["vs_main", "fs_main", "fs_smoke", "fs_smoke_enhanced"].contains(&e.name.as_str())
-        }) {
+        for entry in module
+            .entry_points
+            .iter()
+            .filter(|e| ["vs_main", "fs_main", "fs_smoke"].contains(&e.name.as_str()))
+        {
             let pipeline = glsl::PipelineOptions {
                 shader_stage: entry.stage,
                 entry_point: entry.name.clone(),
@@ -1411,44 +1027,8 @@ fn the_corona_shader_translates_to_glsl() {
             .unwrap_or_else(|e| panic!("{version:?} {}: {e:?}", entry.name));
             done += 1;
         }
-        assert_eq!(done, 4, "{version:?}");
+        assert_eq!(done, 3, "{version:?}");
     }
-}
-
-/// The Enhanced lamp core keeps the sprite's own outline (#3802). Taking the centre
-/// sample with `max(lit, shape)` replaced a shaped picture with a centred dot. The
-/// renderer must keep the bitmap-shaped core.
-#[test]
-fn the_enhanced_lamp_core_follows_the_sprite() {
-    for (name, src) in [("wgpu", include_str!("../corona.wgsl"))] {
-        assert!(
-            src.contains("shape = mix(shape * (core + 0.22), shape, wet);")
-                && !src.contains("core * max(lit, shape)"),
-            "{name} corona shader lost the sprite's shape"
-        );
-    }
-}
-
-/// A lamp's glare is drawn by how much of the lamp is in sight (glare_sight.wgsl), not
-/// depth-tested as a quad moved towards the eye by its whole radius: in 0.3.59 that cut the
-/// quad along every facade beside a street lamp, a bright slab with a hard diagonal edge.
-/// The sight's rows must be the same in the shaders and the Rust side.
-#[test]
-fn the_glare_goes_by_the_lamps_sight() {
-    for (name, src) in [("wgpu", include_str!("../corona.wgsl"))] {
-        assert!(
-            src.contains("textureLoad(t_glare_sight, at, 0).r")
-                && !src.contains("let push = min(size, dist * 0.9);"),
-            "{name} corona shader depth-tests the glare quad again"
-        );
-        let row = format!(
-            "const GLARE_SIGHT_ROW: u32 = {}u;",
-            crate::lighting::GLARE_SIGHT_ROW
-        );
-        assert!(src.contains(&row), "{name} corona shader: the sight's rows");
-    }
-    let row = format!("const ROW: u32 = {}u;", crate::lighting::GLARE_SIGHT_ROW);
-    assert!(include_str!("../glare_sight.wgsl").contains(&row));
 }
 
 /// Where the device cannot read storage buffers in a vertex shader, or none at all, the
@@ -1580,7 +1160,6 @@ fn the_scene_shader_reads_its_arrays_from_textures_without_vertex_storage() {
 /// (#1133, #1154, #1162, #1176).
 #[test]
 fn the_scene_groups_fit_the_sixteen_texture_units_of_opengl() {
-    use wgpu::naga;
     let textures = |e: &[wgpu::BindGroupLayoutEntry]| {
         e.iter()
             .filter(|e| matches!(e.ty, wgpu::BindingType::Texture { .. }))
@@ -1592,12 +1171,11 @@ fn the_scene_groups_fit_the_sixteen_texture_units_of_opengl() {
         ArrayPath::VertexTextures,
         ArrayPath::NoStorage,
     ] {
-        let sixteen = path != ArrayPath::Storage;
-        let n = textures(&camera_layout_entries(path, sixteen)) + material;
+        let n = textures(&camera_layout_entries(path)) + material;
         assert!(n <= 16, "{path:?}: {n} textures");
     }
-    let lamps = textures(&camera_layout_entries(ArrayPath::LightTextures, true)) + material;
-    assert_eq!(lamps, 18);
+    let lamps = textures(&camera_layout_entries(ArrayPath::LightTextures)) + material;
+    assert!(lamps > 16, "{lamps} textures");
     let sixteen = wgpu::DownlevelLimits {
         max_sampled_textures_per_pipeline_layout: 16,
         ..Default::default()
@@ -1609,58 +1187,6 @@ fn the_scene_groups_fit_the_sixteen_texture_units_of_opengl() {
     let gles = wgpu::Limits::downlevel_webgl2_defaults();
     assert!(!crate::device_selection::lamps_fit(&sixteen, &gles));
     assert!(crate::device_selection::lamps_fit(&angle, &gles));
-    // (and nothing is left out where storage buffers carry the arrays)
-    assert_eq!(
-        textures(&camera_layout_entries(ArrayPath::Storage, false)) + material,
-        16
-    );
-    // the entry points that read a texture left out are the enhanced path's, the
-    // probe's, the puddles' and the reflection pass's - none made there
-    let left_out = |src: &str| -> Vec<String> {
-        let module = naga::front::wgsl::parse_str(src).unwrap();
-        let info = naga::valid::Validator::new(
-            naga::valid::ValidationFlags::all(),
-            naga::valid::Capabilities::all(),
-        )
-        .validate(&module)
-        .unwrap();
-        let mut out = Vec::new();
-        for (i, ep) in module.entry_points.iter().enumerate() {
-            let used = info.get_entry_point(i);
-            let reads = module.global_variables.iter().any(|(h, g)| {
-                !used[h].is_empty()
-                    && g.binding.as_ref().is_some_and(|b| {
-                        b.group == 0 && ENHANCED_CAMERA_TEXTURES.contains(&b.binding)
-                    })
-            });
-            if reads {
-                out.push(ep.name.clone());
-            }
-        }
-        out
-    };
-    let only_enhanced = |name: &str| {
-        name.contains("enhanced")
-            || name.contains("probe")
-            || name.contains("puddle")
-            || name.contains("reflections")
-            || name == "fs_sky_cube"
-    };
-    for path in [
-        ArrayPath::VertexTextures,
-        ArrayPath::NoStorage,
-        ArrayPath::LightTextures,
-    ] {
-        let scene = arrays_as_textures(&scene_shader_text(true), path);
-        for src in [scene, sky_shader_source(), corona_shader_source()] {
-            for name in left_out(&src) {
-                assert!(
-                    only_enhanced(&name),
-                    "{path:?}: {name} reads an enhanced texture"
-                );
-            }
-        }
-    }
 }
 
 /// An array texture is written in the rest of a row, whole rows and the start of the
@@ -1693,122 +1219,6 @@ fn array_texture_writes_cover_the_range_once() {
             .map(|s| s.2 as u64 * s.3 as u64)
             .sum();
         assert_eq!(covered, n);
-    }
-}
-
-#[test]
-fn the_sky_is_recomputed_only_when_it_has_moved_on() {
-    let a = atmosphere::SkyInput::default();
-    assert!(!sky_input_differs(&a, &a));
-    // the sun a hundredth of a degree on, a tint that drifts by a thousandth: the same sky
-    let turn = |deg: f32| {
-        glam::Quat::from_axis_angle(a.sun_dir.any_orthonormal_vector(), deg.to_radians())
-            * a.sun_dir
-    };
-    assert!(!sky_input_differs(
-        &a,
-        &atmosphere::SkyInput {
-            sun_dir: turn(0.01),
-            tint: [Vec3::splat(1.001); 3],
-            ..a
-        }
-    ));
-    // a quarter of a degree, some rain, another envir.cfg: a new sky
-    assert!(sky_input_differs(
-        &a,
-        &atmosphere::SkyInput {
-            sun_dir: turn(0.25),
-            ..a
-        }
-    ));
-    assert!(sky_input_differs(
-        &a,
-        &atmosphere::SkyInput { rain: 0.3, ..a }
-    ));
-    assert!(sky_input_differs(
-        &a,
-        &atmosphere::SkyInput {
-            tint: [Vec3::new(1.2, 1.0, 0.9), Vec3::ONE, Vec3::ONE],
-            ..a
-        }
-    ));
-}
-
-#[test]
-fn each_path_gets_its_own_headlights() {
-    let lamp = PointLight {
-        radius: 30.0,
-        color: [1.0, 0.78, 0.46],
-        core: 5.0,
-        ..Default::default()
-    };
-    let stand_in = PointLight {
-        radius: 18.0,
-        intensity: 0.8,
-        mode: LightMode::Vanilla,
-        ..Default::default()
-    };
-    let spot = PointLight {
-        radius: 60.0,
-        intensity: 20.0,
-        direction: Vec3::new(0.0, 2.0, -0.6),
-        cone: [0.97, 0.82],
-        core: 1.0,
-        beam: 24.0,
-        mode: LightMode::Enhanced,
-        ..Default::default()
-    };
-    assert!(drawn_by(&lamp, false) && drawn_by(&lamp, true));
-    assert!(drawn_by(&stand_in, false) && !drawn_by(&stand_in, true));
-    assert!(!drawn_by(&spot, false) && drawn_by(&spot, true));
-    assert!(!drawn_by(
-        &PointLight {
-            intensity: 0.0,
-            ..lamp
-        },
-        true
-    ));
-    // a map light reads as before in the vanilla shader (position, radius, colour)
-    let g = gpu_light(&lamp, Vec3::new(1.0, 2.0, 3.0));
-    assert_eq!(g.pos, [1.0, 2.0, 3.0, 30.0]);
-    assert_eq!(g.color, [1.0, 0.78, 0.46, 1.0]);
-    assert_eq!(g.dir[3], -2.0);
-    assert_eq!(g.extra[1..], [5.0, 0.0, 30.0]);
-    // a spot: no radius for the vanilla shader, the cone and the range for the enhanced
-    let g = gpu_light(&spot, Vec3::ZERO);
-    assert_eq!(g.pos[3], 0.0);
-    assert_eq!(g.extra[3], 60.0);
-    assert!(
-        (Vec3::from_slice(&g.dir[..3]).length() - 1.0).abs() < 1e-5
-            && g.dir[3] == 0.82
-            && g.extra[0] == 0.97
-    );
-    // a headlight's beam gain rides along; a plain lamp has none
-    assert_eq!(g.extra[2], 24.0);
-    assert_eq!(gpu_light(&lamp, Vec3::ZERO).extra[2], 0.0);
-}
-
-#[test]
-fn metering_defaults_are_gentle() {
-    // the light model's exposure leads: the metering corrects well under a stop either
-    // way, so snow stays white and a night stays dark
-    let m = meter_tuning();
-    assert!(m[0] > 0.0 && m[0] < 0.6, "{m:?}");
-    assert!(m[2] <= 2.5 && m[3] <= 6.0, "{m:?}");
-    // (a shortfall is another matter: the eye makes up most of a tunnel's darkness)
-    assert!(METER_SHORTFALL_GAIN > 0.6 && METER_SHORTFALL_GAIN < 1.0);
-    // a snow field metered 1.5 EV over the target is darkened by well under a stop
-    let ev = ((m[1] - (m[1] + 1.5)) * m[0]).clamp(-m[2], m[3]);
-    assert!(ev < 0.0 && ev >= -0.75, "{ev}");
-}
-
-#[test]
-fn half_floats_read_back() {
-    for v in [0.0f32, 1.0, -2.5, 0.5, 1e-3, -3.46] {
-        assert!(
-            (atmosphere::half_to_f32(atmosphere::f16_bits(v)) - v).abs() <= v.abs() * 1e-3 + 1e-6,
-            "{v}"
-        );
     }
 }
 
@@ -1853,308 +1263,6 @@ fn opaque_and_transmapped_materials_ignore_dynamic_alpha() {
         1.0
     );
     assert_eq!(Renderer::clamp_slot_alpha(0.0, AlphaMode::Test, true), 1.0);
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn transparent_led_layer_preserves_the_glow_mask() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-2.0, 4.0, -0.5),
-                Vec3::new(2.0, 4.1, -0.5),
-                Vec3::new(2.0, 4.1, 0.5),
-                Vec3::new(-2.0, 4.0, 0.5),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![
-                glam::Vec2::ZERO,
-                glam::Vec2::X,
-                glam::Vec2::ONE,
-                glam::Vec2::Y,
-            ],
-            ranges: vec![(0, 6, 0)],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            one_sided: false,
-        },
-    );
-    let background = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Opaque,
-        [0.2, 0.2, 0.2, 1.0],
-        true,
-    );
-    renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![background],
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    let bare = renderer
-        .render_to_image(&mut scene, 128, 128, &camera, &lighting)
-        .unwrap();
-    let mask = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 1,
-            height: 1,
-            rgba: vec![255, 255, 255, 0],
-            has_alpha: true,
-        },
-        false,
-    );
-    let material = renderer.add_material_extra(
-        &mut scene,
-        None,
-        AlphaMode::Blend,
-        [1.0; 4],
-        false,
-        Some((mask, true)),
-        None,
-        None,
-        None,
-        [0.0; 3],
-        MaterialExtra {
-            screen: true,
-            led: true,
-            ..Default::default()
-        },
-    );
-    renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    let covered = renderer
-        .render_to_image(&mut scene, 128, 128, &camera, &lighting)
-        .unwrap();
-    let mut max_error = 0;
-    for y in 60..68 {
-        for x in 40..88 {
-            let i = (y * 128 + x) * 4;
-            max_error = max_error.max(bare[i].abs_diff(covered[i]));
-        }
-    }
-    assert!(
-        max_error <= 1,
-        "invisible LED layer makes its background glow: max error {max_error}"
-    );
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn display_behind_a_pane_keeps_its_pixel_contrast() {
-    let mut renderer = smoke_test_renderer();
-    let mut scene = renderer.new_scene();
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-2.0, 4.0, -1.0),
-                Vec3::new(2.0, 4.0, -1.0),
-                Vec3::new(2.0, 4.0, 1.0),
-                Vec3::new(-2.0, 4.0, 1.0),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![
-                glam::Vec2::ZERO,
-                glam::Vec2::X,
-                glam::Vec2::ONE,
-                glam::Vec2::Y,
-            ],
-            ranges: vec![(0, 6, 0)],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            one_sided: false,
-        },
-    );
-    let picture = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 64,
-            height: 32,
-            rgba: (0..32)
-                .flat_map(|y| {
-                    (0..64).flat_map(move |x| {
-                        let c = if x % 4 == 0 || y % 7 == 0 { 220 } else { 0 };
-                        [c, c, c, 255]
-                    })
-                })
-                .collect(),
-            has_alpha: true,
-        },
-        false,
-    );
-    let pane = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 1,
-            height: 1,
-            rgba: vec![0, 0, 0, 184],
-            has_alpha: true,
-        },
-        false,
-    );
-    let glass = renderer.add_material_extra(
-        &mut scene,
-        Some(pane),
-        AlphaMode::Blend,
-        [1.0; 4],
-        true,
-        None,
-        None,
-        None,
-        None,
-        [0.0; 3],
-        MaterialExtra {
-            glass: true,
-            no_z_write: true,
-            ..Default::default()
-        },
-    );
-    let protected_glass = renderer.add_material_extra(
-        &mut scene,
-        Some(pane),
-        AlphaMode::Blend,
-        [1.0; 4],
-        true,
-        None,
-        None,
-        None,
-        None,
-        [0.0; 3],
-        MaterialExtra {
-            screen: true,
-            glass: true,
-            no_z_write: true,
-            ..Default::default()
-        },
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    for led in [false, true] {
-        scene.instances.clear();
-        let material = renderer.add_material_extra(
-            &mut scene,
-            Some(picture),
-            AlphaMode::Blend,
-            [1.0; 4],
-            true,
-            None,
-            None,
-            None,
-            None,
-            [0.0; 3],
-            MaterialExtra {
-                screen: true,
-                led,
-                ..Default::default()
-            },
-        );
-        renderer.add_instance(
-            &mut scene,
-            mesh,
-            DVec3::ZERO,
-            Mat4::IDENTITY,
-            vec![material],
-        );
-        let pane_instance = renderer.add_instance(
-            &mut scene,
-            mesh,
-            DVec3::new(0.0, -0.1, 0.0),
-            Mat4::IDENTITY,
-            vec![glass],
-        );
-        renderer.options.fxaa = false;
-        let plain = renderer
-            .render_to_image(&mut scene, 128, 128, &camera, &lighting)
-            .unwrap();
-        renderer.options.fxaa = true;
-        let antialiased = renderer
-            .render_to_image(&mut scene, 128, 128, &camera, &lighting)
-            .unwrap();
-        let mut error = 0;
-        for y in 55..73 {
-            for x in 38..90 {
-                let i = (y * 128 + x) * 4;
-                for channel in 0..3 {
-                    error = error.max(plain[i + channel].abs_diff(antialiased[i + channel]));
-                }
-            }
-        }
-        assert!(
-            error <= 1,
-            "display blurred through its pane (LED={led}): {error}"
-        );
-        // Identical clear-pane colour, with the display marker held above the mist
-        // range: changing coverage of the marker must not add condensation blur.
-        renderer.set_material(&mut scene, pane_instance, 0, protected_glass);
-        let protected = renderer
-            .render_to_image(&mut scene, 128, 128, &camera, &lighting)
-            .unwrap();
-        let mut mist_error = 0;
-        for y in 55..73 {
-            for x in 38..90 {
-                let i = (y * 128 + x) * 4;
-                for channel in 0..3 {
-                    mist_error =
-                        mist_error.max(antialiased[i + channel].abs_diff(protected[i + channel]));
-                }
-            }
-        }
-        assert!(
-            mist_error <= 1,
-            "clear pane was mistaken for condensation (LED={led}): {mist_error}"
-        );
-    }
 }
 
 #[test]
@@ -2245,7 +1353,7 @@ fn the_lamps_light_the_scene_from_textures_where_storage_buffers_carry_nothing()
         lamps.matches("grid_at(").count(),
         none.matches("grid_at(").count()
     );
-    let entries = camera_layout_entries(ArrayPath::LightTextures, true);
+    let entries = camera_layout_entries(ArrayPath::LightTextures);
     for (binding, sample_type) in [
         (3, wgpu::TextureSampleType::Float { filterable: false }),
         (4, wgpu::TextureSampleType::Uint),
@@ -2259,96 +1367,6 @@ fn the_lamps_light_the_scene_from_textures_where_storage_buffers_carry_nothing()
             matches!(e.ty, wgpu::BindingType::Texture { sample_type: t, .. } if t == sample_type)
         );
     }
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn a_lamp_behind_a_wall_does_not_dazzle_and_one_in_view_still_does() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let wall = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Opaque,
-        [0.5, 0.5, 0.5, 1.0],
-        true,
-    );
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-6.0, -5.0, -1.0),
-                Vec3::new(6.0, -5.0, -1.0),
-                Vec3::new(6.0, 5.0, -1.0),
-                Vec3::new(-6.0, 5.0, -1.0),
-            ],
-            normals: vec![Vec3::Z; 4],
-            uvs: vec![glam::Vec2::splat(0.5); 4],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            ranges: vec![(0, 6, 0)],
-            one_sided: false,
-        },
-    );
-    renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![wall]);
-    let (in_view, behind) = (DVec3::new(2.0, 0.0, 3.0), DVec3::new(-2.0, 0.0, -4.0));
-    scene.lights = [in_view, behind]
-        .map(|position| PointLight {
-            position,
-            radius: 20.0,
-            core: 10.0,
-            intensity: 1.0,
-            ..Default::default()
-        })
-        .to_vec();
-    let camera = Camera {
-        position: DVec3::new(0.0, -0.105, 6.0),
-        yaw: 0.0,
-        pitch: -89.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let night = Lighting {
-        enhanced: true,
-        sun_dir: -Vec3::Z,
-        sun_intensity: 0.0,
-        night: 1.0,
-        shadows: false,
-        detail: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    for _ in 0..2 {
-        renderer
-            .render_to_image(&mut scene, 64, 64, &camera, &night)
-            .unwrap();
-    }
-    let sight = renderer.tone.lamp_sight.as_ref().expect("lamp sight");
-    assert!(
-        sight.seen(in_view) > 0.9,
-        "a lamp in plain view: {}",
-        sight.seen(in_view)
-    );
-    assert!(
-        sight.seen(behind) < 0.1,
-        "a lamp behind the wall: {}",
-        sight.seen(behind)
-    );
 }
 
 #[test]
@@ -2610,17 +1628,13 @@ fn the_reflection_strength_scales_what_an_envmapped_surface_mirrors() {
         },
     );
     renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![paint]);
-    for (mode, classic, enhanced) in [
-        ("vanilla", true, false),
-        ("vanilla+", false, false),
-        ("enhanced", false, true),
-    ] {
+    for (mode, classic) in [("Classic", true), ("Classic Plus", false)] {
         let mut centre = |strength: f32| {
             let lighting = Lighting {
                 shadows: false,
                 fog_density: 0.0,
                 classic,
-                enhanced,
+
                 reflection_strength: strength,
                 ..Default::default()
             };
@@ -2636,154 +1650,11 @@ fn the_reflection_strength_scales_what_an_envmapped_surface_mirrors() {
             full > half + 4 && half > 2,
             "{mode}: change from 0 % at 100 / 50 %: {full} {half} (0 %: {off:?})"
         );
-        if !enhanced {
-            assert!(
-                (off[0] - off[1]).abs() <= 2,
-                "{mode}: nothing mirrored at 0 %: {off:?}"
-            );
-        }
-    }
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn envmapped_paint_with_normals_off_its_faces_mirrors_no_more_than_with_sound_ones() {
-    // (the reflection's own strength, not the tone curve's roll-off of it)
-    let _neutral = crate::lighting::neutral_for_tests();
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 60.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let blue = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 4,
-            height: 4,
-            rgba: [20, 40, 160, 255].repeat(16),
-            has_alpha: false,
-        },
-        false,
-    );
-    let photo = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 4,
-            height: 4,
-            rgba: [200, 200, 200, 255].repeat(16),
-            has_alpha: false,
-        },
-        false,
-    );
-    let paint = renderer.add_material_env(
-        &mut scene,
-        Some(blue),
-        AlphaMode::Opaque,
-        [1.0; 4],
-        false,
-        None,
-        None,
-        None,
-        Some((photo, 0.1)),
-    );
-    let mut mirrored = |normal: Vec3| {
-        let mesh = renderer.add_mesh(
-            &mut scene,
-            &MeshData {
-                positions: vec![
-                    Vec3::new(-3.0, 5.0, -3.0),
-                    Vec3::new(3.0, 5.0, -3.0),
-                    Vec3::new(3.0, 5.0, 3.0),
-                    Vec3::new(-3.0, 5.0, 3.0),
-                ],
-                normals: vec![normal.normalize(); 4],
-                uvs: vec![glam::Vec2::splat(0.5); 4],
-                ranges: vec![(0, 6, 0)],
-                indices: vec![0, 1, 2, 0, 2, 3],
-                one_sided: false,
-            },
+        assert!(
+            (off[0] - off[1]).abs() <= 2,
+            "{mode}: nothing mirrored at 0 %: {off:?}"
         );
-        let i = renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![paint]);
-        let [none, full] = [0.0, 1.0].map(|strength| {
-            let lighting = Lighting {
-                shadows: false,
-                fog_density: 0.0,
-                enhanced: true,
-                reflection_strength: strength,
-                ..Default::default()
-            };
-            let rgba = renderer
-                .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-                .unwrap();
-            [0, 1, 2].map(|c| rgba[(32 * 64 + 32) * 4 + c] as i32)
-        });
-        renderer.remove_instance(&mut scene, i);
-        (0..3).map(|c| (full[c] - none[c]).abs()).sum::<i32>()
-    };
-    let sound = mirrored(-Vec3::Y);
-    let off = mirrored(Vec3::new(1.0, -0.15, 0.0));
-    assert!(
-        sound >= 4,
-        "the paint mirrors nothing to compare with: {sound}"
-    );
-    assert!(
-        off <= 2 * sound + 6,
-        "normals along the face mirrored {off} where sound ones mirror {sound}"
-    );
-}
-
-#[test]
-fn traced_reflections_restore_the_probe_on_a_reflective_hit() {
-    // A ray that meets another traced surface reads the picture with that surface's own
-    // reflection taken out. A polished headlamp bowl reflecting itself must not turn black,
-    // so the screen-space hit path puts the removed probe share back (#3144).
-    let src = include_str!("../rt_reflect.wgsl");
-    assert!(
-        src.contains(
-            "fn missing_reflection(sc: vec3<f32>, d: vec3<f32>, nh: vec3<f32>) -> vec3<f32>"
-        ),
-        "the reflection shader no longer restores a hit's removed probe reflection"
-    );
-    assert!(
-        src.contains("missing_reflection(sc, d, nh)"),
-        "the screen-space hit path does not use the restored reflection"
-    );
-    assert!(
-        src.contains("reflect(-v, nf)")
-            && src.contains("textureLoad(t_depth, q, 0)")
-            && src.contains("world_pos(")
-            && src.contains("let v = normalize(p.eye.xyz - hit_pos)"),
-        "the restored probe must use the camera's view direction from world_pos, not the reflected ray"
-    );
-    assert!(
-        src.contains("textureLoad(t_gbuf, q, 0)")
-            && src.contains("let share = 1.0 - smoothstep(0.35, 0.75, rough)"),
-        "the restored reflection is not scaled by the hit's traced share"
-    );
-    assert!(
-        src.contains("if (sc.x != 1.0)"),
-        "a cut-out gap could restore another surface's reflection"
-    );
+    }
 }
 
 #[test]
@@ -2847,14 +1718,7 @@ fn the_rain_and_snow_shaders_translate_to_glsl_with_a_float_roof_map() {
             "return textureLoad(roof_map, t, 0); }",
         )
     };
-    for src in [
-        rain_shader_source(),
-        snow_shader_source(),
-        lean_rain(rain_shader_source()),
-        lean_snow(snow_shader_source()),
-    ]
-    .map(depth)
-    {
+    for src in [rain_shader_source(), snow_shader_source()].map(depth) {
         assert!(
             glsl_of(&src).is_err_and(|e| e.contains("epth")),
             "{:?}",

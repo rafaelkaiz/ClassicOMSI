@@ -1,19 +1,15 @@
 //! The sun's shadow cascades of a frame: which are redrawn (and with which light
 //! matrices), and what each of them draws.
 
-use super::shadow::{LampSigs, lamp_item_hash};
 use super::*;
 
-/// Solid casters are left out of the near and close maps when the window traces its own
-/// shadows instead. Mirror frames read the maps rather than tracing, so keep those casters
-/// in the maps whenever the mirrors are set to show shadows.
-fn traced_away_from_maps(rt_frame: bool, moon_shadows: bool, mirror_shadow_maps: bool) -> bool {
-    rt_frame && !moon_shadows && !mirror_shadow_maps
-}
+/// The shadow casters' lists of a frame: the near, far and close cascades, and last the
+/// precipitation's roof map (`passes::precip_map`).
+pub(crate) const SHADOW_LISTS: usize = 4;
+pub(crate) const PRECIP_LIST: usize = 3;
 
 /// The shadow cascades of a frame (see `Renderer::plan_shadow_cache`).
 pub(crate) struct ShadowPlan {
-    pub moon_shadows: bool,
     pub shadows: bool,
     pub draw_shadows: bool,
     pub redraw_near: bool,
@@ -78,23 +74,19 @@ impl Renderer {
     pub(crate) fn plan_shadow_cache(&self, scene: &Scene, f: &FrameCtx) -> ShadowPlan {
         let (lighting, cam_rel, projection, second_eye) =
             (f.lighting, f.cam_rel, f.projection, f.second_eye);
-        let enhanced_frame = f.enhanced_frame;
+
         // sun shadow map: an orthographic box around the camera, looking along the sun (by
         // night along the moon, see `Lighting::casts_moon_shadows`)
-        let moon_shadows = enhanced_frame && lighting.casts_moon_shadows();
-        let sun = if moon_shadows {
-            lighting.moon_dir.normalize_or_zero()
-        } else {
-            lighting.sun_dir.normalize_or_zero()
-        };
-        let casts = lighting.casts_sun_shadows() || moon_shadows;
+
+        let sun = lighting.sun_dir.normalize_or_zero();
+        let casts = lighting.casts_sun_shadows();
         // A mirror's picture (a texture, no overlays) has no shadow pass: it looks the window's
         // cascades up as they were last drawn, with their own matrices. They are the sun's
         // for this origin, or the mirror has no shadows (the first frames, a moved origin).
         if !f.with_overlays
             && projection.is_none()
             && f.exclude_texture.is_some()
-            && (self.options.mirror_shadows || self.options.mirror_enhanced)
+            && (self.options.mirror_shadows)
             && casts
         {
             let (near, _, near_origin, near_sun) = self.shadows.shadow_near_cache.get();
@@ -109,7 +101,7 @@ impl Renderer {
                 && same(close_origin, close_sun);
             return ShadowPlan {
                 precip: None,
-                moon_shadows,
+
                 shadows: kept,
                 draw_shadows: false,
                 redraw_near: false,
@@ -240,15 +232,12 @@ impl Renderer {
         let raining = scene.rainfall.rate > 0.001
             && !f.env.no_rain
             && self
-                .main_pass(f.enhanced, f.reflection_frame, f.eye_color)
+                .main_pass(f.reflection_frame)
                 .rain_fall_pipeline
                 .is_some();
         let snowing = lighting.snowfall > 0.01
             && !f.env.no_snowfall
-            && self
-                .main_pass(f.enhanced, f.reflection_frame, f.eye_color)
-                .snow_pipeline
-                .is_some();
+            && self.main_pass(f.reflection_frame).snow_pipeline.is_some();
         let precip = ((raining || snowing)
             && f.with_overlays
             && projection.is_none()
@@ -257,7 +246,7 @@ impl Renderer {
             .then(|| precip_matrix(cam_rel));
         ShadowPlan {
             precip,
-            moon_shadows,
+
             shadows,
             draw_shadows,
             redraw_near,
@@ -277,39 +266,17 @@ impl Renderer {
         sh: &ShadowPlan,
         list: &mut Vec<u32>,
     ) -> [Vec<Batch>; SHADOW_LISTS] {
-        let (camera, cam_rel, rt_frame) = (f.camera, f.cam_rel, f.rt_frame);
-        let mirror_shadow_maps = self.options.mirror_shadows || self.options.mirror_enhanced;
-        let (moon_shadows, draw_shadows, redraw_near, redraw_far) = (
-            sh.moon_shadows,
-            sh.draw_shadows,
-            sh.redraw_near,
-            sh.redraw_far,
-        );
+        let (camera, cam_rel) = (f.camera, f.cam_rel);
+        let (draw_shadows, redraw_near, redraw_far) =
+            (sh.draw_shadows, sh.redraw_near, sh.redraw_far);
         let (light_view_proj, light_view_proj_far, light_view_proj_close) = (
             sh.light_view_proj,
             sh.light_view_proj_far,
             sh.light_view_proj_close,
         );
-        let lamp_shadows = &f.lamp_shadows;
         let debug_draws = f.env.debug_draws;
-        // near, far, close
-        // (3..: each street lamp's map, every caster within that lamp's reach under its head;
-        // a source embedded in a pole's fixture leaves its own fixture out, see `PointLight::shadow_owner`)
+        // near, far, close, and the precipitation's roof map
         let mut shadow_batches: [Vec<Batch>; SHADOW_LISTS] = std::array::from_fn(|_| Vec::new());
-        let lamp_reaches = |l: &LampShadow, c: Vec3, r: f32| l.reaches(c, r);
-        // (a sphere round every lamp's reach, tried first: most of the instances in a lit block
-        // are out of all the forty-four maps' reach at once)
-        let lamp_union = LampShadow::union_sphere(lamp_shadows);
-        let lamp_reach = |c: Vec3, r: f32| {
-            lamp_union.is_none_or(|(uc, ur)| (c - uc).length() < ur + r)
-                && lamp_shadows.iter().any(|l| lamp_reaches(l, c, r))
-        };
-        // (what stands still in the player's vehicle, for its saloon lamps' tiles)
-        if let Some(cabin) = lamp_shadows.iter().find_map(|l| l.cabin.as_ref()) {
-            self.shadows.cabin_motion.borrow_mut().update(scene, cabin);
-        }
-        let motion = self.shadows.cabin_motion.borrow();
-        let still: &[bool] = &motion.still;
         // an instance's screen size as the camera pass measures it for the LOD choice
         let lod_fov = camera.fov_deg.to_radians().max(1e-3);
         let lod_size = |inst: &Instance| -> f32 {
@@ -348,15 +315,10 @@ impl Renderer {
         let omsi_shadow_casters = self.options.omsi_shadow_casters;
         // (the lists are filled in place, block after block of the instances: a fresh list
         // per block was a few hundred small allocations a frame and every item copied twice)
-        // (what each street lamp's tile draws, summed up: the tile is kept while it stays the
-        // same, see `LampTiles`; bending foliage changes every frame)
-        let windy = f.lighting.windy_trees;
         let casters = |span: std::ops::Range<usize>,
                        out: &mut [Vec<DrawItem>; SHADOW_LISTS],
-                       ranges: &mut Vec<(u8, u32, u32, usize, u32)>,
-                       sig: &mut LampSigs| {
-            let first = span.start;
-            for (at, inst) in scene.instances[span].iter().enumerate() {
+                       ranges: &mut Vec<(u8, u32, u32, usize, u32)>| {
+            for inst in &scene.instances[span] {
                 // (the roof map takes the ground and the roads as well, which cast no shadow:
                 // the splashes land on them, see rain.wgsl `splash`)
                 let caster = inst.casts_shadow && !(omsi_shadow_casters && !inst.omsi_caster);
@@ -393,10 +355,6 @@ impl Renderer {
                 // most frames only the close cascade (30 m round the camera) is drawn, and
                 // most of a city's instances lie outside it - looking up the materials of
                 // every one of them first was most of this planning's time.
-                let lamp_hit = caster
-                    && !lamp_shadows.is_empty()
-                    && !(m.bounds_radius > 0.0 && m.bounds_radius < 0.1)
-                    && lamp_reach(c, r);
                 let mut hits = [false; 3];
                 for (cascade, &(range, lvp, min_radius)) in boxes.iter().enumerate() {
                     if !active[cascade] {
@@ -434,7 +392,7 @@ impl Renderer {
                         && lc.x.abs() <= 1.0 + rr
                         && lc.y.abs() <= 1.0 + rr
                 });
-                if !lamp_hit && !roof_hit && hits == [false; 3] {
+                if !roof_hit && hits == [false; 3] {
                     continue;
                 }
                 ranges.clear();
@@ -458,90 +416,10 @@ impl Renderer {
                     if cut_body {
                         kind = PIPE_ALPHA_TEST;
                     }
-                    // (Enhanced+: what is solid casts its shadow by the traced rays; the
-                    // close and near maps keep the cut-out leaves and fences, whose texels
-                    // the rays cannot see. Mirrors read the maps instead of tracing, so
-                    // they still need the solid casters there.)
-                    if traced_away_from_maps(rt_frame, moon_shadows, mirror_shadow_maps)
-                        && kind == PIPE_OPAQUE
-                    {
-                        kind = PIPE_KINDS;
-                    }
                     ranges.push((kind, ri as u32, *slot, mat_id, mat.look));
-                }
-                if lamp_hit {
-                    // (each lamp's map takes the casters within its own reach: one list
-                    // drawn into every map cost each lamp the others' casters as well)
-                    for light in lamp_shadows.iter() {
-                        let k = light.slot;
-                        if (light.owner.is_some() && light.owner == inst.shadow_owner)
-                            || !lamp_reaches(light, c, r)
-                        {
-                            continue;
-                        }
-                        // (the parts of the vehicle whose headlamps these are cast nothing: the
-                        // lamps stand in them)
-                        if light.hosts
-                            && inst.roof.is_some()
-                            && (c - light.position).length() < r + 0.4
-                        {
-                            continue;
-                        }
-                        // (a saloon lamp's tile holds what stands still in the vehicle, see `CabinMotion`)
-                        if light.cabin.is_some() && !still.get(first + at).copied().unwrap_or(false)
-                        {
-                            continue;
-                        }
-                        for &(kind, ri, slot, mat_id, look) in ranges.iter() {
-                            let kind = if kind == PIPE_KINDS {
-                                PIPE_OPAQUE
-                            } else {
-                                kind
-                            };
-                            let (material, look) = depth_only_material(kind, mat_id, look);
-                            out[3 + k].push(DrawItem {
-                                pipe: kind,
-                                mesh: inst.mesh as u32,
-                                range: ri,
-                                material,
-                                look,
-                                entry: (inst.base + slot) | ((k as u32) << LAMP_ENTRY_BITS),
-                            });
-                            let alpha = inst.slot_alpha.get(slot as usize).copied().unwrap_or(1.0);
-                            sig.add(
-                                k,
-                                lamp_item_hash(
-                                    inst,
-                                    m.pose,
-                                    kind,
-                                    ri,
-                                    material,
-                                    look,
-                                    alpha,
-                                    light
-                                        .cabin
-                                        .as_ref()
-                                        .map(|c| (&c.to_local, scene.render_origin)),
-                                ),
-                            );
-                            if windy
-                                && scene
-                                    .materials
-                                    .get(mat_id)
-                                    .is_some_and(|m| m.uniform.sway[0] >= 0.5)
-                            {
-                                sig.volatile |= 1u64 << k;
-                            }
-                        }
-                    }
                 }
                 if roof_hit {
                     for &(kind, ri, slot, mat_id, look) in ranges.iter() {
-                        let kind = if kind == PIPE_KINDS {
-                            PIPE_OPAQUE
-                        } else {
-                            kind
-                        };
                         let (material, look) = depth_only_material(kind, mat_id, look);
                         out[PRECIP_LIST].push(DrawItem {
                             pipe: kind,
@@ -565,15 +443,6 @@ impl Renderer {
                         );
                     }
                     for &(kind, ri, slot, mat_id, look) in ranges.iter() {
-                        let kind = if kind == PIPE_KINDS {
-                            if cascade != 1 {
-                                continue;
-                            }
-                            PIPE_OPAQUE
-                        } else {
-                            kind
-                        };
-                        // (after the remap: a traced-opaque one is drawn as the opaque it is)
                         let (material, look) = depth_only_material(kind, mat_id, look);
                         out[cascade].push(DrawItem {
                             pipe: kind,
@@ -587,7 +456,7 @@ impl Renderer {
                 }
             }
         };
-        if active.iter().any(|a| *a) || !lamp_shadows.is_empty() || precip_box.is_some() {
+        if active.iter().any(|a| *a) || precip_box.is_some() {
             let n = scene.instances.len();
             let parts = instance_parts(self.encoding_pool.as_ref(), n);
             let chunk = n.div_ceil(parts).div_ceil(CULL_BLOCK) * CULL_BLOCK;
@@ -595,45 +464,35 @@ impl Renderer {
             let lit = |b: usize| {
                 blocks.as_ref().is_none_or(|bl| {
                     let (c, r) = bl[b];
-                    lamp_reach(c, r)
-                        || precip_box.is_some_and(|pm| {
-                            let lc = pm.project_point3(c);
-                            let rr = r / PRECIP_RANGE;
-                            lc.x.abs() <= 1.0 + rr && lc.y.abs() <= 1.0 + rr
-                        })
-                        || boxes.iter().enumerate().any(|(k, &(range, lvp, _))| {
-                            let lc = lvp.project_point3(c);
-                            let rr = r / range;
-                            active[k] && lc.x.abs() <= 1.0 + rr && lc.y.abs() <= 1.0 + rr
-                        })
+                    precip_box.is_some_and(|pm| {
+                        let lc = pm.project_point3(c);
+                        let rr = r / PRECIP_RANGE;
+                        lc.x.abs() <= 1.0 + rr && lc.y.abs() <= 1.0 + rr
+                    }) || boxes.iter().enumerate().any(|(k, &(range, lvp, _))| {
+                        let lc = lvp.project_point3(c);
+                        let rr = r / range;
+                        active[k] && lc.x.abs() <= 1.0 + rr && lc.y.abs() <= 1.0 + rr
+                    })
                 })
             };
             let mut found: [Vec<DrawItem>; SHADOW_LISTS] = std::array::from_fn(|_| Vec::new());
-            let mut sigs = LampSigs::default();
-            for (part, sig) in run_parts(self.encoding_pool.as_ref(), parts, |p| {
+            for part in run_parts(self.encoding_pool.as_ref(), parts, |p| {
                 let mut out: [Vec<DrawItem>; SHADOW_LISTS] = std::array::from_fn(|_| Vec::new());
-                let mut sig = LampSigs::default();
                 let mut ranges = Vec::new();
                 let end = ((p + 1) * chunk).min(n);
                 let mut b = p * chunk;
                 while b < end {
                     let next = (b + CULL_BLOCK).min(end);
                     if lit(b / CULL_BLOCK) {
-                        casters(b..next, &mut out, &mut ranges, &mut sig);
+                        casters(b..next, &mut out, &mut ranges);
                     }
                     b = next;
                 }
-                (out, sig)
+                out
             }) {
                 for (a, b) in found.iter_mut().zip(part) {
                     a.extend(b);
                 }
-                sigs.merge(&sig);
-            }
-            if !lamp_shadows.is_empty() {
-                let mut tiles = self.shadows.lamp_tiles.get();
-                tiles.frame = sigs;
-                self.shadows.lamp_tiles.set(tiles);
             }
             for cascade in 0..SHADOW_LISTS {
                 if cascade < 3 && !active[cascade] {
@@ -676,16 +535,6 @@ mod tests {
             far += p.far_due() as u32;
         }
         assert_eq!((near, far), (200, 100));
-    }
-
-    /// A mirror reads the window's maps, so solid casters stay in the near and close
-    /// cascades rather than being traced away for the window alone.
-    #[test]
-    fn mirror_shadows_keep_opaque_casters_in_the_maps() {
-        assert!(traced_away_from_maps(true, false, false));
-        assert!(!traced_away_from_maps(true, false, true));
-        assert!(!traced_away_from_maps(true, true, false));
-        assert!(!traced_away_from_maps(false, false, false));
     }
 
     /// A still point keeps its place among the map's texels while the camera moves by

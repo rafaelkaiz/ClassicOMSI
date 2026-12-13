@@ -3200,8 +3200,8 @@ fn setting_key(k: &str) -> String {
 // (the language table lives in omsi-cfg, below the input crate that needs it too)
 pub use omsi_cfg::lang::{LANGUAGES, language_code, language_iso};
 
-/// `vanilla` (as OMSI 2), `vanilla_plus`, `enhanced` or `enhanced_plus`, from the ways a file
-/// may spell them (as the game's `settings::graphics_mode`).
+/// `classic` (as OMSI 2) or `classic_plus`, from the ways a file may spell them
+/// (as the game's `settings::graphics_mode`).
 pub fn graphics_mode(v: &str) -> &'static str {
     match v
         .trim()
@@ -3209,80 +3209,49 @@ pub fn graphics_mode(v: &str) -> &'static str {
         .replace(['-', ' '], "_")
         .as_str()
     {
-        "enhanced_plus" | "enhanced+" | "enhancedplus" | "enhanced_+" | "2" => "enhanced_plus",
-        "enhanced" | "1" => "enhanced",
-        "vanilla" | "classic" | "original" | "omsi" | "omsi2" | "omsi_2" => "vanilla",
-        _ => "vanilla_plus",
+        "classic" | "vanilla" | "original" | "omsi" | "omsi2" | "omsi_2" => "classic",
+        _ => "classic_plus",
     }
 }
 
-/// The graphics mode a settings page's `v` draws with, ray tracing counted as a mode of its own:
-/// `vanilla`, `vanilla_plus`, `enhanced`, or `enhanced_plus` for Enhanced with Real-Time Ray
-/// Tracing on (what the code that tunes for the traced picture asks).
+/// The graphics mode a settings page's `v` draws with.
 pub fn effective_mode(v: &Value) -> &'static str {
-    let g = graphics_mode(
+    graphics_mode(
         v.get("graphics")
             .and_then(|x| x.as_str())
-            .unwrap_or("vanilla_plus"),
-    );
-    if g == "enhanced"
-        && v.get("ray_tracing")
-            .and_then(|x| x.as_bool())
-            .unwrap_or(false)
-    {
-        "enhanced_plus"
-    } else {
-        g
-    }
+            .unwrap_or("classic_plus"),
+    )
 }
 
 /// The Graphics settings' quality presets: Low, Medium, High, Extra, Max and Ultra, shared by the
-/// launcher and the game's options. A preset sets the graphics mode as well - Low is Vanilla (as
-/// OMSI 2 draws), Medium Vanilla+ (the defaults), High and above Enhanced - and, in Enhanced, how
-/// much of its light is switched on: High enables the street lamps' shadows, Extra the clouds' shadow, the
-/// glow of lights, the street light and the reflections in full, Max every light's shadows and the
-/// mirrors drawn as the picture, Ultra Real-Time Ray Tracing on top of all of it. Each is a step up in cost and the
-/// light's own shadows (cached tiles, a handful of passes) are far from the dearest of them. The
-/// texture memory is left as it is.
+/// launcher and the game's options. A preset sets the graphics mode as well - Low is Classic (as
+/// OMSI 2 draws), the others Classic Plus, Medium with its defaults. Each is a step up in cost.
+/// The texture memory is left as it is.
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
-    let graphics = [
-        "vanilla",
-        "vanilla_plus",
-        "enhanced",
-        "enhanced",
-        "enhanced",
-        "enhanced",
-    ];
-    let msaa = [1, 2, 2, 4, 4, 4];
+    let msaa = [1, 2, 4, 4, 4, 8];
     let scale = ["0.75", "auto", "auto", "auto", "auto", "auto"];
-    let anisotropy = [2, 8, 8, 8, 16, 16];
-    let shadow = [512, 2048, 2048, 2048, 4096, 4096];
-    let mirror = [128, 256, 256, 512, 512, 512];
-    let refresh = ["eco", "full", "full", "full", "full", "full"];
+    let anisotropy = [2, 8, 16, 16, 16, 16];
+    let shadow = [512, 2048, 2048, 4096, 4096, 4096];
+    let shadow_distance = ["normal", "normal", "normal", "far", "far", "farthest"];
+    let mirror = [128, 256, 512, 512, 1024, 1024];
+    let refresh = ["eco", "full", "full", "full", "full", "every"];
     let view = ["300", "auto", "auto", "auto", "2000", "2000"];
     let obj_size = [0.03, 0.013, 0.013, 0.01, 0.005, 0.005];
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
     let rain = ["low", "high", "high", "high", "high", "high"];
-    let light_shadows = ["off", "off", "street", "street", "all", "all"];
-    let street_light = ["off", "off", "off", "auto", "on", "on"];
-    let puddles = ["off", "high", "low", "high", "high", "high"];
-    let mirror_quality = [
-        "standard", "standard", "standard", "standard", "enhanced", "enhanced",
-    ];
+    let puddles = ["off", "high", "high", "high", "high", "high"];
     std::array::from_fn(|i| {
         let low = i == 0;
-        let preset = json!({
-            "graphics": graphics[i], "ray_tracing": i == 5, "msaa": msaa[i], "anisotropy": anisotropy[i],
-            "shadow_size": shadow[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low, "detailed_trees": !low,
+        let mut preset = json!({
+            "graphics": if low { "classic" } else { "classic_plus" }, "msaa": msaa[i], "anisotropy": anisotropy[i],
+            "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low, "detailed_trees": !low,
             "view_distance": view[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
-            "mirror_size": mirror[i], "mirror_refresh": refresh[i], "mirror_quality": mirror_quality[i], "render_scale": scale[i],
-            "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 1.0, "road_glare": 1.0, "traffic_headlights": 1.0,
-            "light_shadows": light_shadows[i], "cloud_shadows": i >= 3, "light_glow": i >= 3, "volumetric_fog": true,
-            "street_light": street_light[i], "puddles": puddles[i],
+            "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
+            "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 1.0, "traffic_headlights": 1.0,
+            "puddles": puddles[i],
         });
-        let mut preset = preset;
-        // (Low is Vanilla, which draws no ambient occlusion or detail grain: it leaves them as
+        // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
         if low {
             for k in ["ssao", "detail_textures"] {
@@ -3323,33 +3292,6 @@ pub fn shadow_distance(x: &str) -> &'static str {
     }
 }
 
-/// The enhanced clouds' quality: `low`, else `high` (as the game's `settings::cloud_quality`).
-fn cloud_quality(x: &str) -> &'static str {
-    if x.trim().eq_ignore_ascii_case("low") {
-        "low"
-    } else {
-        "high"
-    }
-}
-
-/// Which lights cast shadows: `off` or `all`, else `street` (as the game's `settings::light_shadows`).
-fn light_shadows(x: &str) -> &'static str {
-    match x.trim().to_ascii_lowercase().as_str() {
-        "off" | "0" | "none" | "false" => "off",
-        "all" | "2" | "every" | "max" => "all",
-        _ => "street",
-    }
-}
-
-/// The street-scale light: `on` or `off`, else `auto` (as the game's `settings::street_light`).
-fn street_light(x: &str) -> &'static str {
-    match x.trim().to_ascii_lowercase().as_str() {
-        "on" | "1" | "true" => "on",
-        "off" | "0" | "false" => "off",
-        _ => "auto",
-    }
-}
-
 /// The rain's quality: `medium` or `low`, else `high` (as the game's `settings::rain_quality`).
 fn rain_quality(x: &str) -> &'static str {
     match x.trim().to_ascii_lowercase().as_str() {
@@ -3367,16 +3309,6 @@ fn mirror_refresh(x: &str) -> &'static str {
         "eco" | "economy" => "eco",
         "every" | "every_frame" => "every",
         _ => "full",
-    }
-}
-
-/// How the mirrors are shaded in the Enhanced pictures: `standard` (the plain light) or
-/// `enhanced` (as the window's picture).
-fn mirror_quality(x: &str) -> &'static str {
-    if x.trim().eq_ignore_ascii_case("enhanced") {
-        "enhanced"
-    } else {
-        "standard"
     }
 }
 
@@ -3528,19 +3460,10 @@ fn graphics_and_interface_defaults(v: &mut Value) {
     v["fsr_quality"] = json!("quality");
     v["fsr_sharpness"] = json!(0.8);
     v["dlss_sharpness"] = json!(DLSS_SHARPNESS);
-    v["street_light"] = json!("off");
-    v["ray_tracing"] = json!(false);
-    v["rt_gi"] = json!(false);
-    v["light_shadows"] = json!("off");
-    v["cloud_shadows"] = json!(false);
-    v["light_glow"] = json!(false);
-    v["volumetric_fog"] = json!(true);
-    v["ground_bump"] = json!(false);
     v["pause_quick_actions"] = json!("default");
     // (the interface theme's id: "openomsi" is ClassicOMSI's own look)
     v["ui_theme_pack"] = json!("openomsi");
     v["ui_theme"] = json!("dark");
-    v["road_glare"] = json!(1.0);
     v["traffic_headlights"] = json!(1.0);
     v["puddles"] = json!("high"); // (apart: the literal above is at the json! macro's recursion limit)
     v["shadow_distance"] = json!("normal");
@@ -3578,7 +3501,6 @@ fn display_defaults(v: &mut Value) {
     v["vr_head_smoothing_ms"] = json!(0);
     v["vr_mirror_rate"] = json!(16);
     v["mirror_refresh"] = json!("full");
-    v["mirror_quality"] = json!("standard");
     v["vr_desktop_mirror"] = json!(true);
     v["discord_status"] = json!(false); // (it tells friends the map, bus and line: only when asked)
     for k in [
@@ -3594,7 +3516,7 @@ fn display_defaults(v: &mut Value) {
 }
 
 pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
-    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "enhanced": false, "graphics": "vanilla_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "simple", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "cloud_quality": "high", "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
+    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "simple", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
     v["rear_door_boarding"] = json!(false);
     // (#2037: five speakers for the [3d] sounds - set apart, the `json!` above is already as
     // deep as the macro may go)
@@ -3663,10 +3585,9 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
     v["time_format"] = json!("24h");
     // the trees' foliage bends and sways in the weather's wind
     v["windy_trees"] = json!(true);
-    v["stars_twinkle"] = json!(true);
     v["detailed_trees"] = json!(true);
     v["road_snow"] = json!(false); // opt-in; off preserves the weather's classic snow on roads
-    v["procedural_dirt"] = json!(true); // Enhanced: road dirt where it lands, in place of the buses' own (#1386)
+    v["procedural_dirt"] = json!(true); // road dirt where it lands, in place of the buses' own (#1386)
     v["sim_thread"] = json!(false); // (switched in the game's Display menu, saved through this writer)
     v["mirror_hud_blinkers"] = json!(false);
     v["mirror_hud_every_frame"] = json!(false);
@@ -3774,10 +3695,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
         ("head_tracking_invert_x", json!(false)),
         ("head_tracking_invert_y", json!(false)),
         ("head_tracking_invert_z", json!(false)),
-        ("led_glow", json!(6)),
-        ("led_mips", json!(1.3)),
-        ("night_brightness", json!(0.0)),
-        ("nightmap_glow", json!(0.0)),
         ("ui_scale", json!(1.0)),
         ("ui_scale_window", json!(true)),
         ("chat_size", json!(1.0)),
@@ -3969,13 +3886,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
                 )
             }
             "mirror_refresh" => v[&k] = json!(mirror_refresh(val)),
-            "mirror_quality" => v[&k] = json!(mirror_quality(val)),
-            "cloud_quality" => v[&k] = json!(cloud_quality(val)),
-            "street_light" => v[&k] = json!(street_light(val)),
-            "ray_tracing" | "rt" => v["ray_tracing"] = json!(b(val)),
-            "rt_gi" => v[&k] = json!(b(val)),
-            "light_shadows" => v[&k] = json!(light_shadows(val)),
-            "cloud_shadows" | "light_glow" | "volumetric_fog" => v[&k] = json!(b(val)),
             "rain_quality" => v[&k] = json!(rain_quality(val)),
             "vehicle_smoke" => v[&k] = json!(vehicle_smoke(val)),
             "puddles" => v[&k] = json!(puddles(val)),
@@ -4031,9 +3941,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             "ssao"
             | "shadows"
             | "shadow_blobs"
-            | "lamp_shadows"
             | "navigator"
-            | "enhanced"
             | "triple_screen"
             | "triple_span"
             | "triple_hud_center"
@@ -4044,7 +3952,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             | "vsync"
             | "exact_fare"
             | "detail_textures"
-            | "ground_bump"
             | "texture_compression"
             | "chat"
             | "tooltips"
@@ -4339,17 +4246,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             | "cross_platform_launcher" => v[&k] = json!(b(val)),
             // (how much of the mip chain an LED panel is held at, 0..4; a file from before
             // it was a number says 1 or 0)
-            "led_mips" => {
-                v[&k] = json!(
-                    val.trim()
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|x| x.is_finite())
-                        .map(|x| x.clamp(0.0, 4.0))
-                        .unwrap_or(1.3)
-                )
-            }
-            "led_glow" => v[&k] = json!(val.parse::<i64>().map(|x| x.clamp(0, 15)).unwrap_or(6)),
             "remote_cockpit_port" => {
                 v[&k] = json!(
                     val.trim()
@@ -4357,16 +4253,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
                         .ok()
                         .filter(|p| *p > 0)
                         .unwrap_or(8642)
-                )
-            }
-            "night_brightness" => {
-                v[&k] = json!(
-                    val.trim()
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|x| x.is_finite())
-                        .map(|x| x.clamp(0.0, 3.0))
-                        .unwrap_or(0.0)
                 )
             }
             "brightness" => {
@@ -4379,16 +4265,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
                         .unwrap_or(1.0)
                 )
             }
-            "nightmap_glow" => {
-                v[&k] = json!(
-                    val.trim()
-                        .parse::<f64>()
-                        .ok()
-                        .filter(|x| x.is_finite())
-                        .map(|x| x.clamp(0.0, 4.0))
-                        .unwrap_or(0.0)
-                )
-            }
             "reflections" => {
                 v[&k] = json!(
                     val.parse::<f64>()
@@ -4397,7 +4273,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
                         .map_or_else(|| if b(val) { 1.0 } else { 0.0 }, |x| x.clamp(0.0, 1.0))
                 )
             }
-            "road_glare" | "traffic_headlights" => {
+            "traffic_headlights" => {
                 v[&k] = json!(
                     val.parse::<f64>()
                         .ok()
@@ -4585,7 +4461,6 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             "sim_thread" => v[&k] = json!(b(val)),
             "mirror_hud" => v[&k] = json!(val.trim().parse::<u8>().map(|x| x.min(7)).unwrap_or(0)),
             "windy_trees"
-            | "stars_twinkle"
             | "rain_lights"
             | "window_frost"
             | "detailed_trees"
@@ -4658,22 +4533,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             _ => {}
         }
     }
-    // a file without `graphics` (older builds) says only `enhanced`; its vanilla renderer is
-    // what is now Vanilla+
-    let g = graphics.unwrap_or(if v["enhanced"] == json!(true) {
-        "enhanced"
-    } else {
-        "vanilla_plus"
-    });
-    // (a file of the days of Enhanced+ names it as a mode: it is Enhanced with ray tracing on)
-    let g = if g == "enhanced_plus" {
-        v["ray_tracing"] = json!(true);
-        "enhanced"
-    } else {
-        g
-    };
-    v["graphics"] = json!(g);
-    v["enhanced"] = json!(g == "enhanced");
+    v["graphics"] = json!(graphics.unwrap_or("classic_plus"));
     // before version 2 the launcher wrote its old default `boarding=pay` for everybody
     // (passengers then waited at the cash desk for the driver): the game reads that as auto
     if version < 2 && v["boarding"] == "pay" {
@@ -4682,7 +4542,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
     if version == 3 && v["passenger_animation"] == "enhanced" {
         v["passenger_animation"] = json!("original");
     }
-    if version < 5 && v["graphics"] == "vanilla" && v["shadows"] == true {
+    if version < 5 && v["graphics"] == "classic" && v["shadows"] == true {
         v["shadows"] = json!(false);
     }
     // before version 6 the launcher wrote `passenger_mass=0` for everybody; OMSI 2 always
@@ -4926,10 +4786,10 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     let graphics = graphics_mode(
         v.get("graphics")
             .and_then(|x| x.as_str())
-            .unwrap_or("vanilla_plus"),
+            .unwrap_or("classic_plus"),
     );
     let text = format!(
-        "# ClassicOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nground_bump={}\nexact_fare={}\nenhanced={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nview_distance={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\n",
+        "# ClassicOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nexact_fare={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nview_distance={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\n",
         n("msaa", 2),
         n("anisotropy", 8),
         b("ssao", true),
@@ -4942,13 +4802,8 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             .unwrap_or("bottom-left"),
         v.get("boarding").and_then(|x| x.as_str()).unwrap_or("auto"),
         b("detail_textures", true),
-        b("ground_bump", false),
         b("exact_fare", true),
-        matches!(graphics, "enhanced" | "enhanced_plus") as u8,
-        match graphics {
-            "enhanced_plus" => "enhanced",
-            g => g,
-        },
+        graphics,
         b("fullscreen", false),
         b("vsync", true),
         f("volume", 0.6),
@@ -5035,7 +4890,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("precision_zoom", false),
     );
     let text = format!(
-        "{text}nav_dynamic_arrows={dynamic_arrows}\nnav_map_arrows={map_arrows}\npax_voices={}\nnav_ai={}\nnav_ai_cars={}\nnav_surface={}\nnav_3d={}\nnav_classic_2d={}\nnav_widget={}\nnav_size={}\nget_up={}\ntime_speed={}\nmachine_translation={}\nshadow_casters={}\nshadow_blobs={}\nlamp_shadows={}\nctrl_deadzone={}\nupdate_check={}\nupdate_auto={}\nupdate_notify={}\npresence={}\nhardware_id={}\nreflections={}\nmouse_sens={}\nmouse_pedal_strength={}\ngraphics_api={}\nctrl_off={}\nsteering_linear={}\nold_steering={}\nred_steer_spd={}\nff_invert={}\nwheel_range={}\nwheel_lock={}\ncab_wheel_rotation={}\nfov={}\ncamera_collision={}\npedal_throttle={}\npedal_brake={}\nseat_x={}\nseat_y={}\nseat_z={}\nseat_pitch_deg={}\nsteer_look={}\nhead_tracking={}\nhead_tracking_yaw_sens={}\nhead_tracking_pitch_sens={}\nhead_tracking_roll_sens={}\nhead_tracking_x_sens={}\nhead_tracking_y_sens={}\nhead_tracking_z_sens={}\nhead_tracking_invert_yaw={}\nhead_tracking_invert_pitch={}\nhead_tracking_invert_roll={}\nhead_tracking_invert_x={}\nhead_tracking_invert_y={}\nhead_tracking_invert_z={}\nff_enabled={}\nbrake_hold={}\nauto_clutch={}\nmomentary_gears={}\nauto_shift={}\nled_glow={}\nled_mips={}\nnight_brightness={}\nnightmap_glow={}\nbrightness={}\nui_scale={}\nui_scale_window={}\nchat_size={}\nnotes={}\nnotes_driving={}\nnotes_script={}\nnotes_trip={}\nnotes_tickets={}\nnotes_tickets_right={}\nmouse_steering={}\nmouse_right_off={}\nmouse_smooth={}\nmouse_hold={}\nblinker_cancel={}\nff_road_vib={}\nff_impact_vib={}\nff_engine_vib={}\nff_fade={}\n",
+        "{text}nav_dynamic_arrows={dynamic_arrows}\nnav_map_arrows={map_arrows}\npax_voices={}\nnav_ai={}\nnav_ai_cars={}\nnav_surface={}\nnav_3d={}\nnav_classic_2d={}\nnav_widget={}\nnav_size={}\nget_up={}\ntime_speed={}\nmachine_translation={}\nshadow_casters={}\nshadow_blobs={}\nctrl_deadzone={}\nupdate_check={}\nupdate_auto={}\nupdate_notify={}\npresence={}\nhardware_id={}\nreflections={}\nmouse_sens={}\nmouse_pedal_strength={}\ngraphics_api={}\nctrl_off={}\nsteering_linear={}\nold_steering={}\nred_steer_spd={}\nff_invert={}\nwheel_range={}\nwheel_lock={}\ncab_wheel_rotation={}\nfov={}\ncamera_collision={}\npedal_throttle={}\npedal_brake={}\nseat_x={}\nseat_y={}\nseat_z={}\nseat_pitch_deg={}\nsteer_look={}\nhead_tracking={}\nhead_tracking_yaw_sens={}\nhead_tracking_pitch_sens={}\nhead_tracking_roll_sens={}\nhead_tracking_x_sens={}\nhead_tracking_y_sens={}\nhead_tracking_z_sens={}\nhead_tracking_invert_yaw={}\nhead_tracking_invert_pitch={}\nhead_tracking_invert_roll={}\nhead_tracking_invert_x={}\nhead_tracking_invert_y={}\nhead_tracking_invert_z={}\nff_enabled={}\nbrake_hold={}\nauto_clutch={}\nmomentary_gears={}\nauto_shift={}\nbrightness={}\nui_scale={}\nui_scale_window={}\nchat_size={}\nnotes={}\nnotes_driving={}\nnotes_script={}\nnotes_trip={}\nnotes_tickets={}\nnotes_tickets_right={}\nmouse_steering={}\nmouse_right_off={}\nmouse_smooth={}\nmouse_hold={}\nblinker_cancel={}\nff_road_vib={}\nff_impact_vib={}\nff_engine_vib={}\nff_fade={}\n",
         pax_voices(v),
         b("nav_ai", true),
         b("nav_ai_cars", true),
@@ -5061,7 +4916,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             "all"
         },
         b("shadow_blobs", true),
-        b("lamp_shadows", true),
         f("ctrl_deadzone", 0.0).clamp(0.0, 0.3),
         b("update_check", true),
         b("update_auto", false),
@@ -5128,10 +4982,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("auto_clutch", true),
         b("momentary_gears", false),
         b("auto_shift", false),
-        n("led_glow", 6).clamp(0, 15),
-        f("led_mips", 1.3).clamp(0.0, 4.0),
-        f("night_brightness", 0.0).clamp(0.0, 3.0),
-        f("nightmap_glow", 0.0).clamp(0.0, 4.0),
         f("brightness", 1.0).clamp(0.0, 2.0),
         f("ui_scale", 1.0).clamp(0.5, 2.0),
         b("ui_scale_window", true),
@@ -5307,45 +5157,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         "gpu_texture_compression={}\n",
         b("gpu_texture_compression", true)
     ));
-    text.push_str(&format!(
-        "cloud_quality={}\n",
-        cloud_quality(
-            v.get("cloud_quality")
-                .and_then(|x| x.as_str())
-                .unwrap_or("high")
-        )
-    ));
-    text.push_str(&format!(
-        "street_light={}\n",
-        street_light(
-            v.get("street_light")
-                .and_then(|x| x.as_str())
-                .unwrap_or("off")
-        )
-    ));
-    // (experimental: the traced global illumination, with the ray tracing)
-    text.push_str(&format!("rt_gi={}\n", b("rt_gi", false)));
-    text.push_str(&format!(
-        "ray_tracing={}\nlight_shadows={}\ncloud_shadows={}\nlight_glow={}\nvolumetric_fog={}\n",
-        b("ray_tracing", false)
-            | (graphics_mode(
-                v.get("graphics")
-                    .and_then(|x| x.as_str())
-                    .unwrap_or("vanilla_plus")
-            ) == "enhanced_plus") as u8,
-        light_shadows(
-            v.get("light_shadows")
-                .and_then(|x| x.as_str())
-                .unwrap_or("off")
-        ),
-        b("cloud_shadows", false),
-        b("light_glow", false),
-        b("volumetric_fog", true)
-    ));
     text.push_str(&weather_effects_text(v));
     text.push_str(&format!(
-        "road_glare={}\ntraffic_headlights={}\n",
-        f("road_glare", 1.0).clamp(0.0, 2.0),
+        "traffic_headlights={}\n",
         f("traffic_headlights", 1.0).clamp(0.0, 2.0)
     ));
     text.push_str(&format!(
@@ -5354,14 +5168,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             v.get("mirror_refresh")
                 .and_then(|x| x.as_str())
                 .unwrap_or("full")
-        )
-    ));
-    text.push_str(&format!(
-        "mirror_quality={}\n",
-        mirror_quality(
-            v.get("mirror_quality")
-                .and_then(|x| x.as_str())
-                .unwrap_or("standard")
         )
     ));
     text.push_str(&format!(
@@ -5422,7 +5228,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("perf_size", 1.0).clamp(0.6, 2.0)
     ));
     text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
-    text.push_str(&format!("stars_twinkle={}\n", b("stars_twinkle", true)));
     text.push_str(&format!("rain_lights={}\n", b("rain_lights", true)));
     text.push_str(&format!("window_frost={}\n", b("window_frost", false)));
     text.push_str(&format!("detailed_trees={}\n", b("detailed_trees", true)));

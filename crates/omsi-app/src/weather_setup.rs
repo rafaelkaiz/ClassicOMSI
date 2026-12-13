@@ -499,13 +499,11 @@ pub(crate) fn weather_lighting(
     sky: &SkyState,
 ) -> omsi_render::Lighting {
     let mut lighting = lights::lighting_from(daylight, w.fog.0);
-    lighting.enhanced = sky.look.enhanced;
     lighting.classic = sky.look.classic;
     let (density, offset) = clouds_of(w, cloud_drift, sky.look.clouds);
     lighting.cloud_density = density;
     lighting.cloud_offset = offset;
     lighting.vanilla_sky = vanilla_sky(w, cloud_drift, &sky.clouds, sky.look.clouds);
-    let model_sky = sky.model.as_ref().map(|m| m.sky());
     let (kind, rate) = precip_of(w);
     lights::apply_weather(
         &mut lighting,
@@ -519,7 +517,7 @@ pub(crate) fn weather_lighting(
     // and the gritters keep them black while the roofs and the verges turn white)
     lighting.roads_clear = !w.snow_on_road;
     // a thunderstorm: towering clouds over a warm shower (thunder in a snowfall is a rarity
-    // not worth making up); the physical model says how active it is itself, below
+    // not worth making up)
     {
         let c = w.clouds.0.to_ascii_lowercase();
         let thundery = (c.contains("cumulus 3")
@@ -539,15 +537,11 @@ pub(crate) fn weather_lighting(
     // (#2052). An old `br=` in a custom-weather string is still read and written for file
     // compatibility, but it no longer decides how the world is lit.
     let k = brightness.clamp(0.0, 2.0);
-    lighting.brightness = k;
-    // Enhanced applies brightness after metering, so auto exposure cannot undo it.
-    if !lighting.enhanced {
-        lighting.sun_intensity *= k;
-        lighting.secondary *= k;
-        lighting.ambient *= k;
-        lighting.sky_color *= k;
-        lighting.fog_color *= k;
-    }
+    lighting.sun_intensity *= k;
+    lighting.secondary *= k;
+    lighting.ambient *= k;
+    lighting.sky_color *= k;
+    lighting.fog_color *= k;
     lighting.wetness = wetness;
     lighting.air_temp = w.temp.0;
     // [wind]: the air the snowfall, the smoke, the fog and the trees move with, blowing
@@ -563,25 +557,6 @@ pub(crate) fn weather_lighting(
         .to_ascii_lowercase()
         .starts_with("overcast");
     lighting.shadows = shadows && !overcast && w.fog.0 > 350.0;
-    // (a street lamp casts its shadow in any weather)
-    lighting.lamp_shadows = shadows;
-    // the physical model: how much of which cloud there is and what the air holds, which
-    // the enhanced atmosphere turns into light (the `.owt` values above stay for the rest)
-    if let Some(m) = model_sky.filter(|_| lighting.enhanced) {
-        let closed = ((m.deck - 0.85) / 0.15).clamp(0.0, 1.0);
-        if sky.look.clouds {
-            lighting.cloud_density = m.cumulus.max(m.deck * 0.95);
-        }
-        lighting.overcast = m.deck;
-        lighting.sun_intensity = 1.0 - closed;
-        lighting.veil = m.veil;
-        lighting.air = Some([m.haze, m.angstrom, m.aerosol_height]);
-        lighting.cloud_layer = Some([m.cu_base, m.cu_top]);
-        lighting.alto = m.alto;
-        lighting.deck_tau = Some(m.deck_tau);
-        lighting.storm = m.storm;
-        lighting.shadows = shadows && closed < 0.5 && w.fog.0 > 350.0;
-    }
     lighting
 }
 

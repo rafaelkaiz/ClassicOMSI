@@ -8,8 +8,7 @@ pub(crate) struct Shadows {
     pub size: u32,
     pub view: wgpu::TextureView,
     pub view_far: wgpu::TextureView,
-    /// Where the lamps' tiles lie under the far cascade.
-    pub lamp_atlas: LampAtlas,
+
     pub sampler: wgpu::Sampler,
     pub clear_pipeline: wgpu::RenderPipeline,
     pub pipelines: Vec<wgpu::RenderPipeline>,
@@ -21,15 +20,7 @@ fn smaller_shadow_size(size: u32) -> Option<u32> {
     (size > 512).then_some(size / 2)
 }
 
-/// `lamps`: the picture is an Enhanced one, which looks the lamps' shadows up (the plain ones
-/// have no tiles under the far map, nor pipelines to draw them).
-pub(crate) fn build(
-    device: &wgpu::Device,
-    scene: &SceneBase,
-    shadow_size: u32,
-    lamps: bool,
-    cube: bool,
-) -> Shadows {
+pub(crate) fn build(device: &wgpu::Device, scene: &SceneBase, shadow_size: u32) -> Shadows {
     let depth_map = |label: &str, width: u32, height: u32| {
         device.tracked_texture(&wgpu::TextureDescriptor {
             label: Some(label),
@@ -47,14 +38,7 @@ pub(crate) fn build(
         })
     };
     let mut size = shadow_size;
-    let (lamp_atlas, shadow_tex, shadow_tex_far) = loop {
-        // (the lamps' tiles are left out where their pipelines are: see `basic_pipelines`)
-        let lamp_atlas = LampAtlas::new(
-            size,
-            lamps && !basic_pipelines(),
-            device.limits().max_texture_dimension_2d,
-            cube,
-        );
+    let (shadow_tex, shadow_tex_far) = loop {
         // (the smallest size is made outside the scope: a card with no room even for it fails
         // the renderer's build in the caller's scope - see `build_with_fallbacks` - instead of
         // drawing every frame with invalid shadow maps)
@@ -62,8 +46,7 @@ pub(crate) fn build(
         let scope = smaller.map(|_| device.push_error_scope(wgpu::ErrorFilter::OutOfMemory));
         // near cascade on the left, close cascade on the right
         let near = depth_map("shadow map", size * 2, size);
-        // (and the lamps' tiles under it, see `LampAtlas`)
-        let far = depth_map("shadow map far", size, lamp_atlas.height());
+        let far = depth_map("shadow map far", size, size);
         match (scope.map(|scope| pollster::block_on(scope.pop())), smaller) {
             (Some(Some(_)), Some(smaller)) => {
                 log::warn!(
@@ -71,14 +54,9 @@ pub(crate) fn build(
                 );
                 size = smaller;
             }
-            _ => break (lamp_atlas, near, far),
+            _ => break (near, far),
         }
     };
-    if lamp_atlas.rows == 0 && lamps && !basic_pipelines() {
-        log::warn!(
-            "renderer: no room for the lamps' shadow tiles under a far shadow map of {size} texels: the lamps cast no shadows"
-        );
-    }
     let shadow_view = shadow_tex.create_view(&Default::default());
     let shadow_view_far = shadow_tex_far.create_view(&Default::default());
     let shadow_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
@@ -105,8 +83,7 @@ pub(crate) fn build(
                     entry_point: Some(match cascade {
                         0 => "vs_shadow",
                         1 => "vs_shadow_far",
-                        2 => "vs_shadow_close",
-                        _ => "vs_shadow_lamp",
+                        _ => "vs_shadow_close",
                     }),
                     buffers: &[scene.vertex_layout.clone()],
                     compilation_options: Default::default(),
@@ -141,7 +118,7 @@ pub(crate) fn build(
         )
     };
     let shadow_clear_pipeline = clear_pipeline(device);
-    let mut shadow_pipelines = vec![
+    let shadow_pipelines = vec![
         make_shadow(PIPE_OPAQUE, 0),
         make_shadow(PIPE_ALPHA_TEST, 0),
         make_shadow(PIPE_OPAQUE, 1),
@@ -149,22 +126,11 @@ pub(crate) fn build(
         make_shadow(PIPE_OPAQUE, 2),
         make_shadow(PIPE_ALPHA_TEST, 2),
     ];
-    if lamp_atlas.rows > 0 {
-        // (the lamps' tiles, 6 + kind: one vertex shader draws every tile, reading its matrix
-        // by the tile named in the draw list's entries; only where there are tiles)
-        log::info!("renderer: compiling the lamps' shadow shaders");
-        // (left out alone where the driver fails on them: the lamps then cast no shadows,
-        // `shadow_pipelines.len() > 6`)
-        let tile_pipelines = optional_pipeline(device, "the lamps' shadows", || {
-            vec![make_shadow(PIPE_OPAQUE, 3), make_shadow(PIPE_ALPHA_TEST, 3)]
-        });
-        shadow_pipelines.extend(tile_pipelines.into_iter().flatten());
-    }
     Shadows {
         size,
         view: shadow_view,
         view_far: shadow_view_far,
-        lamp_atlas,
+
         sampler: shadow_sampler,
         clear_pipeline: shadow_clear_pipeline,
         pipelines: shadow_pipelines,

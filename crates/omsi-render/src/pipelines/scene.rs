@@ -35,9 +35,6 @@ pub(crate) fn road_mip_bias(anisotropy: u16) -> f64 {
     -(missing.log2().min(2.0))
 }
 
-/// The ground albedo picture's format (see `fs_ground`): sRGB, so that the layers blend as light.
-pub(crate) const GROUND_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8UnormSrgb;
-
 const VERTEX_ATTRIBUTES: [wgpu::VertexAttribute; 3] =
     wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32x3, 2 => Float32x2];
 
@@ -46,80 +43,14 @@ const VERTEX_ATTRIBUTES: [wgpu::VertexAttribute; 3] =
 fn compact_gl_constants(constants: &mut Vec<(&str, f64)>) {
     constants.retain(|(name, value)| match *name {
         "ALPHA_TEST" => *value != 1.0,
-        "ALPHA_TO_COVERAGE" | "TERRAIN_PAINT" => *value != 0.0,
+        "ALPHA_TO_COVERAGE" => *value != 0.0,
         _ => true,
     });
 }
 
-/// The enhanced lamp and sky terms without their per-pixel early-outs, for A/B runs
-/// (`OMSI_SCENE_BRANCH_MODE=conservative`). The image is the same: what an early-out skipped
-/// now adds zero. It does more work wherever a branch was taken (a light grid cell without
-/// lamps, a lamp lighting nothing, night, thin foliage), so it is never chosen by itself.
-/// Returns the source and how many of its patterns were found.
-fn conservative_scene_branches(source: String) -> (String, usize) {
-    // (a Windows checkout gives the WGSL files CRLF line ends; the patterns are LF)
-    let mut source = source.replace("\r\n", "\n");
-    let mut applied = 0;
-    let patterns = [
-        (
-            r#"    if (grid[base] == 0xffffffffu) {
-        return sum;
-    }
-    let seen ="#,
-            r#"    let seen ="#,
-        ),
-        (
-            r#"        if (!direct_needed && !ground_needed) {
-            continue;
-        }
-        // inverse-square"#,
-            r#"        // inverse-square"#,
-        ),
-        (
-            r#"        if (ground_needed) {
-            ground_e = ground_e + irr * ld.z;
-        }"#,
-            r#"        ground_e = ground_e + select(vec3<f32>(0.0), irr * ld.z, ground_needed);"#,
-        ),
-        (
-            r#"            if (visibility == 0.0) {
-                continue;
-            }
-            irr = irr * visibility;"#,
-            r#"            irr = irr * visibility;"#,
-        ),
-        (
-            r#"    var cloud = 1.0;
-    if (enh.lights.w > 0.0 && ((max(enh.sun.r, enh.sun.g) > 1e-5 && (nl > 0.0 || thin)) || beam < 0.999)) {
-        cloud = cloud_shadow_ratio(in.world);
-    }"#,
-            r#"    let cloud = select(1.0, cloud_shadow_ratio(in.world), enh.lights.w > 0.0 && ((max(enh.sun.r, enh.sun.g) > 1e-5 && (nl > 0.0 || thin)) || beam < 0.999));"#,
-        ),
-        (
-            r#"    var env = vec3<f32>(0.0);
-    if (!thin) {
-        env = textureSampleLevel(t_probe, s_lin, to_cube(r), lod).rgb * enh.fog_color.w;
-    }"#,
-            r#"    var env = select(vec3<f32>(0.0), textureSampleLevel(t_probe, s_lin, to_cube(r), lod).rgb * enh.fog_color.w, !thin);"#,
-        ),
-    ];
-    for (from, to) in patterns {
-        if source.contains(from) {
-            source = source.replace(from, to);
-            applied += 1;
-        }
-    }
-    (source, applied)
-}
-
-const CONSERVATIVE_PATTERNS: usize = 6;
-
 impl SceneBase {
-    /// `omit_enhanced`: the camera group without the enhanced path's textures (see
-    /// `camera_layout_entries`).
     pub(crate) fn new(
         device: &wgpu::Device,
-        omit_enhanced: bool,
         adapter_name: &str,
         options: &RenderOptions,
     ) -> SceneBase {
@@ -131,41 +62,12 @@ impl SceneBase {
         } else if adapter_name.ends_with(" (Vulkan)")
             && device.limits().max_inter_stage_shader_variables >= 12
         {
-            // Packing unrelated classic varyings is a suspected Vulkan regression.
-            // Restore the previous interface; retain the optimized Enhanced path.
+            // Packing unrelated varyings is a suspected Vulkan regression.
+            // Restore the previous interface.
             log::info!("renderer: Vulkan original classic varying interface");
             classic_unpacked_varyings(scene_shader_for(false, array_path()))
         } else {
             scene_shader_source(GL_BACKEND.load(std::sync::atomic::Ordering::Relaxed))
-        };
-        // No architecture picks the conservative form by itself: it has not been measured
-        // faster anywhere, and it does more work in the common case.
-        let conservative = matches!(
-            omsi_cfg::flags::OMSI_SCENE_BRANCH_MODE.var(),
-            Some("conservative")
-        ) && !crate::gl_backend();
-        let source = if conservative {
-            let (source, applied) = conservative_scene_branches(source);
-            if applied == CONSERVATIVE_PATTERNS {
-                log::info!(
-                    "renderer: conservative enhanced scene branches (OMSI_SCENE_BRANCH_MODE)"
-                );
-            } else {
-                log::warn!(
-                    "renderer: conservative enhanced scene branches: {applied} of {CONSERVATIVE_PATTERNS} found, the A/B comparison is not clean"
-                );
-            }
-            source
-        } else {
-            source
-        };
-        let source = if options.classic_only {
-            source.replace(
-                "const CLASSIC_PBR_ENABLED: bool = true;",
-                "const CLASSIC_PBR_ENABLED: bool = false;",
-            )
-        } else {
-            source
         };
         let shader = compile_shader(
             device,
@@ -183,7 +85,7 @@ impl SceneBase {
                 array_layout_entry(10, wgpu::ShaderStages::VERTEX, false),
             ],
         });
-        let camera_entries = camera_layout_entries(array_path(), omit_enhanced);
+        let camera_entries = camera_layout_entries(array_path());
         let camera_layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
             label: Some("camera"),
             entries: &camera_entries,
@@ -268,26 +170,18 @@ impl SceneBase {
         cull: bool,
         bias: i32,
         alpha_to_coverage: bool,
-        terrain_paint: bool,
         pbr: bool,
         dirt: bool,
         samples: u32,
-        surfaces: bool,
         film: bool,
-        weather_glass: bool,
     ) -> wgpu::RenderPipeline {
         let use_alpha_to_coverage = alpha_to_coverage && samples > 1;
-        let opaque = blend.is_none()
-            && !alpha_to_coverage
-            && fs != "fs_surface_depth"
-            && !crate::gl_backend();
         let mut constants: Vec<(&str, f64)> = [
             ("ALPHA_TEST", if alpha_to_coverage { 1.0 } else { 0.0 }),
             (
                 "ALPHA_TO_COVERAGE",
                 if use_alpha_to_coverage { 1.0 } else { 0.0 },
             ),
-            ("TERRAIN_PAINT", if terrain_paint { 1.0 } else { 0.0 }),
             ("ROAD_MIP_BIAS", self.road_mip_bias),
         ]
         .into_iter()
@@ -296,13 +190,6 @@ impl SceneBase {
         .chain((!pbr).then_some(("RICH", 0.0)))
         .chain((!dirt).then_some(("DIRT", 0.0)))
         .chain(film.then_some(("FILM", 1.0)))
-        .chain(opaque.then_some(("OPAQUE_SCENE", 1.0)))
-        // (not on GL: its opaque and blended pipelines share one program there, see above)
-        .chain(
-            (blend.is_none() && !GL_BACKEND.load(std::sync::atomic::Ordering::Relaxed))
-                .then_some(("GLASS", 0.0)),
-        )
-        .chain((!weather_glass).then_some(("WEATHER_GLASS", 0.0)))
         .chain(self.trees.iter().copied())
         .collect();
         if crate::gl_backend() {
@@ -317,8 +204,6 @@ impl SceneBase {
                     module: &self.shader,
                     entry_point: Some(if fs == "fs_surface_depth" {
                         "vs_depth"
-                    } else if fs.starts_with("fs_enhanced") {
-                        "vs_enhanced_main"
                     } else {
                         "vs_main"
                     }),
@@ -368,8 +253,6 @@ impl SceneBase {
                             wgpu::ColorWrites::ALL
                         },
                         fs != "fs_surface_depth",
-                        fs == "fs_enhanced",
-                        surfaces,
                     ),
                     // Only cutouts and painted terrain keep their discard; opaque and blended
                     // materials retain early depth testing. (A blend that writes depth writes it
@@ -403,78 +286,6 @@ impl SceneBase {
         index & !(PIPE_PLAIN as usize) | PIPE_DIRT as usize
     }
 
-    /// The ground albedo pass's pipelines (`fs_ground`): the terrain's opaque base (0 to 3:
-    /// two-sided or culled, without or with the surface bias) and its paint layers blended
-    /// over it (4 to 7). Depth is only tested, against the depth prepass's.
-    pub(crate) fn ground_pipeline_at(
-        &self,
-        device: &wgpu::Device,
-        index: usize,
-    ) -> wgpu::RenderPipeline {
-        let paint = index >= 4;
-        let (cull, surface) = (index & 2 != 0, index & 1 != 0);
-        let bias = if surface { self.bias } else { 0 };
-        let blend = paint.then_some(wgpu::BlendState {
-            color: wgpu::BlendComponent {
-                src_factor: wgpu::BlendFactor::SrcAlpha,
-                dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-                operation: wgpu::BlendOperation::Add,
-            },
-            // (the alpha channel stays as the base wrote it)
-            alpha: wgpu::BlendComponent {
-                src_factor: wgpu::BlendFactor::Zero,
-                dst_factor: wgpu::BlendFactor::One,
-                operation: wgpu::BlendOperation::Add,
-            },
-        });
-        compile_pipeline(
-            device,
-            &wgpu::RenderPipelineDescriptor {
-                label: Some("ground albedo"),
-                layout: Some(&self.layout),
-                vertex: wgpu::VertexState {
-                    module: &self.shader,
-                    // The albedo pass only needs position, UV and instance coverage.
-                    entry_point: Some("vs_depth"),
-                    buffers: &[self.vertex_layout.clone()],
-                    compilation_options: Default::default(),
-                },
-                primitive: one_sided_primitive(cull),
-                depth_stencil: Some(wgpu::DepthStencilState {
-                    format: DEPTH_FORMAT,
-                    depth_write_enabled: Some(false),
-                    depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-                    stencil: Default::default(),
-                    bias: wgpu::DepthBiasState {
-                        constant: -bias,
-                        slope_scale: if bias != 0 {
-                            -bias.signum() as f32 * 2.0
-                        } else {
-                            0.0
-                        },
-                        clamp: 0.0,
-                    },
-                }),
-                multisample: wgpu::MultisampleState::default(),
-                fragment: Some(wgpu::FragmentState {
-                    module: &self.shader,
-                    entry_point: Some("fs_ground"),
-                    targets: &[Some(wgpu::ColorTargetState {
-                        format: GROUND_FORMAT,
-                        blend,
-                        write_mask: wgpu::ColorWrites::ALL,
-                    })],
-                    compilation_options: wgpu::PipelineCompilationOptions {
-                        constants: &[("TERRAIN_PAINT", if paint { 1.0 } else { 0.0 })],
-                        ..Default::default()
-                    },
-                }),
-                multiview_mask: None,
-                cache: crate::pipeline_cache::get(device).as_ref(),
-            },
-        )
-    }
-
     /// The pipeline at `index` of the ones per `pipe_code` (kind, then road dirt, plain, culled,
     /// then surface bias): the kind decides blending and the depth write.
     pub(crate) fn pipeline_at_for(
@@ -484,14 +295,12 @@ impl SceneBase {
         fs: &str,
         samples: u32,
         index: usize,
-        surfaces: bool,
         film: bool,
     ) -> wgpu::RenderPipeline {
         let kind = pipe_kind(index as u8);
-        let dry = dry_glass_slot(index as u8);
         let (no_pbr, dirt, cull, surface) = (
             index & PIPE_PLAIN as usize != 0,
-            index & PIPE_DIRT as usize != 0 || dry,
+            index & PIPE_DIRT as usize != 0,
             index & 2 != 0,
             index & 1 != 0,
         );
@@ -511,13 +320,10 @@ impl SceneBase {
             cull,
             if surface { self.bias } else { 0 },
             kind == PIPE_ALPHA_TEST,
-            kind == PIPE_TERRAIN_PAINT && fs.starts_with("fs_enhanced"),
             !no_pbr,
             dirt,
             samples,
-            surfaces,
             film,
-            !dry,
         )
     }
 }
@@ -526,37 +332,12 @@ impl SceneBase {
 pub(crate) struct Prepass {
     pub pipelines: [wgpu::RenderPipeline; 6],
     pub solid: [wgpu::RenderPipeline; 2],
-    /// (drawn in the enhanced main pass, see `encode_prefill`)
-    pub msaa_pipelines: Option<[wgpu::RenderPipeline; 6]>,
-    pub eye_pipelines: Option<[wgpu::RenderPipeline; 6]>,
-    pub pane_mask: Option<PaneMaskPipelines>,
-}
-
-pub(crate) const PANE_MASK_TEXTURES: u32 = 17;
-
-/// The masked prefill layout uses the camera and material groups plus one pane depth texture.
-/// Traced GI adds binding 22 to the camera group (`gi_binding`), so the same layout then needs
-/// one more sampled texture in the fragment stage (#4329).
-pub(crate) fn pane_mask_textures(gi_binding: bool) -> u32 {
-    PANE_MASK_TEXTURES + u32::from(gi_binding)
-}
-
-pub(crate) struct PaneMaskPipelines {
-    pub layout: wgpu::BindGroupLayout,
-    pub panes: [wgpu::RenderPipeline; 4],
-    pub prefill: [wgpu::RenderPipeline; 2],
 }
 
 const PREPASS_SOLID: u8 = 3;
 
-pub(crate) fn prepass(
-    device: &wgpu::Device,
-    scene: &SceneBase,
-    msaa: u32,
-    enhanced: bool,
-) -> Prepass {
-    let make_prepass_samples = prepass_builder(device, scene);
-    let make_prepass = |kind: u8, cull: bool| make_prepass_samples(kind, cull, 1, false, false);
+pub(crate) fn prepass(device: &wgpu::Device, scene: &SceneBase) -> Prepass {
+    let make_prepass = prepass_builder(device, scene);
     let pipelines = [
         make_prepass(0, false),
         make_prepass(0, true),
@@ -569,124 +350,14 @@ pub(crate) fn prepass(
         make_prepass(PREPASS_SOLID, false),
         make_prepass(PREPASS_SOLID, true),
     ];
-    // Apple views with cutout/blended draws also need these pipelines: their
-    // visibility depends on shading, unlike opaque hidden-surface removal.
-    // Purely opaque Apple views still skip the prefill to avoid its cost.
-    // (Only these: the prefill is drawn inside the main pass, with its colour targets.)
-    // Excavations need a depth refill even at 1x, after their floors and covers.
-    // The depth-only pass's pipelines cannot bind the main pass's colour targets.
-    let msaa_pipelines = (msaa > 1 || enhanced).then(|| {
-        [
-            (0, false),
-            (0, true),
-            (1, false),
-            (1, true),
-            (2, false),
-            (2, true),
-        ]
-        .map(|(kind, cull)| make_prepass_samples(kind, cull, msaa, true, rt_gbuf()))
-    });
-    let eye_pipelines = None;
-    let need = pane_mask_textures(crate::gi_binding());
-    let pane_mask = (msaa > 1
-        && enhanced
-        && MULTISAMPLED_SHADING.load(std::sync::atomic::Ordering::Relaxed)
-        && device.limits().max_sampled_textures_per_shader_stage >= need)
-        .then(|| pane_mask(device, scene, msaa));
-    Prepass {
-        pipelines,
-        solid,
-        msaa_pipelines,
-        eye_pipelines,
-        pane_mask,
-    }
-}
 
-fn pane_mask(device: &wgpu::Device, scene: &SceneBase, msaa: u32) -> PaneMaskPipelines {
-    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("pane depth"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::FRAGMENT,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Depth,
-                view_dimension: wgpu::TextureViewDimension::D2,
-                multisampled: true,
-            },
-            count: None,
-        }],
-    });
-    let pane_layout = pane_pl(device, scene);
-    let panes = [
-        (false, 0),
-        (true, 0),
-        (false, scene.bias),
-        (true, scene.bias),
-    ]
-    .map(|(cull, bias)| {
-        depth_pipeline(
-            device,
-            scene,
-            &pane_layout,
-            "fs_depth",
-            cull,
-            msaa,
-            false,
-            false,
-            bias,
-        )
-    });
-    let masked_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("masked prefill"),
-        bind_group_layouts: &[
-            Some(&scene.camera_layout),
-            Some(&scene.material_layout),
-            None,
-            Some(&layout),
-        ],
-        immediate_size: 0,
-    });
-    let prefill = [false, true].map(|cull| {
-        depth_pipeline(
-            device,
-            scene,
-            &masked_pl,
-            "fs_depth_masked",
-            cull,
-            msaa,
-            true,
-            rt_gbuf(),
-            0,
-        )
-    });
-    PaneMaskPipelines {
-        layout,
-        panes,
-        prefill,
-    }
-}
-
-pub(crate) fn eye_prepass(
-    device: &wgpu::Device,
-    scene: &SceneBase,
-    msaa: u32,
-) -> [wgpu::RenderPipeline; 6] {
-    let make = prepass_builder(device, scene);
-    [
-        (0, false),
-        (0, true),
-        (1, false),
-        (1, true),
-        (2, false),
-        (2, true),
-    ]
-    .map(|(kind, cull)| make(kind, cull, msaa, true, false))
+    Prepass { pipelines, solid }
 }
 
 fn prepass_builder<'a>(
     device: &'a wgpu::Device,
     scene: &'a SceneBase,
-) -> impl Fn(u8, bool, u32, bool, bool) -> wgpu::RenderPipeline + 'a {
+) -> impl Fn(u8, bool) -> wgpu::RenderPipeline + 'a {
     let prepass_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("prepass"),
         bind_group_layouts: &[Some(&scene.camera_layout), Some(&scene.material_layout)],
@@ -694,50 +365,24 @@ fn prepass_builder<'a>(
     });
     // the prepass culls exactly as the main pass does: a back face that wrote depth
     // here would hide what the main pass then draws behind it
-    move |kind: u8, cull: bool, samples: u32, in_main: bool, surfaces: bool| {
+    move |kind: u8, cull: bool| {
         let fragment = match kind {
             0 => "fs_depth",
-            // (the multisampled prefill in the main pass: only what alpha-to-coverage will
-            // cover in full, see `fs_depth_cover`)
-            1 if in_main && samples > 1 => "fs_depth_cover",
             1 => "fs_depth_test",
             2 => "fs_depth_transmap",
             PREPASS_SOLID => "fs_depth_solid",
             _ => unreachable!(),
         };
-        depth_pipeline(
-            device,
-            scene,
-            &prepass_pl,
-            fragment,
-            cull,
-            samples,
-            in_main,
-            surfaces,
-            0,
-        )
+        depth_pipeline(device, scene, &prepass_pl, fragment, cull)
     }
 }
 
-fn pane_pl(device: &wgpu::Device, scene: &SceneBase) -> wgpu::PipelineLayout {
-    device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("pane depth"),
-        bind_group_layouts: &[Some(&scene.camera_layout), Some(&scene.material_layout)],
-        immediate_size: 0,
-    })
-}
-
-#[allow(clippy::too_many_arguments)]
 fn depth_pipeline(
     device: &wgpu::Device,
     scene: &SceneBase,
     layout: &wgpu::PipelineLayout,
     fragment: &str,
     cull: bool,
-    samples: u32,
-    in_main: bool,
-    surfaces: bool,
-    bias: i32,
 ) -> wgpu::RenderPipeline {
     compile_pipeline(
         device,
@@ -757,35 +402,13 @@ fn depth_pipeline(
                 depth_write_enabled: Some(true),
                 depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
                 stencil: Default::default(),
-                bias: wgpu::DepthBiasState {
-                    constant: -bias,
-                    slope_scale: if bias != 0 {
-                        -bias.signum() as f32 * 2.0
-                    } else {
-                        0.0
-                    },
-                    clamp: 0.0,
-                },
+                bias: Default::default(),
             }),
-            multisample: wgpu::MultisampleState {
-                count: samples,
-                ..Default::default()
-            },
+            multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &scene.shader,
                 entry_point: Some(fragment),
-                targets: &if in_main {
-                    color_targets_for(
-                        HDR_FORMAT,
-                        None,
-                        wgpu::ColorWrites::empty(),
-                        false,
-                        false,
-                        surfaces,
-                    )
-                } else {
-                    Vec::new()
-                },
+                targets: &[],
                 compilation_options: wgpu::PipelineCompilationOptions {
                     constants: scene.trees,
                     ..Default::default()

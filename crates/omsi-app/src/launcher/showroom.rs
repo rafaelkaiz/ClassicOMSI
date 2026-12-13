@@ -161,7 +161,6 @@ pub struct Showroom {
     pub generation: u64,
     /// Bumped at every drawing of the picture (the launcher shows an unchanged one only once).
     pub drawn: u64,
-    fresh_light: bool,
 }
 
 const REST_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
@@ -321,7 +320,6 @@ impl Showroom {
             dirty: true,
             generation: 0,
             drawn: 0,
-            fresh_light: true,
         }
     }
 
@@ -416,7 +414,6 @@ impl Showroom {
                 Ok(Ok(ready)) => {
                     self.loading = None;
                     self.shown = Some(self.place(renderer, ready));
-                    self.fresh_light = true;
                     if !self.can_view(self.view) {
                         self.view = PreviewView::Outside;
                     }
@@ -642,7 +639,6 @@ impl Showroom {
             &mut scene,
             glam::Vec2::new(centre.x, centre.y),
             length,
-            super::showroom_enhanced(&crate::settings::Settings::load()),
         );
         let lighting = lighting_for(&args, &weather, &sky);
         log::info!(
@@ -707,9 +703,7 @@ impl Showroom {
             self.dirty = false;
             self.drawn += 1;
             let view = self.target.as_ref().unwrap().1.clone();
-            renderer.instant_exposure = std::mem::take(&mut self.fresh_light);
             self.render(renderer, &view, w, h);
-            renderer.instant_exposure = false;
         }
         self.target.as_ref().map(|t| t.1.clone())
     }
@@ -895,7 +889,6 @@ impl Showroom {
                 ..Default::default()
             };
             s.lighting = lighting_for(&args, &s.weather, &sky);
-            self.fresh_light = true;
             self.dirty = true;
         }
     }
@@ -918,7 +911,7 @@ impl Showroom {
 
 pub struct Quality {
     pub options: omsi_render::RenderOptions,
-    pub(super) light: (crate::startup::SessionSettings, bool, bool, bool, u32),
+    pub(super) light: (crate::startup::SessionSettings, bool, bool, u32),
     checked: std::time::Instant,
 }
 
@@ -932,7 +925,6 @@ impl Quality {
             crate::startup::SessionSettings::for_showroom(&s),
             s.shadows,
             s.detail_textures,
-            s.ground_bump,
             s.reflections.to_bits(),
         );
         Quality {
@@ -1207,9 +1199,7 @@ fn lighting_for(
         sky,
     );
     l.shadows = settings.shadows && daylight.altitude_deg > 2.0;
-    l.enhanced = super::showroom_enhanced(&settings);
     l.detail = settings.detail_textures;
-    l.ground_bump = settings.ground_bump;
     l.wetness = 0.0;
     l.snow = 0.0;
     l.fog_density = 0.0;
@@ -1339,15 +1329,8 @@ fn studio_ramp() -> omsi_texture::Image {
     }
 }
 
-fn add_studio(
-    renderer: &Renderer,
-    scene: &mut Scene,
-    centre: glam::Vec2,
-    length: f32,
-    enhanced: bool,
-) {
+fn add_studio(renderer: &Renderer, scene: &mut Scene, centre: glam::Vec2, length: f32) {
     let (r, h) = podium(length);
-    let dim = if enhanced { 0.4 } else { 1.0 };
     let bevel = 0.06;
     let top = [
         (0.0, 0.0, 0.0, 1.0, 0.0),
@@ -1363,7 +1346,7 @@ fn add_studio(
         &top,
         centre,
         None,
-        [0.09 * dim, 0.092 * dim, 0.1 * dim],
+        [0.09, 0.092, 0.1],
         false,
         false,
     );
@@ -1388,7 +1371,7 @@ fn add_studio(
         &base,
         centre,
         None,
-        [0.03 * dim, 0.031 * dim, 0.034 * dim],
+        [0.03, 0.031, 0.034],
         false,
         false,
     );
@@ -1423,7 +1406,7 @@ fn add_studio(
             0.28 - 0.18 * k as f32 / 24.0,
         ));
     }
-    let k = if enhanced { 0.24 } else { 0.3 };
+    let k = 0.3;
     add_lathe(
         renderer,
         scene,
@@ -1432,7 +1415,7 @@ fn add_studio(
         Some(ramp),
         [k, k * 1.02, k * 1.08],
         false,
-        enhanced,
+        false,
     );
 }
 

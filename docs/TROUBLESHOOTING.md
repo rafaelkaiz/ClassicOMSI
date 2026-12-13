@@ -29,8 +29,7 @@ check your content, and how to report a bug.
 3. To see where the time goes, switch on **Settings → General → Frame rate in the corner** and
    **Performance details** (*Compact* or *Detailed*).
 
-The options that cost most are Real-Time Ray Tracing, *Every light* shadows, 8x anti-aliasing,
-long view and object distances, *Every frame* mirrors, and rain and puddles on a weak card. The
+The options that cost most are 8x anti-aliasing, long view and object distances, *Every frame* mirrors, and rain and puddles on a weak card. The
 launcher marks them **Heavy**.
 
 **Video memory** (Settings → Graphics) is how much of the graphics card the game may use in all.
@@ -70,7 +69,7 @@ itself after failed starts. If the game runs in safe mode, try in turn:
 
 - **Settings → General → Disable plugins** on;
 - another **Graphics API**;
-- **Graphics** set to *Vanilla*;
+- **Graphics** set to *Classic*;
 
 ### When the launcher window does not open
 

@@ -105,6 +105,6 @@ cargo test --locked -p omsi-render gpu_renders_each_panel -- --ignored
 | Test | Covers |
 |---|---|
 | Geometry tests | Seams with camera pitch and roll, flat and angled rigs, bezel gaps, vertical eye offset, reversed depth, odd window widths |
-| GPU test | Different scene markers per panel; centre, spanning and cleared HUD; MSAA 1/4; render scale; current-panel rain refraction; odd window widths; vanilla and enhanced graphics |
+| GPU test | Different scene markers per panel; centre, spanning and cleared HUD; MSAA 1/4; render scale; current-panel rain refraction; odd window widths; Classic and Classic Plus graphics |
 
 Physical monitor alignment and fullscreen placement still need a check on a real three-monitor setup.

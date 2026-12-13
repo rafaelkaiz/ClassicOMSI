@@ -4,20 +4,37 @@ use super::*;
 
 /// A PBR normal map tilts the surface the way its channels say: red towards +u, and green
 /// towards +v for a Direct3D-style map (down the texture), towards -v for an OpenGL one.
-/// Checked by the light of a low sun from either side of the tilt in Enhanced and
-/// Vanilla+. Vanilla ignores the PBR normal map.
+/// Checked by the light of a low sun from either side of the tilt in Classic Plus. Classic
+/// ignores the PBR normal map.
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn a_normal_map_tilts_the_surface_the_way_its_channels_say() {
-    for (enhanced, classic) in [(true, false), (false, false), (false, true)] {
-        normal_map_tilts(enhanced, classic);
+    for classic in [false, true] {
+        normal_map_tilts(classic);
     }
 }
 
-fn normal_map_tilts(enhanced: bool, classic: bool) {
-    let mode = format!("enhanced {enhanced}, classic {classic}");
-    let _neutral = crate::lighting::neutral_for_tests();
-    let mut renderer = super::lamp_shadows::lamp_shadows_renderer();
+fn plain_renderer() -> Renderer {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    pollster::block_on(Renderer::new_with(
+        &instance,
+        None,
+        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
+        RenderOptions {
+            msaa: 1,
+            ssao: false,
+            shadow_size: 1024,
+            fxaa: false,
+            render_scale: 1.0,
+            ..Default::default()
+        },
+    ))
+    .expect("test renderer")
+}
+
+fn normal_map_tilts(classic: bool) {
+    let mode = format!("classic {classic}");
+    let mut renderer = plain_renderer();
     let mut scene = renderer.new_scene();
     let grey = renderer.add_texture(
         &mut scene,
@@ -79,7 +96,6 @@ fn normal_map_tilts(enhanced: bool, classic: bool) {
         let m = renderer.add_material(&mut scene, Some(tex), AlphaMode::Opaque, [1.0; 4], false);
         let i = renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![m]);
         let lighting = Lighting {
-            enhanced,
             classic,
             shadows: false,
             sun_dir: sun.normalize(),
@@ -111,7 +127,7 @@ fn normal_map_tilts(enhanced: bool, classic: bool) {
         let c = lit([128, 230, 200], true, sun);
         assert!(
             (a - b).abs() <= 1.0 && (a - c).abs() <= 1.0,
-            "Vanilla ignores PBR normal maps: {a}, {b}, {c}"
+            "Classic ignores PBR normal maps: {a}, {b}, {c}"
         );
         return;
     }
@@ -145,10 +161,9 @@ fn normal_map_tilts(enhanced: bool, classic: bool) {
 }
 
 /// The middle pixel of a grey floor seen at 45 degrees with the sun in its mirror
-/// direction, its material given the PBR factors `pbr`, in the picture `enhanced`/`classic`.
-fn mirror_pixel(enhanced: bool, classic: bool, pbr: PbrFactors) -> f32 {
-    let _neutral = crate::lighting::neutral_for_tests();
-    let mut renderer = super::lamp_shadows::lamp_shadows_renderer();
+/// direction, its material given the PBR factors `pbr`.
+fn mirror_pixel(classic: bool, pbr: PbrFactors) -> f32 {
+    let mut renderer = plain_renderer();
     let mut scene = renderer.new_scene();
     let tex = renderer.add_texture(
         &mut scene,
@@ -195,7 +210,6 @@ fn mirror_pixel(enhanced: bool, classic: bool, pbr: PbrFactors) -> f32 {
     renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![mat]);
     // (the camera south of the middle looking north and down; the sun north, as high)
     let lighting = Lighting {
-        enhanced,
         classic,
         shadows: false,
         sun_dir: Vec3::new(0.0, 1.0, 1.0).normalize(),
@@ -219,15 +233,14 @@ fn mirror_pixel(enhanced: bool, classic: bool, pbr: PbrFactors) -> f32 {
     (rgba[k] as f32 + rgba[k + 1] as f32 + rgba[k + 2] as f32) / 3.0
 }
 
-/// Vanilla+ reflects the sun using PBR factors; Vanilla ignores the factors and
+/// Classic Plus reflects the sun using PBR factors; Classic ignores the factors and
 /// retains its ordinary material lighting.
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn pbr_factors_reflect_the_sun_in_the_plain_pictures() {
     for classic in [false, true] {
-        let plain = mirror_pixel(false, classic, PbrFactors::default());
+        let plain = mirror_pixel(classic, PbrFactors::default());
         let polished = mirror_pixel(
-            false,
             classic,
             PbrFactors {
                 metallic: Some(1.0),
@@ -236,7 +249,6 @@ fn pbr_factors_reflect_the_sun_in_the_plain_pictures() {
             },
         );
         let matt = mirror_pixel(
-            false,
             classic,
             PbrFactors {
                 metallic: Some(0.0),
@@ -247,7 +259,7 @@ fn pbr_factors_reflect_the_sun_in_the_plain_pictures() {
         if classic {
             assert!(
                 (polished - plain).abs() <= 1.0 && (matt - plain).abs() <= 1.0,
-                "Vanilla ignores PBR factors: plain {plain}, polished {polished}, matt {matt}"
+                "Classic ignores PBR factors: plain {plain}, polished {polished}, matt {matt}"
             );
             continue;
         }
@@ -265,20 +277,20 @@ fn pbr_factors_reflect_the_sun_in_the_plain_pictures() {
 #[test]
 fn a_material_is_plain_only_without_pbr_inputs_or_glass() {
     let mut u: MaterialUniform = bytemuck::Zeroable::zeroed();
-    assert!(!u.is_rich());
+    assert!(!u.is_rich_in(false));
     let (factor, base_color) = PbrFactors::default().uniform();
     (u.pbr_factor, u.base_color) = (factor, base_color);
-    assert!(!u.is_rich());
+    assert!(!u.is_rich_in(false));
     assert!(!u.is_rich_in(true));
     for k in 0..4 {
         let mut maps = u;
         maps.pbr[k] = 1.0;
-        assert!(maps.is_rich(), "map flag {k}");
-        assert!(!maps.is_rich_in(true), "Vanilla ignores map flag {k}");
+        assert!(maps.is_rich_in(false), "map flag {k}");
+        assert!(!maps.is_rich_in(true), "Classic ignores map flag {k}");
     }
     let mut factors = u;
     factors.base_color[3] = 2.0 + 4.0 + 8.0 + 16.0;
-    assert!(factors.is_rich());
+    assert!(factors.is_rich_in(false));
     assert!(!factors.is_rich_in(true));
     factors.base_color[3] += 1.0;
     assert!(
@@ -288,40 +300,43 @@ fn a_material_is_plain_only_without_pbr_inputs_or_glass() {
     for glass in [1.0, 2.0] {
         let mut pane = u;
         pane.emissive[3] = glass;
-        assert!(pane.is_rich(), "pane {glass}");
-        assert!(pane.is_rich_in(true), "Vanilla keeps pane {glass}");
+        assert!(pane.is_rich_in(false), "pane {glass}");
+        assert!(pane.is_rich_in(true), "Classic keeps pane {glass}");
     }
     let mut depth_disabled_pane = u;
     depth_disabled_pane.bump[2] = 1.0;
-    assert!(!depth_disabled_pane.is_rich());
+    assert!(!depth_disabled_pane.is_rich_in(false));
     depth_disabled_pane.params[0] = 2.0;
-    assert!(!depth_disabled_pane.is_rich());
+    assert!(!depth_disabled_pane.is_rich_in(false));
     depth_disabled_pane.params2[1] = 1.0;
-    assert!(depth_disabled_pane.is_rich());
+    assert!(depth_disabled_pane.is_rich_in(false));
     let mut display = depth_disabled_pane;
     display.flags[0] = 1.0;
-    assert!(!display.is_rich());
+    assert!(!display.is_rich_in(false));
     let mut terrain = depth_disabled_pane;
     terrain.extra[0] = 1.0;
-    assert!(!terrain.is_rich());
+    assert!(!terrain.is_rich_in(false));
     for width in [-1.0, 1.0] {
         let mut tracked_pane = u;
         tracked_pane.wipe_bounds[2] = width;
-        assert!(tracked_pane.is_rich());
+        assert!(tracked_pane.is_rich_in(false));
     }
     let mut snow_pane = u;
     snow_pane.wipe_bounds[3] = -1.0;
-    assert!(snow_pane.is_rich());
+    assert!(snow_pane.is_rich_in(false));
     let mut window = u;
     window.bump[2] = 1.0;
-    assert!(!window.is_rich(), "an opaque named window is no pane");
+    assert!(
+        !window.is_rich_in(false),
+        "an opaque named window is no pane"
+    );
     window.params[0] = 2.0;
     assert!(
-        !window.is_rich(),
+        !window.is_rich_in(false),
         "nor a blended one without envmap or transmap"
     );
     window.params[2] = 1.0;
-    assert!(window.is_rich(), "a blended one with a transmap is");
+    assert!(window.is_rich_in(false), "a blended one with a transmap is");
     for factors in [
         PbrFactors {
             base_color: Some([1.0; 3]),
@@ -346,6 +361,6 @@ fn a_material_is_plain_only_without_pbr_inputs_or_glass() {
     ] {
         let mut set = u;
         (set.pbr_factor, set.base_color) = factors.uniform();
-        assert!(set.is_rich(), "{factors:?}");
+        assert!(set.is_rich_in(false), "{factors:?}");
     }
 }

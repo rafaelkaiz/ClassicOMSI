@@ -127,12 +127,12 @@ pub struct MaterialDef {
     pub glow: Option<(String, f32)>,
     /// `[led_glow_effect] <value>` (ClassicOMSI): how much of an LED panel's glow the slot
     /// gets, 0..1 - 0 none (a flipdot or an LCD the automatic guess took for LED dots),
-    /// 1 the full `Led glow` setting. The modeller's word replaces the guess the enhanced
-    /// picture otherwise makes from the slot's `\S:n` mask and white light map.
+    /// 1 the full glow. The modeller's word replaces the guess otherwise
+    /// made from the slot's `\S:n` mask and white light map.
     pub led_glow: Option<f32>,
     pub allcolor: Option<[f32; 14]>,
     /// PBR factors (ClassicOMSI, see docs/PBR.md): Omsi.exe does not know these keywords and
-    /// the classic picture ignores them; the enhanced one takes them as glTF takes its
+    /// Classic ignores them; Classic Plus takes them as glTF takes its
     /// material factors. `[matl_basecolor] r g b`: a colour (sRGB, 0..1) the texture is
     /// multiplied with - the whole colour of a slot without a texture.
     pub base_color: Option<[f32; 3]>,
@@ -146,9 +146,9 @@ pub struct MaterialDef {
     /// `[matl_occlusion_strength] <0..1>`: how much of an occlusion map counts (0 none).
     pub occlusion_strength: Option<f32>,
     /// `[matl_emissive]` and its companions (ClassicOMSI, see [`Emission`]): the slot gives off
-    /// light of its own. The classic picture ignores them.
+    /// light of its own.
     pub emission: Option<Emission>,
-    /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the enhanced picture's road dirt -
+    /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the road dirt -
     /// a destination display, a chrome strip, a logo. OMSI 2 skips the keyword.
     pub no_dirt: bool,
 }

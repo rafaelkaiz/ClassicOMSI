@@ -793,11 +793,7 @@ pub(crate) fn window_icon() -> Option<winit::window::Icon> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[rustfmt::skip]
 pub(crate) struct SessionSettings {
-    /// Enhanced+ (ray tracing) asked for by `--enhanced-plus` or OMSI_ENHANCED_PLUS=1
-    /// whatever the settings say (see `Settings::render_options`).
-    pub(crate) enhanced_plus: bool,
-    /// Enhanced graphics, and the Vanilla graphics (see `scene::host::GraphicsKind`).
-    pub(crate) enhanced: bool,
+    /// The Classic graphics (see `scene::host::GraphicsKind`).
     pub(crate) classic: bool,
     /// The `clouds` setting: clouds in the sky (off: a clear sky whatever the weather says).
     pub(crate) clouds: bool,
@@ -813,21 +809,17 @@ pub(crate) struct SessionSettings {
 #[rustfmt::skip]
 impl Default for SessionSettings {
     fn default() -> SessionSettings {
-        SessionSettings { enhanced_plus: false, enhanced: false, classic: false, clouds: true, sound_scenery: 1.0, mirror_size: 256, rain_quality: 2, pax_stop_numbers_exact: false }
+        SessionSettings { classic: false, clouds: true, sound_scenery: 1.0, mirror_size: 256, rain_quality: 2, pax_stop_numbers_exact: false }
     }
 }
 
 #[rustfmt::skip]
 impl SessionSettings {
-    /// A game session's: the settings, the arguments and the switches.
-    pub(crate) fn for_session(settings: &crate::settings::Settings, args: &crate::Args) -> SessionSettings {
-        let plus = args.enhanced_plus || omsi_cfg::flags::OMSI_ENHANCED_PLUS.is_set();
-        let enhanced = settings.enhanced || args.enhanced || plus || omsi_cfg::flags::OMSI_ENHANCED.is_set();
+    /// A game session's: the settings and the switches.
+    pub(crate) fn for_session(settings: &crate::settings::Settings) -> SessionSettings {
         omsi_scene::road_snow::choose(settings.road_snow);
         SessionSettings {
-            enhanced_plus: plus,
-            enhanced,
-            classic: omsi_scene::road_snow::picture_classic(settings.classic() && !enhanced),
+            classic: omsi_scene::road_snow::picture_classic(settings.classic()),
             clouds: SessionSettings::clouds_of(settings),
             sound_scenery: settings.vol_scenery,
             mirror_size: settings.mirror_size,
@@ -839,8 +831,6 @@ impl SessionSettings {
     /// The launcher's showroom: drawn the way the game will be, from the settings.
     pub(crate) fn for_showroom(settings: &crate::settings::Settings) -> SessionSettings {
         SessionSettings {
-            enhanced_plus: false,
-            enhanced: settings.enhanced || omsi_cfg::flags::OMSI_ENHANCED.is_set(),
             classic: settings.classic(),
             clouds: SessionSettings::clouds_of(settings),
             // (the world's: as a world opens without the game)
@@ -852,11 +842,9 @@ impl SessionSettings {
         settings.clouds && !omsi_cfg::flags::OMSI_NO_CLOUDS.is_set()
     }
 
-    /// The renderer's options: the settings', with ray tracing when Enhanced+ is asked for
-    /// whatever they say.
+    /// The renderer's options: the settings', in this session's graphics mode.
     pub(crate) fn render_options(&self, settings: &crate::settings::Settings) -> omsi_render::RenderOptions {
-        let o = settings.render_options();
-        omsi_render::RenderOptions { ray_tracing: o.ray_tracing || self.enhanced_plus, no_enhanced: o.no_enhanced && !self.enhanced, classic_only: self.classic && !self.enhanced && !self.enhanced_plus, ..o }
+        omsi_render::RenderOptions { classic_only: self.classic, ..settings.render_options() }
     }
 
     /// The world's settings from these (see `scene::host::SceneSettings`).
@@ -867,15 +855,13 @@ impl SessionSettings {
         world.settings.set_stop_numbers_exact(self.pax_stop_numbers_exact);
     }
 
-    /// The scene's graphics kind (Vanilla before Enhanced, as the showroom may ask both).
+    /// The scene's graphics kind.
     pub(crate) fn graphics(&self) -> crate::scene::host::GraphicsKind {
         use crate::scene::host::GraphicsKind;
         if self.classic {
             GraphicsKind::Classic
-        } else if self.enhanced {
-            GraphicsKind::Enhanced
         } else {
-            GraphicsKind::VanillaPlus
+            GraphicsKind::ClassicPlus
         }
     }
 }

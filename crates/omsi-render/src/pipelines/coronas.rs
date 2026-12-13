@@ -4,14 +4,6 @@ use super::common::*;
 use super::scene::SceneBase;
 use crate::*;
 
-pub(crate) const ADDITIVE: wgpu::BlendState = wgpu::BlendState {
-    color: wgpu::BlendComponent {
-        src_factor: wgpu::BlendFactor::One,
-        dst_factor: wgpu::BlendFactor::One,
-        operation: wgpu::BlendOperation::Add,
-    },
-    alpha: wgpu::BlendComponent::REPLACE,
-};
 // Omsi's lamp sprites: SRCBLEND ONE, DESTBLEND INVSRCCOLOR (src + dst * (1 - src)),
 // which keeps a coloured sprite's hue over a lit background instead of washing it to white
 pub(crate) const SCREEN: wgpu::BlendState = wgpu::BlendState {
@@ -38,11 +30,7 @@ pub(crate) struct Coronas {
     pub sampler: wgpu::Sampler,
     pub bind_group: wgpu::BindGroup,
     pub smoke_bind_group: wgpu::BindGroup,
-    /// Group 2 of the corona pipelines: how much of each lamp is in sight (`GlareSight`),
-    /// and the stand-in for a picture without that test (one texel: the shader keeps the
-    /// glare's depth test then).
-    pub sight_layout: wgpu::BindGroupLayout,
-    pub sight_none: wgpu::BindGroup,
+
     shader: wgpu::ShaderModule,
     pl: wgpu::PipelineLayout,
 }
@@ -129,78 +117,21 @@ impl Coronas {
                 source: wgpu::ShaderSource::Wgsl(corona_shader_source().into()),
             },
         );
-        let sight_layout = glare_sight_layout(device);
-        let none = device.tracked_texture(&wgpu::TextureDescriptor {
-            label: Some("glare sight (none)"),
-            size: wgpu::Extent3d {
-                width: 1,
-                height: 1,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: 1,
-            dimension: wgpu::TextureDimension::D2,
-            format: wgpu::TextureFormat::R8Unorm,
-            usage: wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-        let sight_none = glare_sight_group(
-            device,
-            &sight_layout,
-            &none.create_view(&Default::default()),
-        );
         let corona_pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: Some("corona"),
-            bind_group_layouts: &[
-                Some(&scene.camera_layout),
-                Some(&scene.corona_layout),
-                Some(&sight_layout),
-            ],
+            bind_group_layouts: &[Some(&scene.camera_layout), Some(&scene.corona_layout)],
             immediate_size: 0,
         });
         let coronas = Coronas {
             sampler: corona_sampler,
             bind_group: corona_bind_group,
             smoke_bind_group,
-            sight_layout,
-            sight_none,
+
             shader: corona_shader,
             pl: corona_pl,
         };
         (coronas, corona_texture)
     }
-}
-
-/// The corona pipelines' group 2: the sight texture, read by the vertex shader.
-pub(crate) fn glare_sight_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
-    device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("glare sight"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::VERTEX,
-            ty: wgpu::BindingType::Texture {
-                sample_type: wgpu::TextureSampleType::Float { filterable: false },
-                view_dimension: wgpu::TextureViewDimension::D2,
-                multisampled: false,
-            },
-            count: None,
-        }],
-    })
-}
-
-pub(crate) fn glare_sight_group(
-    device: &wgpu::Device,
-    layout: &wgpu::BindGroupLayout,
-    view: &wgpu::TextureView,
-) -> wgpu::BindGroup {
-    device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("glare sight"),
-        layout,
-        entries: &[wgpu::BindGroupEntry {
-            binding: 0,
-            resource: wgpu::BindingResource::TextureView(view),
-        }],
-    })
 }
 
 impl Coronas {
@@ -211,7 +142,6 @@ impl Coronas {
         fs: &str,
         blend: wgpu::BlendState,
         msaa: u32,
-        surfaces: bool,
     ) -> wgpu::RenderPipeline {
         let corona_vertex = wgpu::VertexBufferLayout {
             array_stride: std::mem::size_of::<GpuCorona>() as u64,
@@ -225,11 +155,7 @@ impl Coronas {
                 layout: Some(&self.pl),
                 vertex: wgpu::VertexState {
                     module: &self.shader,
-                    entry_point: Some(if fs == "fs_enhanced" {
-                        "vs_enhanced"
-                    } else {
-                        "vs_main"
-                    }),
+                    entry_point: Some("vs_main"),
                     buffers: &[corona_vertex],
                     compilation_options: Default::default(),
                 },
@@ -248,14 +174,7 @@ impl Coronas {
                 fragment: Some(wgpu::FragmentState {
                     module: &self.shader,
                     entry_point: Some(fs),
-                    targets: &color_targets_for(
-                        f,
-                        Some(blend),
-                        wgpu::ColorWrites::COLOR,
-                        false,
-                        false,
-                        surfaces,
-                    ),
+                    targets: &color_targets_for(f, Some(blend), wgpu::ColorWrites::COLOR, false),
                     compilation_options: Default::default(),
                 }),
                 multiview_mask: None,
@@ -275,9 +194,6 @@ pub(crate) struct Precip {
     pl: wgpu::PipelineLayout,
     label: &'static str,
     vs: &'static str,
-    /// The enhanced picture's vertex shader (with its own fragment shaders: the flakes'
-    /// and the drops' shapes, the splashes, the far veil).
-    vs_enhanced: &'static str,
     /// Its quads are strips of four vertices (the rain's), not lists of six.
     strip: bool,
 }
@@ -296,15 +212,13 @@ impl Precip {
         device: &wgpu::Device,
         camera_layout: &wgpu::BindGroupLayout,
         roof: &wgpu::TextureView,
-        flakes: &crate::precip::FlakeAtlas,
     ) -> Precip {
         Precip::new(
             device,
             camera_layout,
             roof,
-            flakes,
             "snow",
-            ["vs_snow", "vs_snow_enhanced"],
+            "vs_snow",
             snow_shader_source(),
             std::mem::size_of::<SnowUniform>(),
             false,
@@ -315,31 +229,27 @@ impl Precip {
         device: &wgpu::Device,
         camera_layout: &wgpu::BindGroupLayout,
         roof: &wgpu::TextureView,
-        flakes: &crate::precip::FlakeAtlas,
     ) -> Precip {
         Precip::new(
             device,
             camera_layout,
             roof,
-            flakes,
             "rain",
-            ["vs_rain", "vs_rain_enhanced"],
+            "vs_rain",
             rain_shader_source(),
             std::mem::size_of::<RainUniform>(),
             true,
         )
     }
 
-    /// (`roof`: the precipitation's roof map, `passes::precip_map`; `flakes`: the enhanced
-    /// snowfall's crystals, `precip::FlakeAtlas`, in the rain's group as well - one layout)
+    /// (`roof`: the precipitation's roof map, `passes::precip_map`)
     #[allow(clippy::too_many_arguments)]
     fn new(
         device: &wgpu::Device,
         camera_layout: &wgpu::BindGroupLayout,
         roof: &wgpu::TextureView,
-        flakes: &crate::precip::FlakeAtlas,
         label: &'static str,
-        vs: [&'static str; 2],
+        vs: &'static str,
         source: String,
         size: usize,
         strip: bool,
@@ -369,8 +279,6 @@ impl Precip {
                     },
                     count: None,
                 },
-                float_texture_entry(2),
-                sampler_entry(3),
             ],
         });
         let buf = uniform_buffer(device, label, size as u64);
@@ -386,14 +294,6 @@ impl Precip {
                     binding: 1,
                     resource: wgpu::BindingResource::TextureView(roof),
                 },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: wgpu::BindingResource::TextureView(&flakes.view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 3,
-                    resource: wgpu::BindingResource::Sampler(&flakes.sampler),
-                },
             ],
         });
         let pl = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -407,8 +307,7 @@ impl Precip {
             bind_group,
             pl,
             label,
-            vs: vs[0],
-            vs_enhanced: vs[1],
+            vs,
             strip,
         }
     }
@@ -419,25 +318,12 @@ impl Precip {
         f: wgpu::TextureFormat,
         fs: &str,
         msaa: u32,
-        surfaces: bool,
     ) -> wgpu::RenderPipeline {
         log::info!("renderer: compiling the {} shader ({fs})", self.label);
-        let targets = color_targets_for(
-            f,
-            Some(PREMULTIPLIED_SNOW),
-            wgpu::ColorWrites::COLOR,
-            false,
-            false,
-            surfaces,
-        );
-        // (the enhanced picture's fragment shaders take the enhanced vertex shader's output)
-        let vs = if fs.ends_with("_enhanced") {
-            self.vs_enhanced
-        } else {
-            self.vs
-        };
+        let targets =
+            color_targets_for(f, Some(PREMULTIPLIED_SNOW), wgpu::ColorWrites::COLOR, false);
         no_vertex_pipeline(self.label, &self.pl, &self.shader, fs, &targets)
-            .vs(vs)
+            .vs(self.vs)
             .strip(self.strip)
             .depth(depth_test(wgpu::CompareFunction::GreaterEqual))
             .samples(msaa)

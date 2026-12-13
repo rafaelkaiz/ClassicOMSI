@@ -228,7 +228,7 @@ function NvidiaDlssInstall() {
 }
 
 /** The quality presets, Low to Ultra: the one the settings match, else "Custom". A preset sets
- * the graphics mode too (Low is Vanilla, Ultra Enhanced with everything on). */
+ * the graphics mode too (Low is Classic, the others Classic Plus). */
 function PresetRow() {
   const [presets, setPresets] = useState([]);
   useEffect(() => {

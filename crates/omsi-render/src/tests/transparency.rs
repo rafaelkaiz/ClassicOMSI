@@ -3,7 +3,7 @@ use super::*;
 /// A scene of a green wall behind two quads in one model, the near one an invisible
 /// `[matl_alpha] 2` pane (alpha 0 everywhere, depth written) drawn first: `second` is the
 /// far quad's material, `ordered` whether the model is drawn in model order. Returns the
-/// middle pixel for the classic, the Vanilla+ and the Enhanced picture at MSAA 1 and 4.
+/// middle pixel for the Classic and the Classic Plus picture at MSAA 1 and 4.
 fn behind_an_invisible_pane(
     second: impl Fn(&mut Renderer, &mut Scene) -> MaterialId,
     ordered: bool,
@@ -136,10 +136,9 @@ fn invisible_pane_scene(
             near: 0.1,
             far: 100.0,
         };
-        for (classic, enhanced) in [(true, false), (false, false), (false, true)] {
+        for classic in [true, false] {
             let lighting = Lighting {
                 classic,
-                enhanced,
                 shadows: false,
                 fog_density: 0.0,
                 ..Default::default()
@@ -150,7 +149,7 @@ fn invisible_pane_scene(
             let c = &rgba[(32 * 64 + 32) * 4..][..3];
             out.push((
                 [c[0], c[1], c[2]],
-                format!("classic {classic}, enhanced {enhanced}, MSAA {msaa}, SSAO {ssao}"),
+                format!("classic {classic}, MSAA {msaa}, SSAO {ssao}"),
             ));
         }
     }

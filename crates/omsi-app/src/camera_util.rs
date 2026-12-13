@@ -160,12 +160,6 @@ pub(crate) fn follow_camera(traffic: Option<&traffic::Traffic>, id: u64) -> Opti
     })
 }
 
-/// How much of the plain light a mirror loses at full night in enhanced graphics (see
-/// `render_mirrors`): measured in the window at 23:30, the mirrors' street, the bus's own
-/// flank and the sky then match the enhanced picture beside them (0.45 left them 2-3 times
-/// as bright).
-const MIRROR_NIGHT_DIM: f32 = 0.8;
-
 /// The least radius a mirror's camera counts with in the visibility test (m). A mirror's
 /// camera sits in the middle of its glass; with the file's radius 0 (`[add_camera_reflexion]`)
 /// a mirror whose lower half shows at the edge of the picture - the SD200's right mirror
@@ -280,35 +274,8 @@ pub(crate) fn render_mirrors(
     let px = world.settings.mirror_size().max(64) as f32;
     lighting.min_obj_size = lighting.min_obj_size.max((12.0 / px).clamp(0.03, 0.09));
     // (no shadow pass of their own: the window's shadow maps are looked up, see
-    // `Renderer::plan_shadow_cache`; the mirrors drawn as the Enhanced picture is show them)
-    lighting.shadows = (renderer.options.mirror_shadows
-        || (lighting.enhanced && renderer.options.mirror_enhanced))
-        && lighting.shadows;
-    // Enhanced graphics draw the mirrors with the plain shading unless they are asked to show the
-    // picture's (see Renderer::render_inner), whose light is OMSI's: a night that stays a blue dusk. The window's enhanced night is
-    // far darker, and the mirrors showed the street by daylight beside it. The plain light
-    // is taken down with the night (the lamps keep theirs) to the enhanced picture's level.
-    // (By the sun's darkness, Envir_Brightness's ramp from +6 to -6 degrees: `night` is
-    // whole at sunset already, from +10 degrees on, and rain raises it by day, and the
-    // mirrors were a fifth of the window's light through the whole dusk, #432.)
-    if lighting.enhanced
-        && !omsi_cfg::flags::OMSI_MIRROR_ENHANCED.is_set()
-        && !renderer.options.mirror_enhanced
-    {
-        let alt = lighting.sun_dir.z.clamp(-1.0, 1.0).asin().to_degrees();
-        let dark = 1.0 - ((alt + 6.0) / 12.0).clamp(0.0, 1.0);
-        let k = 1.0 - MIRROR_NIGHT_DIM * dark;
-        lighting.ambient *= k;
-        lighting.secondary *= k;
-        lighting.sun_color *= k;
-        lighting.sky_color *= k;
-        lighting.fog_color *= k;
-        // (the plain sky dome is drawn from its day/twilight/night pictures by these
-        // weights, not by the light: the mirrors showed a sky three times the window's)
-        for w in lighting.sky_weights.iter_mut() {
-            *w *= k;
-        }
-    }
+    // `Renderer::plan_shadow_cache`)
+    lighting.shadows = renderer.options.mirror_shadows && lighting.shadows;
     // the mirrors in the picture (all of them without a view); none in it, none redrawn (a
     // static camera's screen is somewhere else than the camera: it always takes its turn)
     let glass = world.mirror_glass.lock().clone();

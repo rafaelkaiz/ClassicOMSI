@@ -1,7 +1,7 @@
 //! Tyre spray on wet roads: what every vehicle's wheels throw up from the water on the road.
 //! The puddle itself - the glass-flat, reflective patches on a wet `[moisture]` road, with
 //! the raindrop ripples crossing it - is the renderer's (`road_puddle_coverage` in
-//! `shader.wgsl`, shared by Enhanced); this file only works out *where* one lies (the same
+//! `09_vanilla.wgsl`); this file only works out *where* one lies (the same
 //! mask, evaluated here so a tyre can be asked whether it stands in one) and makes the
 //! spray, drawn as the renderer's smoke particles: soft, lit by the scene, blended.
 //!
@@ -27,8 +27,8 @@
 use glam::{DVec3, Mat4, Vec3};
 use omsi_render::SmokeParticle;
 
-/// How far the puddle threshold drops with the wetness (`PUDDLE_SPREAD` in `enhanced.wgsl`
-/// and `shader.wgsl`): a road wet through has standing water on about a fifth of it, the
+/// How far the puddle threshold drops with the wetness (`PUDDLE_SPREAD` in
+/// `scene/09_vanilla.wgsl`): a road wet through has standing water on about a fifth of it, the
 /// rest is wet asphalt.
 const PUDDLE_SPREAD: f32 = 0.37;
 /// The procedural patterns repeat every `PATTERN_PERIOD` metres (`shader.wgsl`).
@@ -64,25 +64,11 @@ pub fn water_at(x: f64, y: f64, wet_road: f32) -> Water {
         + vnoise_f(px, py, 1.6, -4.0, 8.0) * 0.3
         + vnoise_f(px, py, 5.0, 2.7, 11.3) * 0.1;
     let t = 1.0 - wet_road * PUDDLE_SPREAD;
-    // the water in the lanes' wheel tracks (Enhanced's, see `rut_water`)
-    let (rut, level) = rut_water(px, py, crate::road_snow::lane_ruts_at(x, y), wet_road);
     Water {
-        puddle: smoothstep(t - 0.02, t + 0.02, pn).max(rut),
-        depth: ((pn - t) / 0.15).max((level - 0.5) / 0.3).clamp(0.0, 1.0),
+        puddle: smoothstep(t - 0.02, t + 0.02, pn),
+        depth: ((pn - t) / 0.15).clamp(0.0, 1.0),
         wet: wet_road,
     }
-}
-
-/// The water standing in a lane's wheel track at the pattern's point (px, py), `ruts` the
-/// field's rut there (`road_snow::lane_ruts_at`), on a road `wet`: its cover (0..1) and its
-/// level (over 0.5 where it stands). `rut_water` of enhanced/03_surface.wgsl.
-fn rut_water(px: f32, py: f32, ruts: f32, wet: f32) -> (f32, f32) {
-    if ruts <= 0.0 {
-        return (0.0, 0.0);
-    }
-    let breaks = vnoise_f(px, py, 0.9, 5.3, -2.2);
-    let level = ruts * smoothstep(0.75, 0.95, wet) * (0.7 + 0.6 * breaks);
-    (smoothstep(0.45, 0.55, level), level)
 }
 
 /// `hash_cell` of `shader.wgsl`: the lattice cell as an exact integer modulo the lattice's
@@ -184,20 +170,15 @@ impl Body {
 
 /// The water's colour for the smoke shading, which lights a puff with the weather's ambient
 /// light and a share of the sun's in every graphics mode alike, and how much of what is
-/// behind a puff it covers (a factor on its opacity). What that comes to on the screen
-/// differs: Vanilla writes it into a picture whose other colours are OMSI's encoded ones, so
-/// it came out far too light, and Enhanced's exposure carries it above the sky it is lit by;
-/// and the many puffs over one another stack up to a plume two to three times as strong in
-/// Vanilla's and Vanilla+'s plain picture as under Enhanced's exposure and tone mapping. The
-/// grey and the opacity are chosen so that the mist shows about as light, and as thin, as in
-/// Enhanced (in the same overcast rain: the light it adds to the road behind a car is about a
-/// third of the road's own in each mode), and the light it is given scales it from there -
-/// darker at dusk and at night.
+/// behind a puff it covers (a factor on its opacity). Classic writes it into a picture whose
+/// other colours are OMSI's encoded ones, so it would come out far too light there; and the
+/// many puffs over one another stack up to a strong plume. The grey and the opacity are chosen
+/// so that the light the mist adds to the road behind a car is about a third of the road's own
+/// in each mode, and the light it is given scales it from there - darker at dusk and at night.
 fn spray_look(graphics: crate::host::GraphicsKind) -> ([f32; 3], f32) {
     let (grey, opacity) = match graphics {
         crate::host::GraphicsKind::Classic => (0.32, 0.26),
-        crate::host::GraphicsKind::Enhanced => (0.5, 1.0),
-        crate::host::GraphicsKind::VanillaPlus => (0.65, 0.42),
+        crate::host::GraphicsKind::ClassicPlus => (0.65, 0.42),
     };
     ([grey, grey * 1.02, grey * 1.06], opacity)
 }

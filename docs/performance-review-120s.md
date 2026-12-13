@@ -10,11 +10,11 @@ Windows PowerShell (also works with native Python 3 on Linux/macOS):
 
 ```powershell
 python scripts/bench-review-120s.py --suite texture --root "D:\OMSI 2" --base "D:\main\openomsi.exe" --candidate "D:\pr4684\openomsi.exe" --backend vulkan --texture-mb 512 --out results-4684-vk
-python scripts/bench-review-120s.py --suite renderer --root "D:\OMSI 2" --base "D:\main\openomsi.exe" --candidate "D:\pr4642\openomsi.exe" --backend vulkan --graphics enhanced --out results-4642-vk
+python scripts/bench-review-120s.py --suite renderer --root "D:\OMSI 2" --base "D:\main\openomsi.exe" --candidate "D:\pr4642\openomsi.exe" --backend vulkan --graphics classic_plus --out results-4642-vk
 ```
 
 Repeat with DX12 (Windows), each graphics mode, and 2560x1440 on RX 7900 XT if reproducing the reviewer scenario.
-Use `--runs 1` for a first pass. For GPU pass diagnostics, run a separate renderer matrix with `--gpu-timers`; it enables explicit timers on both builds and omits the automatic-timer isolation case.
+Use `--runs 1` for a first pass. For GPU pass diagnostics, run a separate renderer matrix with `--gpu-timers`; it enables explicit timers on both builds.
 For texture pressure, choose an appropriate texture budget and optionally `--video-mb`. The default scripted drive is the repository's existing simple bench-window route, which may hit scenery; it is a smoke test, not a complete long-drive streaming test. For meaningful streaming coverage, provide a repeatable route via `--input`, suitable map/entry, or supplement with a longer real drive. The same script, content, and budget must be used in both builds.
 
 Results, per run: the profile JSON, the full log, the arguments and environment, and in `report.md` and `results.json`:

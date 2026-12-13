@@ -41,17 +41,11 @@ fn session_graphics_options(
     active: omsi_render::RenderOptions,
 ) -> omsi_render::RenderOptions {
     let mut options = session.render_options(settings);
-    options.no_enhanced = active.no_enhanced;
     options.classic_only = active.classic_only;
     options.gpu_texture_compression = active.gpu_texture_compression;
     options.compress_textures = active.compress_textures;
     options.xr_scale = active.xr_scale;
     options.max_scene = active.max_scene;
-    // Never switch the active Vanilla/Vanilla+/Enhanced renderer during the drive.
-    if !session.enhanced {
-        options.ray_tracing = false;
-        options.rt_gi = false;
-    }
     options
 }
 
@@ -327,7 +321,6 @@ fn restore_runtime_graphics(
     source: &crate::settings::Settings,
 ) {
     target.graphics = source.graphics.clone();
-    target.enhanced = source.enhanced.clone();
     target.msaa = source.msaa.clone();
     target.render_scale = source.render_scale.clone();
     target.upscaler = source.upscaler.clone();
@@ -343,45 +336,28 @@ fn restore_runtime_graphics(
     target.shadow_casters = source.shadow_casters.clone();
     target.shadow_distance = source.shadow_distance.clone();
     target.detail_textures = source.detail_textures.clone();
-    target.ground_bump = source.ground_bump.clone();
-    target.night_brightness = source.night_brightness.clone();
-    target.nightmap_glow = source.nightmap_glow;
     target.brightness = source.brightness;
     target.driving_motion_blur = source.driving_motion_blur;
     target.driving_motion_blur_intensity = source.driving_motion_blur_intensity;
-    target.led_glow = source.led_glow.clone();
-    target.led_mips = source.led_mips.clone();
     target.shadow_blobs = source.shadow_blobs.clone();
-    target.lamp_shadows = source.lamp_shadows.clone();
     target.reflections = source.reflections.clone();
-    target.road_glare = source.road_glare.clone();
     target.traffic_headlights = source.traffic_headlights.clone();
     target.clouds = source.clouds.clone();
-    target.cloud_quality = source.cloud_quality.clone();
-    target.street_light = source.street_light.clone();
     target.rain_quality = source.rain_quality.clone();
     target.vehicle_smoke = source.vehicle_smoke.clone();
     target.puddles = source.puddles.clone();
     target.windy_trees = source.windy_trees.clone();
-    target.stars_twinkle = source.stars_twinkle;
     target.rain_lights = source.rain_lights;
     target.window_frost = source.window_frost;
     target.detailed_trees = source.detailed_trees;
     target.road_snow = source.road_snow.clone();
     target.procedural_dirt = source.procedural_dirt;
-    target.ray_tracing_on = source.ray_tracing_on.clone();
-    target.light_shadows = source.light_shadows.clone();
-    target.cloud_shadows = source.cloud_shadows.clone();
-    target.light_glow = source.light_glow.clone();
-    target.volumetric_fog = source.volumetric_fog;
-    target.rt_gi = source.rt_gi;
     target.vsync = source.vsync.clone();
     target.max_fps = source.max_fps.clone();
     target.max_obj_dist = source.max_obj_dist.clone();
     target.min_obj_size = source.min_obj_size.clone();
     target.mirror_size = source.mirror_size.clone();
     target.mirror_refresh = source.mirror_refresh.clone();
-    target.mirror_quality = source.mirror_quality.clone();
     target.mirror_hud_every_frame = source.mirror_hud_every_frame.clone();
     target.mirror_hud_blinkers = source.mirror_hud_blinkers.clone();
     target.video_memory = source.video_memory.clone();

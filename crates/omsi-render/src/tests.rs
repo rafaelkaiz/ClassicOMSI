@@ -1,23 +1,13 @@
 use super::*;
-use crate::passes::glass_picture_needed;
 
 mod classic_spot;
 mod depth_metadata;
 mod freetex_reload;
 
-/// The washer can wet a windscreen on a dry day. The film then has to be drawn over a copy
-/// of the clean frame; with no rain or road wetness to ask for one it fell back to the sky's
-/// irradiance and showed a pale rectangle (#4222).
+/// The washer can wet a windscreen on a dry day: the film is shown, and drawn over a copy of
+/// the clean frame, whatever the weather (#4222).
 #[test]
 fn a_washed_pane_gets_a_glass_picture_without_rain() {
-    assert!(!glass_picture_needed(0.0, 0.0, false, true));
-    assert!(glass_picture_needed(0.002, 0.0, false, true));
-    assert!(glass_picture_needed(0.0, 0.03, false, true));
-    assert!(glass_picture_needed(0.0, 0.0, true, true));
-    // (the classic pictures: only for a film shown, not for the rain or the wet road alone)
-    assert!(glass_picture_needed(0.0, 0.0, true, false));
-    assert!(!glass_picture_needed(0.8, 1.0, false, false));
-
     let mut desc = wgpu::InstanceDescriptor::new_without_display_handle();
     desc.backends = wgpu::Backends::NOOP;
     desc.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
@@ -59,192 +49,6 @@ fn a_washed_pane_gets_a_glass_picture_without_rain() {
     assert!(scene.has_film());
     renderer.set_params(&mut scene, inst, &[0.5], false, &[]);
     assert!(!scene.has_film());
-}
-
-/// The night meter takes the street the picture shows: from 30 m over a lot lit by a
-/// grid of street lamps, looking down at it, the eye adapts to the lit lot - not, as
-/// when it sampled a "ground" 1.6 m under the camera (in the air, out of every lamp's
-/// reach), to a moonless night that lifted the lot's light to white.
-#[test]
-fn the_night_meter_sees_a_lamp_lit_lot_from_above() {
-    let mut lights = Vec::new();
-    for i in 0..4 {
-        for j in 0..4 {
-            lights.push(PointLight {
-                position: DVec3::new(i as f64 * 12.0 - 18.0, j as f64 * 12.0 - 18.0, 8.0),
-                radius: 24.0,
-                color: [1.0, 0.8, 0.5],
-                intensity: 1.0,
-                core: 3.0,
-                housed: true,
-                mode: LightMode::Both,
-                ..Default::default()
-            });
-        }
-    }
-    let cam = Camera {
-        position: DVec3::new(0.0, -35.0, 30.0),
-        yaw: 0.0,
-        pitch: -40.0,
-        roll: 0.0,
-        fov_deg: 60.0,
-        near: 0.1,
-        far: 1000.0,
-    };
-    let cam_rel = cam.position.as_vec3();
-    let seen = view_lamp_light(
-        &lights,
-        DVec3::ZERO,
-        cam_rel,
-        &cam,
-        16.0 / 9.0,
-        Some(0.0),
-        &|_| 1.0,
-    );
-    let in_air = view_lamp_light(
-        &lights,
-        DVec3::ZERO,
-        cam_rel,
-        &cam,
-        16.0 / 9.0,
-        None,
-        &|_| 1.0,
-    );
-    // (the lot's ground: some 10-30 lux under the lamps, 1e-3 .. 3e-3, less between and
-    // round them - a log-average of some 10 lux; a moonless night is 2e-6)
-    assert!(seen > 5e-5, "{seen}");
-    assert!(in_air < seen * 0.2, "{in_air} vs {seen}");
-    // and the lamps seen from beside the lot, at eye height, veil the eye as well
-    let eye = Camera {
-        position: DVec3::new(0.0, -40.0, 1.7),
-        pitch: 0.0,
-        ..cam
-    };
-    assert!(
-        glare_veil(
-            &lights,
-            DVec3::ZERO,
-            eye.position.as_vec3(),
-            eye.forward(),
-            &|_| 1.0
-        ) > 1e-5
-    );
-    assert_eq!(
-        glare_veil(
-            &lights,
-            DVec3::ZERO,
-            eye.position.as_vec3(),
-            eye.forward(),
-            &|_| 0.0
-        ),
-        0.0
-    );
-}
-
-/// A textured material can have black diffuse but white ambient (depot interiors).
-/// Enhanced must not turn it into a black surface or silently replace its diffuse.
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn enhanced_respects_material_ambient() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-8.0, 4.0, -8.0),
-                Vec3::new(8.0, 4.0, -8.0),
-                Vec3::new(8.0, 4.0, 8.0),
-                Vec3::new(-8.0, 4.0, 8.0),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![glam::Vec2::ZERO; 4],
-            ranges: vec![(0, 6, 0)],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            one_sided: false,
-        },
-    );
-    let texture = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 1,
-            height: 1,
-            rgba: vec![180, 180, 180, 255],
-            has_alpha: true,
-        },
-        false,
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        sun_dir: -Vec3::Y,
-        ..Default::default()
-    };
-    let mut pixels = Vec::new();
-    for ambient in [[0.0; 3], [1.0; 3], [1.0, 0.0, 0.0]] {
-        let material = renderer.add_material_extra(
-            &mut scene,
-            Some(texture),
-            AlphaMode::Blend,
-            [0.0, 0.0, 0.0, 1.0],
-            false,
-            None,
-            None,
-            None,
-            None,
-            [0.0; 3],
-            MaterialExtra {
-                ambient: Some(ambient),
-                ..Default::default()
-            },
-        );
-        let id = renderer.add_instance(
-            &mut scene,
-            mesh,
-            DVec3::ZERO,
-            Mat4::IDENTITY,
-            vec![material],
-        );
-        let rgba = renderer
-            .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-            .unwrap();
-        pixels.push(rgba[(32 * 64 + 32) * 4..][..3].to_vec());
-        scene.instances[id].visible = false;
-    }
-    assert!(
-        pixels[1].iter().map(|&v| v as u32).sum::<u32>()
-            > pixels[0].iter().map(|&v| v as u32).sum::<u32>() + 60,
-        "white ambient must illuminate black diffuse: {pixels:?}"
-    );
-    assert!(
-        pixels[2][0] > pixels[2][1].saturating_add(20)
-            && pixels[2][0] > pixels[2][2].saturating_add(20),
-        "the material's ambient tint must be preserved: {pixels:?}"
-    );
 }
 
 /// A road must cover flush terrain without covering a building floor above it.
@@ -348,92 +152,6 @@ fn surface_bias_keeps_raised_floors_visible_at_a_distance() {
     }
 }
 
-/// An untextured slot (a Blender export's Base Color alone) keeps its colour in Enhanced:
-/// the white ambient Omsi.exe gives every o3d slot turned it white under the sky (#1737).
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn enhanced_untextured_keeps_its_colour() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let mesh = renderer.add_mesh(
-        &mut scene,
-        &MeshData {
-            positions: vec![
-                Vec3::new(-8.0, 4.0, -8.0),
-                Vec3::new(8.0, 4.0, -8.0),
-                Vec3::new(8.0, 4.0, 8.0),
-                Vec3::new(-8.0, 4.0, 8.0),
-            ],
-            normals: vec![-Vec3::Y; 4],
-            uvs: vec![glam::Vec2::ZERO; 4],
-            ranges: vec![(0, 6, 0)],
-            indices: vec![0, 1, 2, 0, 2, 3],
-            one_sided: false,
-        },
-    );
-    let camera = Camera {
-        position: DVec3::ZERO,
-        yaw: 0.0,
-        pitch: 0.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let lighting = Lighting {
-        enhanced: true,
-        shadows: false,
-        fog_density: 0.0,
-        sun_dir: -Vec3::Y,
-        ..Default::default()
-    };
-    let material = renderer.add_material_extra(
-        &mut scene,
-        None,
-        AlphaMode::Opaque,
-        [0.8, 0.05, 0.05, 1.0],
-        false,
-        None,
-        None,
-        None,
-        None,
-        [0.0; 3],
-        MaterialExtra {
-            ambient: Some([1.0; 3]),
-            ..Default::default()
-        },
-    );
-    renderer.add_instance(
-        &mut scene,
-        mesh,
-        DVec3::ZERO,
-        Mat4::IDENTITY,
-        vec![material],
-    );
-    let rgba = renderer
-        .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-        .unwrap();
-    let px = &rgba[(32 * 64 + 32) * 4..][..3];
-    assert!(
-        px[0] as u32 > px[1] as u32 * 2 + 10 && px[0] as u32 > px[2] as u32 * 2 + 10,
-        "an untextured red slot must stay red: {px:?}"
-    );
-}
-
 /// Overlays drawn texel for pixel: onto whole pixels, their size kept.
 #[test]
 fn overlays_land_on_whole_pixels() {
@@ -453,219 +171,6 @@ fn overlays_land_on_whole_pixels() {
     assert_eq!(line[3] - line[1], 1.0);
     // (an empty rectangle stays empty)
     assert_eq!(snap_rect([5.2, 5.2, 5.2, 5.2]), [5.0, 5.0, 5.0, 5.0]);
-}
-
-/// The enhanced street is lit by the sun that gets through the weather: none from
-/// under an overcast deck, next to none through a dense fog (which glowed white round
-/// the sun), nearly all of it on a clear or a hazy summer's day (#1106).
-#[test]
-fn enhanced_sun_does_not_shine_through_overcast_or_dense_fog() {
-    // an evening sun 27 degrees high, a weather's visibility as the app turns it into
-    // a density (`lights::lighting_from`), the cover and the sun `apply_weather` leaves
-    let light = |visibility: f32, cloud_density: f32, sun_intensity: f32| Lighting {
-        sun_dir: Vec3::new(-0.89, 0.0, 0.454),
-        fog_density: (2.3 / visibility).max(0.00005),
-        cloud_density,
-        sun_intensity,
-        ..Default::default()
-    };
-    let reaching = |l: &Lighting| enhanced_sky_input(l, 1.0).0.sun_visibility;
-    // #CAVOK, a cumulus sky, Sommerlich's summer haze of 2 km
-    assert!(reaching(&light(50_000.0, 0.0, 1.0)) > 0.99);
-    assert!(reaching(&light(50_000.0, 0.75, 0.54)) > 0.53);
-    assert!(reaching(&light(2_000.0, 0.35, 1.0)) > 0.4);
-    // Bodennebel's 75 m, Schmuddelwetter's 200 m: the sun is gone
-    assert!(reaching(&light(75.0, 0.0, 1.0)) < 1e-4);
-    assert!(reaching(&light(200.0, 0.0, 1.0)) < 1e-3);
-    // an Overcast cloud type (the 15 % of the sun `apply_weather` keeps): gone from the
-    // street, while the clouds keep their light from above
-    let (input, clouds) = enhanced_sky_input(&light(50_000.0, 1.0, 0.15), 1.0);
-    assert_eq!(input.sun_visibility, 0.0);
-    assert!((clouds - 0.15).abs() < 1e-6);
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; renders terrain and foliage lighting"]
-fn enhanced_masked_and_uncut_ground_share_lighting() {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 1,
-            ssao: false,
-            shadow_size: 1024,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    let mut scene = renderer.new_scene();
-    let mut texture = |rgba: [u8; 4]| {
-        renderer.add_texture(
-            &mut scene,
-            &omsi_texture::Image {
-                width: 1,
-                height: 1,
-                rgba: rgba.to_vec(),
-                has_alpha: true,
-            },
-            false,
-        )
-    };
-    let grey = texture([100, 100, 100, 255]);
-    let opaque = texture([255; 4]);
-    let transparent = texture([100, 100, 100, 0]);
-    let masked =
-        renderer.add_terrain_material(&mut scene, Some(grey), Some(opaque), None, 1.0, None, 0.0);
-    let uncut = renderer.add_terrain_material(&mut scene, Some(grey), None, None, 1.0, None, 0.0);
-    let cut = renderer.add_terrain_material(
-        &mut scene,
-        Some(grey),
-        Some(transparent),
-        None,
-        1.0,
-        None,
-        0.0,
-    );
-    let foliage = renderer.add_material(&mut scene, Some(grey), AlphaMode::Test, [1.0; 4], false);
-    let cut_foliage = renderer.add_material(
-        &mut scene,
-        Some(transparent),
-        AlphaMode::Test,
-        [1.0; 4],
-        false,
-    );
-    let backdrop = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Opaque,
-        [1.0, 0.0, 0.0, 1.0],
-        true,
-    );
-    let mut quad = |left: f32, right: f32, z: f32, material| {
-        let mesh = renderer.add_mesh(
-            &mut scene,
-            &MeshData {
-                positions: vec![
-                    Vec3::new(left, -5.0, z),
-                    Vec3::new(right, -5.0, z),
-                    Vec3::new(right, 5.0, z),
-                    Vec3::new(left, 5.0, z),
-                ],
-                normals: vec![Vec3::Z; 4],
-                uvs: vec![glam::Vec2::splat(0.5); 4],
-                indices: vec![0, 1, 2, 0, 2, 3],
-                ranges: vec![(0, 6, 0)],
-                one_sided: false,
-            },
-        );
-        renderer.add_instance(
-            &mut scene,
-            mesh,
-            DVec3::ZERO,
-            Mat4::IDENTITY,
-            vec![material],
-        )
-    };
-    // Symmetric samples in the same image share exposure, view and lamp distances.
-    quad(-6.0, 6.0, -1.0, backdrop);
-    let ground = quad(-5.0, -0.5, 0.0, masked);
-    let mapped = quad(0.5, 5.0, 0.0, uncut);
-    scene.instances[ground].render_phase = RenderPhase::Terrain;
-    scene.instances[mapped].render_phase = RenderPhase::Spline;
-    scene.instances[mapped].surface = true;
-    let camera = Camera {
-        position: DVec3::new(0.0, -0.105, 6.0),
-        yaw: 0.0,
-        pitch: -89.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    let day = Lighting {
-        enhanced: true,
-        sun_dir: Vec3::Z,
-        sun_intensity: 1.0,
-        shadows: false,
-        detail: false,
-        fog_density: 0.0,
-        ..Default::default()
-    };
-    let night = Lighting {
-        sun_dir: -Vec3::Z,
-        sun_intensity: 0.0,
-        night: 1.0,
-        ..day.clone()
-    };
-    let pixel = |rgba: &[u8], x: usize| -> [u8; 3] {
-        rgba[(32 * 64 + x) * 4..(32 * 64 + x) * 4 + 3]
-            .try_into()
-            .unwrap()
-    };
-    for (name, lighting) in [("sun", &day), ("lamp", &night)] {
-        scene.lights = if name == "lamp" {
-            vec![PointLight {
-                position: DVec3::new(0.0, 0.0, 7.0),
-                radius: 20.0,
-                core: 10.0,
-                intensity: 1.0,
-                ..Default::default()
-            }]
-        } else {
-            Vec::new()
-        };
-        let rgba = renderer
-            .render_to_image(&mut scene, 64, 64, &camera, lighting)
-            .unwrap();
-        let (a, b) = (pixel(&rgba, 16), pixel(&rgba, 47));
-        assert!(
-            a.iter().all(|v| *v > 10 && *v < 245),
-            "lit, unclipped {name}: {a:?}"
-        );
-        assert!(
-            a.iter().zip(b).all(|(a, b)| a.abs_diff(b) <= 2),
-            "masked terrain and uncut mapped ground differ under {name}: {a:?} / {b:?}"
-        );
-    }
-    // A road cut still reveals the geometry beneath it.
-    renderer.set_material(&mut scene, ground, 0, cut);
-    let rgba = renderer
-        .render_to_image(&mut scene, 64, 64, &camera, &night)
-        .unwrap();
-    let a = pixel(&rgba, 16);
-    assert!(
-        a[0] > a[1] + 30 && a[0] > a[2] + 30,
-        "road cut must reveal red: {a:?}"
-    );
-
-    // Real foliage still scatters light arriving from behind its normal; ground does not.
-    renderer.set_material(&mut scene, ground, 0, masked);
-    renderer.set_material(&mut scene, mapped, 0, foliage);
-    scene.lights[0].position.z = -4.0;
-    renderer
-        .render_to_image(&mut scene, 64, 64, &camera, &night)
-        .unwrap();
-    let rgba = renderer
-        .render_to_image(&mut scene, 64, 64, &camera, &night)
-        .unwrap();
-    let (a, b) = (pixel(&rgba, 16), pixel(&rgba, 47));
-    assert!(
-        b[1] > a[1] + 8,
-        "foliage retains backlighting: ground {a:?}, foliage {b:?}"
-    );
-    renderer.set_material(&mut scene, mapped, 0, cut_foliage);
-    let rgba = renderer
-        .render_to_image(&mut scene, 64, 64, &camera, &night)
-        .unwrap();
-    let b = pixel(&rgba, 47);
-    assert!(
-        b[0] > b[1] + 30 && b[0] > b[2] + 30,
-        "foliage cutout must reveal red: {b:?}"
-    );
 }
 
 #[test]
@@ -841,173 +346,6 @@ fn meshes_coming_and_going_tile_by_tile_keep_the_pages_from_growing() {
             assert!(m.vertex_offset + m.vertex_bytes <= m.vertex_buf.size());
             assert!(m.first_index as u64 * 4 + m.index_bytes <= m.index_buf.size());
         }
-    }
-}
-
-#[test]
-#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-fn msaa_depth_prepass_preserves_layered_surfaces() {
-    fn quad(renderer: &Renderer, scene: &mut Scene, z: f32, mat: MaterialId) -> usize {
-        let mesh = renderer.add_mesh(
-            scene,
-            &MeshData {
-                positions: vec![
-                    Vec3::new(-4.0, -4.0, z),
-                    Vec3::new(4.0, -4.0, z),
-                    Vec3::new(4.0, 4.0, z),
-                    Vec3::new(-4.0, 4.0, z),
-                ],
-                normals: vec![Vec3::Z; 4],
-                uvs: vec![
-                    glam::Vec2::ZERO,
-                    glam::Vec2::X,
-                    glam::Vec2::ONE,
-                    glam::Vec2::Y,
-                ],
-                indices: vec![0, 1, 2, 0, 2, 3],
-                ranges: vec![(0, 6, 0)],
-                one_sided: false,
-            },
-        );
-        renderer.add_surface_instance(scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![mat])
-    }
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
-    let mut renderer = pollster::block_on(Renderer::new_with(
-        &instance,
-        None,
-        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
-        RenderOptions {
-            msaa: 4,
-            ssao: true,
-            fxaa: false,
-            render_scale: 1.0,
-            ..Default::default()
-        },
-    ))
-    .expect("test renderer");
-    if renderer.options.msaa <= 1 {
-        return; // This adapter cannot exercise a multisampled depth buffer.
-    }
-    assert!(renderer.prepass_msaa_pipelines.is_some());
-    let mut scene = renderer.new_scene();
-    let mask = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 7,
-            height: 1,
-            rgba: [0, 0, 112, 128, 160, 255, 255]
-                .into_iter()
-                .flat_map(|a| [255, 255, 255, a])
-                .collect(),
-            has_alpha: true,
-        },
-        false,
-    );
-    let base = renderer.add_terrain_material(&mut scene, None, None, None, 1.0, None, 1.0);
-    let ground = quad(&renderer, &mut scene, 0.0, base);
-    scene.instances[ground].render_phase = RenderPhase::Terrain;
-    let paint =
-        renderer.add_terrain_layer_material(&mut scene, None, mask, None, 1.0, None, 1.0, false);
-    let layer = quad(&renderer, &mut scene, 0.0, paint);
-    scene.instances[layer].ground_layer = true;
-    scene.instances[layer].render_phase = RenderPhase::Terrain;
-    let road_mat = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Opaque,
-        [0.0, 0.0, 1.0, 1.0],
-        true,
-    );
-    let road = quad(&renderer, &mut scene, 0.02, road_mat);
-    scene.instances[road].render_phase = RenderPhase::Spline;
-    let cutout = renderer.add_material(
-        &mut scene,
-        Some(mask),
-        AlphaMode::Test,
-        [0.0, 1.0, 0.0, 1.0],
-        false,
-    );
-    let fence = quad(&renderer, &mut scene, 0.3, cutout);
-    scene.instances[fence].render_phase = RenderPhase::Normal;
-    let blend = renderer.add_material(
-        &mut scene,
-        None,
-        AlphaMode::Blend,
-        [1.0, 0.0, 0.0, 0.25],
-        false,
-    );
-    let pane = quad(&renderer, &mut scene, 0.5, blend);
-    scene.instances[pane].render_phase = RenderPhase::Normal;
-    // A small excavation in the corner activates the deferred prepass without
-    // covering the road, cutout and glass samples checked below.
-    let floor = quad(&renderer, &mut scene, -0.1, road_mat);
-    scene.instances[floor].presurface = true;
-    scene.instances[floor].transform = Mat4::from_translation(Vec3::new(7.0, 7.0, 0.0));
-    let clear = renderer.add_texture(
-        &mut scene,
-        &omsi_texture::Image {
-            width: 1,
-            height: 1,
-            rgba: vec![255, 255, 255, 0],
-            has_alpha: true,
-        },
-        false,
-    );
-    let cover_material =
-        renderer.add_material(&mut scene, Some(clear), AlphaMode::Blend, [1.0; 4], true);
-    let cover = quad(&renderer, &mut scene, 0.1, cover_material);
-    scene.instances[cover].presurface = true;
-    scene.instances[cover].transform = Mat4::from_translation(Vec3::new(7.0, 7.0, 0.0));
-    let camera = Camera {
-        position: DVec3::new(0.0, -0.105, 6.0),
-        yaw: 0.0,
-        pitch: -89.0,
-        roll: 0.0,
-        fov_deg: 90.0,
-        near: 0.1,
-        far: 100.0,
-    };
-    for (excavation, wetness) in [(false, 0.0), (false, 1.0), (true, 0.0), (true, 1.0)] {
-        scene.instances[floor].visible = excavation;
-        scene.instances[cover].visible = excavation;
-        Renderer::mark_changed(&mut scene, floor);
-        Renderer::mark_changed(&mut scene, cover);
-        let lighting = Lighting {
-            enhanced: true,
-            shadows: false,
-            fog_density: 0.0,
-            wetness,
-            ..Default::default()
-        };
-        let enabled = renderer
-            .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-            .unwrap();
-        let pipelines = renderer.prepass_msaa_pipelines.take().unwrap();
-        let disabled = renderer
-            .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-            .unwrap();
-        renderer.prepass_msaa_pipelines = Some(pipelines);
-        let delta = enabled
-            .iter()
-            .zip(&disabled)
-            .map(|(a, b)| a.abs_diff(*b))
-            .max()
-            .unwrap();
-        assert!(
-            delta <= 2,
-            "MSAA prepass changed layered surfaces by {delta}: excavation {excavation}, wetness {wetness}"
-        );
-        let pixel = |x: usize| &enabled[(32 * 64 + x) * 4..(32 * 64 + x) * 4 + 3];
-        assert!(
-            pixel(12)[2] > pixel(12)[1] + 30,
-            "cutout hid the road: {:?}",
-            pixel(12)
-        );
-        assert!(
-            pixel(52)[1] > pixel(52)[2] + 30,
-            "opaque cutout disappeared: {:?}",
-            pixel(52)
-        );
     }
 }
 
@@ -1229,7 +567,6 @@ fn terrain_paint_fast_path_preserves_composition() {
                 }
             }
             let lighting = Lighting {
-                enhanced: true,
                 shadows: false,
                 fog_density: 0.0,
                 wetness,
@@ -1238,7 +575,7 @@ fn terrain_paint_fast_path_preserves_composition() {
             let actual = renderer
                 .render_to_image(&mut scene, 64, 64, &camera, &lighting)
                 .unwrap();
-            let pp = renderer.hdr_pass.as_mut().unwrap();
+            let pp = &mut renderer.pass;
             let mut saved = Vec::new();
             for (no_pbr, dirt) in [(false, true), (true, false), (true, true)] {
                 for (cull, surface) in [(false, false), (false, true), (true, false), (true, true)]
@@ -1253,7 +590,7 @@ fn terrain_paint_fast_path_preserves_composition() {
                 .render_to_image(&mut scene, 64, 64, &camera, &lighting)
                 .unwrap();
             for (slot, pipeline) in saved {
-                renderer.hdr_pass.as_mut().unwrap().pipelines[slot] = pipeline;
+                renderer.pass.pipelines[slot] = pipeline;
             }
             let delta = actual
                 .iter()
@@ -1266,12 +603,10 @@ fn terrain_paint_fast_path_preserves_composition() {
                 "paint composition changed by {delta}: MSAA {msaa}, wet {wetness}, water {water}"
             );
             let centre = &actual[(32 * 64 + 32) * 4..(32 * 64 + 32) * 4 + 3];
-            if debug_view() <= 0.5 {
-                assert!(
-                    centre[2] > centre[0] + 30 && centre[2] > centre[1] + 30,
-                    "paint hid the road: {centre:?}"
-                );
-            }
+            assert!(
+                centre[2] > centre[0] + 30 && centre[2] > centre[1] + 30,
+                "paint hid the road: {centre:?}"
+            );
         }
     }
 }
@@ -1561,13 +896,7 @@ fn presurface_reveals_excavation_before_terrain_is_drawn() {
         near: 0.1,
         far: 100.0,
     };
-    for (msaa, ssao, enhanced) in [
-        (1, false, false),
-        (1, true, false),
-        (1, false, true),
-        (1, true, true),
-        (4, true, true),
-    ] {
+    for (msaa, ssao) in [(1, false), (1, true), (4, true)] {
         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let mut renderer = pollster::block_on(Renderer::new_with(
             &instance,
@@ -1679,7 +1008,6 @@ fn presurface_reveals_excavation_before_terrain_is_drawn() {
         );
         scene.instances[foreground].visible = false;
         let lighting = Lighting {
-            enhanced,
             shadows: false,
             fog_density: 0.0,
             ..Default::default()
@@ -1692,34 +1020,10 @@ fn presurface_reveals_excavation_before_terrain_is_drawn() {
         let rgba = renderer
             .render_to_image(&mut scene, 64, 64, &camera, &lighting)
             .unwrap();
-        if enhanced {
-            let key = if renderer.options.msaa > 1 {
-                "msaa prepass batches"
-            } else {
-                "presurface prepass batches"
-            };
-            assert!(
-                renderer.counts.borrow().get(key).copied().unwrap_or(0.0) > 0.0,
-                "an excavation must not disable depth prefilling for the rest of the view"
-            );
-        }
-        if enhanced {
-            let saved = renderer.prepass_msaa_pipelines.take();
-            let reference = renderer
-                .render_to_image(&mut scene, 64, 64, &camera, &lighting)
-                .unwrap();
-            renderer.prepass_msaa_pipelines = saved;
-            assert!(
-                rgba.iter()
-                    .zip(&reference)
-                    .all(|(a, b)| a.abs_diff(*b) <= 2),
-                "presurface depth optimization changed the image: {msaa}/{ssao}/{enhanced}"
-            );
-        }
         let centre = pixel(&rgba, 32);
         assert!(
             centre[2] > centre[1] + 40,
-            "floor must show through cover: {centre:?}; {msaa}/{ssao}/{enhanced}"
+            "floor must show through cover: {centre:?}; {msaa}/{ssao}"
         );
         let outside = pixel(&rgba, 4);
         assert!(
@@ -2137,12 +1441,9 @@ fn flares_show_through_the_glass_of_the_vehicle_the_camera_is_in() {
 // (the rest of the renderer's tests, in a file of their own for the size budget)
 mod bundles;
 mod coplanar;
-mod fog;
 mod fsr;
 mod instance_layout;
-mod lamp_shadows;
 mod late_motion;
-mod light;
 mod light_grid;
 mod light_maps;
 mod long_road;
@@ -2160,6 +1461,5 @@ mod vanilla_lighting;
 
 mod xr_culling;
 mod xr_diagnostics;
-mod xr_targets;
 
 mod adaptive_modes;

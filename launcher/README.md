@@ -108,7 +108,7 @@ These buttons use native file dialogs in the desktop launcher.
 The UTF-8 file uses the existing saved-profile format, for example:
 
 ```json
-{"name": "Shared graphics", "graphics": {"graphics": "enhanced", "msaa": 4}}
+{"name": "Shared graphics", "graphics": {"graphics": "classic_plus", "msaa": 4}}
 ```
 
 Existing individual files from `~/.classicomsi/graphics_profiles/` can also be imported.

@@ -299,7 +299,7 @@ pub fn model_lights_faded(
         fades,
         &[],
         &mut out,
-        LampSource::Model(None),
+        None,
     );
     out
 }
@@ -314,16 +314,7 @@ pub fn model_lights_extend(
     fades: &[f32],
     out: &mut Vec<omsi_render::Corona>,
 ) {
-    model_lights_into(
-        model,
-        mesh_transforms,
-        pos,
-        value_of,
-        fades,
-        &[],
-        out,
-        LampSource::Model(None),
-    );
+    model_lights_into(model, mesh_transforms, pos, value_of, fades, &[], out, None);
 }
 
 pub(crate) fn vehicle_model_lights_extend(
@@ -334,16 +325,7 @@ pub(crate) fn vehicle_model_lights_extend(
     fades: &[f32],
     out: &mut Vec<omsi_render::Corona>,
 ) {
-    model_lights_into(
-        model,
-        mesh_transforms,
-        pos,
-        value_of,
-        fades,
-        &[],
-        out,
-        LampSource::Vehicle,
-    );
+    model_lights_into(model, mesh_transforms, pos, value_of, fades, &[], out, None);
 }
 
 /// Every light of a model in the order [`model_lights_owned`] numbers them: the mesh it
@@ -409,7 +391,6 @@ pub(super) fn push_lamp_sprites(
             inner_cos: halo_cone.1,
             texture: crate::lights::glow_texture_id(),
             halo: true,
-            vehicle_lamp: glow.vehicle_lamp,
             ..Default::default()
         });
     }
@@ -453,37 +434,9 @@ pub(super) fn model_lights_owned_with_texture_dirs(
         fades,
         publisher_texture_dirs,
         &mut out,
-        LampSource::Model(Some(&mut owners)),
+        Some(&mut owners),
     );
     out.into_iter().zip(owners).collect()
-}
-
-enum LampSource<'a> {
-    Model(Option<&'a mut Vec<usize>>),
-    Vehicle,
-}
-
-fn is_exterior_lamp_channel(variable: &str) -> bool {
-    // The lamp tags have no interior flag. Unknown mod channels keep their authored appearance.
-    omsi_script::compile::with_lower(variable.trim(), |name| {
-        matches!(
-            name,
-            "ai_light"
-                | "ai_brakelight"
-                | "ai_blinker_l"
-                | "ai_blinker_r"
-                | "lights_abbl"
-                | "lights_main"
-                | "lights_fern"
-                | "lights_stand"
-                | "lights_brems"
-                | "lights_blinker_l"
-                | "lights_blinker_r"
-                | "lights_rueckfahr"
-                | "lights_nebel"
-                | "lights_nebelschluss"
-        )
-    })
 }
 
 /// The sprites of a model's lights added to `out`, and with `owners` the light each of them
@@ -496,12 +449,8 @@ fn model_lights_into(
     fades: &[f32],
     publisher_texture_dirs: &[PathBuf],
     out: &mut Vec<omsi_render::Corona>,
-    source: LampSource<'_>,
+    mut owners: Option<&mut Vec<usize>>,
 ) {
-    let (vehicle, mut owners) = match source {
-        LampSource::Model(owners) => (false, owners),
-        LampSource::Vehicle => (true, None),
-    };
     let base = out.len();
     let mut seq = 0usize;
     let mut li = 0usize;
@@ -515,8 +464,6 @@ fn model_lights_into(
         let first_li = li;
         li += md.light_enh_2.len();
         let xf = mesh_transforms(i);
-        // A cab-only mesh can reuse an exterior lamp's script channel.
-        let exterior_mesh = vehicle && (md.viewpoint == 0 || md.viewpoint & 0b101 != 0);
         for l in &md.light_enh {
             if let Some(o) = owners.as_deref_mut() {
                 o.resize(out.len() - base, seq.wrapping_sub(1));
@@ -548,7 +495,6 @@ fn model_lights_into(
                 size: (l.size * 0.5).max(0.0),
                 color: lamp_color(l.color),
                 brightness: b,
-                vehicle_lamp: exterior_mesh && is_exterior_lamp_channel(&l.variable),
                 direction: glam::Vec3::ZERO,
                 cone_cos: -1.0,
                 rotating: 2,
@@ -621,7 +567,6 @@ fn model_lights_into(
                 size: (l.size * 0.5).max(0.0),
                 color,
                 brightness: b,
-                vehicle_lamp: exterior_mesh && is_exterior_lamp_channel(&l.variable),
                 direction: dir,
                 cone_cos: half_cos(outer),
                 inner_cos: if inner > 0.0 { half_cos(inner) } else { -2.0 },
@@ -688,82 +633,6 @@ fn model_lights_into(
     if let Some(o) = owners {
         o.resize(out.len() - base, seq.wrapping_sub(1));
     }
-}
-
-#[cfg(test)]
-#[test]
-fn vehicle_coronas_keep_interior_lamps_on_the_original_path() {
-    let model = omsi_model::Model {
-        meshes: vec![
-            omsi_model::MeshDef {
-                light_enh: vec![
-                    omsi_model::LightEnh {
-                        pos: [-0.635, 5.435, 1.288],
-                        color: [255.0, 150.0, 0.0],
-                        size: 0.05,
-                        variable: "haltewunschlampe_all".into(),
-                        values: vec![1.0, 0.05, 3.0, 0.05],
-                        texture: Some("D92_Haltewunsch.bmp".into()),
-                    },
-                    omsi_model::LightEnh {
-                        pos: [1.0, -5.0, 1.0],
-                        size: 0.1,
-                        variable: "AI_Brakelight".into(),
-                        values: vec![1.0, 0.05, 0.0],
-                        ..Default::default()
-                    },
-                ],
-                light_enh_2: vec![omsi_model::LightEnh2 {
-                    pos: [1.0, 6.0, 1.0],
-                    dir: [0.0, 1.0, 0.0],
-                    size: 0.2,
-                    variable: "lights_abbl".into(),
-                    cone: true,
-                    cone_outer: 60.0,
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-            omsi_model::MeshDef {
-                viewpoint: 2,
-                light_enh: vec![omsi_model::LightEnh {
-                    size: 0.05,
-                    variable: "lights_blinker_l".into(),
-                    values: vec![1.0, 0.05, 2.0],
-                    ..Default::default()
-                }],
-                ..Default::default()
-            },
-        ],
-        ..Default::default()
-    };
-    let mut sprites = Vec::new();
-    crate::vehicle_model_lights_extend(
-        &model,
-        &|_| glam::Mat4::IDENTITY,
-        DVec3::ZERO,
-        &|_| 1.0,
-        &[],
-        &mut sprites,
-    );
-    let [
-        stop_glow,
-        stop_star,
-        brake_glow,
-        brake_halo,
-        head_glow,
-        head_halo,
-        head_beam,
-        cab_indicator,
-    ] = sprites.as_slice()
-    else {
-        panic!("unexpected vehicle lamp sprites: {sprites:?}");
-    };
-    assert!(!stop_glow.vehicle_lamp && !stop_star.vehicle_lamp);
-    assert!(!cab_indicator.vehicle_lamp);
-    assert!(brake_glow.vehicle_lamp && brake_halo.vehicle_lamp && brake_halo.halo);
-    assert!(head_glow.vehicle_lamp && head_halo.vehicle_lamp && head_halo.halo);
-    assert!(head_beam.beam && !head_beam.vehicle_lamp);
 }
 
 /// The size (m) past which a `[light_enh_2]` is a damaged one, not a lamp.

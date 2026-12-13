@@ -1,7 +1,7 @@
-//! Real D3D12/WARP frames across classic/Enhanced rebuilds; no fallback counts as success.
+//! Real D3D12/WARP frames across Classic and Classic Plus rebuilds; no fallback counts as success.
 use glam::{DVec3, Mat4, Vec2, Vec3};
 use omsi_geometry::MeshData;
-use omsi_render::{AlphaMode, Camera, LightMode, Lighting, PointLight, RenderOptions, Renderer};
+use omsi_render::{AlphaMode, Camera, Lighting, PointLight, RenderOptions, Renderer};
 
 #[test]
 #[ignore = "requires Windows D3D12 WARP; adaptive-graphics.yml"]
@@ -25,10 +25,9 @@ fn warp_frames_keep_shared_options_across_mode_rebuilds() {
     let base = RenderOptions {
         msaa: 1,
         shadow_size: 256,
-        no_enhanced: false,
+
         ssao: true,
         reflections: true,
-        volumetric_fog: false,
         ..Default::default()
     };
     let mut renderer = pollster::block_on(Renderer::new_on(
@@ -66,7 +65,6 @@ fn warp_frames_keep_shared_options_across_mode_rebuilds() {
         radius: 12.0,
         intensity: 20.0,
         color: [1.0; 3],
-        mode: LightMode::Enhanced,
         ..Default::default()
     });
     let camera = Camera {
@@ -80,26 +78,16 @@ fn warp_frames_keep_shared_options_across_mode_rebuilds() {
     };
     let cases = [
         (
-            "vanilla",
+            "classic",
             RenderOptions {
-                no_enhanced: true,
                 ssao: false,
                 ..base
             },
         ),
+        ("classic-plus", RenderOptions { ssao: true, ..base }),
         (
-            "vanilla-plus",
+            "classic-plus-fsr1",
             RenderOptions {
-                no_enhanced: true,
-                ssao: true,
-                ..base
-            },
-        ),
-        ("enhanced", base),
-        (
-            "vanilla-plus-fsr1",
-            RenderOptions {
-                no_enhanced: true,
                 ssao: true,
                 fsr1: true,
                 render_scale: 0.75,
@@ -118,7 +106,6 @@ fn warp_frames_keep_shared_options_across_mode_rebuilds() {
             "{name}: upscaler initialization fell back"
         );
         let lighting = Lighting {
-            enhanced: !options.no_enhanced,
             shadows: true,
             wetness: 0.7,
             sun_dir: Vec3::new(0.4, -0.6, 0.7).normalize(),

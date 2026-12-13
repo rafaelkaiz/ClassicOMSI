@@ -711,13 +711,11 @@ impl World {
                     // It keeps the slot's light and night maps: a destination matrix or a
                     // dashboard counter is lit by them ([matl_lightmap] lights_stand,
                     // elec_busbar_main), and without them it stayed dark at night.
-                    // Only a slot with a light of its own is a display that glows a little in
-                    // the enhanced picture: a fleet number or a number plate on the body
-                    // (the EN92's `D_wagennummer.tga`, blended, neither light nor night map)
-                    // glowed in the dark with it, where OMSI lights it as the paint (#698).
+                    // Only a slot with a light of its own is a display: a fleet number or a
+                    // number plate on the body is lit as the paint, as in OMSI (#698).
                     let mut extra = d.extra;
                     extra.display = text_is_display(d.lightmap.is_some(), d.night.is_some());
-                    // (the bus's own screen: no glow halo, no FXAA over its letters)
+                    // (the bus's own screen)
                     extra.screen = true;
                     // Preserve authored self-illumination.
                     let m = renderer.add_material_extra(
@@ -759,7 +757,7 @@ impl World {
                 renderer.address_next.set(d.address);
                 let mut extra = d.extra;
                 // ... and a `\S:n` mask makes it an LED panel: its lit dots are its own
-                // light, which the enhanced picture blooms (see `MaterialExtra::led`)
+                // light (see `MaterialExtra::led`)
                 // (a page's dot mask as a plain transmap; `[led_glow_effect]` says so too)
                 extra.led = d.extra.led
                     && (d.extra.led_glow.is_some()

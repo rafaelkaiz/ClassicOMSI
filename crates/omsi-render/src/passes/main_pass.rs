@@ -15,15 +15,7 @@ struct MainTargets<'t> {
     depth_first: wgpu::LoadOp<f32>,
     depth_store: wgpu::StoreOp,
     parts: usize,
-    presurface_prefill: bool,
-    /// the ordinary scenery's depth, laid into the multisampled buffer at the start of
-    /// the pass (of its first part) before the colour draws (see `encode_prefill`)
-    prefill: Option<(&'t [Batch], &'t [wgpu::RenderPipeline; 6])>,
-    masked: Option<(
-        &'t [Batch],
-        &'t [wgpu::RenderPipeline; 2],
-        &'t wgpu::BindGroup,
-    )>,
+
     /// the bundles of the last part (all of them when the pass is not split)
     bundles: &'t [wgpu::RenderBundle],
 }
@@ -48,18 +40,7 @@ impl Renderer {
         main_bundles: &[wgpu::RenderBundle],
         timers: &mut PassTimers,
     ) -> Vec<wgpu::CommandEncoder> {
-        let (width, height, enhanced, with_overlays, lighting) =
-            (f.width, f.height, f.enhanced, f.with_overlays, f.lighting);
-        let want_mask = plan.masked.is_some()
-            && with_overlays
-            && !f.xr_view
-            && !f.eye_color
-            && plan.msaa_prepass(self, f)
-            && !plan.presurface_prefill(self, f)
-            && !self.shares_prepass_depth(f, plan);
-        if want_mask {
-            self.ensure_pane_depth(width, height);
-        }
+        let (width, height, lighting) = (f.width, f.height, f.lighting);
         // Without multisampling the main pass tests against the depth the prepass left
         // (when there was one): the costly shading - lighting, the shadow filter - is then
         // done once per pixel for the surface that is seen, not for every tree and wall
@@ -78,16 +59,6 @@ impl Renderer {
         } else {
             Some(self.msaa_targets(width, height, msaa_color))
         };
-        // With multisampling the prepass above (single-sampled, for the ambient occlusion)
-        // cannot be the main pass's depth: the enhanced picture lays its depth again into
-        // the multisampled buffer first. Without it every wall, tree and car hidden behind
-        // the one in front ran the whole enhanced shading (11 ms of a 1080p frame in
-        // central Spandau with 4x MSAA).
-        // Apple's hidden-surface removal already handles ordinary opaque draws.
-        // Preserve that fast path. In the measured mixed views, prefilling MSAA
-        // depth before cutouts/blends saved more hidden shading than the pass cost.
-        let msaa_prepass = plan.msaa_prepass(self, f);
-        let presurface_prefill = plan.presurface_prefill(self, f);
         // GL replays commands through one context; splitting the render pass adds
         // framebuffer transitions and attachment reloads without parallel GPU execution.
         let parts = if !cfg!(any(target_os = "macos", target_os = "ios"))
@@ -105,48 +76,12 @@ impl Renderer {
                     label: Some("main part"),
                 })
         });
-        // The prefill is drawn inside the main pass, before its colour draws (as with an
-        // excavation, `presurface_prefill`): as a render pass of its own it stored the
-        // multisampled depth (133 MB at 4K) and the main pass loaded it straight back.
-        let prefill = (msaa_prepass && !presurface_prefill && targets.is_some())
-            .then_some(())
-            .and(self.prefill_pipelines(f.eye_color))
-            .map(|pipes| (plan.prefill_batches(), pipes));
-        let masked = prefill.filter(|_| want_mask).and_then(|_| {
-            let (panes, cut) = plan.masked.as_ref()?;
-            let mask = self.pane_mask.as_ref()?;
-            let (_, view, bg) = self.pane_depth.as_ref()?;
-            let pass_encoder = lead.as_mut().unwrap_or(&mut *encoder);
-            let mut pass = pass_encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("pane depth"),
-                color_attachments: &[],
-                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view,
-                    depth_ops: Some(wgpu::Operations {
-                        load: wgpu::LoadOp::Clear(0.0),
-                        store: wgpu::StoreOp::Store,
-                    }),
-                    stencil_ops: None,
-                }),
-                timestamp_writes: pass_timer(timers.set.as_ref(), &mut timers.timed, "pane depth"),
-                occlusion_query_set: None,
-                multiview_mask: None,
-            });
-            pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
-            encode_batches(&mut pass, scene, panes, |pipe| &mask.panes[pipe as usize]);
-            Some((&cut[..], &mask.prefill, bg))
-        });
         let mut main_parts: Vec<wgpu::CommandEncoder> = Vec::new();
         {
-            // The enhanced sky dome was meant to cover everything, so this used to clear to
-            // black on that assumption - but the dome is a hemisphere, not a full sphere, and
-            // wherever the ground does not quite reach (a streamed tile not loaded yet, a gap
-            // right at the horizon) that showed as a stark black void, where vanilla's plain
-            // sky colour clear made the very same gap invisible. Using that same colour here
-            // (unscaled - multiplying it by the enhanced exposure blew a night sky's dim clear
-            // colour out to white instead) keeps a real gap from ever reading as a rendering
-            // bug of its own.
-            let sky = if lighting.classic && !enhanced {
+            // The sky dome is a hemisphere: where the ground does not quite reach (a streamed
+            // tile not loaded yet, a gap right at the horizon) the clear colour shows, so it is
+            // the sky's.
+            let sky = if lighting.classic {
                 lighting.sky_color.map(|v| {
                     if v <= 0.04045 {
                         v / 12.92
@@ -162,7 +97,7 @@ impl Renderer {
                 Some(t) => &t.1,
                 None => &self.targets.ao.as_ref().unwrap().depth_view,
             };
-            // the enhanced path draws into a high-range picture the post pass then grades
+            // with the wet roads' reflections, a high-range picture that is presented after them
             let hdr = if f.masked_frame {
                 self.targets.hdr_targets.get(&(width, height))
             } else {
@@ -183,21 +118,8 @@ impl Renderer {
                         }
                     }
                 };
-            let pp = self.main_pass(enhanced, f.reflection_frame, f.eye_color);
-            // (a mirror of an Enhanced picture, plainly shaded: the window's sky, see
-            // `sky_mirror_pipeline`)
-            let sky_pipe = match &self.sky.sky_mirror_pipeline {
-                Some(p)
-                    if lighting.enhanced
-                        && !enhanced
-                        && !with_overlays
-                        && self.sky.sky_state.is_some()
-                        && !f.env.no_enhanced =>
-                {
-                    p
-                }
-                _ => &pp.sky_pipeline,
-            };
+            let pp = self.main_pass(f.reflection_frame);
+            let sky_pipe = &pp.sky_pipeline;
             let per_part = main_bundles.len().div_ceil(parts.max(1));
             let sky_clear = wgpu::LoadOp::Clear(wgpu::Color {
                 r: sky.x as f64,
@@ -230,9 +152,7 @@ impl Renderer {
                     wgpu::StoreOp::Discard
                 },
                 parts,
-                presurface_prefill,
-                prefill,
-                masked,
+
                 bundles: &main_bundles[tail..],
             };
             for g in 0..parts.saturating_sub(1) {
@@ -247,7 +167,6 @@ impl Renderer {
                     &mut part,
                     scene,
                     f,
-                    plan,
                     &mt,
                     &main_bundles[g * per_part..((g + 1) * per_part).min(main_bundles.len())],
                     first,
@@ -258,72 +177,6 @@ impl Renderer {
             self.encode_main(encoder, scene, f, plan, &mt, timers);
         }
         main_parts
-    }
-
-    /// The ordinary scenery's depth laid into the main pass before the colour
-    /// draws: every wall, tree and car hidden behind the one in front then fails the depth
-    /// test before the enhanced shading runs for it.
-    fn encode_prefill<'p>(
-        &self,
-        pass: &mut wgpu::RenderPass<'p>,
-        scene: &'p Scene,
-        f: &FrameCtx,
-        batches: &[Batch],
-        pipes: &'p [wgpu::RenderPipeline; 6],
-    ) {
-        pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
-        // Alpha-tested colour draws use alpha-to-coverage, which covers a cut-out's
-        // edge in part: those samples must keep the depth of what lies behind (or the
-        // sky shows through the houses behind the foliage), so a cut-out lays only the
-        // depth of its fully covered inside here (`fs_depth_cover`) - the trees' crowns
-        // then hide the houses and the other leaves behind them before their shading.
-        if self.profiling && f.with_overlays {
-            let key = if self.options.msaa > 1 {
-                "msaa prepass batches"
-            } else {
-                "presurface prepass batches"
-            };
-            *self.counts.borrow_mut().entry(key).or_default() += batches.len() as f64;
-        }
-        // (the pipelines: plain, cut-out and transmap depth, each without and with culling)
-        encode_batches(pass, scene, batches, |pipe| &pipes[pipe as usize]);
-    }
-
-    fn ensure_pane_depth(&mut self, width: u32, height: u32) {
-        let Some(mask) = self.pane_mask.as_ref() else {
-            return;
-        };
-        if self
-            .pane_depth
-            .as_ref()
-            .is_some_and(|d| d.0 == (width, height))
-        {
-            return;
-        }
-        let texture = self.device.tracked_texture(&wgpu::TextureDescriptor {
-            label: Some("pane depth"),
-            size: wgpu::Extent3d {
-                width,
-                height,
-                depth_or_array_layers: 1,
-            },
-            mip_level_count: 1,
-            sample_count: self.options.msaa,
-            dimension: wgpu::TextureDimension::D2,
-            format: DEPTH_FORMAT,
-            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
-            view_formats: &[],
-        });
-        let view = texture.create_view(&Default::default());
-        let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label: Some("pane depth"),
-            layout: &mask.layout,
-            entries: &[wgpu::BindGroupEntry {
-                binding: 0,
-                resource: wgpu::BindingResource::TextureView(&view),
-            }],
-        });
-        self.pane_depth = Some(((width, height), view, bg));
     }
 
     /// The sky dome (see sky.wgsl `vs_main`: it lies on the far plane and is tested against
@@ -349,7 +202,6 @@ impl Renderer {
         part: &mut wgpu::CommandEncoder,
         scene: &Scene,
         f: &FrameCtx,
-        plan: &DrawPlan,
         mt: &MainTargets,
         bundles: &[wgpu::RenderBundle],
         first: bool,
@@ -359,13 +211,9 @@ impl Renderer {
             draw_view,
             depth_view,
             hdr,
-            pp,
             sky_pipe,
             sky_clear,
             depth_first,
-            prefill,
-            masked,
-            presurface_prefill,
             ..
         } = *mt;
         let part_colors = [
@@ -391,36 +239,6 @@ impl Renderer {
                     store: wgpu::StoreOp::Store,
                 },
             }),
-            hdr.filter(|_| !f.eye_color)
-                .and_then(|h| h.gbuf.as_ref())
-                .map(|g| wgpu::RenderPassColorAttachment {
-                    view: g[0].0.as_ref().unwrap_or(&g[0].1),
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: if first {
-                            wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
-                        } else {
-                            wgpu::LoadOp::Load
-                        },
-                        store: wgpu::StoreOp::Store,
-                    },
-                }),
-            hdr.filter(|_| !f.eye_color)
-                .and_then(|h| h.gbuf.as_ref())
-                .map(|g| wgpu::RenderPassColorAttachment {
-                    view: g[1].0.as_ref().unwrap_or(&g[1].1),
-                    depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations {
-                        load: if first {
-                            wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
-                        } else {
-                            wgpu::LoadOp::Load
-                        },
-                        store: wgpu::StoreOp::Store,
-                    },
-                }),
         ];
         // Time the first part as well as the final part of the main pass.
         let stamp = if first {
@@ -438,10 +256,8 @@ impl Renderer {
         };
         let mut pass = part.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("main part"),
-            color_attachments: if part_colors[2].is_some() {
+            color_attachments: if part_colors[1].is_some() {
                 &part_colors[..]
-            } else if part_colors[1].is_some() {
-                &part_colors[..2]
             } else {
                 &part_colors[..1]
             },
@@ -463,47 +279,7 @@ impl Renderer {
         });
         pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
         if first {
-            let prefill_timer = if presurface_prefill || prefill.is_some() {
-                section_timer(
-                    &self.device,
-                    timers.set.as_ref(),
-                    &mut timers.timed,
-                    "subpass: main prefill",
-                )
-            } else {
-                None
-            };
-            let sky_late = prefill.is_some() && f.exclude_texture.is_none();
-            if !sky_late {
-                self.encode_sky(&mut pass, scene, sky_pipe);
-            }
-            // (an excavation coloured and sealed first, as `encode_main` does for an unsplit pass)
-            if presurface_prefill {
-                encode_batches(
-                    &mut pass,
-                    scene,
-                    &plan.main_batches[..plan.presurface_batch_end],
-                    |pipe| main_pipeline(pp, pipe),
-                );
-                section_stamp(&mut pass, prefill_timer, false);
-                self.encode_prefill(
-                    &mut pass,
-                    scene,
-                    f,
-                    &plan.msaa_safe_batches,
-                    self.prepass_msaa_pipelines.as_ref().unwrap(),
-                );
-                section_stamp(&mut pass, prefill_timer, true);
-            }
-            if let Some((batches, pipes)) = prefill {
-                section_stamp(&mut pass, prefill_timer, false);
-                self.encode_prefill(&mut pass, scene, f, batches, pipes);
-                encode_masked(&mut pass, scene, masked);
-                section_stamp(&mut pass, prefill_timer, true);
-            }
-            if sky_late {
-                self.encode_sky(&mut pass, scene, sky_pipe);
-            }
+            self.encode_sky(&mut pass, scene, sky_pipe);
         }
         let draw_timer = section_timer(
             &self.device,
@@ -537,12 +313,10 @@ impl Renderer {
             depth_first,
             depth_store,
             parts,
-            presurface_prefill,
-            prefill,
-            masked,
+
             bundles,
         } = *mt;
-        // the enhanced pass's screen mask beside the picture (see `MASK_FORMAT`)
+        // the mask beside the picture (see `MASK_FORMAT`)
         let mask_attachment = hdr.map(|h| wgpu::RenderPassColorAttachment {
             view: h.mask_msaa.as_ref().unwrap_or(&h.mask),
             depth_slice: None,
@@ -577,36 +351,9 @@ impl Renderer {
                 },
             },
         });
-        let gbuf_attachments = hdr
-            .filter(|_| !f.eye_color)
-            .and_then(|h| h.gbuf.as_ref())
-            .map(|g| {
-                g.each_ref().map(|(msaa, view)| {
-                    Some(wgpu::RenderPassColorAttachment {
-                        view: msaa.as_ref().unwrap_or(view),
-                        depth_slice: None,
-                        resolve_target: msaa.as_ref().map(|_| view),
-                        ops: wgpu::Operations {
-                            load: if parts > 1 {
-                                wgpu::LoadOp::Load
-                            } else {
-                                wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT)
-                            },
-                            store: if msaa.is_some() {
-                                wgpu::StoreOp::Discard
-                            } else {
-                                wgpu::StoreOp::Store
-                            },
-                        },
-                    })
-                })
-            });
-        let [g0, g1] = gbuf_attachments.unwrap_or([None, None]);
-        let colors = [main_attachment, mask_attachment, g0, g1];
-        let colors = if colors[2].is_some() {
+        let colors = [main_attachment, mask_attachment];
+        let colors = if colors[1].is_some() {
             &colors[..]
-        } else if colors[1].is_some() {
-            &colors[..2]
         } else {
             &colors[..1]
         };
@@ -640,48 +387,9 @@ impl Renderer {
             multiview_mask: None,
         });
         pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
-        // The sky after the prefill: over the laid depth it shades only the pixels no
-        // scenery covers (an excavation's floor is coloured before its prefill, so there it
-        // goes first, over the cleared depth, as it always did; and where a texture is left
-        // out of the picture its depth is still in the prefill, with the sky to show there).
-        let prefill = prefill.filter(|_| parts == 1);
-        let prefill_timer = if parts == 1 && (presurface_prefill || prefill.is_some()) {
-            section_timer(
-                &self.device,
-                timers.set.as_ref(),
-                &mut timers.timed,
-                "subpass: main prefill",
-            )
-        } else {
-            None
-        };
-        let sky_late = prefill.is_some() && f.exclude_texture.is_none();
-        if parts == 1 && !sky_late {
+
+        if parts == 1 {
             self.encode_sky(&mut pass, scene, sky_pipe);
-        }
-        if presurface_prefill && parts == 1 {
-            // Colour and seal the excavation first; prefill ordinary scenery without
-            // storing and reloading the colour attachments in a separate pass.
-            encode_batches(
-                &mut pass,
-                scene,
-                &plan.main_batches[..plan.presurface_batch_end],
-                |pipe| main_pipeline(pp, pipe),
-            );
-            // At 1x an excavation still prevents sharing the earlier prepass depth.
-            // Refill ordinary scenery here, after its floor and cover have been coloured.
-            let pipes = self.prefill_pipelines(f.eye_color).unwrap();
-            section_stamp(&mut pass, prefill_timer, false);
-            self.encode_prefill(&mut pass, scene, f, &plan.msaa_safe_batches, pipes);
-            section_stamp(&mut pass, prefill_timer, true);
-        } else if let Some((batches, pipes)) = prefill {
-            section_stamp(&mut pass, prefill_timer, false);
-            self.encode_prefill(&mut pass, scene, f, batches, pipes);
-            encode_masked(&mut pass, scene, masked);
-            section_stamp(&mut pass, prefill_timer, true);
-            if sky_late {
-                self.encode_sky(&mut pass, scene, sky_pipe);
-            }
         }
         let draw_timer = section_timer(
             &self.device,
@@ -696,16 +404,9 @@ impl Renderer {
         section_stamp(&mut pass, draw_timer, false);
         if bundles.is_empty() {
             pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
-            encode_batches(
-                &mut pass,
-                scene,
-                if presurface_prefill {
-                    &plan.main_batches[plan.presurface_batch_end..]
-                } else {
-                    &plan.main_batches
-                },
-                |pipe| main_pipeline(pp, pipe),
-            );
+            encode_batches(&mut pass, scene, &plan.main_batches, |pipe| {
+                main_pipeline(pp, pipe)
+            });
         } else {
             // the batches, recorded as bundles on several threads (see `record_bundles`)
             pass.execute_bundles(bundles.iter());
@@ -749,7 +450,6 @@ impl Renderer {
             if let Some(sb) = &scene.smoke_buf {
                 pass.set_pipeline(&pp.smoke_pipeline);
                 pass.set_bind_group(1, &self.lights.smoke_bind_group, &[]);
-                pass.set_bind_group(2, &self.lights.glare_sight_none, &[]);
                 pass.set_vertex_buffer(0, sb.slice(..));
                 pass.draw(0..6, 0..scene.smoke_count);
             }
@@ -761,16 +461,7 @@ impl Renderer {
             .as_ref()
             .filter(|_| particles && lighting.snowfall > 0.01 && !f.env.no_snowfall)
         {
-            let (mut counts, mean) = snowfall_flakes(lighting.snowfall);
-            // (the enhanced snowfall's flakes are drawn as their shapes, and as many as the
-            // `rain_quality` setting asks for; beyond them its veil)
-            let veil = if f.enhanced {
-                let k = [0.5, 0.75, 1.0][scene.rainfall.quality.min(2) as usize];
-                counts = counts.map(|n| (n as f32 * k) as u32);
-                veil_panels(scene.rainfall.quality)
-            } else {
-                0
-            };
+            let (counts, mean) = snowfall_flakes(lighting.snowfall);
             let flakes = counts.iter().sum::<u32>();
             let u = SnowUniform {
                 wind: lighting
@@ -780,14 +471,13 @@ impl Renderer {
                 fall: [lighting.snowfall, mean, counts[0] as f32, counts[1] as f32],
                 roof: self.shadows.precip.uniform().0,
                 roof_on: [self.shadows.precip.uniform().1, 0.0, 0.0, 0.0],
-                ext: [flakes as f32, veil as f32, 0.7, f.height as f32],
             };
             self.queue
                 .write_buffer(&self.lights.snow_buf, 0, bytemuck::bytes_of(&u));
             pass.set_pipeline(snow);
             pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
             pass.set_bind_group(1, &self.lights.snow_bind_group, &[]);
-            pass.draw(0..6, 0..flakes + veil);
+            pass.draw(0..6, 0..flakes);
         }
         // the rainfall, as the snowfall (rain.wgsl)
         let rf = scene.rainfall;
@@ -797,11 +487,6 @@ impl Renderer {
             .filter(|_| particles && rf.rate > 0.001 && lighting.snowfall <= 0.01 && !f.env.no_rain)
         {
             let counts = rainfall_drops(rf.rate, rf.quality);
-            let veil = if f.enhanced {
-                veil_panels(rf.quality)
-            } else {
-                0
-            };
             let u = RainUniform {
                 wind: rf
                     .wind
@@ -824,20 +509,13 @@ impl Renderer {
                 ],
                 roof: self.shadows.precip.uniform().0,
                 roof_on: [self.shadows.precip.uniform().1, 0.0, 0.0, 0.0],
-                // (the enhanced rain's far veil after the drops and the splashes)
-                ext: [
-                    counts.iter().sum::<u32>() as f32,
-                    veil as f32,
-                    0.7,
-                    rf.quality.min(2) as f32,
-                ],
             };
             self.queue
                 .write_buffer(&self.lights.rain_buf, 0, bytemuck::bytes_of(&u));
             pass.set_pipeline(rain);
             pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
             pass.set_bind_group(1, &self.lights.rain_bind_group, &[]);
-            pass.draw(0..4, 0..counts.iter().sum::<u32>() + veil);
+            pass.draw(0..4, 0..counts.iter().sum::<u32>());
         }
         // light coronas, additive: the world's, then the vehicle the camera is in -
         // drawn over them as Omsi.exe draws it last (see `cab_items`) - then its own
@@ -850,15 +528,6 @@ impl Renderer {
             if let Some(cb) = scene.corona_buf.as_ref().filter(|_| coronas_on) {
                 pass.set_pipeline(&pp.corona_pipeline);
                 pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
-                // (the window's picture: each lamp's sight, its glare drawn over the scene by
-                // it; a mirror, a headset's eye or a picture without the test: the stand-in)
-                let sight = self
-                    .tone
-                    .glare_sight
-                    .as_ref()
-                    .and_then(|g| g.group.as_ref())
-                    .filter(|_| f.lead_view);
-                pass.set_bind_group(2, sight.unwrap_or(&self.lights.glare_sight_none), &[]);
                 pass.set_vertex_buffer(0, cb.slice(..));
                 // in runs by picture (the standard glow, the lights' own bitmaps, the cone)
                 for &(tex, first, count, _) in scene.corona_runs.iter().filter(|r| r.3 == late) {
@@ -873,8 +542,8 @@ impl Renderer {
                 }
             }
         }
-        // HUD overlays (on the vanilla path at full size; the enhanced path draws them
-        // after grading, a scaled picture after scaling it up)
+        // HUD overlays (a picture with reflections draws them after presenting it, a scaled
+        // one after scaling it up)
         if !overlays.is_empty() && !f.masked_frame && !f.scaled {
             pass.set_pipeline(&self.overlay_pipeline);
             for (k, _) in overlays.iter().enumerate() {
@@ -884,16 +553,5 @@ impl Renderer {
                 }
             }
         }
-    }
-}
-
-fn encode_masked<'p>(
-    pass: &mut wgpu::RenderPass<'p>,
-    scene: &'p Scene,
-    masked: Option<(&[Batch], &'p [wgpu::RenderPipeline; 2], &'p wgpu::BindGroup)>,
-) {
-    if let Some((batches, pipes, bg)) = masked {
-        pass.set_bind_group(3, bg, &[]);
-        encode_batches(pass, scene, batches, |pipe| &pipes[pipe as usize]);
     }
 }

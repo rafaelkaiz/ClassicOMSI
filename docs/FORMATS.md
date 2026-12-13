@@ -922,23 +922,22 @@ The SD200's roller sets `Rollband_Tex_V` from the depot and terminus strings, so
 
 - `[matl_glow] <texture> <value>` makes the slot its own light. The texture is a greyscale mask
   (white full, black none); the light is the material's own colour. `value` is a brightness on
-  the scale of the **Led glow** setting (`6` matches its default). Enhanced draws it in HDR;
-  Vanilla and Vanilla+ add it as a light map, full from `6` up. It
+  which `6` and more is the full colour. It is added as a light map is. It
   uses the light map's slot, so a slot with a `[matl_lightmap]` keeps that and has no glow. The
   last `[matl_glow]` of a slot counts.
-- `[led_glow_effect] <value>` (0..1) is how much of the **Led glow** setting the slot's dots burn
-  with. `0` means the slot is no LED panel. Without it, Enhanced guesses: a `\S:n` script mask
+- `[led_glow_effect] <value>` (0..1) is how much of an LED panel's light the slot's dots burn
+  with. `0` means the slot is no LED panel. Without it, ClassicOMSI guesses: a `\S:n` script mask
   under an all-white light map is taken for an LED panel.
 - `[matl_basecolor]` (three lines, sRGB 0..1), `[matl_metallic]`, `[matl_roughness]`,
   `[matl_normal_strength]` and `[matl_occlusion_strength]` (one line each) are PBR factors: the
-  value itself without a map, the map's value scaled with one. Only Enhanced draws them, except
-  the base colour, which every mode takes. See
+  value itself without a map, the map's value scaled with one. Only Classic Plus draws them,
+  except the base colour, which Classic takes too. See
   [PBR materials](PBR.md#factors-without-textures).
 - `[matl_emissive]` (r, g, b, strength, optional variable), `[matl_emissive_nits]`,
   `[matl_emissive_kelvin]` (temperature, optional variable or `filament`),
   `[matl_emissive_texture]` and `[matl_emissive_fade]` (seconds up, optional seconds down) make
-  the slot its own light in HDR, which the scripts can switch, dim and tint. Enhanced draws it in
-  HDR; Vanilla and Vanilla+ add it as a light map, held at white. See [Emissive materials](PBR.md#emissive-materials).
+  the slot its own light, which the scripts can switch, dim and tint. It is added as a light map
+  is, held at white. See [Emissive materials](PBR.md#emissive-materials).
 
 ### Smoke particles
 
@@ -980,9 +979,7 @@ alpha. OMSI lets puffs fall through the road, so the road cuts them off in a str
   station's sign declares 0.1 red over 20 m.
 
 ClassicOMSI's `[spotlight_2]` and `[spotlight_cookie]` (a lamp whose beam is a picture) are in
-[Modding overview](MODDING.md). In Enhanced with shadows on, the lamps on the front of the player's
-vehicle that light the road share one shadow map, so what stands in their light throws a
-shadow ahead.
+[Modding overview](MODDING.md).
 
 ### Script textures
 

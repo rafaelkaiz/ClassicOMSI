@@ -451,7 +451,7 @@ pub(super) fn lighter_picture(
                 msaa: 1,
                 ssao: false,
                 shadow_size: options.shadow_size.min(1024),
-                street_light: options.street_light.or(Some(false)),
+
                 puddle_reflections: false,
                 ..options
             }
@@ -466,7 +466,7 @@ pub(super) fn lighter_picture(
                 msaa: options.msaa.min(2),
                 ssao: false,
                 shadow_size: options.shadow_size.min(2048),
-                street_light: options.street_light.or(Some(false)),
+
                 ..options
             }
         }
@@ -594,31 +594,16 @@ impl Renderer {
         let t = &self.targets;
         let mut bytes = view(&self.shadows.shadow_view) + view(&self.shadows.shadow_view_far);
         bytes += t.depth.as_ref().map_or(0, |d| view(&d.1));
-        bytes += self.pane_depth.as_ref().map_or(0, |d| view(&d.1));
         bytes += t
             .msaa_targets
             .values()
             .map(|(c, d)| some(c) + view(d))
             .sum::<u64>();
         if let Some(ao) = &t.ao {
-            bytes += view(&ao.depth_view)
-                + view(&ao.ao_view)
-                + view(&ao.blur_view)
-                + ao.fog.as_ref().map_or(0, |fog| view(&fog.view));
+            bytes += view(&ao.depth_view) + view(&ao.ao_view) + view(&ao.blur_view);
         }
         for h in t.hdr_targets.values() {
-            bytes += some(&h.msaa_view)
-                + view(&h.view)
-                + some(&h.mask_msaa)
-                + view(&h.mask)
-                + view(&h.ldr);
-            bytes += h
-                .gbuf
-                .iter()
-                .flatten()
-                .map(|(m, r)| some(m) + view(r))
-                .sum::<u64>();
-            bytes += h.down.iter().chain(&h.up).map(view).sum::<u64>();
+            bytes += some(&h.msaa_view) + view(&h.view) + some(&h.mask_msaa) + view(&h.mask);
         }
         bytes += t.scale_targets.values().map(|(v, _)| view(v)).sum::<u64>();
         bytes += t
@@ -806,58 +791,6 @@ mod tests {
         assert_eq!(
             allowance_with_ram(&igpu, None, Some(&mem), Some(16_849)),
             1_684
-        );
-    }
-
-    /// The street-scale light is off on a small or shared chip unless the player asked for it.
-    #[test]
-    fn the_street_light_is_off_on_a_weak_chip_unless_asked_for() {
-        let chip = |device_type, backend| wgpu::AdapterInfo {
-            name: String::new(),
-            vendor: 0,
-            device: 0,
-            device_type,
-            device_pci_bus_id: String::new(),
-            driver: String::new(),
-            driver_info: String::new(),
-            backend,
-            subgroup_min_size: 0,
-            subgroup_max_size: 0,
-            transient_saves_memory: false,
-        };
-        let asked = |v| super::RenderOptions {
-            street_light: v,
-            ..super::RenderOptions::default()
-        };
-        let after = |info: &wgpu::AdapterInfo, vram, v| {
-            super::lighter_picture(info, vram, asked(v)).street_light
-        };
-        let weak = chip(DeviceType::IntegratedGpu, Backend::Dx12);
-        assert_eq!(after(&weak, Some(8192), None), Some(false));
-        assert_eq!(after(&weak, Some(8192), Some(true)), Some(true));
-        assert!(!super::lighter_picture(&weak, Some(8192), asked(None)).puddle_reflections);
-        let modest = chip(DeviceType::DiscreteGpu, Backend::Vulkan);
-        assert_eq!(after(&modest, Some(4076), None), Some(false));
-        // a big card and an Apple chip keep the automatic setting, which turns it on
-        assert_eq!(
-            after(
-                &chip(DeviceType::DiscreteGpu, Backend::Vulkan),
-                Some(16304),
-                None
-            ),
-            None
-        );
-        assert_eq!(
-            after(&chip(DeviceType::IntegratedGpu, Backend::Metal), None, None),
-            None
-        );
-        assert_eq!(
-            after(
-                &chip(DeviceType::DiscreteGpu, Backend::Vulkan),
-                Some(16304),
-                Some(false)
-            ),
-            Some(false)
         );
     }
 

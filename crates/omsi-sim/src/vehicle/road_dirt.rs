@@ -1,7 +1,7 @@
 //! The road dirt a vehicle gathers as it drives (ClassicOMSI, #1386): what its wheels throw up
 //! from a wet road, the film the air behind it lays on its back, the dust of dry roads and
 //! the slush and salt of a winter road, each by how far and how fast it drove in what weather,
-//! and what the rain washes off again. Every picture (Vanilla, Vanilla+, Enhanced) lays it
+//! and what the rain washes off again. Every picture (Classic, Classic Plus) lays it
 //! over the vehicle where each lands (`omsi_render::VehicleDirt`, the `procedural_dirt`
 //! setting); OMSI's own `Dirt_Norm` is kept as it was.
 

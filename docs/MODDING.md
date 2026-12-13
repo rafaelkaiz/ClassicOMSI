@@ -50,7 +50,7 @@ Each keyword is described in a section below or on its own page.
 | `[visible_range]` | Shows a mesh while a variable is inside a range | [Visibility](#mesh-visibility) |
 | `!` and `\|\|` in `[visible]` | Negate a condition, start an alternative group | [Visibility](#mesh-visibility) |
 | `[spotlight_2]` | An extra switchable spotlight (pair or single) | [Lights](#extra-spotlights) |
-| `[spotlight_cookie]` | A spotlight whose beam is a picture | [Lights](#picture-spotlights) |
+| `[spotlight_cookie]` | A spotlight made for a picture as its beam | [Lights](#picture-spotlights) |
 | `[matl_glow]` | A material that is its own light source | [Glowing materials](#glowing-materials) |
 | `[light_emitter_interior]` | A light-mapped mesh lights the saloon | [Light-emitting meshes](#light-emitting-meshes) |
 | `[led_glow_effect]` | How strongly an LED panel's dots glow | [Glowing materials](#glowing-materials) |
@@ -238,7 +238,7 @@ lights_innen
   gathered into groups, and each group becomes an `[interiorlight]` at the centre of its light,
   in its light's colour. A bigger and brighter lit area reaches further.
 - The lamps are added to every mesh that has an `[illumination_interior]`, so the seats,
-  floor and walls are lit by them, and they cast shadows like the other saloon lamps.
+  floor and walls are lit by them.
 - OMSI 2 skips the tag.
 
 ### Glowing materials
@@ -247,16 +247,12 @@ lights_innen
 
 - The texture is a greyscale mask: white shines fully, black not at all.
 - The light has the material's own colour.
-- `value` is the brightness on the scale of the **LED glow** setting: `6` matches that
-  setting's default, `20` is brighter than its maximum. The setting itself does not scale it.
-- It shows by day and by night, in every graphics mode. Enhanced draws it brighter than white
-  with a glow round it; Vanilla and Vanilla+ hold it at the material's full colour
-  (`6`, the default's match, and more is full, `3` half).
+- `value` is the brightness: `6` and more shows the material's full colour, `3` half of it.
+- It shows by day and by night, in both graphics modes.
 - A material that also has a `[matl_lightmap]` keeps the light map and does not glow.
 - For a switched glow (a tail lamp), put it on a `[matl_item]` of a `[matl_change]`.
 
-`[led_glow_effect] <value>` (0 to 1) says how much an LED panel's dots glow: `1` is the full
-**LED glow** setting, `0.5` half of it, `0` means the material is no LED panel. Without it,
+`[led_glow_effect] <value>` (0 to 1) says how much an LED panel's dots glow: `1` in full, `0` means the material is no LED panel. Without it,
 ClassicOMSI guesses: a material with a `\S:n` script mask and an all-white light map counts as an
 LED panel.
 
@@ -264,11 +260,11 @@ Both keywords are described in full in [File formats](FORMATS.md).
 
 ## Road dirt
 
-With **Road dirt on the vehicles** on (the default, Enhanced and Enhanced+), every vehicle
+With **Road dirt on the vehicles** on (the default), every vehicle
 gathers road dirt where it lands, laid out by its `.bus` file's `[boundingbox]` and axles (see
 [Graphics](GRAPHICS.md#road-dirt)). It takes the place of the vehicle's own dirt overlay: a
 material with `[alphascale] Dirt_Norm` is hidden while the road dirt is drawn, so the two
-never show together. Off, or in Vanilla and Vanilla+, the vehicle's own dirt shows as in
+never show together. Off, the vehicle's own dirt shows as in
 OMSI 2. The windscreen's `Dirt_Wiped` layer, which the wipers clear, stays as it is.
 
 A vehicle works without any of the following. They let a modder tune or refuse it; OMSI 2 skips
@@ -419,8 +415,8 @@ The values, one per line:
 
 ### Picture spotlights
 
-`[spotlight_cookie]` is a lamp whose beam is a picture: the picture is what the lamp would show
-on a wall in front of it.
+`[spotlight_cookie]` is a lamp whose beam is a picture. ClassicOMSI lights a plain cone of
+the picture's width and height in its place; the picture itself is not drawn.
 
 ```text
 [spotlight_cookie]
@@ -458,8 +454,6 @@ cornering_yaw
 
 - The picture's right is the lamp's right, seen from behind the lamp.
 - White is as bright as a headlamp's strongest beam. Black is no light.
-- The Enhanced renderers draw up to eight different pictures at once.
-- The classic renderer, and a lamp whose picture is missing, light a plain cone instead.
 
 Sobol's buses (MAN Enhance V4, Urbino III and others) write a shorter layout with the same
 keyword. The picture carries the colour there, so there are no colour numbers or cone angles:
@@ -498,9 +492,6 @@ lamp covers that whole frame. The twin's place and direction are mirrored, but i
 not, so both beams steer the same way. The two offsets come in the opposite order from the
 ClassicOMSI layout above. A block with no picture name after the flag is read in the ClassicOMSI
 layout, so both can live in one model.
-
-With shadows on, the player's headlamps also cast shadows in Enhanced. The front lamps that
-light the road share one shadow map.
 
 ## Camera screens
 

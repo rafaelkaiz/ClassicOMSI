@@ -2116,7 +2116,7 @@ mod tests {
     /// values is changed.
     #[test]
     fn the_preset_is_recognised_from_any_mode() {
-        for mode in ["vanilla", "vanilla_plus", "enhanced", "enhanced_plus"] {
+        for mode in ["classic", "classic_plus"] {
             for (i, (_, preset)) in omsi_launcher_lib::graphics_presets()
                 .into_iter()
                 .enumerate()
@@ -2128,7 +2128,7 @@ mod tests {
                     &omsi_launcher_lib::settings_to_text(&file, None),
                 ));
                 assert_eq!(super::preset_now(&file), Some(i), "{mode}: {i}");
-                file["mirror_size"] = serde_json::json!(1024);
+                file["mirror_size"] = serde_json::json!(64);
                 assert_eq!(super::preset_now(&file), None);
             }
         }

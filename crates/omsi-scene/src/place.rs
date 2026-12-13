@@ -520,15 +520,7 @@ impl World {
             }
             let lamp = object_lamp(&ot, o, pos, &index);
             // lights of the placed object
-            object_lights(
-                &mut state,
-                &ot,
-                pos,
-                xf,
-                lamp,
-                o.key,
-                &self.publisher_texture_dirs,
-            );
+            object_lights(&mut state, &ot, pos, xf, lamp, &self.publisher_texture_dirs);
             if debug_objects {
                 let kind = match (&o.place, o.map_object) {
                     (Placement::Attached { .. }, _) => "attachObj",
@@ -1168,98 +1160,6 @@ fn object_lamp(
     }
 }
 
-/// How far a virtual `[maplight]` can sit from its emitting mesh and still belong to it.
-/// Real pole fixtures put the source within a metre of the emitter; a light metres away is
-/// another source that must still see the fixture's shadow.
-const POLE_LAMP_SOURCE_REACH: f32 = 1.5;
-
-/// Whether a ray from a source further away from its emitter meets the fixture. A source
-/// just outside a lamp head looks into open air; one in a cavity inside the fixture meets
-/// the cavity wall on its way out.
-fn outward_ray_is_clear(mesh: &MeshData, from: glam::Vec3, dir: glam::Vec3) -> bool {
-    !mesh.indices.chunks_exact(3).any(|t| {
-        let a = mesh.positions[t[0] as usize];
-        let e1 = mesh.positions[t[1] as usize] - a;
-        let e2 = mesh.positions[t[2] as usize] - a;
-        let p = dir.cross(e2);
-        let det = e1.dot(p);
-        if det.abs() < 1e-6 {
-            return false;
-        }
-        let inv_det = 1.0 / det;
-        let tv = from - a;
-        let u = tv.dot(p) * inv_det;
-        if !(0.0..=1.0).contains(&u) {
-            return false;
-        }
-        let q = tv.cross(e1);
-        let v = dir.dot(q) * inv_det;
-        if v < 0.0 || u + v > 1.0 {
-            return false;
-        }
-        e2.dot(q) * inv_det > 1e-4
-    })
-}
-
-/// Legacy pole fixtures can put the virtual `[maplight]` behind the emitting mesh
-/// (Spandau's Ufo Big puts it above the pole cap, inside the head; Thüringer Wald's
-/// concrete-mast lamps put it just outside a head that encloses its emitter). The source
-/// was authored for an unoccluded light map, not as a bulb hidden behind opaque geometry.
-/// Require a pole. A directional effect must face away from the source, with that mesh
-/// standing between the two: the source may be inside it, or the emitter may be inside
-/// it and within reach of a source in open air behind the head. An omnidirectional effect at
-/// the source's exact position is the lamp's own bulb wherever the fixture lies
-/// (St-Servan's Eclatec Index has it above its head). An unrelated effect elsewhere on
-/// the same fixture does not qualify the source.
-fn embedded_pole_light(ot: &ObjectType, source: glam::Vec3) -> bool {
-    ot.sco.crash_mode_pole.is_some()
-        && ot
-            .meshes
-            .iter()
-            .zip(&ot.mesh_def_index)
-            .any(|(mesh, &def)| {
-                let md = &ot.model.meshes[def];
-                md.light_enh_2.iter().any(|effect| {
-                    if effect.omni {
-                        source == glam::Vec3::from(effect.pos)
-                    } else {
-                        let emitter = glam::Vec3::from(effect.pos);
-                        let to_source = source - emitter;
-                        to_source.dot(glam::Vec3::from(effect.dir)) < 0.0
-                            && (mesh_encloses_light(&mesh.0, source)
-                                || (to_source.length() <= POLE_LAMP_SOURCE_REACH
-                                    && outward_ray_is_clear(
-                                        &mesh.0,
-                                        source,
-                                        to_source.normalize(),
-                                    )
-                                    && mesh_encloses_light(&mesh.0, emitter)))
-                    }
-                })
-            })
-}
-
-/// Generalized winding number: an enclosed point subtends a full sphere. This works
-/// with either winding and duplicated seams, unlike a bounding-box containment test.
-fn mesh_encloses_light(mesh: &MeshData, source: glam::Vec3) -> bool {
-    let source = source.as_dvec3();
-    let angle: f64 = mesh
-        .indices
-        .chunks_exact(3)
-        .map(|t| {
-            let [a, b, c] =
-                [t[0], t[1], t[2]].map(|i| mesh.positions[i as usize].as_dvec3() - source);
-            2.0 * a.dot(b.cross(c)).atan2(
-                a.length() * b.length() * c.length()
-                    + a.dot(b) * c.length()
-                    + b.dot(c) * a.length()
-                    + c.dot(a) * b.length(),
-            )
-        })
-        .sum();
-    angle.abs() > 2.0 * std::f64::consts::PI
-}
-
 /// The sprites and `[maplight]`s of a placed object.
 fn object_lights(
     state: &mut TileState,
@@ -1267,7 +1167,6 @@ fn object_lights(
     pos: DVec3,
     xf: Mat4,
     lamp: Option<(i64, usize, bool)>,
-    key: i64,
     publisher_texture_dirs: &[PathBuf],
 ) {
     let switches: Mutex<Vec<LightSwitch>> = Mutex::new(Vec::new());
@@ -1303,14 +1202,6 @@ fn object_lights(
             switch: sw,
         });
     }
-    // (the same for every placement of the type: its meshes are walked once)
-    let embedded = ot.embedded_lights.get_or_init(|| {
-        ot.sco
-            .map_lights
-            .iter()
-            .map(|ml| embedded_pole_light(ot, glam::Vec3::from(ml.pos)))
-            .collect()
-    });
     for (k, ml) in ot.sco.map_lights.iter().enumerate() {
         if ot.sco.map_lights[..k]
             .iter()
@@ -1327,52 +1218,23 @@ fn object_lights(
         // (A building's window glow is declared with a core of 60 or 120 m: filled at full colour that
         // far round, the ground of the whole street glowed with it, evenly, from windows that light
         // a few metres of their facade. The core is held to 15 m - a street lamp's is 12 - and the
-        // light falls off with the square of the distance beyond it. The baked light maps of the vanilla
+        // light falls off with the square of the distance beyond it. The baked light maps of the Classic
         // picture keep the authored radius.)
         // (And a building's light is not a street lamp's: a lit room lights the ground outside a
         // fifth as much - a courtyard ringed by lit windows came out as bright as the street under
         // a lamp, as every window added a lamp's full colour.)
-        // (A source of 6 to 25 m - a floodlight mast's core is 20, a petrol station's canopy 10 and
-        // 20 - is held so for the plain picture, Vanilla and Vanilla+, as before. The Enhanced
-        // picture lights its ground by the lamps alone, not by the baked pools as well, and takes it
-        // as declared, at its own full colour: see `LightMode`.)
         let window_glow = lamp.is_none() && ml.radius > 6.0;
         let held = ml.radius.max(0.5).min(15.0);
         let glow = if window_glow { 0.2 } else { 1.0 };
-        let owner = embedded.get(k).copied().unwrap_or(false).then_some(key);
-        let light = |core: f32, glow: f32, mode: omsi_render::LightMode| omsi_render::PointLight {
+        state.lights.push(omsi_render::PointLight {
             position: p,
-            radius: core * 6.0,
+            radius: held * 6.0,
             color: [ml.color[0] * glow, ml.color[1] * glow, ml.color[2] * glow],
             intensity: 1.0,
-            core,
             housed: true,
-            shadow_owner: owner,
-            mode,
+            over_light_map: ot.sco.crash_mode_pole.is_some() || (window_glow && ml.radius <= 25.0),
             ..Default::default()
-        };
-        if ot.sco.crash_mode_pole.is_some() {
-            // A pole's baked maplight radius is often just 2 m, smaller than the
-            // height of the head. Give its Enhanced pool room to reach the street.
-            let street_core = held.max(0.7 * ml.pos[2].max(0.0)).min(15.0);
-            state
-                .lights
-                .push(light(held, glow, omsi_render::LightMode::Vanilla));
-            state
-                .lights
-                .push(light(street_core, 1.0, omsi_render::LightMode::Enhanced));
-        } else if window_glow && ml.radius <= 25.0 {
-            state
-                .lights
-                .push(light(held, glow, omsi_render::LightMode::Vanilla));
-            state
-                .lights
-                .push(light(ml.radius, 1.0, omsi_render::LightMode::Enhanced));
-        } else {
-            state
-                .lights
-                .push(light(held, glow, omsi_render::LightMode::Both));
-        }
+        });
     }
 }
 
@@ -1470,53 +1332,10 @@ pub(super) fn field_height(m: &MeshData, x: f32, y: f32) -> Option<f32> {
 }
 
 #[cfg(test)]
-mod embedded_light_tests {
+mod map_light_tests {
     use super::*;
 
-    fn add_cube(mesh: &mut MeshData, size: f32, reverse: bool) {
-        let base = mesh.positions.len() as u32;
-        mesh.positions.extend([
-            glam::Vec3::new(-size, -size, -size),
-            glam::Vec3::new(size, -size, -size),
-            glam::Vec3::new(size, size, -size),
-            glam::Vec3::new(-size, size, -size),
-            glam::Vec3::new(-size, -size, size),
-            glam::Vec3::new(size, -size, size),
-            glam::Vec3::new(size, size, size),
-            glam::Vec3::new(-size, size, size),
-        ]);
-        for mut t in [
-            [0, 2, 1],
-            [0, 3, 2],
-            [4, 5, 6],
-            [4, 6, 7],
-            [0, 1, 5],
-            [0, 5, 4],
-            [1, 2, 6],
-            [1, 6, 5],
-            [2, 3, 7],
-            [2, 7, 6],
-            [3, 0, 4],
-            [3, 4, 7],
-        ] {
-            if reverse {
-                t.swap(1, 2);
-            }
-            mesh.indices.extend(t.map(|i| base + i));
-        }
-    }
-
-    fn add_cube_at(mesh: &mut MeshData, size: f32, reverse: bool, centre: glam::Vec3) {
-        let first = mesh.positions.len();
-        add_cube(mesh, size, reverse);
-        for p in &mut mesh.positions[first..] {
-            *p += centre;
-        }
-    }
-
     fn pole_fixture() -> ObjectType {
-        let mut mesh = MeshData::default();
-        add_cube(&mut mesh, 1.0, false);
         let emitter = omsi_model::LightEnh2 {
             pos: [0.0, 0.0, -0.5],
             dir: [0.0, 0.0, -1.0],
@@ -1546,7 +1365,7 @@ mod embedded_light_tests {
                 ],
                 ..Default::default()
             },
-            meshes: vec![(mesh, Vec::new(), Vec::new())],
+            meshes: vec![(MeshData::default(), Vec::new(), Vec::new())],
             mesh_def_index: vec![1],
             sound_path: Default::default(),
             model_dir: Default::default(),
@@ -1567,154 +1386,11 @@ mod embedded_light_tests {
             paint: false,
             camera: Default::default(),
             collision_shape: Default::default(),
-            embedded_lights: Default::default(),
         }
     }
 
     #[test]
-    fn enclosing_geometry_is_not_a_bounding_box_test() {
-        let mut mesh = MeshData::default();
-        add_cube(&mut mesh, 2.0, false);
-        add_cube(&mut mesh, 1.0, true); // A hollow enclosure: its room is air.
-        assert!(!mesh_encloses_light(&mesh, glam::Vec3::ZERO));
-        assert!(mesh_encloses_light(&mesh, glam::Vec3::new(1.5, 0.0, 0.0)));
-        assert!(!mesh_encloses_light(&mesh, glam::Vec3::new(3.0, 0.0, 0.0)));
-        for t in mesh.indices.chunks_exact_mut(3) {
-            t.swap(1, 2);
-        }
-        assert!(mesh_encloses_light(&mesh, glam::Vec3::new(1.5, 0.0, 0.0)));
-        assert!(!mesh_encloses_light(&mesh, glam::Vec3::ZERO));
-    }
-
-    #[test]
-    fn only_enclosed_sources_behind_a_directional_pole_emitter_are_selected() {
-        let mut fixture = pole_fixture();
-        assert!(embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        for no_map_lighting in [false, true] {
-            fixture.sco.no_map_lighting = no_map_lighting;
-            assert!(
-                embedded_pole_light(&fixture, glam::Vec3::ZERO),
-                "nomaplighting is not a shadow exemption"
-            );
-        }
-        for source in [
-            glam::Vec3::new(0.0, 0.0, -0.75), // Inside, in front of emitter.
-            glam::Vec3::new(0.0, 0.0, -0.5),  // Coincident with emitter.
-            glam::Vec3::new(0.0, 0.0, 2.0),
-        ] {
-            // Behind emitter, outside geometry.
-            assert!(!embedded_pole_light(&fixture, source), "source {source:?}");
-        }
-        fixture.sco.crash_mode_pole = None;
-        assert!(!embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        fixture = pole_fixture();
-        fixture.model.meshes[1].light_enh_2[0].omni = true;
-        assert!(!embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        fixture = pole_fixture();
-        fixture.model.meshes[1].light_enh_2[0].dir = [0.0; 3];
-        assert!(!embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        fixture = pole_fixture();
-        fixture.model.meshes[1].light_enh_2.clear();
-        assert!(!embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        fixture = pole_fixture();
-        fixture.mesh_def_index[0] = 0;
-        assert!(
-            !embedded_pole_light(&fixture, glam::Vec3::ZERO),
-            "an emitter on another mesh does not qualify this mesh"
-        );
-        fixture = pole_fixture();
-        fixture.meshes[0].0.indices.clear();
-        assert!(!embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        fixture = pole_fixture();
-        add_cube(&mut fixture.meshes[0].0, 0.25, true);
-        assert!(
-            !embedded_pole_light(&fixture, glam::Vec3::ZERO),
-            "a source in enclosed air does not qualify"
-        );
-    }
-
-    #[test]
-    fn an_enclosed_emitter_behind_a_near_source_is_a_pole_lamp() {
-        let mut fixture = pole_fixture();
-        // The head holds its emitter, and the maplight is just above it: the head itself
-        // would shadow the street below it (Thüringer Wald's concrete-mast lamps).
-        fixture.model.meshes[1].light_enh_2[0].pos = [0.0, 0.0, 0.25];
-        let source = glam::Vec3::new(0.0, 0.0, 1.5);
-        assert!(embedded_pole_light(&fixture, source));
-        // A mast grows past the source, so the mesh's bounds still contain it: that must
-        // not turn the open air beside the head back into a shadowed cavity.
-        add_cube_at(
-            &mut fixture.meshes[0].0,
-            0.1,
-            false,
-            glam::Vec3::new(2.0, 0.0, 1.75),
-        );
-        assert!(embedded_pole_light(&fixture, source));
-        // A source the head shines towards is not shaded by it.
-        fixture.model.meshes[1].light_enh_2[0].dir = [0.0, 0.0, 1.0];
-        assert!(!embedded_pole_light(&fixture, source));
-        // A separate light metres above the head still casts the fixture's shadow.
-        fixture.model.meshes[1].light_enh_2[0].dir = [0.0, 0.0, -1.0];
-        assert!(!embedded_pole_light(
-            &fixture,
-            glam::Vec3::new(0.0, 0.0, 2.0)
-        ));
-        // An emitter outside the mesh does not make a source behind it the fixture's own.
-        fixture.model.meshes[1].light_enh_2[0].pos = [0.0, 0.0, 2.0];
-        assert!(!embedded_pole_light(
-            &fixture,
-            glam::Vec3::new(0.0, 0.0, 3.0)
-        ));
-    }
-
-    #[test]
-    fn omni_pole_sources_require_a_coincident_effect() {
-        let mut fixture = pole_fixture();
-        let effect = &mut fixture.model.meshes[1].light_enh_2[0];
-        effect.omni = true;
-        effect.pos = [0.0; 3];
-        effect.dir = [0.0; 3]; // Direction is irrelevant for an omnidirectional effect.
-        assert!(embedded_pole_light(&fixture, glam::Vec3::ZERO));
-        let mut state = TileState::default();
-        object_lights(
-            &mut state,
-            &fixture,
-            DVec3::ZERO,
-            Mat4::IDENTITY,
-            None,
-            456,
-            &[],
-        );
-        assert_eq!(state.lights[0].shadow_owner, Some(456));
-
-        fixture.model.meshes[1].light_enh_2[0].pos[0] = 0.01;
-        assert!(
-            !embedded_pole_light(&fixture, glam::Vec3::ZERO),
-            "even a nearby but distinct omni effect does not qualify"
-        );
-        fixture.model.meshes[1].light_enh_2[0].pos = [0.0, 0.0, 2.0];
-        assert!(
-            embedded_pole_light(&fixture, glam::Vec3::new(0.0, 0.0, 2.0)),
-            "a bulb above its fixture's head is not shadowed by it"
-        );
-        fixture.model.meshes[1].light_enh_2[0].pos = [0.0; 3];
-        add_cube(&mut fixture.meshes[0].0, 0.25, true);
-        assert!(
-            embedded_pole_light(&fixture, glam::Vec3::ZERO),
-            "a bulb in a lantern's glass box is not shadowed by it"
-        );
-        fixture = pole_fixture();
-        fixture.model.meshes[1].light_enh_2[0].omni = true;
-        fixture.model.meshes[1].light_enh_2[0].pos = [0.0; 3];
-        fixture.sco.crash_mode_pole = None;
-        assert!(
-            !embedded_pole_light(&fixture, glam::Vec3::ZERO),
-            "an embedded light in a building is not a pole fixture"
-        );
-    }
-
-    #[test]
-    fn placing_embedded_and_exterior_sources_preserves_light_parameters() {
+    fn placing_map_lights_preserves_light_parameters() {
         let mut fixture = pole_fixture();
         let mut outside = fixture.sco.map_lights[0].clone();
         outside.pos = [0.0, 0.0, 2.0];
@@ -1722,44 +1398,26 @@ mod embedded_light_tests {
         let mut state = TileState::default();
         let position = DVec3::new(10.0, 20.0, 30.0);
         let transform = Mat4::from_rotation_x(std::f32::consts::FRAC_PI_2);
-        object_lights(&mut state, &fixture, position, transform, None, 123, &[]);
-        // (a pole's source is two lights: the plain picture's, and the Enhanced one whose core
-        // reaches the street from the head's height)
-        assert_eq!(state.lights.len(), 4);
-        for (pair, (source, owner)) in state
-            .lights
-            .chunks(2)
-            .zip(fixture.sco.map_lights.iter().zip([Some(123), None]))
-        {
-            let held = source.radius.max(0.5).min(15.0);
-            let street = held.max(0.7 * source.pos[2].max(0.0)).min(15.0);
-            for (placed, (core, mode)) in pair.iter().zip([
-                (held, omsi_render::LightMode::Vanilla),
-                (street, omsi_render::LightMode::Enhanced),
-            ]) {
-                assert_eq!(placed.shadow_owner, owner);
-                assert_eq!(
-                    placed.position,
-                    position
-                        + transform
-                            .transform_point3(glam::Vec3::from(source.pos))
-                            .as_dvec3()
-                );
-                assert_eq!(placed.mode, mode);
-                assert_eq!(placed.core, core);
-                assert_eq!(placed.radius, core * 6.0);
-                assert_eq!(placed.color, source.color);
-                assert_eq!(placed.intensity, 1.0);
-            }
+        object_lights(&mut state, &fixture, position, transform, None, &[]);
+        assert_eq!(state.lights.len(), 2);
+        for (placed, source) in state.lights.iter().zip(&fixture.sco.map_lights) {
+            assert_eq!(
+                placed.position,
+                position
+                    + transform
+                        .transform_point3(glam::Vec3::from(source.pos))
+                        .as_dvec3()
+            );
+            assert_eq!(placed.radius, source.radius.max(0.5).min(15.0) * 6.0);
+            assert_eq!(placed.color, source.color);
+            assert_eq!(placed.intensity, 1.0);
         }
     }
 
-    /// A floodlight mast's core (20 m) and a petrol station's canopy are held, as before, for the
-    /// plain picture and as declared for the Enhanced one; a building's window glow, declared with
-    /// a core past 25 m, is held to 15 m and a fifth in both.
+    /// A floodlight mast's core (20 m), a petrol station's canopy and a building's window glow
+    /// are held to 15 m and a fifth.
     #[test]
-    fn floodlights_are_as_declared_in_enhanced_and_held_in_the_plain_picture() {
-        use omsi_render::LightMode;
+    fn wide_map_lights_are_held() {
         let mut fixture = pole_fixture();
         fixture.sco.crash_mode_pole = None;
         fixture.sco.map_lights = vec![
@@ -1775,33 +1433,13 @@ mod embedded_light_tests {
             },
         ];
         let mut state = TileState::default();
-        object_lights(
-            &mut state,
-            &fixture,
-            DVec3::ZERO,
-            Mat4::IDENTITY,
-            None,
-            7,
-            &[],
-        );
-        assert_eq!(state.lights.len(), 3);
-        let [plain, enhanced, glow] = [&state.lights[0], &state.lights[1], &state.lights[2]];
-        assert_eq!(
-            (plain.mode, plain.core, plain.radius),
-            (LightMode::Vanilla, 15.0, 90.0)
-        );
-        assert!((plain.color[0] - 0.2).abs() < 1e-6 && (plain.color[1] - 0.1552).abs() < 1e-4);
-        assert_eq!(
-            (enhanced.mode, enhanced.core, enhanced.radius),
-            (LightMode::Enhanced, 20.0, 120.0)
-        );
-        assert_eq!(enhanced.color, [1.0, 0.776, 0.46]);
-        assert_eq!(
-            (glow.mode, glow.core, glow.radius),
-            (LightMode::Both, 15.0, 90.0)
-        );
+        object_lights(&mut state, &fixture, DVec3::ZERO, Mat4::IDENTITY, None, &[]);
+        assert_eq!(state.lights.len(), 2);
+        let [mast, glow] = [&state.lights[0], &state.lights[1]];
+        assert_eq!((mast.radius, glow.radius), (90.0, 90.0));
+        assert!((mast.color[0] - 0.2).abs() < 1e-6 && (mast.color[1] - 0.1552).abs() < 1e-4);
         assert!((glow.color[0] - 0.2).abs() < 1e-6);
-        // a street lamp's source (a `lamp`) is a lamp's full colour, one light for both
+        // a street lamp's source (a `lamp`) is a lamp's full colour
         let mut state = TileState::default();
         object_lights(
             &mut state,
@@ -1809,15 +1447,9 @@ mod embedded_light_tests {
             DVec3::ZERO,
             Mat4::IDENTITY,
             Some((3, 0, true)),
-            7,
             &[],
         );
-        assert!(
-            state
-                .lights
-                .iter()
-                .all(|l| l.mode == LightMode::Both && l.color[0] == 1.0)
-        );
+        assert!(state.lights.iter().all(|l| l.color[0] == 1.0));
     }
 }
 
@@ -1854,7 +1486,6 @@ mod hidden_script_tests {
             paint: false,
             camera: Default::default(),
             collision_shape: Default::default(),
-            embedded_lights: Default::default(),
         })
     }
 
@@ -1965,7 +1596,6 @@ mod script_lamp_tests {
             paint: false,
             camera: Default::default(),
             collision_shape: Default::default(),
-            embedded_lights: Default::default(),
         }
     }
 
@@ -2010,7 +1640,7 @@ mod script_lamp_tests {
         let ot = Arc::new(crossing_sign());
         let at = DVec3::new(-300.0, 45.0, 12.0);
         let mut statics = TileState::default();
-        object_lights(&mut statics, &ot, at, Mat4::IDENTITY, None, 1, &[]);
+        object_lights(&mut statics, &ot, at, Mat4::IDENTITY, None, &[]);
         let static_switches: Vec<_> = statics.coronas.iter().map(|c| c.switch.clone()).collect();
         assert!(!static_switches.is_empty());
         assert!(
@@ -2028,7 +1658,6 @@ mod script_lamp_tests {
             at,
             Mat4::IDENTITY,
             Some((2, 1, false)),
-            1,
             &[],
         );
         assert_eq!(signal.coronas.len(), 0);

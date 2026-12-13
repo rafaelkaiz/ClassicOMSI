@@ -34,18 +34,9 @@ pub struct Daylight {
     pub azimuth_rad: f32,
     /// Blend of the envir sky textures: day, twilight (peaks at sunrise), night.
     pub sky_weights: [f32; 3],
-    /// envir.cfg's three light colours relative to the stock file's at this sun altitude
-    /// (A, B, C; 1 = stock): the enhanced renderer tints its physical sky with them.
-    pub envir_tint: [Vec3; 3],
     /// Unit vector towards the moon (x east, y north, z up).
     pub moon_dir: Vec3,
-    /// How much of the moon's disc is lit (0 new moon .. 1 full moon).
-    pub moon_illum: f32,
-    /// The day of the year (1..366) and the map's latitude (degrees north): the season.
-    pub day_of_year: f32,
-    pub lat_deg: f32,
-    /// One number per calendar day: what the enhanced renderer draws the day's own air
-    /// from (how clear or hazy it is), so that no two days look quite alike.
+    /// One number per calendar day.
     pub day_seed: u32,
 }
 
@@ -295,32 +286,6 @@ impl Daylight {
             + (a * 0.15 * (1.0 - day) * day * 4.0).min(Vec3::splat(0.3));
         let night = ((tw.1 - alt) / tw.1.max(1.0)).clamp(0.0, 1.0);
         let sky_weights = omsi_sky_weights(alt, tw);
-        let stock = default_envir_values();
-        let ratio = |own: Vec3, base: Vec3| -> Vec3 {
-            // where the stock light is (nearly) black there is nothing to compare with
-            let r = |o: f32, b: f32| {
-                if b > 2.0 / 255.0 {
-                    (o / b).clamp(0.25, 4.0)
-                } else {
-                    1.0
-                }
-            };
-            Vec3::new(r(own.x, base.x), r(own.y, base.y), r(own.z, base.z))
-        };
-        let envir_tint = [
-            ratio(
-                a,
-                stops(&stock.light_color_a, stock.twilight_start_end, alt),
-            ),
-            ratio(
-                b,
-                stops(&stock.light_color_b, stock.twilight_start_end, alt),
-            ),
-            ratio(
-                c,
-                stops(&stock.light_color_c, stock.twilight_start_end, alt),
-            ),
-        ];
         let brightness = ((alt + 6.0) / 12.0).clamp(0.0, 1.0);
         // Omsi.exe's daylight under the weather (+0xb0), which its lamps, night textures and
         // AI lights switch by (see `daylight_sum`): under clouds by the clouds' share of the
@@ -329,7 +294,7 @@ impl Daylight {
         let sun = omsi_sun_share(alt);
         let daylight_sum = weather.daylight_sum(a, b, c, weather.cloud_share().unwrap_or(sun));
         let sky_light = weather.daylight_sum(a, b, c, sun);
-        let (m_alt, m_az, moon_illum) = moon_position_at(clock, &map, lat_deg, lon_deg);
+        let (m_alt, m_az, _) = moon_position_at(clock, &map, lat_deg, lon_deg);
         let (ma, mz) = (m_alt.to_radians(), m_az.to_radians());
         let moon_dir = Vec3::new(
             (ma.cos() * mz.sin()) as f32,
@@ -353,11 +318,7 @@ impl Daylight {
             sky_light,
             azimuth_rad: az.to_radians() as f32,
             sky_weights,
-            envir_tint,
             moon_dir,
-            moon_illum: moon_illum as f32,
-            day_of_year: clock.day_of_year as f32,
-            lat_deg: lat_deg as f32,
             day_seed,
         }
     }
@@ -793,40 +754,6 @@ mod tests {
         assert_eq!(omsi_sun_share(-2.0), 0.0);
         assert_eq!(omsi_sun_share(2.0), 1.0);
         assert!((omsi_sun_share(0.0) - 0.5).abs() < 1e-6);
-    }
-
-    #[test]
-    fn stock_envir_leaves_the_enhanced_sky_untinted() {
-        let own = default_envir_values();
-        for h in [3.0, 6.0, 12.0, 19.0, 23.0] {
-            assert_eq!(
-                Daylight::compute(&clock_at(h), None).envir_tint,
-                [Vec3::ONE; 3],
-                "{h} h"
-            );
-            assert_eq!(
-                Daylight::compute(&clock_at(h), Some(&own)).envir_tint,
-                [Vec3::ONE; 3],
-                "{h} h"
-            );
-        }
-    }
-
-    #[test]
-    fn a_warmer_envir_tints_the_sun() {
-        let mut warm = default_envir_values();
-        // the midday sun as warm as a late afternoon's
-        warm.light_color_a[4] = [255.0, 230.0, 170.0];
-        warm.light_color_a[3] = [255.0, 230.0, 160.0];
-        let d = Daylight::compute(&clock_at(12.0), Some(&warm));
-        let a = d.envir_tint[0];
-        assert!((a.x - 1.0).abs() < 1e-3 && a.y < 0.95 && a.z < 0.7, "{a:?}");
-        assert_eq!(d.envir_tint[1], Vec3::ONE);
-        // by night the stock sun is black: nothing to compare with, no tint
-        assert_eq!(
-            Daylight::compute(&clock_at(1.0), Some(&warm)).envir_tint[0],
-            Vec3::ONE
-        );
     }
 
     #[test]

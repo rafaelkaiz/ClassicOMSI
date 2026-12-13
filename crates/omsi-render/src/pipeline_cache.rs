@@ -117,7 +117,7 @@ pub(crate) fn get(device: &wgpu::Device) -> Option<wgpu::PipelineCache> {
 }
 
 /// Write the cache to its file (after the pipelines were made, and at the end of the game, for
-/// the ones made later: puddles, Enhanced+). Nothing happens without a cache.
+/// the ones made later: puddles). Nothing happens without a cache.
 pub fn save() {
     let mut slot = SLOT.lock().unwrap_or_else(|e| e.into_inner());
     let Some(s) = slot.as_mut() else { return };

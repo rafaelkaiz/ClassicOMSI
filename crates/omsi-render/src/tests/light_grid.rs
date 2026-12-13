@@ -18,7 +18,7 @@ fn a_light_takes_only_the_grid_cells_its_range_reaches() {
     ))
     .expect("noop renderer");
     let mut scene = renderer.new_scene();
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     assert_eq!(grid[2], 0.0, "empty grid must bypass shader lookups");
     let at = DVec3::new(
         grid[0] as f64 + 10.5 * 25.0,
@@ -29,10 +29,9 @@ fn a_light_takes_only_the_grid_cells_its_range_reaches() {
         position: at,
         radius: 40.0,
         color: [1.0; 3],
-        mode: LightMode::Both,
         ..Default::default()
     }];
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     let side = grid[3] as usize;
     let lit: Vec<(usize, usize)> = (0..side * side)
         .filter(|&c| scene.grid_counts[c] > 0)
@@ -47,7 +46,7 @@ fn a_light_takes_only_the_grid_cells_its_range_reaches() {
             && !lit.contains(&(8, 8))
     );
     scene.lights.clear();
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     assert_eq!(grid[2], 0.0, "removing the last light disables the grid");
     assert!(scene.grid_filled.is_empty());
     assert!(scene.grid_scratch.iter().all(|&id| id == u32::MAX));
@@ -74,7 +73,7 @@ fn lights_that_shine_on_light_mapped_roads_are_listed_first() {
     ))
     .expect("noop renderer");
     let mut scene = renderer.new_scene();
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     let at = DVec3::new(
         grid[0] as f64 + 10.5 * 25.0,
         grid[1] as f64 + 10.5 * 25.0,
@@ -88,7 +87,7 @@ fn lights_that_shine_on_light_mapped_roads_are_listed_first() {
             radius: 40.0,
             color: [0.1, 0.0, 0.0], // a map lamp (housed)
             housed: true,
-            mode: LightMode::Vanilla,
+            over_light_map: true,
             ..Default::default()
         },
         PointLight {
@@ -107,11 +106,11 @@ fn lights_that_shine_on_light_mapped_roads_are_listed_first() {
             position: at,
             radius: 40.0,
             color: [0.3, 0.0, 0.0], // a classic headlight stand-in
-            mode: LightMode::Vanilla,
+            over_light_map: true,
             ..Default::default()
         },
     ];
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     let side = grid[3] as usize;
     let cell = 10 * side + 10;
     let base = cell * LIGHT_CELL_CAP;
@@ -147,7 +146,7 @@ fn full_cell_eviction_keeps_classic_road_lights_ahead_of_map_lamps() {
     ))
     .expect("noop renderer");
     let mut scene = renderer.new_scene();
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     let at = DVec3::new(
         grid[0] as f64 + 10.5 * 25.0,
         grid[1] as f64 + 10.5 * 25.0,
@@ -162,7 +161,7 @@ fn full_cell_eviction_keeps_classic_road_lights_ahead_of_map_lamps() {
             radius: 40.0,
             intensity: if i == VANILLA_CELL_CAP / 2 { 0.1 } else { 1.0 },
             color: [0.2, 0.0, 0.0],
-            mode: LightMode::Vanilla,
+            over_light_map: true,
             ..Default::default()
         })
         .collect();
@@ -172,10 +171,10 @@ fn full_cell_eviction_keeps_classic_road_lights_ahead_of_map_lamps() {
         intensity: 100.0,
         color: [0.9, 0.0, 0.0],
         housed: true,
-        mode: LightMode::Vanilla,
+        over_light_map: true,
         ..Default::default()
     });
-    let (grid, _) = renderer.prepare_lights(&mut scene, &LightEye::at(Vec3::ZERO), false, false);
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
     let side = grid[3] as usize;
     let cell = 10 * side + 10;
     let base = cell * LIGHT_CELL_CAP;

@@ -1,6 +1,7 @@
 //! What the depth prepass and the main pass draw, as batches over the frame's draw list
 //! (see `Batch`), in the authored world phases and far to near for the blended draws.
 
+use super::shadow_plan::SHADOW_LISTS;
 use super::*;
 
 mod depth_plan;
@@ -26,62 +27,21 @@ pub(crate) struct DrawPlan {
     /// the blended (and, drawn in model order, all) slots of the vehicle the camera is in
     pub cab_batches: Vec<Batch>,
     pub prepass_batches: Vec<Batch>,
+    /// the prepass without the parts a depth-writing pane hides, for a main pass that tests
+    /// against its depth
     pub prefill: Option<Vec<Batch>>,
-    pub masked: MaskedPrefill,
-    pub msaa_safe_batches: Vec<Batch>,
-    pub presurface_batch_end: usize,
+    /// those parts
+    pub cut: Option<Vec<Batch>>,
     /// the rain films on the panes, drawn over the finished picture (see `glass_on`)
     pub rain_batches: Vec<Batch>,
     /// opaque/alpha-tested and blended draws of the main pass
     pub main_draws: [usize; 2],
     pub has_presurface: bool,
-    /// the terrain's paint laid into one albedo picture before the main pass (see `plan_ground`)
-    pub ground: GroundPlan,
 }
 
 impl DrawPlan {
     pub(crate) fn prefill_batches(&self) -> &[Batch] {
         self.prefill.as_deref().unwrap_or(&self.prepass_batches)
-    }
-
-    /// Depth prefilling is shared by bundle planning and pass encoding so neither can
-    /// omit the excavation prefix unless it will actually be drawn separately.
-    pub(crate) fn msaa_prepass(&self, renderer: &Renderer, f: &FrameCtx) -> bool {
-        let single = renderer.options.msaa <= 1;
-        if renderer.prepass_msaa_pipelines.is_none()
-            || !f.enhanced
-            || !(f.with_overlays || f.xr_view)
-            || (single && !(self.has_presurface && cfg!(target_vendor = "apple")))
-            || !f.prepass_on
-            || f.env.no_msaa_prepass
-        {
-            return false;
-        }
-        if self.has_presurface
-            && !self
-                .msaa_safe_batches
-                .iter()
-                .any(|b| single || b.pipe / 2 != PIPE_ALPHA_TEST)
-        {
-            return false;
-        }
-        // Excavation covers have already been drawn when prefilling begins.
-        let remaining = if self.has_presurface {
-            &self.main_batches[self.presurface_batch_end..]
-        } else {
-            &self.main_batches
-        };
-        !cfg!(target_vendor = "apple")
-            || remaining.iter().chain(&self.cab_batches).any(|b| {
-                matches!(
-                    pipe_kind(b.pipe),
-                    PIPE_ALPHA_TEST | PIPE_BLEND | PIPE_BLEND_NO_WRITE
-                )
-            })
-    }
-
-    pub(crate) fn presurface_prefill(&self, renderer: &Renderer, f: &FrameCtx) -> bool {
-        self.has_presurface && self.msaa_prepass(renderer, f)
     }
 
     /// the rain films out of the main pass: they are drawn after copying the clean picture
@@ -93,10 +53,6 @@ impl DrawPlan {
                     .get(b.material as usize)
                     .is_some_and(|m| m.uniform.emissive[3] > 1.5)
             };
-            self.presurface_batch_end = self.main_batches[..self.presurface_batch_end]
-                .iter()
-                .filter(|b| !is_rain(b))
-                .count();
             let (mut rain, main): (Vec<_>, Vec<_>) = std::mem::take(&mut self.main_batches)
                 .into_iter()
                 .partition(is_rain);
@@ -125,9 +81,6 @@ pub(crate) fn warn_invalid_material(mesh: usize, slot: u32, mat_id: usize) {
         );
     }
 }
-
-// the depth prepass: opaque and alpha-tested, single-sampled
-type MaskedPrefill = Option<(Vec<Batch>, Vec<Batch>)>;
 
 /// The surfaces' covered ground pixels committed to depth, before the normal phase.
 fn surface_depth_items(
@@ -383,21 +336,20 @@ impl Renderer {
     ) -> DrawPlan {
         let list = &mut draw_list;
         let (exclude_texture, prepass_on) = (f.exclude_texture, f.prepass_on);
-        // Match the camera uniform's Vanilla flag, including fallback rendering.
-        let classic = f.lighting.classic && !f.enhanced;
+        // Match the camera uniform's Classic flag, including fallback rendering.
+        let classic = f.lighting.classic;
         // (the rain's drops on the bodies ride in the same pipelines as the dirt)
         let dirt_on =
             self.vehicle_dirt.list.borrow().iter().any(|v| v.any()) || f.lighting.wetness > 0.0;
-        let dry = f.enhanced && panes_dry(f.lighting.wetness, f.lighting.condensation);
+
         let mut items: Vec<DrawItem> = Vec::new();
         let has_presurface = visible
             .iter()
             .any(|&(i, _, _)| scene.instances[i].presurface);
         let mut prepass_batches: Vec<Batch> = Vec::new();
         let mut prefill = None;
-        let mut masked = None;
-        let mut msaa_safe_batches = Vec::new();
-        let deferred = has_presurface && f.enhanced;
+        let mut cut = None;
+
         let pool = self.encoding_pool.as_ref();
         // Both depth and colour consume the same view's depth bands. Build them
         // only if a pass actually needs them, once even with parallel planning.
@@ -406,7 +358,7 @@ impl Renderer {
         let reach = f.prepass_reach;
         let prepass_job = || {
             let depth = bands();
-            prepass_items(pool, scene, visible, deferred, reach, depth)
+            prepass_items(pool, scene, visible, reach, depth)
         };
         // The main pass follows the authored world phases. Each phase keeps its
         // opaque/cutout draws followed by its blended draws, far to near. Transparent
@@ -414,8 +366,6 @@ impl Renderer {
         // texel otherwise blocks a later opaque grass spline and exposes the sky
         // wherever that spline's prepass already rejected the terrain underneath.
         let mut main_batches: Vec<Batch> = Vec::new();
-        let mut presurface_batch_end = 0;
-        let mut terrain_blends = 0..0;
         // the blended (and, drawn in model order, all) slots of the vehicle the camera is in
         let mut cab_batches: Vec<Batch> = Vec::new();
         let mut cab_items: Vec<DrawItem> = Vec::new();
@@ -461,9 +411,6 @@ impl Renderer {
             let mut late_blended: Vec<usize> = Vec::new();
             let mut blended: Vec<usize> = Vec::new();
             for phase in RenderPhase::DRAW_ORDER {
-                if phase == RenderPhase::Terrain {
-                    presurface_batch_end = main_batches.len();
-                }
                 // Finish surface composition before committing the fully covered ground
                 // pixels to depth. Doing this in the global prepass (or while blending
                 // each spline) would reject authored road overlaps and on-surface rails.
@@ -490,16 +437,15 @@ impl Renderer {
                     &mut blended,
                 );
                 main_draws[0] += items.len();
-                dry_glass(&mut items, dry);
+
                 let opaque_from = main_batches.len();
                 batch_items(scene, &mut items, true, list, &mut main_batches);
                 if f.with_overlays
                     && phase == RenderPhase::Normal
-                    && (!prepass_on || (!f.enhanced && (self.options.msaa > 1 || f.puddles_wanted)))
+                    && (!prepass_on || (self.options.msaa > 1 || f.puddles_wanted))
                 {
                     bands().reorder(list, &mut main_batches[opaque_from..], false);
                 }
-                let blends_from = main_batches.len();
                 if late_blend(phase) {
                     late_blended.append(&mut blended);
                     continue;
@@ -531,11 +477,8 @@ impl Renderer {
                     &mut cab_items,
                 );
                 main_draws[1] += items.len();
-                dry_glass(&mut items, dry);
+
                 batch_items(scene, &mut items, false, list, &mut main_batches);
-                if phase == RenderPhase::Terrain {
-                    terrain_blends = blends_from..main_batches.len();
-                }
             }
             // Omsi.exe draws the vehicle the camera sits in last of all, with the view mask
             // of its inside (0x6f1520 -> 0x6f0430), after every phase of the map, the other
@@ -544,37 +487,26 @@ impl Renderer {
             // all of that. Its items wait here and are drawn after the coronas and the smoke
             // (see `cab_batches` in the main pass).
             main_draws[1] += cab_items.len();
-            dry_glass(&mut cab_items, dry);
+
             batch_items(scene, &mut cab_items, false, list, &mut cab_batches);
             take_prepass();
         });
-        if let Some((
-            pre_list,
-            mut pre_batches,
-            mut pre_prefill,
-            mut safe_batches,
-            mut pre_masked,
-        )) = prepass_found
+        if let Some((pre_list, mut pre_batches, mut pre_prefill, mut pre_cut)) = prepass_found
             .into_inner()
             .unwrap_or_else(|e| e.into_inner())
         {
             let offset = list.len() as u32;
-            let masked_batches = pre_masked
-                .iter_mut()
-                .flat_map(|(p, c)| p.iter_mut().chain(c.iter_mut()));
             for b in pre_batches
                 .iter_mut()
                 .chain(pre_prefill.iter_mut().flatten())
-                .chain(&mut safe_batches)
-                .chain(masked_batches)
+                .chain(pre_cut.iter_mut().flatten())
             {
                 b.instances = b.instances.start + offset..b.instances.end + offset;
             }
             list.extend(pre_list);
             prepass_batches = pre_batches;
             prefill = pre_prefill;
-            masked = pre_masked;
-            msaa_safe_batches = safe_batches;
+            cut = pre_cut;
         }
         // OMSI_SKIP_PIPE=3,1: leave pipeline kinds out of the main pass (0 opaque, 1 alpha
         // tested, 2 blended, 3 blended without depth writes, 4 surface depth, 5 terrain
@@ -590,10 +522,6 @@ impl Renderer {
                 !skip.contains(&kind)
                     && !(kind == PIPE_TERRAIN_PAINT && skip.contains(&PIPE_BLEND_NO_WRITE))
             };
-            presurface_batch_end = main_batches[..presurface_batch_end]
-                .iter()
-                .filter(|b| include(b))
-                .count();
             main_batches.retain(include);
             cab_batches.retain(include);
         }
@@ -607,26 +535,17 @@ impl Renderer {
                 list.len()
             );
         }
-        // (the terrain's paint into one picture: not with an excavation, nor with draws left out
-        // by a debug switch, which would move the places `terrain_blends` keeps)
-        let ground = if has_presurface || f.env.skip_pipe.is_some() {
-            GroundPlan::default()
-        } else {
-            self.plan_ground(scene, f, &mut main_batches, terrain_blends)
-        };
         DrawPlan {
             list: draw_list,
             main_batches,
             cab_batches,
             prepass_batches,
+
             prefill,
-            masked,
-            msaa_safe_batches,
-            presurface_batch_end,
+            cut,
             rain_batches: Vec::new(),
             main_draws,
             has_presurface,
-            ground,
         }
     }
 
@@ -842,17 +761,11 @@ impl Renderer {
             let cab = &plan.cab_batches;
             let rain = &plan.rain_batches;
             let color_batches = main_batches.iter().chain(cab).chain(rain);
-            let ground_tris = if plan.ground.active() {
-                tris(&plan.ground.base) + tris(&plan.ground.paint)
-            } else {
-                0.0
-            };
             *c.entry("ktris main").or_default() += tris(main_batches);
             *c.entry("ktris cab").or_default() += tris(cab);
             *c.entry("ktris rain").or_default() += tris(rain);
-            *c.entry("ktris ground").or_default() += ground_tris;
             *c.entry("ktris color planned").or_default() +=
-                tris(main_batches) + tris(cab) + tris(rain) + ground_tris;
+                tris(main_batches) + tris(cab) + tris(rain);
             *c.entry("cab batches").or_default() += cab.len() as f64;
             *c.entry("rain batches").or_default() += rain.len() as f64;
             let (rich, plain) = color_batches.fold((0, 0), |(rich, plain), b| {
@@ -913,17 +826,13 @@ impl Renderer {
         // has to load the first one's targets back into the GPU's tile memory, which cost
         // more GPU time than it saved on the CPU.)
         if !f.env.no_bundles {
-            let pp = self.main_pass(f.enhanced, f.reflection_frame, f.eye_color);
+            let pp = self.main_pass(f.reflection_frame);
             let format = if f.masked_frame {
                 HDR_FORMAT
             } else {
                 self.format
             };
-            let batches = if plan.presurface_prefill(self, f) {
-                &plan.main_batches[plan.presurface_batch_end..]
-            } else {
-                &plan.main_batches
-            };
+            let batches = &plan.main_batches;
             let camera = scene.camera_bind_group.as_ref().expect("camera bind group");
             // The window's bundles of the last frame are drawn again where this frame's
             // batches are the same and name the same buffers and bind groups: a bundle holds
@@ -938,13 +847,7 @@ impl Renderer {
             let mirror = (!f.with_overlays && !f.second_eye)
                 .then_some(f.exclude_texture)
                 .flatten();
-            let mode = (
-                f.enhanced,
-                f.reflection_frame,
-                format,
-                self.options.msaa,
-                rt_gbuf() && !f.eye_color,
-            );
+            let mode = (false, f.reflection_frame, format, self.options.msaa, false);
             let chunks = bundle_chunks(self.encoding_pool.as_ref(), batches);
             let mut reuse: Vec<Option<wgpu::RenderBundle>> = vec![None; chunks.len()];
             // (what a part binds is kept once its batches repeat: while driving they change every frame)
@@ -993,7 +896,6 @@ impl Renderer {
                 camera,
                 format,
                 self.options.msaa,
-                rt_gbuf() && !f.eye_color,
             );
             // (not when a part could not be recorded: it would be left out frame after frame;
             // and a mirror's or an eye's picture leaves the window's alone - it cleared them,
@@ -1256,7 +1158,7 @@ mod tests {
 
     #[test]
     #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
-    fn a_part_after_a_depth_writing_pane_goes_to_the_masked_prefill() {
+    fn a_part_after_a_depth_writing_pane_leaves_the_prefill() {
         let adapter = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
         let renderer = pollster::block_on(Renderer::new_with(
             &adapter,
@@ -1287,18 +1189,16 @@ mod tests {
             renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![body]);
         let visible = [(first, 1.0, false), (later, 1.0, false)];
         let bands = super::order::DepthBands::new(&scene, &visible);
-        let (_, _, _, _, masked) = prepass_items(None, &scene, &visible, false, 1e9, &bands);
-        assert!(masked.is_none());
+        let (_, _, _, cut) = prepass_items(None, &scene, &visible, 1e9, &bands);
+        assert!(cut.is_none());
         for i in [first, later] {
             renderer.set_ordered(&mut scene, i, true);
         }
         let bands = super::order::DepthBands::new(&scene, &visible);
-        let plan = prepass_items(None, &scene, &visible, false, 1e9, &bands);
-        let (_, all, prefill, _, masked) = plan;
-        let (panes, cut) = masked.expect("masked prefill");
+        let (_, all, prefill, cut) = prepass_items(None, &scene, &visible, 1e9, &bands);
         assert_eq!(
-            (all.len(), prefill.map(|p| p.len()), panes.len(), cut.len()),
-            (1, Some(0), 1, 1)
+            (all.len(), prefill.map(|p| p.len()), cut.map(|c| c.len())),
+            (1, Some(0), Some(1))
         );
     }
 
@@ -1371,8 +1271,8 @@ mod tests {
         );
         let bands = super::order::DepthBands::new(&scene, &visible);
         assert!(
-            prepass_items(None, &scene, &visible, true, 1e9, &bands)
-                == prepass_items(Some(&pool), &scene, &visible, true, 1e9, &bands)
+            prepass_items(None, &scene, &visible, 1e9, &bands)
+                == prepass_items(Some(&pool), &scene, &visible, 1e9, &bands)
         );
     }
 }
