@@ -44,6 +44,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   ([openOMSI #4823](https://github.com/openOMSI-org/openOMSI/pull/4823), [@thibautgnt](https://github.com/thibautgnt))
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
+- **Only the passengers waiting for your bus complain about its shut doors**, and each line is said once a stop.
+  ([openOMSI #4824](https://github.com/openOMSI-org/openOMSI/pull/4824), [@thibautgnt](https://github.com/thibautgnt))
 - **A dedicated server gives back the memory of the buses nobody drives any more**, and no longer loads their pictures.
   ([openOMSI #4800](https://github.com/openOMSI-org/openOMSI/pull/4800), [@fsalexandre](https://github.com/fsalexandre))
 - **Trams raise their pantograph to the wire** on Poznan Tram and Golczewo. ([openOMSI #4759](https://github.com/openOMSI-org/openOMSI/pull/4759), [@yazouv](https://github.com/yazouv))
