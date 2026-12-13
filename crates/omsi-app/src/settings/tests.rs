@@ -189,14 +189,8 @@ fn gpu_texture_compression_and_the_launchers_defaults() {
         (d.msaa, d.anisotropy, d.ssao, d.shadow_size, d.video_memory)
     );
     assert_eq!(
-        (
-            &game.mirror_refresh,
-            game.gpu_texture_compression
-        ),
-        (
-            &d.mirror_refresh,
-            d.gpu_texture_compression
-        )
+        (&game.mirror_refresh, game.gpu_texture_compression),
+        (&d.mirror_refresh, d.gpu_texture_compression)
     );
 }
 
@@ -241,10 +235,6 @@ fn gamepad_settings_round_trip_and_are_clamped() {
         5.0
     );
 }
-
-
-
-
 
 /// The information bar is as the last session left it (#1164); off at first.
 #[test]
@@ -549,16 +539,9 @@ fn graphics_modes() {
         assert!(!s.render_options().classic_only);
     }
     let v_old = Settings::from_text("graphics=vanilla\nshadows=1\nssao=1\n");
-    assert!(
-        v_old.classic()
-            && !v_old.shadows
-            && !v_old.ssao
-            && !v_old.detail_textures
-    );
+    assert!(v_old.classic() && !v_old.shadows && !v_old.ssao && !v_old.detail_textures);
     let v = Settings::from_text("version=5\ngraphics=classic\nshadows=1\nssao=1\n");
-    assert!(
-        v.classic() && v.shadows && !v.ssao && !v.detail_textures
-    );
+    assert!(v.classic() && v.shadows && !v.ssao && !v.detail_textures);
     assert_eq!(graphics_mode("Classic Plus"), "classic_plus");
     assert_eq!(graphics_mode("OMSI 2"), "classic");
     assert_eq!(
@@ -579,8 +562,6 @@ fn graphics_modes() {
     };
     assert_eq!(Settings::from_text(&s.to_text()), s);
 }
-
-
 
 #[test]
 fn mirror_size_zero_disables_mirror_rendering() {
@@ -954,8 +935,6 @@ fn ui_theme_light_helper_is_the_only_runtime_boolean_conversion() {
     assert!(Settings::from_text("ui_theme=light\n").is_light_theme());
 }
 
-
-
 /// The cab wheel's rotation: the bus's own (0) at first and in a file from before it; under 90
 /// Automatic, else rounded within 180..=1800, as the launcher reads it; kept through both
 /// writers.
@@ -1079,25 +1058,16 @@ fn full_bus_reaction_round_trips_through_both_settings_writers() {
 fn graphics_brightness_defaults_clamp_and_roundtrip() {
     let defaults = Settings::from_text("");
     assert_eq!(
-        (
-            defaults.traffic_headlights,
-            defaults.brightness
-        ),
+        (defaults.traffic_headlights, defaults.brightness),
         (1.0, 1.0)
     );
-    let value = Settings::from_text(
-        "traffic_headlights=1.75\nbrightness=0.6\n",
-    );
+    let value = Settings::from_text("traffic_headlights=1.75\nbrightness=0.6\n");
     assert_eq!(value.traffic_headlights, 1.75);
     assert!((value.brightness - 0.6).abs() < 0.0001);
-    let clamped = Settings::from_text(
-        "traffic_headlights=999\nbrightness=99\n",
-    );
+    let clamped = Settings::from_text("traffic_headlights=999\nbrightness=99\n");
     assert_eq!(clamped.traffic_headlights, 2.0);
     assert_eq!(clamped.brightness, 2.0);
-    let invalid = Settings::from_text(
-        "traffic_headlights=inf\nbrightness=NaN\n",
-    );
+    let invalid = Settings::from_text("traffic_headlights=inf\nbrightness=NaN\n");
     assert_eq!(invalid.traffic_headlights, 1.0);
     assert_eq!(invalid.brightness, 1.0);
     let mut ui = omsi_launcher_lib::settings_from_text(None);

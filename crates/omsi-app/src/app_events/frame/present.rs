@@ -461,7 +461,7 @@ impl App {
                 }
             }
         }
-            if photo {
+        if photo {
             // (the developed photo covers the window: the screens draw it)
         } else if !mirrored && self.settings.triple.enabled && !self.settings.vr_requested() {
             let rig = self.settings.triple.zoomed(

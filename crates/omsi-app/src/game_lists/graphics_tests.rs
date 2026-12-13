@@ -112,8 +112,7 @@ fn cancellation_restores_graphics_without_undoing_gameplay_settings() {
 
 #[test]
 fn rebuild_preserves_active_renderer_mode_and_device_formats() {
-    let mut settings =
-        crate::settings::Settings::from_text("graphics=classic\nmsaa=8\n");
+    let mut settings = crate::settings::Settings::from_text("graphics=classic\nmsaa=8\n");
     let active = omsi_render::RenderOptions {
         classic_only: false,
         gpu_texture_compression: false,
