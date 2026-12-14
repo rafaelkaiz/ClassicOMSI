@@ -5,6 +5,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The windows of an articulated bus are as clear behind the joint as in front of it in the rain**: the rear section wore the wet film meant for the windows of the traffic.
+
 ## 1.0.0 (1.0 beta 1)
 
 **The first version of ClassicOMSI**, based on openOMSI 0.3.60. It is for those who want OMSI 2 as they remember it, on

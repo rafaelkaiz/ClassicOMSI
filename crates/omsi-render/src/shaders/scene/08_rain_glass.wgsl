@@ -729,6 +729,14 @@ fn glass_frost_color(amount: f32) -> vec3<f32> {
 // and only the player's own wets it, so every other window stayed dry and clear in a downpour.
 // The same drops and runners (`glass_water`), as wet as the roads (`camera.shadow.w`); none
 // on the player's own bus, whose films carry its rain.
+fn near_player_rear(world: vec3<f32>) -> bool {
+    let d = world - camera.inside2_a.xyz;
+    let sh = camera.inside2_a.w;
+    let ch = camera.inside2_b.x;
+    let p = vec3<f32>(d.x * ch - d.y * sh, d.x * sh + d.y * ch, d.z) - camera.inside2_c.xyz;
+    return camera.inside2_c.w > 0.5 && all(abs(p) < camera.inside2_b.yzw + vec3<f32>(0.25));
+}
+
 fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {
     // (none under a snow cover, as the bodies' drops: `camera.ambient.w`; a uniform test, so
     // the whole draw leaves `glass_water` out)
@@ -736,7 +744,7 @@ fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {
     if (wet <= 0.01) {
         return GlassWater(vec3<f32>(0.0, 0.0, 1.0), 0.0, vec3<f32>(0.0, 0.0, 1.0), 0.0, 0.0, 0.0, 0.0);
     }
-    let own = near_player_vehicle(world) > 0.5;
+    let own = near_player_vehicle(world) > 0.5 || near_player_rear(world);
     let far = distance(world, camera.cam_pos.xyz) > 80.0;
     let w = select(wet, 0.0, own || far);
     return glass_water(world, local, n, w, camera.post.y, false, false);
