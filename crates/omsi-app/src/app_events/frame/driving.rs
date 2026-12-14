@@ -141,6 +141,9 @@ pub(super) fn player_step(cx: PlayerStepCx, dt: f32) {
         if let Some(ss) = p.sounds.as_mut() {
             ss.set_master(cx.common.settings.vol_own_bus);
         }
+        let settings = &cx.common.settings;
+        p.vehicle
+            .set_cab_wheel_sync(settings.cab_wheel_sync.then_some(settings.wheel_range));
         p.tick(
             dt,
             cx.sound.audio.as_ref(),

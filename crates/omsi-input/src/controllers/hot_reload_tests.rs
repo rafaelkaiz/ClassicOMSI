@@ -466,3 +466,25 @@ fn explicit_wheel_axis_survives_cfg_round_trip_and_follows_the_steering_winner()
     let mut disconnected = Controllers::with_devices(no_hardware(), configured);
     assert!(disconnected.poll().physical_wheel.is_none());
 }
+
+#[test]
+fn a_force_feedback_wheels_steering_axis_turns_the_cab_wheel_by_itself() {
+    let mut cfg = wheel();
+    let device = |gamepad, ff_capable| Connected {
+        name: "Test wheel".into(),
+        hardware_id: None,
+        axes: vec![(0, 0.0), (1, 0.0)],
+        gamepad,
+        ff: ff_capable,
+        ff_capable,
+        buttons: 0,
+    };
+    assert!(is_wheel_axis(&cfg, &device(false, true), 0));
+    assert!(!is_wheel_axis(&cfg, &device(false, true), 1), "a pedal");
+    assert!(!is_wheel_axis(&cfg, &device(false, false), 0), "a joystick");
+    assert!(!is_wheel_axis(&cfg, &device(true, true), 0), "a gamepad");
+    cfg.wheel_axis = Some(0);
+    assert!(is_wheel_axis(&cfg, &device(false, false), 0));
+    cfg.wheel_axis = Some(1);
+    assert!(!is_wheel_axis(&cfg, &device(false, true), 0));
+}

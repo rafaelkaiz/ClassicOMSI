@@ -25,7 +25,7 @@ pub use damage::{
     realistic_damage, set_realistic_damage,
 };
 mod cab_wheel;
-pub use cab_wheel::{CAB_WHEEL_MIN_FACTOR, cab_wheel_scale, is_cab_wheel_anim};
+pub use cab_wheel::{CAB_WHEEL_MIN_FACTOR, is_cab_wheel_anim};
 mod cabs;
 pub use cabs::{cabin_of, part_cab_seat};
 mod car_run;
@@ -139,10 +139,10 @@ pub struct VehicleInstance {
     seat: (f32, f32, Vec3),
     pub bank: f32,
     pub animators: Vec<MeshAnimator>,
-    /// The cab wheel's rotation lock to lock the steering wheel's animations are scaled to
-    /// (degrees; 0 = the model's own, see `set_cab_wheel_rotation`).
-    cab_wheel_rotation: u32,
     cab_wheel: crate::anim::CabWheel,
+    /// How far the player's own wheel turns, lock to lock (degrees), when the cab wheel turns
+    /// degree for degree with it.
+    cab_wheel_sync: Option<f32>,
     /// Current mesh-space transforms, parallel to `ty.meshes`.
     pub mesh_transforms: Vec<Mat4>,
     pub mesh_props: Vec<MeshProps>,

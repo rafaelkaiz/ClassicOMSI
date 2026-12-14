@@ -509,6 +509,7 @@ pub(crate) fn items(app: &App, kind: &ListKind) -> Rows {
                     crate::game_lists::switch_row(app, "ctrl_background", "Keep driving in the background", "The wheel, the pedals and the buttons go on working while another window has the focus"),
                     crate::game_lists::slider_row(app, "wheel_range", "Wheel rotation", "Your wheel's rotation from lock to lock", &|v| format!("{v:.0}°")),
                     crate::game_lists::slider_row(app, "wheel_lock", "Full lock at", "Rotation for the bus's full lock", &|v| if v < 45.0 { "OMSI".into() } else { format!("{v:.0}°") }),
+                    crate::game_lists::switch_row(app, "cab_wheel_sync", "1:1 steering wheel", "The steering wheel in the cab turns degree for degree with your own wheel, in every bus. Set the wheel rotation above to what yours really turns."),
                 ].into_iter().flatten());
                 out.push(("Pedals".into(), HEADING.into()));
                 out.extend(
