@@ -26,6 +26,7 @@ impl Layout<'_> {
     pub fn widget_natural(&self, e: &Element) -> f32 {
         match &e.kind {
             Kind::Tile { .. } => super::square::SQUARE,
+            Kind::Flat { text, .. } => self.flat_natural(text),
             Kind::Image { width, .. } => *width,
             Kind::Checkbox { text, .. } => {
                 (CHECK + CHECK_GAP + self.width(text, CONTROL_PX, Weight::Regular)).ceil()
@@ -50,6 +51,7 @@ impl Layout<'_> {
     pub fn widget_height(&self, e: &Element, w: f32) -> f32 {
         match &e.kind {
             Kind::Tile { .. } => w,
+            Kind::Flat { .. } => super::flat::FLAT_H,
             // (a picture wider than its room keeps its shape)
             Kind::Image { width, height, .. } => height * (w / width).min(1.0),
             Kind::Checkbox { .. } => CHECK.max(CONTROL_PX * LINE),
@@ -89,6 +91,7 @@ impl Layout<'_> {
             Kind::Tile {
                 icon, focus, off, ..
             } => self.square_tile(e, r, icon, *focus, *off),
+            Kind::Flat { text, note, off } => self.flat(e, r, text, note.as_deref(), *off),
             Kind::Image {
                 path,
                 width,
@@ -169,7 +172,8 @@ impl Layout<'_> {
             } => {
                 let b = Rect::new(r.x, r.y + (r.h - FIELD_H) * 0.5, r.w, FIELD_H);
                 let hot = self.hit(b, e, HitKind::Click);
-                self.rounded(b, 6.0, self.colors.button, Some(hot));
+                let corner = if self.square { 0.0 } else { 6.0 };
+                self.rounded(b, corner, self.colors.button, Some(hot));
                 let typing = self.typing.is_some_and(|t| e.id.as_deref() == Some(t));
                 let room = (b.w - 2.0 * FIELD_PAD - 2.0).max(0.0);
                 let y = self.baseline(b.y, b.h, CONTROL_PX, Weight::Regular);

@@ -8,6 +8,7 @@ pub mod extended_dens;
 pub mod global;
 pub mod layers;
 pub mod package;
+pub mod spots;
 pub mod terrain;
 pub mod tile;
 

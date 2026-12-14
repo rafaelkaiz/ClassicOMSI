@@ -5,6 +5,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
+  start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
+  is still in the pause menu.
 - **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
 - **AMD FSR 3 is no longer marked as experimental**, neither its upscaling nor its frame generation.
 

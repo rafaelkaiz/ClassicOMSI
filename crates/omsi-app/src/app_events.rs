@@ -714,6 +714,10 @@ impl App {
         if self.devtools_wheel(amount) {
             return;
         }
+        if let Some(t) = self.menus.game_panels.teleport.as_mut() {
+            t.turn(if amount > 0.0 { -1 } else { 1 });
+            return;
+        }
         // over a mirror panel the wheel resizes it (Shift: wider or narrower)
         if let Some(size) = self.mirror_hud_size() {
             let shift = self.input.keys.contains(&KeyCode::ShiftLeft)
