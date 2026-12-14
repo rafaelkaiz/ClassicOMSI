@@ -1,4 +1,4 @@
-/* ClassicOMSI launcher. Flat: black and white surfaces, square corners and no shadows, the
+/* ClassicOMSI launcher. Flat: dark grey or white surfaces, square corners and no shadows, the
    project's green for the main action and the current choice, Inter for every text, tabular
    figures wherever times and numbers line up. No glow, no glass, no gradients but the dimming
    under pictures. */
@@ -12,21 +12,21 @@
 }
 
 :root {
-  --bg: #0f0f0f;
-  --sidebar: #000000;
-  --surface: #181818;
-  --surface-2: #232323;
-  --surface-3: #303030;
-  --control-bg: #454545;
-  --line: #242424;
-  --line-strong: #303030;
+  --bg: #1d1e21;
+  --sidebar: #161719;
+  --surface: #27292c;
+  --surface-2: #303236;
+  --surface-3: #3c3e43;
+  --control-bg: #55585e;
+  --line: #303236;
+  --line-strong: #3e4045;
   --text: #ffffff;
-  --text-2: #c4c4c4;
-  --muted: #8c8c8c;
+  --text-2: #cccdd0;
+  --muted: #979a9f;
   --accent: #3dbb63;
   --accent-hover: #58cb7a;
   --accent-text: #04140a;
-  --accent-soft: #14321f;
+  --accent-soft: #1d3a29;
   --pick: #1c6b38;
   --pick-text: #ffffff;
   --pick-text-2: #cdeed8;
