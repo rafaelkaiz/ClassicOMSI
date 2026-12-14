@@ -114,7 +114,7 @@ function ActiveSteamCard() {
   let body;
   if (st.login === 'waiting' || st.login === 'scanned') {
     body = html`<div class="row" style="align-items:flex-start;gap:20px">
-      <div style="width:220px;height:220px;background:#fff;border-radius:8px;padding:6px;display:grid;place-items:center">
+      <div style="width:220px;height:220px;background:#fff;padding:6px;display:grid;place-items:center">
         ${st.qr ? html`<div style="width:100%;height:100%" dangerouslySetInnerHTML=${{ __html: st.qr }} />` : html`<${Spinner} />`}
       </div>
       <div class="stack grow">

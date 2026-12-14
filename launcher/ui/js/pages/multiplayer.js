@@ -189,7 +189,7 @@ function Servers() {
             const official = x.address === 'openomsi';
             const own = !official && x.name && x.name !== x.address ? x.name : '';
             return html`<${Card} body=${false}><div class="card-body row" style="align-items:flex-start;gap:14px">
-              ${i?.icon ? html`<img src=${i.icon} width="48" height="48" style="border-radius:8px" />` : html`<div class="avatar" style="width:48px;height:48px;border-radius:8px"><${Icon} name="globe" /></div>`}
+              ${i?.icon ? html`<img src=${i.icon} width="48" height="48" />` : html`<div class="avatar" style="width:48px;height:48px"><${Icon} name="globe" /></div>`}
               <div class="grow stack" style="gap:4px;min-width:0">
                 <div class="row"><b style="font-size:15px">${own || i?.name || x.name || x.address}</b><${Tag}>${t(official ? 'Run by ClassicOMSI' : 'Community server')}</${Tag}>${i?.password && html`<${Tag}>${t('Password')}</${Tag}>`}</div>
                 ${st.loading && html`<div class="row muted small"><${Spinner} /> ${t('Asking the server...')}</div>`}
@@ -228,7 +228,7 @@ function PublicServers({ onJoin, onAdd }) {
       ${error && html`<div class="small" style="color:var(--danger)">${t('The public list could not be loaded: {err}', { err: error })}</div>`}
       ${list && list.length === 0 && html`<${Empty} icon="globe" text="No public servers right now." />`}
       ${(list || []).map((e) => html`<div class="row" style="align-items:flex-start;gap:14px" key=${e.id}>
-        ${e.icon ? html`<img src=${e.icon} width="40" height="40" style="border-radius:8px" />` : html`<div class="avatar" style="width:40px;height:40px;border-radius:8px"><${Icon} name="globe" /></div>`}
+        ${e.icon ? html`<img src=${e.icon} width="40" height="40" />` : html`<div class="avatar" style="width:40px;height:40px"><${Icon} name="globe" /></div>`}
         <div class="grow stack" style="gap:2px;min-width:0">
           <div class="row"><b>${e.name}</b><${Tag}>${t('Community server')}</${Tag}></div>
           <div class="muted small">${[e.map && mapName(e.map), t('{n} of {max} players', { n: e.players, max: e.max_players }), e.version].filter(Boolean).join(' - ')}</div>

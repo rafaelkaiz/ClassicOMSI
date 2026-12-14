@@ -8,7 +8,7 @@ import { inTauri } from '../api.js';
 import { settingsGroups, settingId, settingLabel, isSettingVisible, isSettingControl, readFavourites } from './settings-layout.js';
 import { AiListsPage } from './ai-lists.js';
 
-const icons = { graphics: 'sliders', driving: 'gamepad', camera: 'user', sound: 'play', gameplay: 'bus', general: 'sliders', ailists: 'traffic' };
+const icons = { graphics: 'screen', driving: 'wheel', camera: 'camera', sound: 'sound', gameplay: 'bus', general: 'sliders', ailists: 'traffic' };
 const allGroups = new Map(SETTINGS_TABS.map((tab) => [tab.id, settingsGroups(tab)]));
 const entries = SETTINGS_TABS.flatMap((tab) => allGroups.get(tab.id).flatMap((group) => group.rows.map((row, i) => ({ tab, group, row, id: settingId(tab, row), key: tab.id + ':' + group.id + ':' + i }))));
 const fold = (text) => String(text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
