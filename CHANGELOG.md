@@ -5,6 +5,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
+  whether it was on or off; now it turns orange as soon as it is on.
+
 ## 1.0.0 (1.0 beta 1)
 
 **The first version of ClassicOMSI**, based on openOMSI 0.3.60. It is for those who want OMSI 2 as they remember it, on
