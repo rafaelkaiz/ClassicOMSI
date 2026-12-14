@@ -8299,26 +8299,10 @@ _version: 2
   en: "Automatic: opentrack while it sends, else a Tobii eye tracker (Windows, with the Tobii Experience installed)"
 "A look at the left or right edge of the screen turns the view further that way":
   en: "A look at the left or right edge of the screen turns the view further that way"
-"Add-ons":
-  en: "Add-ons"
-"Projects made for ClassicOMSI by others. Their own websites say what they do and how to get them.":
-  en: "Projects made for ClassicOMSI by others. Their own websites say what they do and how to get them."
-"No add-on yet":
-  en: "No add-on yet"
-"The add-on list could not be loaded. Check the internet connection and try again.":
-  en: "The add-on list could not be loaded. Check the internet connection and try again."
 "No longer in the catalog":
   en: "No longer in the catalog"
 "This plugin was taken out of the catalog. It stays in your game until you remove it.":
   en: "This plugin was taken out of the catalog. It stays in your game until you remove it."
-"by {author}":
-  en: "by {author}"
-"Open website":
-  en: "Open website"
-"Open the website?":
-  en: "Open the website?"
-"Opens {site} in your browser. The website is not part of ClassicOMSI.":
-  en: "Opens {site} in your browser. The website is not part of ClassicOMSI."
 "Flashlight on":
   en: "Flashlight on"
 "Flashlight off":
