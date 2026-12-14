@@ -228,7 +228,7 @@ impl Element {
     pub fn takes_clicks(&self) -> bool {
         matches!(
             self.kind,
-            Kind::Button { .. } | Kind::Tile { off: false, .. }
+            Kind::Button { .. } | Kind::Tile { off: false, .. } | Kind::Flat { off: false, .. }
         ) || (self.clickable && self.id.is_some())
     }
 
@@ -349,6 +349,13 @@ pub enum Kind {
         text: String,
         icon: String,
         focus: bool,
+        off: bool,
+    },
+    /// A square-cornered block of the element's colour, its text centred, or to the left with
+    /// a `note` to the right (a line of a list to choose from).
+    Flat {
+        text: String,
+        note: Option<String>,
         off: bool,
     },
     /// A picture of the plugin's folder (PNG, JPEG, BMP, TGA); `path` None: no such file.

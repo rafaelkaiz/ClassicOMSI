@@ -20,6 +20,7 @@ use omsi_ui::tr;
 const TILE: Rgba = Rgba([99, 47, 30, 255]);
 const LIT: Rgba = Rgba([122, 76, 18, 255]);
 const CHOSEN: Rgba = Rgba([150, 36, 8, 255]);
+const LIT_CHOSEN: Rgba = Rgba([176, 108, 14, 255]);
 const OFF: Rgba = Rgba([62, 62, 62, 255]);
 pub(crate) const COLUMNS: usize = 5;
 pub(crate) const PER_PAGE: usize = 15;
@@ -32,7 +33,7 @@ pub(crate) const TILES: [(&str, &str, &str); 32] = [
     ("place", "Place a vehicle", "omsi_place"),
     ("switch", "Change vehicle", "omsi_switch"),
     ("remove", "Remove vehicle", "omsi_remove"),
-    ("reset", "Reset vehicle", "omsi_reset"),
+    ("spots", "Teleport the vehicle", "omsi_reset"),
     ("cpu", "AI driver", "omsi_cpu"),
     ("duty", "Timetable", "omsi_duty"),
     ("dest", "Destination", "omsi_dest"),
@@ -174,6 +175,7 @@ impl QuickMenu {
                         Element {
                             color: match (off, focus, state.lit.contains(id)) {
                                 (true, _, _) => Some(OFF),
+                                (_, true, true) => Some(LIT_CHOSEN),
                                 (_, true, _) => Some(CHOSEN),
                                 (_, _, true) => Some(LIT),
                                 _ => Some(TILE),
@@ -321,6 +323,8 @@ impl QuickMenu {
 /// Alt tapped: the menu opens (on its first page), or closes when it is open.
 pub(crate) fn toggle(app: &mut crate::App) {
     let gp = &mut app.menus.game_panels;
+    gp.teleport = None;
+
     gp.quick = match gp.quick.take() {
         Some(_) => None,
         None => Some(QuickMenu {
@@ -376,6 +380,7 @@ fn start(app: &mut crate::App, id: &str, mouse: bool) {
     let kept = app.menus.game_panels.quick.take();
     match id {
         "dest" => super::dest_form::open(app),
+        "spots" => super::teleport::open(app),
         "radio" => super::radio_panel::open(app),
         "arrows" => app.toggle_route_arrows(),
         "time" | "weather" => {

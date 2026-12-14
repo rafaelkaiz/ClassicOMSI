@@ -276,7 +276,7 @@ fn the_route_arrows_key_switches_both_kinds_of_arrows() {
 fn a_tile_leaves_the_pause_as_it_was() {
     let mut app = app();
     for (paused, stale) in [(true, false), (false, true)] {
-        for tile in ["reset", "remove", "repair"] {
+        for tile in ["spots", "remove", "repair"] {
             app.paused = paused;
             app.menus.menu_prev_pause = stale;
             toggle(&mut app);
@@ -309,4 +309,36 @@ fn both_page_arrows_take_clicks_and_the_first_page_has_no_way_back() {
     assert_eq!(hits(0), [false, true]);
     assert_eq!(hits(1), [true, true]);
     assert_eq!(hits(2), [true, true]);
+}
+
+#[test]
+fn a_tile_switched_on_shows_it_under_the_cursor_too() {
+    let menu = QuickMenu {
+        focus: TILES.iter().position(|t| t.0 == "arrows").unwrap(),
+        ..Default::default()
+    };
+    let color = |menu: &QuickMenu, lit: Vec<&'static str>| {
+        let panel = menu.panel_of(&TileState { off: vec![], lit }, Palette::CLASSICOMSI);
+        panel
+            .children
+            .iter()
+            .filter_map(|e| match &e.kind {
+                Kind::Row { children, .. } => Some(children),
+                _ => None,
+            })
+            .flatten()
+            .find(|e| e.id.as_deref() == Some("arrows"))
+            .unwrap()
+            .color
+    };
+    let away = QuickMenu::default();
+    let shown = [
+        color(&menu, vec![]),
+        color(&menu, vec!["arrows"]),
+        color(&away, vec!["arrows"]),
+        color(&away, vec![]),
+    ];
+    for (i, a) in shown.iter().enumerate() {
+        assert!(shown.iter().skip(i + 1).all(|b| a != b));
+    }
 }

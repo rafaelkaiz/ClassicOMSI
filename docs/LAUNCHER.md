@@ -11,7 +11,7 @@ The menu on the left groups the pages:
 | Group | Pages |
 | --- | --- |
 | **Play** | Drive, Depot, Servers, Running games |
-| **Content** | Mods, Plugins, Timetable, Add-ons |
+| **Content** | Mods, Plugins, Timetable |
 | **Options** | Settings, Controls, Setup |
 | **Help** | Tutorials, Troubleshooting |
 
@@ -141,10 +141,6 @@ A map's timetable, edited and saved.
 
 Changes are saved as the line's `.ttl` and the trip's `.ttp` files in the content folder. OMSI
 2's own files stay as they are. **Reset** puts the map's own timetable back.
-
-## Add-ons
-
-Projects made for ClassicOMSI by others, with a link to each website. The list is read from [openOMSI-org/add-ons-list](https://github.com/openOMSI-org/add-ons-list) each time the page opens. See [Add-ons](ADDONS.md).
 
 ## Controls
 
@@ -310,7 +306,7 @@ The tables below give each setting's name in the file in brackets.
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
 | Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
-| Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 100 % |
+| Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 55 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
 | Clouds (`clouds`) | | on |
 | Rain quality (`rain_quality`) | High, Medium, Low | High |
@@ -332,7 +328,7 @@ The tables below give each setting's name in the file in brackets.
 | V-sync (`vsync`) | | on |
 | Simulation on its own thread (`sim_thread`) | | off |
 | Frame limit (`max_fps`) | screen refresh rate, 30 to 144 fps, Unlimited | screen refresh rate |
-| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
+| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (older graphics cards; OpenGL ES through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
 
 ### World and memory
 

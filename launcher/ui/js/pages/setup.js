@@ -6,7 +6,6 @@ import { t } from '../i18n.js';
 import { call } from '../api.js';
 import { Button, Card, Field, Input, Notice, PageHead } from '../ui.js';
 import { loadContent } from '../data.js';
-import { SteamCard } from './steam.js';
 
 export function SetupPage() {
   const s = useStore();
@@ -53,7 +52,6 @@ export function SetupPage() {
     <${PageHead} title="Setup" text="ClassicOMSI plays the content of an OMSI 2 installation: the original game must be installed (Steam or another copy)." />
     <div class="stack" style="max-width:860px">
       ${!b.root && html`<${Notice} kind="warn">${b.root_error || t('OMSI 2 was not found. Choose its folder below.')}</${Notice}>`}
-      <${SteamCard} />
       <${Card} title="Folders">
         <div class="stack">
           <${Field} label="OMSI 2 folder" help="The folder with Omsi.exe, maps and Vehicles. Left empty, the usual places are searched (Steam libraries, Wine bottles).">
