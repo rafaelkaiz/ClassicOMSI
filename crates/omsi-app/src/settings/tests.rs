@@ -532,6 +532,7 @@ fn graphics_modes() {
             .map(|v| Settings::from_text(&format!("reflections={v}\n")).reflections),
         [1.0, 0.0, 1.0, 0.0, 0.35, 1.0, 0.0]
     );
+    assert_eq!(Settings::default().reflections, 0.55);
     let classic = crate::startup::SessionSettings {
         classic: true,
         ..Default::default()

@@ -572,6 +572,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "classicomsi-launcher-app"
+version = "0.2.33"
+dependencies = [
+ "anyhow",
+ "omsi-cfg",
+ "omsi-launcher-api",
+ "omsi-launcher-core",
+ "omsi-platform",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "cmov"
 version = "0.5.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3068,8 +3083,6 @@ dependencies = [
  "omsi-weather",
  "serde",
  "serde_json",
- "sha2 0.11.1",
- "url",
 ]
 
 [[package]]
@@ -3355,21 +3368,6 @@ name = "once_cell_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
-
-[[package]]
-name = "classicomsi-launcher-app"
-version = "0.2.33"
-dependencies = [
- "anyhow",
- "omsi-cfg",
- "omsi-launcher-api",
- "omsi-launcher-core",
- "omsi-platform",
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
-]
 
 [[package]]
 name = "option-ext"
