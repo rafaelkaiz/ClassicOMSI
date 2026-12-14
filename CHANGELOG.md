@@ -6,6 +6,27 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ## Unreleased
 
 - **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
+- **AMD FSR 3 is no longer marked as experimental**, neither its upscaling nor its frame generation.
+
+### Changes
+
+- **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
+- **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.
+- **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
+  whether it was on or off; now it turns orange as soon as it is on.
+
+### Fixes
+
+- **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.
+
+### Removed
+
+- **The launcher's Add-ons page**, a list of links kept by openOMSI.
+
+### Fixes
+
+- **The Windows installer shows its texts in all its languages**: the OMSI 2 folder page and some names of the
+  components were empty in every language but English, German and Russian.
 
 ## 1.0.0 (1.0 beta 1)
 

@@ -3246,7 +3246,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low, "detailed_trees": !low,
             "view_distance": view[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
-            "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 1.0, "traffic_headlights": 1.0,
+            "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
             "puddles": puddles[i],
         });
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
@@ -3629,7 +3629,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
         ("machine_translation", json!(false)),
         ("shadow_casters", json!("all")),
         ("shadow_blobs", json!(true)),
-        ("reflections", json!(1.0)),
+        ("reflections", json!(0.55)),
         ("mouse_sens", json!(1.0)),
         ("graphics_api", json!("auto")),
         ("ctrl_off", json!("")),
@@ -4878,7 +4878,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             .and_then(|x| x
                 .as_f64()
                 .or_else(|| x.as_bool().map(|on| if on { 1.0 } else { 0.0 })))
-            .unwrap_or(1.0)
+            .unwrap_or(0.55)
             .clamp(0.0, 1.0),
         f("mouse_sens", 1.0).clamp(0.1, 3.0),
         f("mouse_pedal_strength", 1.0).clamp(0.25, 4.0),
