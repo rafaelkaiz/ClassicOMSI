@@ -125,7 +125,7 @@ fn open_window(
         .center()
         .prevent_overflow()
         // (the page's own background: no white window before the first picture)
-        .background_color(tauri::webview::Color(23, 24, 27, 255))
+        .background_color(tauri::webview::Color(29, 30, 33, 255))
         .visible(safe && !selftest())
         .show_when_loaded(!safe && !selftest())
         // (the page keeps polling the running games while the window rests behind one)
