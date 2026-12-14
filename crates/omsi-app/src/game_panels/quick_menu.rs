@@ -5,44 +5,48 @@
 //! on (the route arrows, the tour being driven); an arrow at the bottom right turns the page.
 //! The name of the tile chosen - under the mouse or by the arrow keys - is written under them.
 //!
-//! The first page has OMSI's tiles in OMSI's places, those the game has: place, swap, remove
-//! and reset the bus, the timetable, the destination, the repair, the pump and the wash, the
-//! route arrows, the time, the weather, the controls and the statistics; the city map stands
-//! where OMSI's AI driver was. The second has the game menu's own lines (the camera, the
-//! options, saving, screenshots...). A tile whose line the game menu does not offer now is
-//! greyed and takes no clicks. The statistics tile shows the last trip's summary again, or
-//! the personnel file when there is none.
+//! The first page has OMSI's fifteen tiles in OMSI's places; the AI driver and the emergency
+//! call, which the game does not have, are always greyed. The others have the city map, the wash
+//! and the game menu's own lines. A tile that cannot be used now is greyed and takes no clicks.
+//! The statistics tile shows the last trip's summary again, or the personnel file when there is
+//! none.
 
-use super::{card, el, note, text, theme_color};
+use super::{card, el, text, theme_color};
 use omsi_plugin::ui::{Align, Anchor, Element, Kind, Panel, Rgba, RowAlign, Weight};
 use omsi_ui::theme::Palette;
 use omsi_ui::tr;
 
-/// OMSI 2's lit tile: a deep orange-brown, the white icon on it.
-const LIT: Rgba = Rgba([138, 72, 26, 255]);
+/// OMSI 2's tiles: brown, orange when lit, red under the mouse.
+const TILE: Rgba = Rgba([99, 47, 30, 255]);
+const LIT: Rgba = Rgba([122, 76, 18, 255]);
+const CHOSEN: Rgba = Rgba([150, 36, 8, 255]);
+const OFF: Rgba = Rgba([62, 62, 62, 255]);
 pub(crate) const COLUMNS: usize = 5;
 pub(crate) const PER_PAGE: usize = 15;
-/// Five tiles of 84 and four gaps of 4, with the card's padding round them.
-const WIDTH: f32 = 5.0 * 84.0 + 4.0 * 4.0 + 2.0 * 10.0;
+const GAP: f32 = 13.0;
+const PADDING: f32 = 18.0;
+const WIDTH: f32 = 5.0 * 84.0 + 4.0 * GAP + 2.0 * PADDING;
 
 /// The tiles: id, label, icon - in OMSI's order, five to a row, fifteen to a page.
-pub(crate) const TILES: [(&str, &str, &str); 30] = [
+pub(crate) const TILES: [(&str, &str, &str); 32] = [
     ("place", "Place a vehicle", "omsi_place"),
     ("switch", "Change vehicle", "omsi_switch"),
     ("remove", "Remove vehicle", "omsi_remove"),
     ("reset", "Reset vehicle", "omsi_reset"),
-    ("map", "City map", "omsi_map"),
+    ("cpu", "AI driver", "omsi_cpu"),
     ("duty", "Timetable", "omsi_duty"),
     ("dest", "Destination", "omsi_dest"),
+    ("emergency", "Emergency call", "omsi_emergency"),
     ("repair", "Repair", "omsi_repair"),
     ("refuel", "Refuel", "omsi_refuel"),
-    ("wash", "Wash", "omsi_wash"),
     ("arrows", "Route arrows", "omsi_arrows"),
     ("time", "Time", "omsi_time"),
     ("weather", "Weather", "omsi_weather"),
     ("controls", "Controls", "omsi_controls"),
     ("stats", "Statistics", "omsi_stats"),
-    // the second page: the game menu's lines
+    // the second page
+    ("map", "City map", "omsi_map"),
+    ("wash", "Wash", "omsi_wash"),
     ("camera", "Camera", "omsi_camera"),
     ("view_editor", "Seat, view and mirrors", "omsi_view_editor"),
     ("vehicle", "Vehicle options...", "omsi_vehicle"),
@@ -55,9 +59,10 @@ pub(crate) const TILES: [(&str, &str, &str); 30] = [
     ("photo", "Photo mode", "omsi_photo"),
     ("skipstop", "Skip the next stop", "omsi_skipstop"),
     ("endduty", "End the tour", "omsi_endduty"),
+    ("radio", "Radio", "omsi_radio"),
+    // the third page: online
     ("players", "Player list", "omsi_players"),
     ("admin", "Administration", "omsi_admin"),
-    ("radio", "Radio", "omsi_radio"),
 ];
 
 /// The tiles that are the game menu's lines, offered only when it offers them now.
@@ -65,6 +70,9 @@ const MENU_LINES: [&str; 16] = [
     "map", "controls", "camera", "vehicle", "world", "options", "tobus", "save", "saveslot",
     "shot", "photo", "skipstop", "endduty", "players", "admin", "duty",
 ];
+
+/// OMSI's tiles for what the game does not have.
+const MISSING: [&str; 2] = ["cpu", "emergency"];
 
 pub(crate) fn pages() -> usize {
     TILES.len().div_ceil(PER_PAGE)
@@ -107,6 +115,7 @@ impl TileState {
             .iter()
             .copied()
             .filter(|id| !offered.contains(id))
+            .chain(MISSING)
             .collect();
         let mut lit = Vec::new();
         if app.settings.route_arrows_shown() {
@@ -117,6 +126,14 @@ impl TileState {
         }
         if app.player.is_none() || app.session.on_foot.is_some() || app.vr_active() {
             off.push("view_editor");
+        }
+        let at_pump = app
+            .world
+            .as_ref()
+            .zip(app.player.as_ref())
+            .is_some_and(|(w, p)| crate::at_petrol_station(w, &p.vehicle));
+        if !at_pump {
+            off.extend(["refuel", "wash"]);
         }
         TileState { off, lit }
     }
@@ -157,7 +174,12 @@ impl QuickMenu {
                             off,
                         };
                         Element {
-                            color: (!off && state.lit.contains(id)).then_some(LIT),
+                            color: match (off, focus, state.lit.contains(id)) {
+                                (true, _, _) => Some(OFF),
+                                (_, true, _) => Some(CHOSEN),
+                                (_, _, true) => Some(LIT),
+                                _ => Some(TILE),
+                            },
                             ..el(Some(id), kind)
                         }
                     })
@@ -166,7 +188,7 @@ impl QuickMenu {
                     None,
                     Kind::Row {
                         children: row,
-                        gap: 4.0,
+                        gap: GAP,
                         align: RowAlign::Start,
                     },
                 )
@@ -197,6 +219,19 @@ impl QuickMenu {
             });
         }
         if pages() > 1 {
+            let arrow = |id: &str, icon: &str| Element {
+                clickable: true,
+                ..el(
+                    Some(id),
+                    Kind::Icon {
+                        name: icon.into(),
+                        size: 22.0,
+                    },
+                )
+            };
+            if self.page > 0 {
+                foot.push(arrow("prev", "omsi_prev"));
+            }
             let at = format!("{} / {}", self.page + 1, pages());
             foot.push(Element {
                 color: Some(muted),
@@ -211,13 +246,7 @@ impl QuickMenu {
                     },
                 )
             });
-            foot.push(el(
-                Some("next"),
-                Kind::Button {
-                    text: String::new(),
-                    icon: Some("chevron_right".into()),
-                },
-            ));
+            foot.push(arrow("next", "omsi_next"));
         }
         children.push(el(
             None,
@@ -227,15 +256,16 @@ impl QuickMenu {
                 align: RowAlign::Start,
             },
         ));
-        children.push(note(
-            &tr("Alt or Esc closes the menu; the game goes on."),
-            pal,
-        ));
         Panel {
-            padding: 10.0,
-            gap: 4.0,
-            radius: 3.0,
-            ..card(Anchor::BottomRight, 32.0, 32.0, WIDTH, 230, pal, children)
+            padding: PADDING,
+            gap: GAP,
+            radius: 0.0,
+            background: Some(if pal == Palette::CLASSICOMSI {
+                Rgba([0, 0, 0, 255])
+            } else {
+                theme_color(pal.panel)
+            }),
+            ..card(Anchor::BottomRight, 32.0, 32.0, WIDTH, 255, pal, children)
         }
     }
 
@@ -335,15 +365,15 @@ pub(crate) fn key(app: &mut crate::App, code: winit::keyboard::KeyCode) -> bool 
     true
 }
 
-/// A tile clicked: what it starts, the menu closing (the page arrow turns the page).
+/// A tile clicked: what it starts, the menu closing (the page arrows turn the page).
 pub(crate) fn click(app: &mut crate::App, id: &str) {
     start(app, id, true);
 }
 
 fn start(app: &mut crate::App, id: &str, mouse: bool) {
-    if id == "next" {
+    if matches!(id, "next" | "prev") {
         if let Some(q) = app.menus.game_panels.quick.as_mut() {
-            q.turn(1);
+            q.turn(if id == "next" { 1 } else { -1 });
         }
         return;
     }

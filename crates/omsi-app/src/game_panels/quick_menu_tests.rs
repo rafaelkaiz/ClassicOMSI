@@ -16,9 +16,9 @@ fn the_tiles_have_icons_and_omsis_first_page() {
     }
     let ids: std::collections::HashSet<_> = TILES.iter().map(|t| t.0).collect();
     assert_eq!(ids.len(), TILES.len());
-    assert_eq!(pages(), 2);
+    assert_eq!(pages(), 3);
     assert_eq!(page_tiles(0).len(), 15);
-    assert!(omsi_ui::icons::svg("chevron_right").is_some());
+    assert!(omsi_ui::icons::svg("omsi_next").is_some());
 }
 
 #[test]
@@ -74,13 +74,12 @@ fn the_arrows_walk_the_grid_and_turn_the_page() {
     assert_eq!(q.focus, 11, "no row under the last");
     q.focus = 14;
     q.step(1, 0);
-    // the second page has 14 tiles: its third row ends at 13
     assert_eq!((q.page, q.focus), (1, 10));
     q.step(-1, 0);
     assert_eq!((q.page, q.focus), (0, 14));
     q.focus = 0;
     q.step(-1, 0);
-    assert_eq!((q.page, q.focus), (1, 4));
+    assert_eq!((q.page, q.focus), (2, 1));
     q.turn(1);
     assert_eq!(q.page, 0);
 }
@@ -103,16 +102,14 @@ fn a_still_cursor_leaves_the_keys_choice() {
 #[test]
 fn the_panel_shows_the_chosen_tiles_name_and_the_lit_and_greyed_ones() {
     let q = QuickMenu {
-        focus: 7,
+        focus: 8,
         ..Default::default()
     };
-    let p = q.panel_of(
-        &TileState {
-            off: vec!["map"],
-            lit: vec!["arrows"],
-        },
-        Palette::CLASSICOMSI,
-    );
+    let state = TileState {
+        off: vec!["emergency"],
+        lit: vec!["arrows"],
+    };
+    let p = crate::with_test_language("ENG", || q.panel_of(&state, Palette::CLASSICOMSI));
     let tiles: Vec<&Element> = p
         .children
         .iter()
@@ -125,9 +122,12 @@ fn the_panel_shows_the_chosen_tiles_name_and_the_lit_and_greyed_ones() {
     assert_eq!(tiles.len(), 15);
     let of = |id: &str| tiles.iter().find(|t| t.id.as_deref() == Some(id)).unwrap();
     assert!(matches!(of("repair").kind, Kind::Tile { focus: true, .. }));
-    assert!(matches!(of("map").kind, Kind::Tile { off: true, .. }));
-    assert!(!of("map").takes_clicks());
+    assert!(matches!(of("emergency").kind, Kind::Tile { off: true, .. }));
+    assert!(!of("emergency").takes_clicks());
     assert_eq!(of("arrows").color, Some(LIT));
+    assert_eq!(of("repair").color, Some(CHOSEN));
+    assert_eq!(of("time").color, Some(TILE));
+    assert_eq!(of("emergency").color, Some(OFF));
     let Kind::Row { children: foot, .. } = &p.children[3].kind else {
         panic!()
     };
@@ -228,6 +228,13 @@ fn the_page_arrow_turns_the_page_and_keeps_the_menu() {
         Some(1)
     );
     click(&mut app, "next");
+    click(&mut app, "next");
+    assert_eq!(
+        app.menus.game_panels.quick.as_ref().map(|q| q.page),
+        Some(0)
+    );
+    click(&mut app, "next");
+    click(&mut app, "prev");
     assert_eq!(
         app.menus.game_panels.quick.as_ref().map(|q| q.page),
         Some(0)
@@ -274,4 +281,29 @@ fn a_tile_leaves_the_pause_as_it_was() {
             assert_eq!(app.paused, paused, "{tile}");
         }
     }
+}
+
+#[test]
+fn both_page_arrows_take_clicks_and_the_first_page_has_no_way_back() {
+    let fonts = omsi_ui::Fonts::new();
+    let state = TileState {
+        off: vec![],
+        lit: vec![],
+    };
+    let hits = |page: usize| {
+        let menu = QuickMenu {
+            page,
+            ..Default::default()
+        };
+        let laid =
+            omsi_plugin_ui::layout(&menu.panel_of(&state, Palette::CLASSICOMSI), &fonts, 1.0);
+        ["prev", "next"].map(|id| {
+            laid.hits
+                .iter()
+                .any(|h| h.element.as_deref() == Some(id) && h.r.w >= 20.0 && h.r.h >= 20.0)
+        })
+    };
+    assert_eq!(hits(0), [false, true]);
+    assert_eq!(hits(1), [true, true]);
+    assert_eq!(hits(2), [true, true]);
 }
