@@ -28,16 +28,48 @@ pub(crate) fn selftest() -> bool {
     std::env::var_os("CLASSICOMSI_LAUNCHER_SELFTEST").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
+/// The folder of the web view's profile on Windows: `%LOCALAPPDATA%\ClassicOMSI`, rather than
+/// Tauri's, which has the program's identifier for a name. The profile an earlier version left
+/// there is moved over.
+fn webview_folder(app: &tauri::App) -> Option<std::path::PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let dir = app.path().local_data_dir().ok()?.join("ClassicOMSI");
+    if let Ok(old) = app.path().app_local_data_dir() {
+        move_webview_profile(&old, &dir);
+    }
+    Some(dir)
+}
+
+fn move_webview_profile(old: &std::path::Path, dir: &std::path::Path) {
+    let (from, to) = (old.join("EBWebView"), dir.join("EBWebView"));
+    if !from.is_dir() || to.exists() || std::fs::create_dir_all(dir).is_err() {
+        return;
+    }
+    match std::fs::rename(&from, &to) {
+        Ok(()) => {
+            // (only when nothing else is in it)
+            let _ = std::fs::remove_dir(old);
+        }
+        Err(e) => omsi_launcher_lib::log_to_file(&format!(
+            "webview: the profile {} cannot be moved to {} ({e})",
+            from.display(),
+            to.display()
+        )),
+    }
+}
+
 /// `CLASSICOMSI_WEBVIEW_FRESH` (the game starts the launcher so after its window could not open
 /// on a Windows that has WebView2): the web view's profile (`EBWebView` in the launcher's data
 /// folder) is set aside - a broken one stops WebView2 from starting - and where that folder
-/// cannot be written at all, one in the temporary folder is used. None: Tauri's own place.
+/// cannot be written at all, one in the temporary folder is used. None: not asked for.
 fn fresh_webview_profile(app: &tauri::App) -> Option<std::path::PathBuf> {
     if !cfg!(windows) || std::env::var_os("CLASSICOMSI_WEBVIEW_FRESH").is_none() {
         return None;
     }
     let temp = std::env::temp_dir().join("ClassicOMSI-webview");
-    let Ok(dir) = app.path().app_local_data_dir() else {
+    let Some(dir) = webview_folder(app) else {
         return Some(temp);
     };
     if std::fs::create_dir_all(&dir).is_err() {
@@ -104,9 +136,7 @@ fn open_window(
 ) -> tauri::Result<tauri::WebviewWindow> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
     let profile = if safe && cfg!(windows) {
-        let base = profile
-            .or_else(|| app.path().app_local_data_dir().ok())
-            .unwrap_or_else(|| std::env::temp_dir().join("ClassicOMSI-webview"));
+        let base = profile.unwrap_or_else(|| std::env::temp_dir().join("ClassicOMSI-webview"));
         Some(base.join("EBWebView-safe"))
     } else {
         profile
@@ -389,12 +419,12 @@ fn main() {
             if selftest() {
                 app.set_activation_policy(tauri::ActivationPolicy::Accessory);
             }
-            let fresh = fresh_webview_profile(app);
-            let window = match open_window(app, fresh.clone(), false) {
+            let profile = fresh_webview_profile(app).or_else(|| webview_folder(app));
+            let window = match open_window(app, profile.clone(), false) {
                 Ok(w) => w,
                 Err(first) => {
                     omsi_launcher_lib::log_to_file(&format!("webview: the window could not open: {first}; trying once more without GPU acceleration"));
-                    match open_window(app, fresh, true) {
+                    match open_window(app, profile, true) {
                         Ok(w) => {
                             omsi_launcher_lib::log_to_file("webview: the window opened without GPU acceleration");
                             w
@@ -444,5 +474,36 @@ fn main() {
             omsi_launcher_lib::launcher_exit::WEBVIEW_FAILED,
             &e.to_string(),
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::move_webview_profile;
+
+    #[test]
+    fn the_web_views_profile_moves_once_and_never_over_another() {
+        let base =
+            std::env::temp_dir().join(format!("classicomsi-webview-test-{}", std::process::id()));
+        let (old, new) = (base.join("old"), base.join("new"));
+        let put = |dir: &std::path::Path, text: &str| {
+            std::fs::create_dir_all(dir.join("EBWebView")).unwrap();
+            std::fs::write(dir.join("EBWebView/mark"), text).unwrap();
+        };
+        let mark = |dir: &std::path::Path| std::fs::read_to_string(dir.join("EBWebView/mark")).ok();
+
+        move_webview_profile(&old, &new);
+        assert!(!new.exists());
+
+        put(&old, "first");
+        move_webview_profile(&old, &new);
+        assert_eq!(mark(&new).as_deref(), Some("first"));
+        assert!(!old.exists());
+
+        put(&old, "second");
+        move_webview_profile(&old, &new);
+        assert_eq!(mark(&new).as_deref(), Some("first"));
+        assert_eq!(mark(&old).as_deref(), Some("second"));
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }

@@ -30,6 +30,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and orange, and arrows to turn the pages both ways. The AI driver and the emergency call have their tiles but are
   always greyed, for the game has neither. The pump and the wash are greyed away from a petrol station. The city map and the
   wash are on the second page, the player list and the administration on the third.
+- **The launcher's folder in `%LOCALAPPDATA%` is called `ClassicOMSI`** rather than `io.github.turbo-devv.classicomsi.launcher`.
+  What was in the old one is moved over the first time.
 - **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
   still work on a touch screen of a computer (`OMSI_TOUCH`).
 
