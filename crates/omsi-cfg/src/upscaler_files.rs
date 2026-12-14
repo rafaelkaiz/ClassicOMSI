@@ -148,7 +148,7 @@ pub fn label(upscaler: &str) -> &'static str {
     match upscaler {
         "dlss" => "NVIDIA DLSS (experimental)",
         "metalfx" => "Apple MetalFX (experimental)",
-        _ => "AMD FSR 3 (experimental)",
+        _ => "AMD FSR 3",
     }
 }
 
@@ -286,7 +286,7 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
         ("dlss2x", "NVIDIA DLSS 2x (experimental)"),
         ("dlss3x", "NVIDIA DLSS 3x (experimental)"),
         ("dlss4x", "NVIDIA DLSS 4x (experimental)"),
-        ("fsr3", "AMD FSR 3 (experimental)"),
+        ("fsr3", "AMD FSR 3"),
     ] {
         if choices.contains(&word) {
             menu.push((word, name));
@@ -415,7 +415,7 @@ mod tests {
             (label("dlss"), label("fsr3"), label("metalfx")),
             (
                 "NVIDIA DLSS (experimental)",
-                "AMD FSR 3 (experimental)",
+                "AMD FSR 3",
                 "Apple MetalFX (experimental)"
             )
         );

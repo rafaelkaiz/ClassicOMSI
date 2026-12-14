@@ -164,7 +164,6 @@ The documentation is in [`docs/`](docs):
 | [Interface themes](docs/THEMES.md) | the look of the game's own screens |
 | [Voice chat](docs/VOICE.md) | talking to other players |
 | [Development Tools](https://github.com/openOMSI-org/openOMSI-Development-Tools) | the plugin workbench: projects, API docs, the `.oop` compiler |
-| [Add-ons](docs/ADDONS.md) | the launcher's directory of add-ons, and how to list yours |
 | [Content formats](docs/FORMATS.md) | every OMSI 2 file format |
 | [Routes](docs/ROUTES.md) | timetables, chrono, HOF files, IBIS |
 | [Building](docs/BUILDING.md) | building from source on every platform |

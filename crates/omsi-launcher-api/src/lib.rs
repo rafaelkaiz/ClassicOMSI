@@ -4,7 +4,6 @@
 //! window around the page can do - its events, stepping aside while a game runs, drawing with
 //! the game's renderer - it is asked through `Platform`.
 
-mod addons;
 pub mod i18n;
 mod plugin_catalog;
 mod timetable;
@@ -1082,7 +1081,6 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
         "ai_lists_reset" => core::ai_lists::reset(&arg::<String>(args, "map")?, &layer(args)?)
             .map(|_| json!({}))
             .map_err(err),
-        "addons" => addons::list(),
         "timetable" => timetable::load(
             arg::<String>(args, "map")?,
             arg::<Option<String>>(args, "date")?,
