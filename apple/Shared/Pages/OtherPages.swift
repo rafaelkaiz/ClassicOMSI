@@ -699,7 +699,6 @@ struct SetupPage: View {
 
     var body: some View {
         PageScroll("Setup", subtitle: "ClassicOMSI plays the content of an OMSI 2 installation: the original game must be installed (Steam or another copy).", maxWidth: 900) {
-            SteamCard()
             Card("Folders") {
                 if !store.snapshot.root_ok {
                     Notice(text: store.snapshot.root_problem.isEmpty ? String(localized: "The original OMSI 2 was not found.") : store.snapshot.root_problem, kind: .danger)
