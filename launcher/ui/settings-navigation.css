@@ -3,9 +3,9 @@
 .settings-categories { display: flex; flex-direction: column; padding: 26px 12px 18px; border-right: 1px solid var(--line-strong); min-height: 0; overflow: auto; }
 .settings-categories h1 { font-size: 20px; font-weight: 650; margin: 0 12px 24px; }
 .settings-categories nav { display: flex; flex-direction: column; gap: 4px; }
-.settings-categories button { display: flex; align-items: center; gap: 10px; border: 0; border-radius: 6px; padding: 11px 12px; background: none; color: var(--text-2); text-align: left; font-size: 13px; cursor: pointer; }
+.settings-categories button { display: flex; align-items: center; gap: 10px; border: 0; padding: 11px 12px; background: none; color: var(--text-2); text-align: left; font-size: 13px; cursor: pointer; }
 .settings-categories button:hover { background: var(--surface-2); color: var(--text); }
-.settings-categories button.on { background: var(--accent-soft); color: var(--accent); }
+.settings-categories button.on { background: var(--pick); color: var(--pick-text); font-weight: 600; --icon-accent: var(--pick-accent); --muted: var(--pick-text-2); }
 .settings-categories button .icon { width: 18px; height: 18px; flex: none; }
 .settings-categories button small { margin-left: auto; font-size: 11px; color: var(--muted); }
 .settings-nav-label { color: var(--muted); font-size: 11px; padding: 18px 12px 8px; }
@@ -19,7 +19,7 @@
 .settings-search .input:hover { border-color: var(--text-2); }
 .settings-search .input:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .settings-subtabs { display: flex; gap: 23px; overflow-x: auto; border-bottom: 1px solid var(--line-strong); margin-top: 20px; }
-.settings-subtabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 0 1px 12px; white-space: nowrap; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
+.settings-subtabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 0 1px 12px; white-space: nowrap; font: inherit; font-size: 12px; color: var(--muted); cursor: pointer; }
 .settings-subtabs button:hover { color: var(--text); }
 .settings-subtabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
 .settings-body { min-height: 0; overflow: auto; flex: 1; padding: 22px 28px; scrollbar-gutter: auto; }

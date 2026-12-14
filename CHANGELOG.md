@@ -19,6 +19,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
   Real-Time Ray Tracing are gone, with the options that only they had. A settings file or a graphics profile
   that names one of the old modes is still read: Vanilla is Classic, every other mode is Classic Plus.
+- **A new option, *1:1 steering wheel***: the wheel in the cab turns degree for degree with your own, in every bus
+  whose wheel turns with its axle, and without the delay of the bus's animation. It is off by default; set *Wheel
+  rotation* to what your wheel really turns. It takes the place of *Cab wheel rotation*.
+  *Wheel rotation* and *Full lock at* go up to 2800° (it was 1800°) in steps of 10°.
 - **Cars you let go with the high beam may thank you** with their hazard lights. ([openOMSI #4826](https://github.com/openOMSI-org/openOMSI/pull/4826), [@szambonurek-88](https://github.com/szambonurek-88))
 - **The driver always sits as in OMSI 2**, in every bus: Omsi.exe's own seated pose, back on the seat with the forearms
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
@@ -30,10 +34,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and orange, and arrows to turn the pages both ways. The AI driver and the emergency call have their tiles but are
   always greyed, for the game has neither. The pump and the wash are greyed away from a petrol station. The city map and the
   wash are on the second page, the player list and the administration on the third.
-- **A new option, *1:1 steering wheel***: the wheel in the cab turns degree for degree with your own, in every bus
-  whose wheel turns with its axle, and without the delay of the bus's animation. It is off by default; set *Wheel
-  rotation* to what your wheel really turns. It takes the place of *Cab wheel rotation*.
-  *Wheel rotation* and *Full lock at* go up to 2800° (it was 1800°) in steps of 10°.
+- **A flat launcher in black and green** (white and green in the light look): square corners, no shadows, the wordmark at
+  the top of the menu, the current choice on a green background, and 65 new icons of its own with a green part.
 - **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
   still work on a touch screen of a computer (`OMSI_TOUCH`).
 
