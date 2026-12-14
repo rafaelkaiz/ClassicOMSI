@@ -141,10 +141,7 @@ impl TileState {
 
 impl QuickMenu {
     pub(crate) fn panel(&self, app: &crate::App) -> Panel {
-        self.panel_of(
-            &TileState::of(app),
-            crate::themes::palette(app.settings.is_light_theme()),
-        )
+        self.panel_of(&TileState::of(app), Palette::CLASSICOMSI)
     }
 
     /// The tile chosen: its id.
@@ -155,6 +152,7 @@ impl QuickMenu {
     /// The page shown, with the tiles as `state` has them.
     pub(crate) fn panel_of(&self, state: &TileState, pal: Palette) -> Panel {
         let muted = theme_color(pal.text_dim);
+        let ink = Some(theme_color(pal.text));
         let tiles = page_tiles(self.page);
         let mut children: Vec<Element> = tiles
             .chunks(COLUMNS)
@@ -200,6 +198,7 @@ impl QuickMenu {
         };
         let mut foot = vec![Element {
             grow: true,
+            color: ink,
             ..text(&caption, 15.0, Weight::Bold)
         }];
         if off {
@@ -221,6 +220,7 @@ impl QuickMenu {
         if pages() > 1 {
             let arrow = |id: &str, icon: &str| Element {
                 clickable: true,
+                color: ink,
                 ..el(
                     Some(id),
                     Kind::Icon {
@@ -260,11 +260,7 @@ impl QuickMenu {
             padding: PADDING,
             gap: GAP,
             radius: 0.0,
-            background: Some(if pal == Palette::CLASSICOMSI {
-                Rgba([0, 0, 0, 255])
-            } else {
-                theme_color(pal.panel)
-            }),
+            background: Some(Rgba([0, 0, 0, 255])),
             ..card(Anchor::BottomRight, 32.0, 32.0, WIDTH, 255, pal, children)
         }
     }

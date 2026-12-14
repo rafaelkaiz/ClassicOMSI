@@ -161,7 +161,7 @@ fn keys_open_and_start_tiles() {
 }
 
 #[test]
-fn game_panels_follow_the_light_theme_setting() {
+fn the_menu_is_black_with_the_light_theme_too() {
     let args = <crate::cli::Args as clap::Parser>::parse_from(["classicomsi"]);
     let mut app = crate::assemble_app(args, Default::default());
     app.settings.ui_theme = "light".into();
@@ -177,10 +177,13 @@ fn game_panels_follow_the_light_theme_setting() {
         .find(|p| p.id == "quick")
         .unwrap();
     let background = panel.panel.background.unwrap();
-    assert!(
-        background.0[0] > 230 && background.0[1] > 230 && background.0[2] > 230,
-        "{background:?}"
-    );
+    assert_eq!(background, Rgba([0, 0, 0, 255]));
+    let Kind::Row { children, .. } = &panel.panel.children.last().unwrap().kind else {
+        panic!("no caption row");
+    };
+    for part in children {
+        assert!(part.color.unwrap().0[0] > 100, "{part:?}");
+    }
 }
 
 #[test]
