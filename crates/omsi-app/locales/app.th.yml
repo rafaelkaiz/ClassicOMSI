@@ -3203,3 +3203,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "เปิด: เมื่อการ์ดจอมีหน่วยความจำไม่พอ เท็กซ์เจอร์จะถูกทำให้เบลอลงเพื่อเพิ่มพื้นที่ การเปิดอาจช่วยไม่ให้หน่วยความจำวิดีโอหมดบนการ์ดจอขนาดเล็ก แลกกับเท็กซ์เจอร์ที่เบลอ ปิด: เท็กซ์เจอร์คงคุณภาพเต็มเสมอ"
 
 "Missing font replacement": "แทนที่แบบอักษรที่หายไป"
+"DirectX 11 (older graphics cards)": "DirectX 11 (การ์ดจอรุ่นเก่า)"

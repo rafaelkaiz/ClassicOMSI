@@ -3203,3 +3203,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Bật: khi card đồ họa thiếu bộ nhớ, texture sẽ bị làm mờ đi để giải phóng chỗ. Bật có thể tránh hết bộ nhớ video trên card đồ họa nhỏ, đổi lại texture bị mờ. Tắt: texture luôn giữ chất lượng đầy đủ."
 
 "Missing font replacement": "Thay thế phông chữ bị thiếu"
+"DirectX 11 (older graphics cards)": "DirectX 11 (card đồ họa cũ)"

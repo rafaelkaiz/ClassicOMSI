@@ -3203,3 +3203,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Aktif: saat kartu grafis kekurangan memori, tekstur dibuat lebih buram untuk memberi ruang. Mengaktifkannya dapat mencegah kehabisan memori video pada kartu grafis kecil, dengan harga tekstur yang buram. Nonaktif: tekstur selalu mempertahankan kualitas penuh."
 
 "Missing font replacement": "Pengganti font yang hilang"
+"DirectX 11 (older graphics cards)": "DirectX 11 (kartu grafis lama)"

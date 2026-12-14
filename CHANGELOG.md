@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
 - **AMD FSR 3 is no longer marked as experimental**, neither its upscaling nor its frame generation.
 
 ### Changes

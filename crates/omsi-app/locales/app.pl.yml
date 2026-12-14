@@ -3755,3 +3755,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Włączone: gdy karcie graficznej brakuje pamięci, tekstury stają się bardziej rozmyte, by zrobić miejsce. Włączenie może zapobiec wyczerpaniu pamięci wideo na słabszych kartach graficznych, kosztem rozmytych tekstur. Wyłączone: tekstury zawsze zachowują pełną jakość."
 
 "Missing font replacement": "Zastąp brakujące czcionki"
+"DirectX 11 (older graphics cards)": "DirectX 11 (starsze karty graficzne)"
