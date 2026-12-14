@@ -46,18 +46,18 @@ pub(super) fn editor(sh: &mut Shell, v: &PauseView, area: Rect) {
                     && !v.disabled.contains(&id.as_str());
                 let on = chosen.contains(id);
                 if keyboard && focus == i {
-                    ui.p().rounded_border(rect, 6.0, 2.0, th().accent);
+                    ui.p().rounded_border(rect, corner(6.0), 2.0, th().accent);
                 }
                 let field = Rect::new(rect.x, rect.y, (rect.w - 88.0).max(0.0), rect.h);
                 let (hover, _, clicked) =
                     ui.interact(id_of(&format!("pause-quick-toggle-{id}")), field);
                 if hover {
-                    ui.p().rounded(field, 6.0, th().surface_2);
+                    ui.p().rounded(field, corner(6.0), th().surface_2);
                 }
                 let check = Rect::new(field.x + 8.0, field.center().y - 10.0, 20.0, 20.0);
                 ui.p().rounded_border(
                     check,
-                    3.0,
+                    corner(3.0),
                     1.0,
                     if on { th().accent } else { th().ink_muted },
                 );

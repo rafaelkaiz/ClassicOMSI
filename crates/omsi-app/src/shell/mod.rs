@@ -80,12 +80,12 @@ pub(crate) struct Shell {
     /// the `shot` pictures.
     pub(crate) logo_tex: Option<usize>,
     shot_logo: Option<usize>,
-    /// The interface theme whose logo `logo_tex` is (none: ClassicOMSI's), and the name it shows
-    /// beside it (none: "ClassicOMSI").
+    /// Whose logo `logo_tex` is (`logo_key`), and the name the theme shows beside it.
     logo_of: Option<String>,
     pub(crate) logo_title: Option<String>,
-    /// A theme's logo that is a wordmark (wider than `WIDE` times its height): its width over
-    /// its height. The rail then shows it across its top in place of the icon and the name.
+    /// A logo that is a wordmark (ClassicOMSI's, or a theme's wider than `WIDE` times its height):
+    /// its width over its height. The rail then shows it across its top in place of the icon and
+    /// the name.
     pub(crate) logo_wide: Option<f32>,
     /// A glass theme's picture behind the screens (`capture_backdrop`).
     glass: Option<GlassPicture>,
@@ -188,11 +188,10 @@ impl Shell {
             .map(|p| p.1);
         let theme = crate::themes::current();
         self.logo_title = theme.as_ref().and_then(|t| t.title.clone());
-        self.logo_wide = theme
-            .as_ref()
-            .and_then(|t| t.logo.as_ref())
-            .map(|l| l.aspect())
-            .filter(|a| *a >= WIDE);
+        self.logo_wide = match theme.as_ref().and_then(|t| t.logo.as_ref()) {
+            Some(logo) => Some(logo.aspect()).filter(|a| *a >= WIDE),
+            None => self.logo_title.is_none().then_some(WORDMARK_ASPECT),
+        };
     }
 
     /// The frame of the screens is drawn: its layers kept for `render`.
@@ -452,8 +451,7 @@ impl Shell {
             return;
         };
         // the logo: the interface theme's, when it has one
-        let theme = crate::themes::current().filter(|t| t.logo.is_some());
-        let logo_of = theme.as_ref().map(|t| t.id.clone());
+        let logo_of = Some(logo_key());
         if logo_of != self.logo_of {
             if let Some(id) = self.logo_tex.take() {
                 gpu.free(id);
@@ -461,20 +459,8 @@ impl Shell {
             self.logo_of = logo_of;
         }
         if self.logo_tex.is_none() {
-            // (a wordmark at its own width, for the rail's top; an icon square)
-            let (px, w, h) = match theme.as_ref().and_then(|t| t.logo.as_ref()) {
-                Some(logo) if logo.aspect() >= WIDE => {
-                    let h = (LOGO_WIDE_PX as f32 / logo.aspect()).round().max(1.0) as u32;
-                    (
-                        logo.pixels(LOGO_WIDE_PX, h, None, &|_| omsi_ui::icons::Stage::Shown),
-                        LOGO_WIDE_PX,
-                        h,
-                    )
-                }
-                Some(logo) => (logo.square_pixels(LOGO_PX), LOGO_PX, LOGO_PX),
-                None => (logo_pixels(), LOGO_PX, LOGO_PX),
-            };
-            self.logo_tex = px.map(|px| gpu.add_image(&r.device, &r.queue, w, h, &px));
+            self.logo_tex =
+                logo_pixels().map(|(px, w, h)| gpu.add_image(&r.device, &r.queue, w, h, &px));
         }
         if let Some((pw, ph, px)) = self.picture.take() {
             match self.picture_tex {
@@ -521,7 +507,7 @@ impl Shell {
         if self.shot_gpu.is_none() {
             let mut g = Gpu::new(&r.device, format, 1, size);
             self.shot_logo =
-                logo_pixels().map(|px| g.add_image(&r.device, &r.queue, LOGO_PX, LOGO_PX, &px));
+                logo_pixels().map(|(px, w, h)| g.add_image(&r.device, &r.queue, w, h, &px));
             self.shot_gpu = Some(g);
         }
         let gpu = self.shot_gpu.as_mut().unwrap();
@@ -590,8 +576,60 @@ const LOGO_PX: u32 = 64;
 const LOGO_WIDE_PX: u32 = 480;
 const WIDE: f32 = 1.6;
 
-fn logo_pixels() -> Option<Vec<u8>> {
-    omsi_ui::icons::rasterize_rgba(LOGO, LOGO_PX, LOGO_PX)
+/// ClassicOMSI's wordmark, for dark and for light surfaces.
+const WORDMARK: [&str; 2] = [
+    include_str!("../../../../assets/logos/classicomsi-wordmark-light.svg"),
+    include_str!("../../../../assets/logos/classicomsi-wordmark-dark.svg"),
+];
+const WORDMARK_ASPECT: f32 = 1563.0 / 303.0;
+
+/// Whether the rail is a light surface (the wordmark then has dark letters).
+fn light_rail() -> bool {
+    let c = omsi_ui::theme::th().sidebar.0;
+    c[0] + c[1] + c[2] > 1.5
+}
+
+/// What the logo at the top of the rail depends on: the theme and the light or dark look.
+fn logo_key() -> String {
+    format!(
+        "{}/{}",
+        crate::themes::current()
+            .map(|t| t.id.clone())
+            .unwrap_or_default(),
+        light_rail()
+    )
+}
+
+/// The logo at the top of the rail and its size: the interface theme's (a wordmark at its own
+/// width, an icon square), else ClassicOMSI's wordmark, or its icon beside a theme's name.
+fn logo_pixels() -> Option<(Vec<u8>, u32, u32)> {
+    let theme = crate::themes::current();
+    let wide = |aspect: f32| (LOGO_WIDE_PX as f32 / aspect).round().max(1.0) as u32;
+    let (px, w, h) = match theme.as_ref().and_then(|t| t.logo.as_ref()) {
+        Some(logo) if logo.aspect() >= WIDE => {
+            let h = wide(logo.aspect());
+            (
+                logo.pixels(LOGO_WIDE_PX, h, None, &|_| omsi_ui::icons::Stage::Shown),
+                LOGO_WIDE_PX,
+                h,
+            )
+        }
+        Some(logo) => (logo.square_pixels(LOGO_PX), LOGO_PX, LOGO_PX),
+        None if theme.as_ref().is_some_and(|t| t.title.is_some()) => (
+            omsi_ui::icons::rasterize_rgba(LOGO, LOGO_PX, LOGO_PX),
+            LOGO_PX,
+            LOGO_PX,
+        ),
+        None => {
+            let h = wide(WORDMARK_ASPECT);
+            (
+                omsi_ui::icons::rasterize_rgba(WORDMARK[light_rail() as usize], LOGO_WIDE_PX, h),
+                LOGO_WIDE_PX,
+                h,
+            )
+        }
+    };
+    Some((px?, w, h))
 }
 
 /// `tex` (RGBA8, `w` x `h`) copied out after the commands of `enc`.

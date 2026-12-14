@@ -838,7 +838,7 @@ fn meter_scale(ui: &mut Ui, r: Rect, offset: f32) {
         th().danger
     };
     ui.p()
-        .rounded(Rect::new(nx - 3.0, s.y - 8.0, 6.0, 16.0), 3.0, c);
+        .rounded(Rect::new(nx - 3.0, s.y - 8.0, 6.0, 16.0), corner(3.0), c);
     ui.text_in(
         &format!("{offset:+.1}"),
         Rect::new(r.x + r.w * 0.88, r.y, r.w * 0.12, r.h),
@@ -1245,7 +1245,7 @@ fn focus_mark(ui: &mut Ui, at: Vec2, a: f32) {
 
 /// The developed photo's histogram: red, green and blue over each other, the luma behind.
 fn histogram(ui: &mut Ui, r: Rect, h: &[[u32; 64]; 4]) {
-    ui.p().rounded(r, 8.0, Color::BLACK.alpha(0.55));
+    ui.p().rounded(r, corner(8.0), Color::BLACK.alpha(0.55));
     let inner = Rect::new(r.x + 8.0, r.y + 8.0, r.w - 16.0, r.h - 16.0);
     let max = h
         .iter()
@@ -1396,7 +1396,7 @@ pub(crate) fn draw(sh: &mut Shell, ph: &mut Photo, info: &Info) {
         } else {
             th().surface_2.alpha(a)
         };
-        ui.p().rounded(r, 8.0, bg);
+        ui.p().rounded(r, corner(8.0), bg);
         let failed = text.starts_with(omsi_ui::tr("Not saved:").as_ref());
         let (icon, tint) = if ph.saved.is_some() {
             ("check_circle", th().ok)

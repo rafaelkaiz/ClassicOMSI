@@ -38,7 +38,7 @@ pub(super) fn draw(sh: &mut Shell, v: &PauseView, list: &ListView, body: Rect) {
         (inner.h - 140.0).max(0.0).min(inner.w * 0.64),
     );
     if picture.h >= 40.0 {
-        sh.ui.p().rounded(picture, 8.0, th().surface_2);
+        sh.ui.p().rounded(picture, corner(8.0), th().surface_2);
         if let Some(texture) = sh.bus_preview.texture.filter(|_| sh.bus_preview.ready) {
             // The showroom always sends 16:9; fit it without stretching the bus.
             let height = (picture.w * 9.0 / 16.0).min(picture.h);

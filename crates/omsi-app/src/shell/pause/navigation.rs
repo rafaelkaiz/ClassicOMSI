@@ -55,14 +55,14 @@ impl Category {
 
     pub fn icon(self) -> &'static str {
         match self {
-            Self::Home => "home",
-            Self::Driving => "departure_board",
-            Self::World => "airport_shuttle",
-            Self::Saves => "save",
-            Self::Capture => "photo_camera",
-            Self::Settings => "settings",
-            Self::Online => "group",
-            Self::Plugins => "extension",
+            Self::Home => "flat/home",
+            Self::Driving => "flat/route",
+            Self::World => "flat/world",
+            Self::Saves => "flat/save",
+            Self::Capture => "flat/camera",
+            Self::Settings => "flat/gear",
+            Self::Online => "flat/users",
+            Self::Plugins => "flat/puzzle",
         }
     }
 

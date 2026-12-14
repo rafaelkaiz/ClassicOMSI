@@ -21,7 +21,7 @@ in `scripts/arch-rules.txt`, see [Target layering](ARCHITECTURE.md#target-layeri
 | --- | --- |
 | `omsi-cfg` | OMSI's `[keyword]` text files and code pages; the virtual file system (content roots, mounted `.zip` archives, `omsi_cfg::vfs`); the `OMSI_*` flag registry (`omsi_cfg::flags`); finding the OMSI 2 install; the panic guard |
 | `omsi-pack` | Signed and optionally encrypted publisher packs (no game dependencies; see [Publisher packs](PUBLISHER_PACKS.md)) |
-| `omsi-ui` | Interface drawing: Inter text, Material Symbols icons, anti-aliased shapes, and the immediate-mode widget kit (`omsi_ui::kit`, `theme`) for the pause menu, photo mode and developer tools |
+| `omsi-ui` | Interface drawing: Inter text, Material Symbols and the flat two-tone icons of `assets/icons/flat`, anti-aliased shapes, and the immediate-mode widget kit (`omsi_ui::kit`, `theme`) for the pause menu, photo mode and developer tools |
 | `omsi-settings-ui` | Grouping and filtering for settings interfaces |
 | `omsi-trolley` | Trolleybus overhead wire: network, sections and switches, pole mechanics, rheostat and asynchronous traction, arcs. Pure state and physics ([Trolleybuses](TROLLEYBUS.md)) |
 

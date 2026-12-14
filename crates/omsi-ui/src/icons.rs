@@ -1,4 +1,5 @@
-//! Built-in Material Symbols and custom SVG icons from `assets/icons`.
+//! Built-in Material Symbols, custom SVG icons and ClassicOMSI's own flat ones (`flat/<name>`,
+//! its accent part `flat/<name>+`) from `assets/icons`.
 
 include!(concat!(env!("OUT_DIR"), "/icons.rs"));
 
@@ -353,6 +354,17 @@ pub fn staged_svg(src: &str, marks: &[Mark], stage: impl Fn(&Mark) -> Stage) -> 
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_flat_icon_is_a_shape_and_its_accent_part() {
+        for name in super::names().filter(|n| n.starts_with("flat/")) {
+            let mask = super::rasterize(name, 24).expect(name);
+            assert!(mask.iter().any(|a| *a > 0), "{name}");
+        }
+        assert!(super::svg("flat/bus").is_some_and(|s| !s.contains("accent")));
+        assert!(super::svg("flat/bus+").is_some());
+        assert!(super::svg("flat/play+").is_none());
+    }
+
     /// A logo whose stops come in as the loading reaches them, and a light that flashes.
     #[test]
     fn marks_come_in_when_the_loading_reaches_them() {
