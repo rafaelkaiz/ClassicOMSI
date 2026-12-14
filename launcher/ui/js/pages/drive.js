@@ -173,7 +173,7 @@ export function DatePicker({ value, onPick, onClose }) {
   const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const iso = (d) => new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10);
   const today = localNow().date;
-  const cell = 'height:34px;border-radius:6px;border:none;font:inherit;cursor:pointer;';
+  const cell = 'height:34px;border:none;font:inherit;cursor:pointer;';
   return html`<${Dialog} title="Choose a date" onClose=${onClose}>
     <div class="stack" style="gap:10px;min-width:280px">
       <div class="row" style="gap:6px;align-items:center">
