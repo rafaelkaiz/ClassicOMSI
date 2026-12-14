@@ -564,3 +564,20 @@ fn an_app_bundle_update_leaves_the_applications_folder_alone() {
     assert!(!dir.join(STAGING).exists());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn a_project_with_only_betas_has_no_stable_release() {
+    let repo = REPO_URL;
+    assert_eq!(latest_tag(&format!("{repo}/releases")).unwrap(), None);
+    assert_eq!(
+        latest_tag(&format!("{repo}/releases/tag/v1.0.1")).unwrap(),
+        Some("v1.0.1".to_string())
+    );
+    assert!(latest_tag("https://github.com/login").is_err());
+}
+
+#[test]
+#[ignore = "asks github.com"]
+fn the_stable_channel_can_be_asked() {
+    latest_on(false).unwrap();
+}

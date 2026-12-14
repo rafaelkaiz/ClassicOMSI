@@ -11,7 +11,7 @@ The menu on the left groups the pages:
 | Group | Pages |
 | --- | --- |
 | **Play** | Drive, Depot, Servers, Running games |
-| **Content** | Mods, Plugins, Timetable, Add-ons |
+| **Content** | Mods, Plugins, Timetable |
 | **Options** | Settings, Controls, Setup |
 | **Help** | Tutorials, Troubleshooting |
 
@@ -141,10 +141,6 @@ A map's timetable, edited and saved.
 
 Changes are saved as the line's `.ttl` and the trip's `.ttp` files in the content folder. OMSI
 2's own files stay as they are. **Reset** puts the map's own timetable back.
-
-## Add-ons
-
-Projects made for ClassicOMSI by others, with a link to each website. The list is read from [openOMSI-org/add-ons-list](https://github.com/openOMSI-org/add-ons-list) each time the page opens. See [Add-ons](ADDONS.md).
 
 ## Controls
 
