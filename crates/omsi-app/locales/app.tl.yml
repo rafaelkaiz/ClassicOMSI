@@ -1101,7 +1101,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Ang mga session at server ay pinapatakbo ng mga manlalaro, hindi ng ClassicOMSI. Natatanggap ng host ang pangalan mo bilang driver, ang network address mo, ang chat at boses mo, at maaari itong magtago ng mga log."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Bilang host, natatanggap ng laro mo ang mga pangalan ng driver, network address, chat at boses ng mga manlalaro mo. Ikaw ang may pananagutan sa itinatago mo mula rito, gaya ng mga log at ban."
 "Community server": "Server ng komunidad"
-"Run by ClassicOMSI": "Pinapatakbo ng ClassicOMSI"
 "Send servers an identifier for bans": "Magpadala sa mga server ng identifier para sa mga ban"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Ginawa mula sa ID ng computer na ito, iba para sa bawat may-ari ng server, kaya hindi ka maitutugma ng mga server sa isa't isa. May mga server na hindi tumatanggap ng manlalarong wala nito."
 "Privacy": "Privacy"

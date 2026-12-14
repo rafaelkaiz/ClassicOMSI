@@ -1392,7 +1392,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "セッションとサーバーは ClassicOMSI ではなくプレイヤーが運営しています。ホストはあなたのドライバー名、ネットワークアドレス、チャット、音声を受け取り、ログを保存することがあります。"
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "ホストとして、あなたのゲームはプレイヤーのドライバー名、ネットワークアドレス、チャット、音声を受け取ります。ログや BAN など、そのうち保存するものの責任はあなたにあります。"
 "Community server": "コミュニティサーバー"
-"Run by ClassicOMSI": "ClassicOMSI が運営"
 "Send servers an identifier for bans": "BAN 用の識別子をサーバーに送る"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "このコンピューターの ID から作られ、サーバーの持ち主ごとに異なるため、サーバー同士であなたを照合できません。これがないプレイヤーを拒否するサーバーもあります。"
 "Privacy": "プライバシー"

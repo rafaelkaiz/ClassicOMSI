@@ -9,7 +9,7 @@ This page is for players. To run a server that is always on, see [Dedicated serv
 |---|---|
 | Play with friends, one of you hosts | The host picks **Invite friends** on the **Drive** page. The others use **Join friends** with the session code. |
 | Join a server someone runs | **Servers** page: add its address, or pick it from **Public servers**. |
-| Join the official server | It is in the **Servers** list as *openOMSI \| Official Server* (address `openomsi`). |
+| Join openOMSI's official server | **Servers** page: add the address `openomsi`. openOMSI runs it, not ClassicOMSI. |
 | Switch rooms without leaving the game | In the game: `Esc` → **Multiplayer...** |
 | Start from a script or shortcut | `--lan-host` and `--lan-join` on the command line ([below](#command-line)). |
 
@@ -75,7 +75,7 @@ Dedicated servers are listed on the **Servers** page. It has two tabs: **Saved s
 2. Type the address the server owner gave you. It can be:
    - `host` or `host:port` (UDP, port 27015 by default),
    - a web address such as `https://name.trycloudflare.com` (WebSocket),
-   - `openomsi` for the official server.
+   - `openomsi` for openOMSI's official server.
 3. Optional: give it a name, and pick the **Connection protocol** ([see below](#udp-or-websocket)).
 4. Press **Select server** to join now, or **Save to list** to keep it for later.
 

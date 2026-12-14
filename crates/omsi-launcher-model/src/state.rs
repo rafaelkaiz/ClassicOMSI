@@ -155,21 +155,12 @@ fn host_status(code: &str) -> Result<omsi_net::ws::ServerInfo, String> {
     omsi_net::ws::query_session(code)
 }
 
-/// The list as saved, with the official server first when it is not in it.
-fn with_official(mut list: Vec<ServerEntry>) -> Vec<ServerEntry> {
-    if !list
-        .iter()
-        .any(|s| omsi_net::official::is_alias(&s.address))
-    {
-        list.insert(
-            0,
-            ServerEntry {
-                name: omsi_net::official::NAME.into(),
-                address: omsi_net::official::ALIAS.into(),
-                protocol: JoinProto::Auto,
-            },
-        );
-    }
+fn saved_servers() -> Vec<ServerEntry> {
+    let mut list: Vec<ServerEntry> = std::fs::read(servers_path())
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .unwrap_or_default();
+    list.retain(|s| !omsi_net::official::was_listed_unasked(&s.name, &s.address));
     list
 }
 
@@ -473,12 +464,7 @@ impl State {
             poll_t: 0.0,
             polling: false,
             second_armed: None,
-            servers: with_official(
-                std::fs::read(servers_path())
-                    .ok()
-                    .and_then(|b| serde_json::from_slice(&b).ok())
-                    .unwrap_or_default(),
-            ),
+            servers: saved_servers(),
             server_info: Default::default(),
             server_asked: Default::default(),
             joined_server: None,

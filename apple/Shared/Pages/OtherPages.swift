@@ -98,7 +98,7 @@ struct ServerCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 8) {
                     Text(server.info?.name?.isEmpty == false ? server.info!.name! : (server.name.isEmpty ? server.address : server.name)).font(.inter(15, .semibold)).lineLimit(1)
-                    Tag(text: server.official == true ? "Run by ClassicOMSI" : "Community server")
+                    Tag(text: "Community server")
                     if joined { Tag(text: "Joined", kind: .accent) }
                     if server.info?.password == true { Tag(text: "Password") }
                 }
@@ -127,10 +127,8 @@ struct ServerCard: View {
             }
             Button { store.act("server_ask", ["address": server.address, "every": 10]) } label: { Image(systemName: "arrow.clockwise") }
                 .buttonStyle(.launcher(.ghost, small: true)).help("Refresh")
-            if server.official != true {
-                Button { store.act("server_remove", ["address": server.address]) } label: { Image(systemName: "trash") }
-                    .buttonStyle(.launcher(.ghost, small: true)).help("Remove from the list")
-            }
+            Button { store.act("server_remove", ["address": server.address]) } label: { Image(systemName: "trash") }
+                .buttonStyle(.launcher(.ghost, small: true)).help("Remove from the list")
         }
         .padding(.horizontal, 20).padding(.vertical, 18)
         .surface()
@@ -144,7 +142,7 @@ struct ServerCard: View {
         if let s = status?.icon, let comma = s.firstIndex(of: ","), let data = Data(base64Encoded: String(s[s.index(after: comma)...])), let picture = picture(data) {
             picture.resizable().scaledToFill()
         } else {
-            Image(systemName: server.official == true ? "checkmark.seal.fill" : "globe").font(.system(size: 20)).foregroundStyle(joined ? Theme.accent : Theme.muted)
+            Image(systemName: "globe").font(.system(size: 20)).foregroundStyle(joined ? Theme.accent : Theme.muted)
         }
     }
 

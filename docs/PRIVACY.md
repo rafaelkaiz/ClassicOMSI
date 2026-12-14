@@ -9,7 +9,7 @@ Some functions reach services of others. What they see is your IP address and th
 | --- | --- | --- |
 | Update check, list of broken versions | GitHub (`rafaelkaiz/ClassicOMSI`) | **Settings → General → Updates** |
 | Plugin catalog, add-ons list, ambience pack | GitHub (repositories of `openOMSI-org`) | not opening those pages, or not downloading the pack |
-| Public server list and the official openOMSI server | openOMSI's list service, the `ntfy.sh` relay | not opening **Multiplayer** |
+| Public server list and the official openOMSI server | openOMSI's list service, the `ntfy.sh` relay | not opening the public list, and not adding `openomsi` |
 | Joining or hosting a session | the host and the players of that session, and the tunnel or relay the host chose | not playing online |
 | Identifier for bans | the servers you join; it is different for each server owner | **Settings → General** |
 | Real weather, internet radio, Steam | the service you chose | the setting of each function |

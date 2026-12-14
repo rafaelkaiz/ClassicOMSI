@@ -1391,7 +1391,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "सेशन और सर्वर खिलाड़ी चलाते हैं, ClassicOMSI नहीं। होस्ट को आपका ड्राइवर नाम, नेटवर्क पता, चैट और आवाज़ मिलती है, और वह लॉग रख सकता है।"
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "होस्ट के रूप में, आपके गेम को आपके खिलाड़ियों के ड्राइवर नाम, नेटवर्क पते, चैट और आवाज़ मिलती है। आप जो रखते हैं, जैसे लॉग और बैन, उसकी ज़िम्मेदारी आपकी है।"
 "Community server": "कम्युनिटी सर्वर"
-"Run by ClassicOMSI": "ClassicOMSI द्वारा संचालित"
 "Send servers an identifier for bans": "सर्वरों को बैन के लिए पहचानकर्ता भेजें"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "इस कंप्यूटर की ID से बनता है और हर सर्वर मालिक के लिए अलग होता है, इसलिए सर्वर आपस में आपको मिला नहीं सकते। कुछ सर्वर इसके बिना खिलाड़ियों को नहीं आने देते।"
 "Privacy": "गोपनीयता"

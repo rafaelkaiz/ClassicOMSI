@@ -2040,7 +2040,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sessioner och servrar drivs av spelare, inte av ClassicOMSI. Värden får ditt förarnamn, din nätverksadress, din chatt och din röst och kan spara loggar."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Som värd tar ditt spel emot dina spelares förarnamn, nätverksadresser, chatt och röster. Du ansvarar för vad du sparar av det, till exempel loggar och avstängningar."
 "Community server": "Communityserver"
-"Run by ClassicOMSI": "Drivs av ClassicOMSI"
 "Send servers an identifier for bans": "Skicka servrar en identifierare för avstängningar"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Skapas från datorns ID och är olika för varje serverägare, så servrar kan inte koppla ihop dig med varandra. Vissa servrar släpper inte in spelare utan den."
 "Privacy": "Integritet"

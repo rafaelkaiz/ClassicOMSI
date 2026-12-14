@@ -1759,7 +1759,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sessies en servers worden door spelers beheerd, niet door ClassicOMSI. De host ontvangt je chauffeursnaam, netwerkadres, chat en stem, en kan logboeken bewaren."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Als host ontvangt je spel de chauffeursnamen, netwerkadressen, chat en stemmen van je spelers. Jij bent verantwoordelijk voor wat je daarvan bewaart, zoals logboeken en bans."
 "Community server": "Communityserver"
-"Run by ClassicOMSI": "Beheerd door ClassicOMSI"
 "Send servers an identifier for bans": "Servers een kenmerk voor bans sturen"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Gemaakt van de ID van deze computer, anders voor elke servereigenaar, zodat servers je niet onderling kunnen koppelen. Sommige servers laten spelers zonder dit kenmerk niet toe."
 "Privacy": "Privacy"

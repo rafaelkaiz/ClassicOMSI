@@ -1602,7 +1602,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sesje i serwery prowadzą gracze, a nie ClassicOMSI. Host otrzymuje Twoją nazwę kierowcy, adres sieciowy, czat i głos i może przechowywać logi."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Jako host Twoja gra otrzymuje nazwy kierowców, adresy sieciowe, czat i głos Twoich graczy. Odpowiadasz za to, co z tego przechowujesz, na przykład logi i bany."
 "Community server": "Serwer społeczności"
-"Run by ClassicOMSI": "Prowadzony przez ClassicOMSI"
 "Send servers an identifier for bans": "Wysyłaj serwerom identyfikator do banów"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Tworzony z identyfikatora tego komputera, inny dla każdego właściciela serwera, więc serwery nie mogą się wymieniać informacją o Tobie. Niektóre serwery nie wpuszczają graczy bez niego."
 "Privacy": "Prywatność"

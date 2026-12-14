@@ -570,22 +570,16 @@ fn servers_path() -> PathBuf {
     core::data_dir().join("servers.json")
 }
 
-/// The saved servers, the official one first.
+/// The saved servers.
 fn servers_get() -> Answer {
     let mut list: Vec<Value> = std::fs::read_to_string(servers_path())
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default();
-    if !list.iter().any(|s| {
-        s.get("address")
-            .and_then(|a| a.as_str())
-            .is_some_and(omsi_net::official::is_alias)
-    }) {
-        list.insert(
-            0,
-            json!({ "name": omsi_net::official::NAME, "address": omsi_net::official::ALIAS }),
-        );
-    }
+    list.retain(|s| {
+        let text = |key: &str| s.get(key).and_then(|v| v.as_str()).unwrap_or_default();
+        !omsi_net::official::was_listed_unasked(text("name"), text("address"))
+    });
     Ok(json!(list))
 }
 
