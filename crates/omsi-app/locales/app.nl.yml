@@ -3865,3 +3865,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Aan: als de videokaart te weinig geheugen heeft, worden texturen waziger om ruimte te maken. Aanzetten kan voorkomen dat kleine videokaarten zonder videogeheugen komen te zitten, ten koste van wazige texturen. Uit: texturen houden altijd hun volle kwaliteit."
 
 "Missing font replacement": "Ontbrekende lettertypen vervangen"
+"DirectX 11 (older graphics cards)": "DirectX 11 (oudere grafische kaarten)"

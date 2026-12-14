@@ -3548,3 +3548,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "オン: グラフィックカードのメモリが不足すると、空きを作るためにテクスチャがぼやけます。小さなグラフィックカードでビデオメモリ不足を防げることがありますが、テクスチャはぼやけます。オフ: テクスチャは常に最高品質のままです。"
 
 "Missing font replacement": "不足フォントの代替"
+"DirectX 11 (older graphics cards)": "DirectX 11 (古いグラフィックカード向け)"

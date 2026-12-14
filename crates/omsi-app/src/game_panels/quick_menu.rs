@@ -20,6 +20,7 @@ use omsi_ui::tr;
 const TILE: Rgba = Rgba([99, 47, 30, 255]);
 const LIT: Rgba = Rgba([122, 76, 18, 255]);
 const CHOSEN: Rgba = Rgba([150, 36, 8, 255]);
+const LIT_CHOSEN: Rgba = Rgba([176, 108, 14, 255]);
 const OFF: Rgba = Rgba([62, 62, 62, 255]);
 pub(crate) const COLUMNS: usize = 5;
 pub(crate) const PER_PAGE: usize = 15;
@@ -176,6 +177,7 @@ impl QuickMenu {
                         Element {
                             color: match (off, focus, state.lit.contains(id)) {
                                 (true, _, _) => Some(OFF),
+                                (_, true, true) => Some(LIT_CHOSEN),
                                 (_, true, _) => Some(CHOSEN),
                                 (_, _, true) => Some(LIT),
                                 _ => Some(TILE),
