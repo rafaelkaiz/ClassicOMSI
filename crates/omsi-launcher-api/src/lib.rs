@@ -4,10 +4,8 @@
 //! window around the page can do - its events, stepping aside while a game runs, drawing with
 //! the game's renderer - it is asked through `Platform`.
 
-mod addons;
 pub mod i18n;
 mod plugin_catalog;
-mod steam;
 mod timetable;
 mod updates;
 mod versions;
@@ -1005,17 +1003,6 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
         "translations" => translations(arg::<String>(args, "lang")?),
         "config_save" => config_save(arg::<String>(args, "root")?, arg::<String>(args, "game")?),
         "folders_save" => folders_save(arg(args, "settings")?, arg(args, "content")?),
-        "steam_status" => steam::status(),
-        "steam_login" => steam::login(),
-        "steam_login_cancel" => steam::login_cancel(),
-        "steam_logout" => steam::logout(),
-        "steam_library" => steam::library(arg::<Option<bool>>(args, "refresh")?.unwrap_or(false)),
-        "steam_download" => steam::download(
-            arg::<Option<String>>(args, "folder")?.unwrap_or_default(),
-            arg::<String>(args, "language")?,
-            arg::<Option<Vec<u32>>>(args, "dlc")?.unwrap_or_default(),
-        ),
-        "steam_cancel" => steam::cancel(),
         "maps" => maps(),
         "vehicles" => vehicles(p),
         "weather" => weather(),
@@ -1088,7 +1075,6 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
         "ai_lists_reset" => core::ai_lists::reset(&arg::<String>(args, "map")?, &layer(args)?)
             .map(|_| json!({}))
             .map_err(err),
-        "addons" => addons::list(),
         "timetable" => timetable::load(
             arg::<String>(args, "map")?,
             arg::<Option<String>>(args, "date")?,

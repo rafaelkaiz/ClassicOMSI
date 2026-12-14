@@ -3297,8 +3297,14 @@ _version: 2
   en: "Change vehicle"
 "Remove vehicle":
   en: "Remove vehicle"
-"Reset vehicle":
-  en: "Reset vehicle"
+"Teleport the vehicle":
+  en: "Teleport the vehicle"
+"Choose where it should appear":
+  en: "Choose where it should appear"
+"Teleport":
+  en: "Teleport"
+"No vehicle to teleport":
+  en: "No vehicle to teleport"
 "Destination":
   en: "Destination"
 "Refuel / wash":
@@ -8291,26 +8297,10 @@ _version: 2
   en: "Automatic: opentrack while it sends, else a Tobii eye tracker (Windows, with the Tobii Experience installed)"
 "A look at the left or right edge of the screen turns the view further that way":
   en: "A look at the left or right edge of the screen turns the view further that way"
-"Add-ons":
-  en: "Add-ons"
-"Projects made for ClassicOMSI by others. Their own websites say what they do and how to get them.":
-  en: "Projects made for ClassicOMSI by others. Their own websites say what they do and how to get them."
-"No add-on yet":
-  en: "No add-on yet"
-"The add-on list could not be loaded. Check the internet connection and try again.":
-  en: "The add-on list could not be loaded. Check the internet connection and try again."
 "No longer in the catalog":
   en: "No longer in the catalog"
 "This plugin was taken out of the catalog. It stays in your game until you remove it.":
   en: "This plugin was taken out of the catalog. It stays in your game until you remove it."
-"by {author}":
-  en: "by {author}"
-"Open website":
-  en: "Open website"
-"Open the website?":
-  en: "Open the website?"
-"Opens {site} in your browser. The website is not part of ClassicOMSI.":
-  en: "Opens {site} in your browser. The website is not part of ClassicOMSI."
 "Flashlight on":
   en: "Flashlight on"
 "Flashlight off":
@@ -9016,52 +9006,10 @@ _version: 2
   en: "The server suggests these plugins of the ClassicOMSI plugin catalog. They are optional: you can play without them. They come from the catalog, never from the server, and run in the sandbox."
 "Not in the catalog, so not offered: {list}":
   en: "Not in the catalog, so not offered: {list}"
-"OMSI 2 from Steam":
-  en: "OMSI 2 from Steam"
-"Your own copy, from your Steam account":
-  en: "Your own copy, from your Steam account"
-"Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into ClassicOMSI.":
-  en: "Sign in with the Steam app on your phone: the OMSI 2 and the DLC on your account are downloaded from Steam into a folder of their own. No password is typed into ClassicOMSI."
-"Sign in with a QR code":
-  en: "Sign in with a QR code"
-"Open the Steam app on your phone, tap the Steam Guard button, then on the QR code button, and point it at this code. The code changes now and then; the one shown is always the right one.":
-  en: "Open the Steam app on your phone, tap the Steam Guard button, then on the QR code button, and point it at this code. The code changes now and then; the one shown is always the right one."
-"Scanned. Approve the sign-in in the Steam app.":
-  en: "Scanned. Approve the sign-in in the Steam app."
-"Signed in to Steam as {name}.":
-  en: "Signed in to Steam as {name}."
-"Sign out":
-  en: "Sign out"
-"Reading the account…":
-  en: "Reading the account…"
-"This Steam account does not own OMSI 2.":
-  en: "This Steam account does not own OMSI 2."
-"What to download":
-  en: "What to download"
 "Folder":
   en: "Folder"
-"It becomes the OMSI 2 folder once the download is done. A download that was stopped goes on where it was.":
-  en: "It becomes the OMSI 2 folder once the download is done. A download that was stopped goes on where it was."
-"Choose where OMSI 2 goes":
-  en: "Choose where OMSI 2 goes"
-"Download {size}":
-  en: "Download {size}"
-"Getting the file lists from Steam…":
-  en: "Getting the file lists from Steam…"
 "{n} min left":
   en: "{n} min left"
-"Downloaded into {folder}.":
-  en: "Downloaded into {folder}."
-"Stopped. Downloading again goes on where it was.":
-  en: "Stopped. Downloading again goes on where it was."
-"OMSI 2 was downloaded from Steam.":
-  en: "OMSI 2 was downloaded from Steam."
-"Not signed in to Steam.":
-  en: "Not signed in to Steam."
-"The Steam sign-in has expired: sign in again.":
-  en: "The Steam sign-in has expired: sign in again."
-"A Steam download is running already.":
-  en: "A Steam download is running already."
 "The ClassicOMSI launcher ({launcher}) could not open its window ({why}).":
   en: "The ClassicOMSI launcher ({launcher}) could not open its window ({why})."
 "The launcher's log, to attach to a report: {log}":
@@ -9177,8 +9125,6 @@ _version: 2
 "Door 9":
   en: "Door 9"
 
-"Steam content downloads are temporarily disabled pending Valve authorization. Import an existing legitimate OMSI 2 installation instead.":
-  en: "Steam content downloads are temporarily disabled pending Valve authorization. Import an existing legitimate OMSI 2 installation instead."
 "Frosted windows":
   en: "Frosted windows"
 "In freezing weather the bus's panes grow a white film where the rain drops would be; a warm cabin and the defroster clear it again":
@@ -9379,3 +9325,5 @@ _version: 2
   en: "Missing font replacement"
 
 
+"DirectX 11 (older graphics cards)":
+  en: "DirectX 11 (older graphics cards)"
