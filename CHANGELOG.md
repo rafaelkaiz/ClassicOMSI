@@ -5,6 +5,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
+
 ## 1.0.0 (1.0 beta 1)
 
 **The first version of ClassicOMSI**, based on openOMSI 0.3.60. It is for those who want OMSI 2 as they remember it, on
