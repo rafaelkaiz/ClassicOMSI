@@ -481,7 +481,7 @@ Not available: `Date` (use `omsi.time`), `JSON`, `fetch` and any network access,
 
 A page is redrawn when the DOM or the styles change. The best pattern: in `update`, rebuild a
 block with `innerHTML`, and only when the data actually changed (compare with the last values).
-Redrawing on every call wastes time on a slow phone.
+Redrawing on every call wastes time on a slow computer.
 
 ## Tips
 

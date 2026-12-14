@@ -70,7 +70,7 @@ struct DutyPickRow<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        Button { Haptics.tap(); action() } label: {
+        Button { action() } label: {
             HStack(spacing: 10) {
                 content
                 if big && on { Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.accent) }

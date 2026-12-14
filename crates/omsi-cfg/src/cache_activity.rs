@@ -25,7 +25,7 @@ impl Drop for Game {
         // Close our shared handle before asking for the exclusive lease. Another
         // game (or a newly starting game) still prevents maintenance atomically.
         self.file.take();
-        if cfg!(any(target_os = "android", target_os = "ios")) || !(self.cleanup_allowed)() {
+        if !(self.cleanup_allowed)() {
             return;
         }
         let Some(_maintenance) = maintenance(&self.base) else {

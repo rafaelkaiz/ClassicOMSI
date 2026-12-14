@@ -59,8 +59,7 @@ version goes back to the one before, or on to a fixed one, at the next start.
 A crash in the middle of a drive is not a broken start: nothing is changed then.
 
 The watcher keeps its record in `~/.classicomsi/guard/` (`guard.log`, `starts.json`,
-`bad-versions`). On Android the next start after one that never reached the launcher looks for an
-update at once; going back is the system's business there.
+`bad-versions`).
 
 ### Safe mode
 
@@ -140,7 +139,7 @@ games → Show the log file** opens a running or recently ended game's log.
 
 ### In the launcher
 
-**Help → Troubleshooting** (not on phones):
+**Help → Troubleshooting**:
 
 - **Overview** lists problems by content: packs waiting for their bus, buses missing parts, map
   depot files, failed installs. Install what is missing, then scan again.

@@ -98,17 +98,11 @@ impl App {
             .as_ref()
             .is_some_and(|p| p.vehicle.ty.program.manual_gearbox())
             && !self.settings.auto_clutch;
-        // (Android only: the walking layout stays as it was everywhere else)
-        let on_foot_hud = cfg!(target_os = "android")
-            && self.settings.touch_on_foot_hud
-            && self.player.is_some()
-            && self.session.on_foot.is_some()
-            && self.view == "foot";
         let side = if clutch { 300.0 } else { 238.0 };
         // (only where that row is: the free camera and walking have a stick and a few buttons)
         if self.player.is_some()
             && self.photo.is_none()
-            && (matches!(self.view.as_str(), "driver" | "outside" | "pax") || on_foot_hud)
+            && (matches!(self.view.as_str(), "driver" | "outside" | "pax"))
         {
             u = u.min(w / (2.0 * (side + 67.0) + 28.0)).max(dpi * 0.7);
         }
@@ -142,13 +136,6 @@ impl App {
             self.touch_layout_driving(&mut b, w, h, pad, r, u);
         } else {
             self.touch_layout_walking(&mut b, w, h, pad, u, free);
-            if on_foot_hud {
-                // (the walking controls keep the bottom row; the vehicle's sit above them,
-                // smaller so that the two rows fit a phone held across as well; only what
-                // drives it - the wheel, the pedals and the gears - as each control drawn
-                // costs every frame)
-                self.touch_layout_wheel_and_pedals(&mut b, w, h - 150.0 * u, pad, u * 0.7);
-            }
         }
         if free && self.input.touch.panel && !driving {
             self.touch_layout_free_panel(&mut b, w, h, pad, r, u);
@@ -752,7 +739,6 @@ impl App {
                 self.menus.navigator.as_ref().is_some_and(|n| n.enabled),
             ),
             (Btn::Info, "info", "Information bar", self.menus.info_bar),
-            (Btn::Tilt, "screen_rotation", "Tilt steering", t.tilt),
         ];
         // (the talk buttons only where voice chat is on, in a session)
         let voice_on = self.settings.voice_enabled && self.net.lan.is_some();

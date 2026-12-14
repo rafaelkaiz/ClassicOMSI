@@ -66,7 +66,7 @@ const LEVEL_TAG = { error: 'danger', warn: 'accent', info: '' };
  * text, items }] }] (errors first). Read from what the launcher holds already: the mods'
  * status, the bus list and the installs since it started. */
 export function problems(s) {
-  // (the sidebar and the phone menu ask on every render: the list is kept while what it is
+  // (the sidebar asks on every render: the list is kept while what it is
   // read from, and the language of its texts, stay the same)
   const key = [s.cache.mods, s.vehicles, s.poll.jobs, language()];
   if (memo && memo.key.every((k, i) => k === key[i])) return memo.list;
@@ -148,7 +148,7 @@ function Overview({ onCheck }) {
   // (a failed install stays in the installs' list until it is cleared: the way to resolve it)
   const clearInstalls = () => call('mods_clear_finished').then(pollNow).catch((e) => toast(t(e.message), 'error'));
   return html`<div class="stack">
-    ${!["android", "ios"].includes(s.boot?.platform || "") && html`<${StorageBlock} />`}
+    <${StorageBlock} />
     <${Card} title="Problems by content" actions=${html`<div class="row" style="gap:8px">
         ${s.scannedAt && html`<span class="muted small">${t('Last scan: {when}', { when: ago(s.scannedAt) })}</span>`}
         <${Button} kind="primary" icon="refresh" label=${busy ? 'Scanning...' : 'Scan again'} disabled=${busy} onClick=${scan} />
@@ -200,8 +200,6 @@ const SUBTABS = [['overview', 'Overview'], ['content', 'Model test']];
 
 export function TroubleshootPage() {
   const s = useStore();
-  // (the model test runs the game program with --check: not on a phone, as in Settings before)
-  const phone = ['android', 'ios'].includes(s.boot?.platform || '');
   const [tab, setTab] = useState(() => {
     const id = remembered('troubleshoot-tab', 'overview');
     return SUBTABS.some(([k]) => k === id) ? id : 'overview';
@@ -216,7 +214,6 @@ export function TroubleshootPage() {
     pick('content');
   };
   const head = html`<${PageHead} title="Troubleshooting" text="Packs waiting for their bus, buses missing parts, map HOF files and failed installs. Install what is missing, then scan again." />`;
-  if (phone) return html`${head}<${Overview} />`;
   return html`${head}<div class="stack">
     <${Tabs} value=${tab} options=${SUBTABS} onChange=${pick} />
     ${tab === 'content'

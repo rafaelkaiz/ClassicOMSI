@@ -11,7 +11,6 @@ key by key.
   not start. Your OMSI 2 folder is never written to.
 - A computer with Windows, macOS or Linux, a graphics card with Vulkan, DirectX 12, Metal or
   OpenGL, and a keyboard. A mouse, a wheel or a gamepad are optional.
-- For phones and tablets see [Android](ANDROID.md) and [iPhone, iPad and Mac](APPLE.md).
 
 ## Download
 
@@ -23,7 +22,6 @@ Get the newest stable version from GitHub, under
 | Windows x64 / ARM64 | `ClassicOMSI-<version>-windows-x64-setup.exe` (or `-arm64-setup.exe`) |
 | macOS 11+ (Apple silicon / Intel) | `ClassicOMSI-<version>-macos-arm64.dmg` (or `-x64.dmg`) |
 | Linux x64 / ARM64 | `ClassicOMSI-<version>-linux-x64.zip` (or `-arm64.zip`) |
-| Android 8.0+ | `ClassicOMSI-<version>-android-arm64.apk`, see [Android](ANDROID.md) |
 
 Windows and macOS also have a portable `.zip`. Each release lists the checksums of its files in
 `SHA256SUMS`.
@@ -56,10 +54,6 @@ The game needs a Vulkan or OpenGL driver (Mesa's `mesa-vulkan-drivers`, or your 
 driver). The launcher window needs **WebKitGTK 4.1**: `libwebkit2gtk-4.1-0` on Debian and Ubuntu,
 `webkit2gtk4.1` on Fedora, `webkit2gtk-4.1` on Arch. For the Steam Deck see
 [Troubleshooting](TROUBLESHOOTING.md#linux-and-steam-deck).
-
-### Phones, tablets and the Mac App
-
-Android: [Android](ANDROID.md). iPhone, iPad and the Apple app: [iPhone, iPad and Mac](APPLE.md).
 
 ### Update and uninstall
 

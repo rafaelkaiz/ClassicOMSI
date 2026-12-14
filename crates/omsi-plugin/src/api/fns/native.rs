@@ -888,14 +888,10 @@ fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 fn os_name() -> &'static str {
-    if cfg!(target_os = "android") {
-        "android"
-    } else if cfg!(windows) {
+    if cfg!(windows) {
         "windows"
     } else if cfg!(target_os = "macos") {
         "macos"
-    } else if cfg!(target_os = "ios") {
-        "ios"
     } else {
         "linux"
     }

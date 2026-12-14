@@ -718,15 +718,15 @@ impl App {
             .map(|d| d.as_secs())
             .unwrap_or(0);
         let path = dir.join(format!("omsi_{secs}.png"));
-        if !cfg!(target_os = "android") {
-            self.service_msg = Some((
-                omsi_ui::i18n::tr_fill(
-                    "Screenshot: {path}",
-                    &[("{path}", &path.display().to_string())],
-                ),
-                4.0,
-            ));
-        }
+
+        self.service_msg = Some((
+            omsi_ui::i18n::tr_fill(
+                "Screenshot: {path}",
+                &[("{path}", &path.display().to_string())],
+            ),
+            4.0,
+        ));
+
         self.perf.shot = Some((path, false));
     }
 }

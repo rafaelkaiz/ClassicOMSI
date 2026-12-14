@@ -86,14 +86,12 @@ impl Multiplayer {
         } else {
             if role.is_none() {
                 children.push(section_heading(&tr("Join room"), pal));
-                #[cfg_attr(any(target_os = "android", target_os = "ios"), allow(unused_mut))]
                 let mut entry = vec![input(
                     "code",
                     &self.target,
                     &tr("Connection code or server address"),
                     2048,
                 )];
-                #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 entry.push(button(
                     "paste",
                     &tr("Paste connection code"),
@@ -209,22 +207,18 @@ pub(super) fn click(app: &mut crate::App, id: &str) {
         return;
     }
     match id {
-        "paste" =>
-        {
-            #[cfg(not(any(target_os = "android", target_os = "ios")))]
-            match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
-                Ok(text) => {
-                    if let Some(form) = app.menus.game_panels.multiplayer.as_mut() {
-                        form.target = text.trim().chars().take(2048).collect();
-                    }
-                }
-                Err(_) => {
-                    if let Some(form) = app.menus.game_panels.multiplayer.as_mut() {
-                        form.said = Some("The clipboard could not be read".into());
-                    }
+        "paste" => match arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get_text()) {
+            Ok(text) => {
+                if let Some(form) = app.menus.game_panels.multiplayer.as_mut() {
+                    form.target = text.trim().chars().take(2048).collect();
                 }
             }
-        }
+            Err(_) => {
+                if let Some(form) = app.menus.game_panels.multiplayer.as_mut() {
+                    form.said = Some("The clipboard could not be read".into());
+                }
+            }
+        },
         "join" | "code" => {
             if let Some(target) = app
                 .menus
@@ -370,55 +364,6 @@ mod tests {
         assert!(!app.net.room.accept);
         click(&mut app, "offline");
         assert!(app.net.room.leave);
-    }
-
-    /// #3769: on a phone the join code field brings up the on-screen keyboard while it takes
-    /// the keys, and the keyboard goes when typing ends.
-    #[test]
-    fn the_code_field_asks_for_the_phone_keyboard_while_typed_into() {
-        let hud = [0.0, 0.0, 1280.0, 720.0];
-        let mut app = app();
-        app.open_multiplayer();
-        app.frame_game_panels(0.0, hud, false);
-        crate::platform::PHONE_KEYBOARD_ON.with(|t| t.set(false));
-        app.menus
-            .game_panels
-            .ui
-            .click(super::super::GAME, "multiplayer", Some("code"));
-        assert!(app.menus.game_panels.ui.typing().is_some());
-        app.frame_game_panels(0.0, hud, false);
-        assert!(crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get()));
-        app.menus.game_panels.ui.stop_typing(false);
-        app.frame_game_panels(0.0, hud, false);
-        assert!(!crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get()));
-        // the LAN chat line as well
-        app.net.remotes.chat.open();
-        app.frame_game_panels(0.0, hud, false);
-        assert!(crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get()));
-        app.net.remotes.chat.blur();
-        app.frame_game_panels(0.0, hud, false);
-        assert!(!crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get()));
-    }
-
-    /// #3769: the keyboard is shared with the lists' search line. The LAN chat closing while
-    /// that search is still typed into leaves it up; the search ending puts it away.
-    #[test]
-    fn closing_the_chat_keeps_the_keyboard_for_a_search_still_typed_into() {
-        let on = || crate::platform::PHONE_KEYBOARD_ON.with(|t| t.get());
-        let hud = [0.0, 0.0, 1280.0, 720.0];
-        let mut app = app();
-        app.open_multiplayer();
-        app.net.remotes.chat.open();
-        app.frame_game_panels(0.0, hud, false);
-        assert!(on());
-        app.menus.menu_edit = Some(String::new());
-        app.menus.menu_edit_search = true;
-        app.net.remotes.chat.blur();
-        app.frame_game_panels(0.0, hud, false);
-        assert!(on());
-        app.stop_search_typing();
-        app.frame_game_panels(0.0, hud, false);
-        assert!(!on());
     }
 
     #[test]

@@ -5,7 +5,7 @@ const groups = {
     ['lighting', 'Lighting', 'shadow_size ssao shadows shadow_casters shadow_distance brightness shadow_blobs reflections traffic_headlights puddles'],
     ['weather', 'Weather & effects', 'clouds rain_quality vehicle_smoke window_frost windy_trees detailed_trees road_snow'],
     ['mirrors', 'Mirrors', 'mirror_*'],
-    ['resources', 'World & memory', '#World_&_memory view_distance max_obj_dist min_obj_size video_memory texture_compression gpu_texture_compression @optimise'],
+    ['resources', 'World & memory', '#World_&_memory view_distance max_obj_dist min_obj_size video_memory texture_vram_saver texture_compression gpu_texture_compression @optimise'],
     ['profiles', 'Profiles', '#Profiles @profiles'],
   ],
   driving: [
@@ -51,8 +51,7 @@ const customLabels = { profiles: 'Profiles', preset: 'Quality preset', optimise:
 export const settingToken = (row) => typeof row.key === 'string' ? row.key : row.id ? '@' + row.id : row.type === 'section' ? '#' + row.title.replaceAll(' ', '_') : row.label || row.text;
 export const settingLabel = (row) => row.label || customLabels[row.id] || row.title || '';
 export const settingId = (tab, row) => tab.id + ':' + settingToken(row);
-export const isSettingVisible = (row, settings, platform, { onPhone = platform === 'android', inTauri = true } = {}) => {
-  if (row.id === 'launcher_layout' && onPhone) return false;
+export const isSettingVisible = (row, settings, platform, { inTauri = true } = {}) => {
   if (row.id === 'launcher_size' && !inTauri) return false;
   return !row.when || row.when(settings, platform);
 };

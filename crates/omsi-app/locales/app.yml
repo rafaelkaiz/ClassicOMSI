@@ -1563,12 +1563,6 @@ _version: 2
   en: "Throttle pedal strength"
 "Thu":
   en: "Thu"
-"Tilt steering":
-  en: "Tilt steering"
-"Tilt steering off":
-  en: "Tilt steering off"
-"Tilt steering on: hold the phone like a wheel":
-  en: "Tilt steering on: hold the phone like a wheel"
 "To":
   en: "To"
 "Too many wrong admin passwords: try again later":
@@ -3069,10 +3063,6 @@ _version: 2
   en: "This bus takes parts from vehicle pack(s) that are not installed: {} (install them for its displays and devices)"
 "ClassicOMSI {} could not be downloaded: {e}":
   en: "ClassicOMSI {} could not be downloaded: {e}"
-"ClassicOMSI was not updated to {}: the installation was cancelled.":
-  en: "ClassicOMSI was not updated to {}: the installation was cancelled."
-"ClassicOMSI was not updated to {}: installing apps was not allowed for ClassicOMSI (Settings → Apps → ClassicOMSI → Install unknown apps).":
-  en: "ClassicOMSI was not updated to {}: installing apps was not allowed for ClassicOMSI (Settings → Apps → ClassicOMSI → Install unknown apps)."
 "METAR of {} (fetched at the start)":
   en: "METAR of {} (fetched at the start)"
 "the host plays on {theirs}, which is not installed here - install that map to meet the others":
@@ -3285,10 +3275,6 @@ _version: 2
   en: "Clear sky"
 "Photo saved":
   en: "Photo saved"
-"Photo saved to the gallery":
-  en: "Photo saved to the gallery"
-"Screenshot saved to the gallery":
-  en: "Screenshot saved to the gallery"
 "Passenger animations":
   en: "Passenger animations"
 "Original OMSI":
@@ -3521,8 +3507,6 @@ _version: 2
   en: "Reading the timetable…"
 "This map has no lines to drive on this date. Choose a free drive, or another date.":
   en: "This map has no lines to drive on this date. Choose a free drive, or another date."
-"not on this day":
-  en: "not on this day"
 "Show ended tours ({n})":
   en: "Show ended tours ({n})"
 "This tour does not run on the chosen date; it runs next on {date}.":
@@ -3705,12 +3689,6 @@ _version: 2
   en: "Mirror panels every frame"
 "Touch controls":
   en: "Touch controls"
-"Door buttons":
-  en: "Door buttons"
-"Standard (physical doors)":
-  en: "Standard (physical doors)"
-"Direct OMSI triggers":
-  en: "Direct OMSI triggers"
 "The wheel reaches its lock past the window's edges; off: the system's crosshair, without delay, kept inside the window (Windows, Linux), as in OMSI":
   en: "The wheel reaches its lock past the window's edges; off: the system's crosshair, without delay, kept inside the window (Windows, Linux), as in OMSI"
 "Hold the cursor while the mouse steers (off: the system's crosshair, kept inside the window whose edges are the lock; Windows, Linux)":
@@ -3793,10 +3771,6 @@ _version: 2
   en: "Reading the map…"
 "{roads} roads | {stops} stops | {entries} entry points":
   en: "{roads} roads | {stops} stops | {entries} entry points"
-"Copy the whole OMSI 2 folder (with Omsi.exe, maps and Vehicles) from a computer into ClassicOMSI/OMSI 2 in the phone's internal storage; it is found there by itself.":
-  en: "Copy the whole OMSI 2 folder (with Omsi.exe, maps and Vehicles) from a computer into ClassicOMSI/OMSI 2 in the phone's internal storage; it is found there by itself."
-"Time and date":
-  en: "Time and date"
 "{n} tours":
   en: "{n} tours"
 "trips":
@@ -4185,8 +4159,6 @@ _version: 2
   en: "Updated to ClassicOMSI {version}"
 "ClassicOMSI {version} is installed: start it again yourself ({e}).":
   en: "ClassicOMSI {version} is installed: start it again yourself ({e})."
-"You have {current}. The launcher downloads the new version ({size}) from GitHub and Android installs it; ClassicOMSI then starts again. Your mods and settings stay as they are.":
-  en: "You have {current}. The launcher downloads the new version ({size}) from GitHub and Android installs it; ClassicOMSI then starts again. Your mods and settings stay as they are."
 "You have {current}. The launcher downloads the new version ({size}) from GitHub, puts it in place of this one and starts again. Your mods and settings stay as they are.":
   en: "You have {current}. The launcher downloads the new version ({size}) from GitHub, puts it in place of this one and starts again. Your mods and settings stay as they are."
 "ClassicOMSI {version} was not installed":
@@ -4791,8 +4763,6 @@ _version: 2
   en: "Your friends paste it into Multiplayer → Connect by Code."
 "stopping - saving the run...":
   en: "stopping - saving the run..."
-"Android asks whether to update ClassicOMSI: press Update there. The app then starts again by itself.":
-  en: "Android asks whether to update ClassicOMSI: press Update there. The app then starts again by itself."
 "CHAT  (in the game: the chat key, see Controls)":
   en: "CHAT  (in the game: the chat key, see Controls)"
 "no key bindings":
@@ -5223,64 +5193,10 @@ _version: 2
   en: "Beta"
 "Beta: every new version as soon as it is built, before it is tested. Back on Stable, the beta you have stays until a newer stable version comes out.":
   en: "Beta: every new version as soon as it is built, before it is tested. Back on Stable, the beta you have stays until a newer stable version comes out."
-"Welcome to ClassicOMSI":
-  en: "Welcome to ClassicOMSI"
-"Drive the buses of OMSI 2 wherever you are: its maps, its buses and its lines, at your fingertips.":
-  en: "Drive the buses of OMSI 2 wherever you are: its maps, its buses and its lines, at your fingertips."
-"ClassicOMSI plays the content of your own copy of OMSI 2 (Steam or another copy): the game itself is not included.":
-  en: "ClassicOMSI plays the content of your own copy of OMSI 2 (Steam or another copy): the game itself is not included."
-"Get started":
-  en: "Get started"
-"I already have it: choose the folder":
-  en: "I already have it: choose the folder"
-"Copy OMSI 2 onto this device":
-  en: "Copy OMSI 2 onto this device"
-"ClassicOMSI needs the whole OMSI 2 folder of your computer: the one with Omsi.exe, maps and Vehicles in it.":
-  en: "ClassicOMSI needs the whole OMSI 2 folder of your computer: the one with Omsi.exe, maps and Vehicles in it."
-"On Steam: right-click OMSI 2, then Manage, then Browse local files.":
-  en: "On Steam: right-click OMSI 2, then Manage, then Browse local files."
 "Free space":
   en: "Free space"
-"How to copy it":
-  en: "How to copy it"
-"From a Mac":
-  en: "From a Mac"
-"Connect the iPhone or iPad to the Mac with a cable.":
-  en: "Connect the iPhone or iPad to the Mac with a cable."
-"In the Finder, select it in the sidebar, then Files.":
-  en: "In the Finder, select it in the sidebar, then Files."
-"Drag the OMSI 2 folder onto ClassicOMSI.":
-  en: "Drag the OMSI 2 folder onto ClassicOMSI."
-"From a Windows PC":
-  en: "From a Windows PC"
-"Install Apple Devices from the Microsoft Store (or iTunes).":
-  en: "Install Apple Devices from the Microsoft Store (or iTunes)."
-"Connect the iPhone or iPad with a cable, then open Files (File Sharing in iTunes).":
-  en: "Connect the iPhone or iPad with a cable, then open Files (File Sharing in iTunes)."
-"From a USB drive":
-  en: "From a USB drive"
-"Copy the OMSI 2 folder onto a USB drive and plug it into the iPhone or iPad.":
-  en: "Copy the OMSI 2 folder onto a USB drive and plug it into the iPhone or iPad."
-"Choose the folder on the drive.":
-  en: "Choose the folder on the drive."
 "Choose the folder":
   en: "Choose the folder"
-"Or copy it into ClassicOMSI in the Files app: the drive is then no longer needed.":
-  en: "Or copy it into ClassicOMSI in the Files app: the drive is then no longer needed."
-"Open ClassicOMSI in Files":
-  en: "Open ClassicOMSI in Files"
-"OMSI 2 is there but not complete yet: is the copy still running?":
-  en: "OMSI 2 is there but not complete yet: is the copy still running?"
-"Looking for OMSI 2: it is found by itself once the copy is done.":
-  en: "Looking for OMSI 2: it is found by itself once the copy is done."
-"All set!":
-  en: "All set!"
-"OMSI 2 is in place.":
-  en: "OMSI 2 is in place."
-"Turn your phone, and let's go!":
-  en: "Turn your phone, and let's go!"
-"Let's go":
-  en: "Let's go"
 "Enables/Disables shadows":
   en: "Enables/Disables shadows"
 "PLAYERS":
@@ -5479,10 +5395,6 @@ _version: 2
   en: "Findings"
 "Everything the loaders said":
   en: "Everything the loaders said"
-"Install this folder":
-  en: "Install this folder"
-"Choose an archive":
-  en: "Choose an archive"
 "Map surface under the roads":
   en: "Map surface under the roads"
 "Light map":
@@ -5523,10 +5435,6 @@ _version: 2
   en: "Fewer"
 "All {n}":
   en: "All {n}"
-"Pedal length":
-  en: "Pedal length"
-"Pedal rest zone (a finger at the foot presses nothing)":
-  en: "Pedal rest zone (a finger at the foot presses nothing)"
 "Content test":
   en: "Content test"
 "Installed mod":
@@ -5903,8 +5811,6 @@ _version: 2
   en: "Choose your map, bus and duty, then start the game as host."
 "Return to Multiplayer to copy your running session code.":
   en: "Return to Multiplayer to copy your running session code."
-"While driving, open the game menu and copy the server code there.":
-  en: "While driving, open the game menu and copy the server code there."
 "Send the complete code to your friends; they choose Join friends.":
   en: "Send the complete code to your friends; they choose Join friends."
 "Start the duty to create your session, then return to Multiplayer to copy the code.":
@@ -6807,8 +6713,6 @@ _version: 2
   en: "Previous paint"
 "Next paint":
   en: "Next paint"
-"Tap a trip to start with it":
-  en: "Tap a trip to start with it"
 "Stops of the trip ({n})":
   en: "Stops of the trip ({n})"
 "Follows the clock (Settings)":
@@ -6837,24 +6741,16 @@ _version: 2
   en: "{n} stops"
 "Process {pid}":
   en: "Process {pid}"
-"Touch, tilt and game controllers.":
-  en: "Touch, tilt and game controllers."
 "Keys, wheels and gamepads.":
   en: "Keys, wheels and gamepads."
-"Tilt steering is switched in the game (the steering wheel button). A game controller (Xbox, PlayStation, MFi) works as soon as it is connected.":
-  en: "Tilt steering is switched in the game (the steering wheel button). A game controller (Xbox, PlayStation, MFi) works as soon as it is connected."
 "Key bindings":
   en: "Key bindings"
-"The keys of the game are OMSI's Inputs/keyboard.cfg: the ClassicOMSI launcher of Windows and Linux sets them on its Controls page, which reads and writes the same file.":
-  en: "The keys of the game are OMSI's Inputs/keyboard.cfg: the ClassicOMSI launcher of Windows and Linux sets them on its Controls page, which reads and writes the same file."
 "Anything put into this folder is installed by itself once it has finished copying.":
   en: "Anything put into this folder is installed by itself once it has finished copying."
 "No mods yet. Choose a folder or an archive.":
   en: "No mods yet. Choose a folder or an archive."
 "The original OMSI 2 was not found.":
   en: "The original OMSI 2 was not found."
-"Copy a complete OMSI 2 (the folder with Omsi.exe, maps and Vehicles) into ClassicOMSI in the Files app (On My iPhone / iPad), or from a Mac's Finder over a cable, and choose it here. A copy on iCloud Drive or a USB drive can be chosen as well.":
-  en: "Copy a complete OMSI 2 (the folder with Omsi.exe, maps and Vehicles) into ClassicOMSI in the Files app (On My iPhone / iPad), or from a Mac's Finder over a cable, and choose it here. A copy on iCloud Drive or a USB drive can be chosen as well."
 "The OMSI 2 folder is the one with maps and Vehicles in it (any complete installation).":
   en: "The OMSI 2 folder is the one with maps and Vehicles in it (any complete installation)."
 "Version":
@@ -6867,16 +6763,10 @@ _version: 2
   en: "No map chosen"
 "Starting point: {name}":
   en: "Starting point: {name}"
-"From {stop} - {time}":
-  en: "From {stop} - {time}"
-"OMSI 2 not found":
-  en: "OMSI 2 not found"
 "ClassicOMSI finds and joins the multiplayer sessions of other players on your network, and lets your phone or tablet reach the remote cockpit once you switch it on.":
   en: "ClassicOMSI finds and joins the multiplayer sessions of other players on your network, and lets your phone or tablet reach the remote cockpit once you switch it on."
 "ClassicOMSI uses the microphone for voice chat in multiplayer, only while you hold a talk key (or with the open microphone) and only if you switch voice chat on. Nothing is recorded.":
   en: "ClassicOMSI uses the microphone for voice chat in multiplayer, only while you hold a talk key (or with the open microphone) and only if you switch voice chat on. Nothing is recorded."
-"Tilt steering turns the bus's steering wheel with the device.":
-  en: "Tilt steering turns the bus's steering wheel with the device."
 "Player {}":
   en: "Player {}"
 "{removed} AI vehicles taken off the road":
@@ -8037,8 +7927,6 @@ _version: 2
   en: "{file} lies in the original installation: not written"
 "the objects edited were not found in {file}":
   en: "the objects edited were not found in {file}"
-"The game could not start":
-  en: "The game could not start"
 "Start with a comfortable cabin temperature":
   en: "Start with a comfortable cabin temperature"
 "Sets the cabin to {temperature} when starting a drive.":
@@ -9178,10 +9066,6 @@ _version: 2
   en: "The Steam sign-in has expired: sign in again."
 "A Steam download is running already.":
   en: "A Steam download is running already."
-"On this phone: open the code's link in the Steam app instead.":
-  en: "On this phone: open the code's link in the Steam app instead."
-"Open in the Steam app":
-  en: "Open in the Steam app"
 "The ClassicOMSI launcher ({launcher}) could not open its window ({why}).":
   en: "The ClassicOMSI launcher ({launcher}) could not open its window ({why})."
 "The launcher's log, to attach to a report: {log}":
@@ -9212,8 +9096,6 @@ _version: 2
   en: "WebSocket host allow-list updated"
 "Not set":
   en: "Not set"
-"Keep vehicle controls while walking":
-  en: "Keep vehicle controls while walking"
 "Fullscreen resolution":
   en: "Fullscreen resolution"
 "Draws the 3D view at this size and scales it to the screen without changing the display resolution; applies at once":
@@ -9492,6 +9374,14 @@ _version: 2
 "Validating graphics pipelines":
   en: "Validating graphics pipelines"
 
+"Lower texture quality to save video memory":
+  en: "Lower texture quality to save video memory"
+"On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.":
+  en: "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality."
+
 "Missing font replacement":
   en: "Missing font replacement"
 
+
+"Community photo by: \"{author}\"":
+  en: "Community photo by: \"{author}\""

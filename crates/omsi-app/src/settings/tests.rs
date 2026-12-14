@@ -5,7 +5,7 @@ fn selected_frame_limit_round_trips_into_game_settings() {
     let mut ui = omsi_launcher_lib::settings_from_text(None);
     ui["max_fps"] = serde_json::json!(30);
     let saved = omsi_launcher_lib::settings_to_text(&ui, None);
-    assert_eq!(Settings::from_text_for_platform(&saved, true).max_fps, 30);
+    assert_eq!(Settings::from_text(&saved).max_fps, 30);
 }
 
 #[test]
@@ -141,25 +141,21 @@ fn mobile_door_mode_defaults_and_round_trips() {
     );
 }
 
+/// The texture memory saver is off unless the file turns it on, and the launcher writes it.
 #[test]
-fn on_foot_touch_hud_defaults_off_and_round_trips() {
-    assert!(!Settings::default().touch_on_foot_hud);
-    assert!(Settings::from_text("touch_on_foot_hud=1\n").touch_on_foot_hud);
-    assert!(!Settings::from_text("touch_on_foot_hud=nonsense\n").touch_on_foot_hud);
+fn the_texture_memory_saver_is_off_until_turned_on() {
+    assert!(!Settings::from_text("msaa=2\n").texture_vram_saver);
     let on = Settings {
-        touch_on_foot_hud: true,
+        texture_vram_saver: true,
         ..Default::default()
     };
-    assert!(Settings::from_text(&on.to_text()).touch_on_foot_hud);
-    let mut launcher = omsi_launcher_lib::settings_from_text(None);
-    assert_eq!(launcher["touch_on_foot_hud"], false);
-    launcher["touch_on_foot_hud"] = serde_json::json!(true);
-    let saved = omsi_launcher_lib::settings_to_text(&launcher, None);
-    assert!(Settings::from_text(&saved).touch_on_foot_hud);
-    assert_eq!(
-        omsi_launcher_lib::settings_from_text(Some(&saved))["touch_on_foot_hud"],
-        true
-    );
+    assert_eq!(Settings::from_text(&on.to_text()), on);
+    let launcher = omsi_launcher_lib::settings_from_text(Some("texture_vram_saver=1\n"));
+    let text = omsi_launcher_lib::settings_to_text(&launcher, None);
+    assert!(Settings::from_text(&text).texture_vram_saver);
+    let text =
+        omsi_launcher_lib::settings_to_text(&omsi_launcher_lib::settings_from_text(None), None);
+    assert!(!Settings::from_text(&text).texture_vram_saver);
 }
 
 /// DXT/BC on the GPU: on unless the file says off; the launcher and the game start
@@ -356,10 +352,9 @@ fn ultrawide_hud_is_full_window_unless_a_safe_area_is_asked_for() {
     assert_eq!(s.hud_viewport((5120, 1440)), [0.0, 0.0, 5120.0, 1440.0]);
     let s = super::Settings::from_text("hud_safe_area=1\n");
     assert!(s.hud_safe_area);
-    if !crate::platform::MOBILE {
-        assert_eq!(s.hud_viewport((3440, 1440)), [440.0, 0.0, 2560.0, 1440.0]);
-        assert_eq!(s.hud_viewport((5120, 1440)), [1280.0, 0.0, 2560.0, 1440.0]);
-    }
+
+    assert_eq!(s.hud_viewport((3440, 1440)), [440.0, 0.0, 2560.0, 1440.0]);
+    assert_eq!(s.hud_viewport((5120, 1440)), [1280.0, 0.0, 2560.0, 1440.0]);
     // (a window no wider than 16:9 keeps all of it, and a phone keeps its touch controls)
     assert_eq!(s.hud_viewport((1280, 800)), [0.0, 0.0, 1280.0, 800.0]);
 }
@@ -969,7 +964,6 @@ fn cab_wheel_rotation_defaults_to_the_bus_and_is_clamped() {
 #[test]
 fn passenger_hailing_disabled_for_new_and_legacy_settings() {
     assert!(!Settings::default().passenger_hailing);
-    assert!(!Settings::phone().passenger_hailing);
     assert!(!Settings::desktop().passenger_hailing);
     assert!(!Settings::from_text("version=1\n").passenger_hailing);
     assert!(Settings::from_text("passenger_hailing=1\n").passenger_hailing);
@@ -979,33 +973,27 @@ fn passenger_hailing_disabled_for_new_and_legacy_settings() {
 #[test]
 fn passenger_hailing_survives_both_settings_writers() {
     let key = "passenger_hailing";
-    for phone in [false, true] {
+    assert_eq!(omsi_launcher_lib::settings_from_text(None)[key], false);
+    for on in [false, true, false] {
+        let mut settings = Settings::default();
+        settings.passenger_hailing = on;
+        let native = settings.to_text();
+        let launcher = omsi_launcher_lib::settings_from_text(Some(&native));
+        assert_eq!(launcher[key], on);
+        let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
+        assert_eq!(Settings::from_text(&text).passenger_hailing, on);
         assert_eq!(
-            omsi_launcher_lib::settings_from_text_on(None, phone)[key],
-            false
+            text.lines()
+                .filter(|line| line.starts_with(&format!("{key}=")))
+                .count(),
+            1
         );
-        for on in [false, true, false] {
-            let mut settings = Settings::default();
-            settings.passenger_hailing = on;
-            let native = settings.to_text();
-            let launcher = omsi_launcher_lib::settings_from_text_on(Some(&native), phone);
-            assert_eq!(launcher[key], on);
-            let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
-            assert_eq!(Settings::from_text(&text).passenger_hailing, on);
-            assert_eq!(
-                text.lines()
-                    .filter(|line| line.starts_with(&format!("{key}=")))
-                    .count(),
-                1
-            );
-        }
     }
 }
 
 #[test]
-fn full_bus_reaction_defaults_off_for_desktop_phone_and_old_settings() {
+fn full_bus_reaction_defaults_off_for_new_and_old_settings() {
     assert!(!Settings::desktop().passenger_full_bus_reaction);
-    assert!(!Settings::phone().passenger_full_bus_reaction);
     assert!(!Settings::from_text("version=1\n").passenger_full_bus_reaction);
     assert!(Settings::from_text("passenger_full_bus_reaction=1\n").passenger_full_bus_reaction);
     assert!(!Settings::from_text("passenger_full_bus_reaction=0\n").passenger_full_bus_reaction);
@@ -1018,27 +1006,25 @@ fn full_bus_reaction_defaults_off_for_desktop_phone_and_old_settings() {
 #[test]
 fn full_bus_reaction_round_trips_through_both_settings_writers() {
     let key = "passenger_full_bus_reaction";
-    for phone in [false, true] {
-        for enabled in [false, true, false] {
-            let mut settings = Settings::default();
-            settings.passenger_full_bus_reaction = enabled;
-            let text = settings.to_text();
-            let mut ui = omsi_launcher_lib::settings_from_text_on(Some(&text), phone);
-            assert_eq!(ui[key], enabled);
-            ui[key] = serde_json::json!(enabled);
-            let serialized = omsi_launcher_lib::settings_to_text(&ui, Some(&text));
-            assert_eq!(
-                Settings::from_text(&serialized).passenger_full_bus_reaction,
-                enabled
-            );
-            assert_eq!(
-                serialized
-                    .lines()
-                    .filter(|line| line.starts_with("passenger_full_bus_reaction="))
-                    .count(),
-                1
-            );
-        }
+    for enabled in [false, true, false] {
+        let mut settings = Settings::default();
+        settings.passenger_full_bus_reaction = enabled;
+        let text = settings.to_text();
+        let mut ui = omsi_launcher_lib::settings_from_text(Some(&text));
+        assert_eq!(ui[key], enabled);
+        ui[key] = serde_json::json!(enabled);
+        let serialized = omsi_launcher_lib::settings_to_text(&ui, Some(&text));
+        assert_eq!(
+            Settings::from_text(&serialized).passenger_full_bus_reaction,
+            enabled
+        );
+        assert_eq!(
+            serialized
+                .lines()
+                .filter(|line| line.starts_with("passenger_full_bus_reaction="))
+                .count(),
+            1
+        );
     }
 }
 

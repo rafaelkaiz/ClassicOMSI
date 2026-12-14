@@ -13,7 +13,7 @@
 //!   the watcher is gone; a crash later (in a drive) is no broken release.
 //! * **The start journal** (`journal`): every start, whether it got to its first frames, and
 //!   how it ended - also the game sessions the launcher starts, and starts no watcher saw
-//!   (a phone, a watcher that could not run): a start that never got there and whose process
+//!   (a watcher that could not run): a start that never got there and whose process
 //!   is gone failed.
 //! * **Healing** (`rescue`), when a version fails here: a newer release is installed at once
 //!   (its program tried with `--self-test` before it replaces anything); else the version
@@ -23,9 +23,6 @@
 //!   The version that failed is never installed again here, only a newer one.
 //! * **The project's list of broken releases** (`release/health.json` on GitHub): a version
 //!   listed there is healed at the next start even when it starts well (subtle damage).
-//!
-//! A phone has no second process: there the journal, the update and the safe mode apply at
-//! the next start (going back is the system's business, not ours).
 //!
 //! The guard keeps its own log, `guard/guard.log` in the data folder, since it works where the
 //! game's log is not set up yet (or never will be).
@@ -176,7 +173,7 @@ pub fn start(kind: Kind) -> bool {
     journal::update(|j| j.begin(kind, version, omsi_platform::BUILD, pid));
     // SAFETY of the environment: called first thing in `main`, before any other thread
     unsafe { std::env::set_var(STATE_VAR, format!("{pid}:{}", state.display())) };
-    if kind == Kind::Launcher && cfg!(not(target_os = "android")) {
+    if kind == Kind::Launcher {
         watch::spawn(pid, &state);
     }
     true
@@ -199,7 +196,6 @@ pub fn healthy(kind: Kind) {
     }
     // a version that runs needs no way back any more: the watcher drops it once it knows the
     // project does not list this version as broken; without a watcher it goes now
-    #[cfg(not(target_os = "android"))]
     if kind == Kind::Launcher && own_state().is_none() {
         omsi_platform::updater::cleanup_after_update();
     }

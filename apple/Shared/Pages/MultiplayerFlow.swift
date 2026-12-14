@@ -1,21 +1,13 @@
 import SwiftUI
-#if os(iOS)
-import UIKit
-#else
 import AppKit
-#endif
 
 func tr(_ key: String, _ args: [String: String] = [:]) -> String {
     args.reduce(String(localized: String.LocalizationValue(key))) { $0.replacingOccurrences(of: "{\($1.key)}", with: $1.value) }
 }
 
 func copyText(_ text: String) {
-    #if os(iOS)
-    UIPasteboard.general.string = text
-    #else
     NSPasteboard.general.clearContents()
     NSPasteboard.general.setString(text, forType: .string)
-    #endif
 }
 
 struct HostStatus: Decodable {
@@ -216,17 +208,12 @@ struct JoinByCode: View {
         store.act("lan", ["mode": "join", "addr": c.code])
         if c.code.contains(".") || c.code.contains(":") { store.act("server_ask", ["address": c.code, "every": 10]) }
         store.page = .drive
-        store.phoneTab = "drive"
     }
 }
 
 struct HostByCode: View {
     @Environment(LauncherStore.self) private var store
-    #if os(iOS)
-    private static let copyStep: LocalizedStringKey = "While driving, open the game menu and copy the server code there."
-    #else
     private static let copyStep: LocalizedStringKey = "Return to Multiplayer to copy your running session code."
-    #endif
 
     var body: some View {
         let session = runningHost(store.snapshot.instances)
@@ -245,7 +232,7 @@ struct HostByCode: View {
                     if !code.isEmpty {
                         SessionCode(code: code)
                         Notice(text: session?["tunnel"]?.bool == true ? String(localized: "Friends can join from anywhere") : String(localized: "Getting ready for friends on the internet..."), kind: session?["tunnel"]?.bool == true ? .info : .warn)
-                        Button { store.page = .games; store.phoneTab = "more"; store.phoneMore = .games } label: { Label("Running games", systemImage: "gamecontroller.fill") }
+                        Button { store.page = .games } label: { Label("Running games", systemImage: "gamecontroller.fill") }
                             .buttonStyle(.secondary)
                     } else {
                         Text("Choose your map, bus and duty on the Drive page. No game starts until you press Start the duty.").font(.inter(13)).foregroundStyle(Theme.muted)
@@ -266,14 +253,11 @@ struct HostByCode: View {
     private func prepare() {
         store.act("lan", ["mode": "host"])
         store.page = .drive
-        store.phoneTab = "drive"
-        #if os(macOS)
         Task.detached {
             if (try? Bridge.api("prepare_tunnel")) == nil {
                 await MainActor.run { store.say(String(localized: "Internet preparation could not be started. You can still set up a LAN game."), error: true) }
             }
         }
-        #endif
     }
 }
 

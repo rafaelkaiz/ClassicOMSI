@@ -4,8 +4,7 @@ import SwiftUI
 /// The Drive page, as the desktop launcher lays it out (`launcher/ui/js/pages/drive.js`): the
 /// duty put together in cards on the left - the map, the bus, the duty (a timetable's line and
 /// tour, or a free drive), the time and the weather, the road - and on the right the summary
-/// with the destination sign and Start, and the situations to continue. (A phone has a Drive
-/// page of its own: PhoneLauncher.swift.)
+/// with the destination sign and Start, and the situations to continue.
 struct DrivePage: View {
     @Environment(LauncherStore.self) private var store
 
@@ -74,7 +73,6 @@ struct DrivePage: View {
 
 struct MapCard: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
 
     var body: some View {
         Card("Map", actions: AnyView(
@@ -87,7 +85,7 @@ struct MapCard: View {
             } else if let m = store.map {
                 HStack(alignment: .center, spacing: 16) {
                     MapPictureView(url: store.mapPicture(m.file))
-                        .frame(width: compact ? 120 : 168, height: compact ? 68 : 94)
+                        .frame(width: 168, height: 94)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(m.title).font(.inter(17, .semibold)).lineLimit(1)
                         if !m.description.isEmpty {
@@ -174,7 +172,6 @@ struct LoadingRow: View {
 
 struct BusCard: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
 
     var body: some View {
         Card("Bus", actions: AnyView(
@@ -189,7 +186,7 @@ struct BusCard: View {
             } else if let b = store.bus {
                 if store.picker != .bus {
                     BusPreview()
-                        .frame(height: compact ? 200 : 250)
+                        .frame(height: 250)
                         .clipShape(RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous))
                 }
                 HStack(alignment: .center) {
@@ -214,7 +211,6 @@ struct BusCard: View {
 /// The paint, the depot file, the fleet number and the plate (the vehicle dialog of OMSI).
 struct VehicleFields: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     var bus: VehicleInfo
     @State private var plate = ""
     @State private var number = ""
@@ -225,7 +221,7 @@ struct VehicleFields: View {
 
     var body: some View {
         let c = store.choice
-        let columns = compact ? [GridItem(.flexible())] : [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
+        let columns = [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)]
         LazyVGrid(columns: columns, alignment: .leading, spacing: 14) {
             Field("Paint") { PaintSelect(bus: bus) }
             Field("Depot file") {
@@ -289,7 +285,6 @@ func isDepotRun(_ x: TripInfo) -> Bool {
 
 struct DutyCard: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
 
     var body: some View {
         let c = store.choice
@@ -319,14 +314,9 @@ struct DutyCard: View {
 
     @ViewBuilder
     private var timetable: some View {
-        if compact {
-            LineList(lines: lines)
-            if let l = store.line { TourList(line: l) }
-        } else {
-            HStack(alignment: .top, spacing: 16) {
-                LineList(lines: lines).frame(maxWidth: .infinity)
-                Group { if let l = store.line { TourList(line: l) } else { Color.clear } }.frame(maxWidth: .infinity)
-            }
+        HStack(alignment: .top, spacing: 16) {
+            LineList(lines: lines).frame(maxWidth: .infinity)
+            Group { if let l = store.line { TourList(line: l) } else { Color.clear } }.frame(maxWidth: .infinity)
         }
         if let t = store.tour { TourBuses(tour: t) }
         NextDepartures(lines: lines)
@@ -338,7 +328,7 @@ struct DutyCard: View {
                 HStack {
                     Text("Trips of the tour").font(.inter(12.5, .medium)).foregroundStyle(Theme.text2)
                     Spacer()
-                    Text(LocalizedStringKey(compact ? "Tap a trip to start with it" : "Click a trip to start with it")).font(.inter(12.5)).foregroundStyle(Theme.muted)
+                    Text(LocalizedStringKey("Click a trip to start with it")).font(.inter(12.5)).foregroundStyle(Theme.muted)
                 }
                 TripsTable(tour: t, current: store.startTrip?.index, now: now)
             }
@@ -367,7 +357,6 @@ struct DutyCard: View {
 /// the tour there.
 struct TripsTable: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     var tour: TourInfo
     var current: Int?
     var now: Double
@@ -400,7 +389,7 @@ struct TripsTable: View {
         HStack(spacing: 10) {
             Text("Departs").frame(width: 58, alignment: .leading)
             Text("Line").frame(width: 70, alignment: .leading)
-            if !compact { Text("From").frame(maxWidth: .infinity, alignment: .leading) }
+            Text("From").frame(maxWidth: .infinity, alignment: .leading)
             Text("To").frame(maxWidth: .infinity, alignment: .leading)
             Text("Arrives").frame(width: 54, alignment: .leading)
         }
@@ -421,7 +410,7 @@ struct TripsTable: View {
                     if isDepotRun(x) { Text("Depot run").font(.inter(12.5)).foregroundStyle(Theme.muted).lineLimit(1) } else { LineBadge(line: x.line) }
                 }
                 .frame(width: 70, alignment: .leading)
-                if !compact { Text(x.from).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading) }
+                Text(x.from).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 Text(x.terminus).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
                 Text(hhmm(x.arrival)).font(.inter(14).monospacedDigit()).foregroundStyle(Theme.muted).frame(width: 54, alignment: .leading)
             }
@@ -526,10 +515,9 @@ struct IbisBox: View {
 
 /// The map of the duty in its card.
 struct RouteMapView: View {
-    @Environment(\.compactLayout) private var compact
     var body: some View {
         MapCanvas()
-            .frame(height: compact ? 240 : 300)
+            .frame(height: 300)
     }
 }
 
@@ -683,11 +671,7 @@ struct CabinTemperatureOption: View {
 struct ConditionsCard: View {
     @Environment(LauncherStore.self) private var store
 
-    #if os(iOS)
-    private let trafficMax = 120.0
-    #else
     private let trafficMax = 300.0
-    #endif
 
     var body: some View {
         let c = store.choice
@@ -713,7 +697,6 @@ struct ConditionsCard: View {
 
 struct Summary: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
     var showStart: Bool
     @State private var showArgs = false
 
@@ -734,7 +717,7 @@ struct Summary: View {
                     .padding(.horizontal, 16).padding(.bottom, 12)
                 }
             }
-            .frame(height: compact ? 120 : 170)
+            .frame(height: 170)
             .clipped()
             VStack(alignment: .leading, spacing: 14) {
                 if let trip, !isDepotRun(trip) {
@@ -742,7 +725,6 @@ struct Summary: View {
                 } else if c.free {
                     DestinationSign(number: nil, icon: "point.topleft.down.to.point.bottomright.curvepath.fill", to: String(localized: "Free drive"))
                 }
-                if compact && showStart { StartButton(big: true) }
                 Facts(rows: facts)
                 if c.lan_mode == "join" {
                     HStack(spacing: 10) {
@@ -756,14 +738,14 @@ struct Summary: View {
                 } else if c.lan_mode == "host" {
                     Notice(text: String(localized: "The next drive is hosted for others to join."), icon: "person.2.fill")
                 }
-                if showStart && !compact {
+                if showStart {
                     StartButton(big: true)
                 }
                 let running = store.snapshot.instances.filter { $0.running != false }.count
                 if running > 0 {
                     HStack(spacing: 4) {
                         Text(tr("{n} game(s) running", ["n": "\(running)"]) + " -").foregroundStyle(Theme.muted)
-                        Button("Show") { store.page = .games; store.phoneTab = "more"; store.phoneMore = .games }.buttonStyle(.plain).foregroundStyle(Theme.accent)
+                        Button("Show") { store.page = .games }.buttonStyle(.plain).foregroundStyle(Theme.accent)
                     }
                     .font(.inter(12.5))
                     .frame(maxWidth: .infinity)
@@ -865,9 +847,7 @@ struct PickerFrame<Content: View, Foot: View>: View {
                 .padding(.horizontal, 20).padding(.vertical, 14)
         }
         .background(Theme.surface.ignoresSafeArea())
-        #if os(macOS)
         .frame(minWidth: 860, idealWidth: 1080, minHeight: 560, idealHeight: 720)
-        #endif
     }
 }
 

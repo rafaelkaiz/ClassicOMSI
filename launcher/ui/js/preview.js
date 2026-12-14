@@ -7,7 +7,7 @@
 // pictures are capped at 60 per second to leave room for the launcher's interface.
 
 import { html, useEffect, useRef, useState } from '../vendor/preact-htm.js';
-import { call, on, onPhone } from './api.js';
+import { call, on } from './api.js';
 import { t } from './i18n.js';
 import { Icon } from './icons.js';
 import { Spinner } from './ui.js';
@@ -51,7 +51,7 @@ export function BusPreview({ look, class: cls = '' }) {
       else requestAnimationFrame(step);
     });
     // Pictures come back in order: one is being drawn (decoded) while the game already makes
-    // the next, two at most in flight (asked one at a time, a phone's frame was the game's
+    // the next, two at most in flight (asked one at a time, a frame was the game's
     // drawing, the JPEG, the trip through the web view and the decoding added up: 20 a second).
     let inflight = 0;
     let seq = 0;
@@ -107,11 +107,8 @@ export function BusPreview({ look, class: cls = '' }) {
         if (!st.alive) break;
         lastFrame = performance.now();
         const el = host.current;
-        // (a turning bus is drawn smaller on a phone, as lightly packed: the picture at rest
-        // after it is the sharp one; a smaller picture stretched over the view is blurred, so
-        // not by much)
         const soft = st.dragging || st.easing;
-        const k = Math.min(window.devicePixelRatio || 1, onPhone && soft ? 1.25 : 2);
+        const k = Math.min(window.devicePixelRatio || 1, 2);
         const w = Math.round((el?.clientWidth || 640) * k);
         const h = Math.round((el?.clientHeight || 360) * k);
         const args = { w, h, force: st.force, dx: st.dx, dy: st.dy, zoom: st.zoom, quality: soft ? 70 : 90, view: st.view };

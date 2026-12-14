@@ -23,7 +23,6 @@ added_since() {
 if [ -z "$since" ]; then
   changes=$(awk -v v="## $version" 'index($0, v) == 1 && (length($0) == length(v) || substr($0, length(v) + 1, 1) == " ") {f = 1; next} f && /^## / {exit} f {print}' CHANGELOG.md)
   if ! printf '%s' "$changes" | grep -q '[^[:space:]]'; then
-    # A platform-only hotfix does not advance the baseline for full release notes.
     prev=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "v$version" | head -1)
     [ -n "$prev" ] && changes=$(added_since "$prev" HEAD)
   fi
@@ -69,7 +68,6 @@ cat <<NOTES
 | macOS (Intel) | \`ClassicOMSI-$version-macos-x64.dmg\` (disk image) or \`ClassicOMSI-$version-macos-x64.zip\` |
 | Linux x64 | \`ClassicOMSI-$version-linux-x64.zip\` |
 | Linux ARM64 | \`ClassicOMSI-$version-linux-arm64.zip\` |
-| Android (arm64, 8.0+) | \`ClassicOMSI-$version-android-arm64.apk\` |
 | Dedicated server, Linux | \`ClassicOMSI-$version-server-linux-x64.zip\`, \`ClassicOMSI-$version-server-linux-arm64.zip\` |
 | Dedicated server, Windows | \`ClassicOMSI-$version-server-windows-x64.zip\`, \`ClassicOMSI-$version-server-windows-arm64.zip\` |
 

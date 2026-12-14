@@ -912,9 +912,6 @@ pub fn clean_up() {
         // A process-held lease also protects games started outside the launcher.
         // Our own game lease defers this trim until its final drop, after all
         // session resources are gone; the last game then returns to the budgets.
-        if cfg!(any(target_os = "android", target_os = "ios")) {
-            return;
-        }
         if let Some(_maintenance) = sandbox_base().and_then(|p| {
             if other_registered_game_running() {
                 return None;

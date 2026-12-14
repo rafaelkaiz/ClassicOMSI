@@ -132,7 +132,7 @@ struct BusPreview: View {
             HStack(spacing: 4) {
                 ForEach(Array(Self.views.enumerated()), id: \.offset) { i, v in
                     let on = v.id == (p.view ?? "outside")
-                    Button { classicomsi_preview_view(UInt32(i)); Haptics.tap() } label: {
+                    Button { classicomsi_preview_view(UInt32(i)) } label: {
                         Image(systemName: v.icon).font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(on ? Theme.accentText : Theme.text)
                             .frame(width: 36, height: 30)

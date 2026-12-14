@@ -71,19 +71,10 @@ struct SteamCard: View {
             } else {
                 Text("Open the Steam app on your phone, tap the Steam Guard button, then on the QR code button, and point it at this code. The code changes now and then; the one shown is always the right one.")
                     .font(.inter(13.5)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
-                if Platform.isPhone, let url = st.qr_url {
-                    // (the phone with the Steam app may be this one: its link opens the app)
-                    Text("On this phone: open the code's link in the Steam app instead.").font(.inter(12)).foregroundStyle(Theme.muted)
-                    Button { Platform.openURL(url) } label: { Label("Open in the Steam app", systemImage: "arrow.up.forward.app") }.buttonStyle(.secondary)
-                }
             }
             Button("Cancel") { send("steam_login_cancel") }.buttonStyle(.secondary)
         }
-        if Platform.isPhone {
-            VStack(alignment: .leading, spacing: 14) { qr; text }
-        } else {
-            HStack(alignment: .top, spacing: 20) { qr; text }
-        }
+        HStack(alignment: .top, spacing: 20) { qr; text }
     }
 
     @ViewBuilder private func signedOut(_ st: SteamStatus) -> some View {

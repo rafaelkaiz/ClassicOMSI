@@ -122,7 +122,7 @@ struct StarButton: View {
 
     var body: some View {
         let on = data.starred(file)
-        Button { data.toggle(file); Haptics.tap() } label: {
+        Button { data.toggle(file) } label: {
             Image(systemName: on ? "star.fill" : "star").font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(on ? Theme.accent : Theme.muted)
                 .frame(width: 34, height: 34).contentShape(Rectangle())
@@ -135,7 +135,6 @@ struct StarButton: View {
 
 struct MultiplayerDutyNotice: View {
     @Environment(LauncherStore.self) private var store
-    @Environment(\.compactLayout) private var compact
 
     var body: some View {
         let c = store.choice
@@ -151,20 +150,13 @@ struct MultiplayerDutyNotice: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             let buttons = Group {
-                Button("Multiplayer") { store.page = .multiplayer; store.phoneTab = "multiplayer" }
+                Button("Multiplayer") { store.page = .multiplayer }
                     .buttonStyle(.launcher(.plain, small: true))
                 Button("Cancel") { store.act("lan", ["mode": "off", "addr": ""]) }
                     .buttonStyle(.launcher(.ghost, small: true))
             }
             Group {
-                if compact {
-                    VStack(alignment: .leading, spacing: 10) {
-                        info
-                        HStack(spacing: 8) { buttons }
-                    }
-                } else {
-                    HStack(alignment: .center, spacing: 12) { info; buttons }
-                }
+                HStack(alignment: .center, spacing: 12) { info; buttons }
             }
             .padding(.horizontal, 14).padding(.vertical, 12)
             .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous))

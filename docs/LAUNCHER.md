@@ -24,9 +24,8 @@ to itself.
 
 The launcher is a program of its own beside the game. `classicomsi` started without arguments opens
 it. Where it is missing, or its window cannot open (no WebView2 on an old Windows, no WebKitGTK
-4.1 on Linux), the game says so. On Windows it offers Microsoft's WebView2 installer. On Android
-the same page shows over the game's window; iPhone, iPad and the Mac app have a launcher of their
-own (see [iPhone, iPad and Mac](APPLE.md)).
+4.1 on Linux), the game says so. On Windows it offers Microsoft's WebView2 installer. The Mac
+app has a launcher of its own (see [The Mac app](APPLE.md)).
 
 ## Drive
 
@@ -70,7 +69,7 @@ the page is laid out:
   today's date. The mouse wheel turns the hours (left) or the minutes (right).
 - **Season**: *By date* (as in OMSI) or *Spring*, *Summer*, *Autumn*, *Winter*, each with
   *Early*, *Mid* or *Late*.
-- **Cars around**: AI traffic, 0 (*None*) to 300 (120 on phones).
+- **Cars around**: AI traffic, 0 (*None*) to 300.
 - **Passengers**: people wait at the stops and ride along.
 - **Timetable buses**: other buses of the timetable drive their lines.
 - **Bus ready to go**: engine running, doors and lights set.
@@ -247,9 +246,6 @@ content = D:\ClassicOMSI-test\content
 `OMSI_USER_DIR` and `OMSI_CONTENT` win over the file. A game the launcher starts is given the
 launcher's folders, also when the **Game program** is somewhere else.
 
-On a phone: copy the whole OMSI 2 folder into `ClassicOMSI/OMSI 2` in the internal storage (see
-[Android](ANDROID.md)).
-
 ## Tutorials
 
 OMSI 2's four lessons, each started in its own situation with its pages beside the picture.
@@ -257,7 +253,7 @@ They come from OMSI 2's `Tutorials` folder.
 
 ## Troubleshooting page
 
-**Help → Troubleshooting** (not on phones) has two tabs:
+**Help → Troubleshooting** has two tabs:
 
 - **Overview**: problems by content (packs waiting for their bus, buses missing parts, map depot
   files, failed installs), with a fresh scan. **Disk cache and multiplayer downloads** shows
@@ -280,14 +276,12 @@ the game reads them when it starts (many also change at once in a running game, 
 **Options**). Keys the page does not manage are kept as they are.
 
 - The search box (`Ctrl+F`) searches all settings, their help and their file keys.
-- Tabs: Graphics, Driving, Camera, Sound, Gameplay, General, AI Lists (not on phones). The
+- Tabs: Graphics, Driving, Camera, Sound, Gameplay, General, AI Lists. The
   *Troubleshooting* tab opens the Model test.
 - Rows that do not apply are hidden: Classic Plus's rows in Classic, Windows-only rows elsewhere.
 - **Heavy** marks a choice that can cost many frames per second.
 
-The tables below give each setting's name in the file in brackets. Phones and tablets start with
-lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 shadows, 128 mirrors,
-60 fps, 900 m objects, 70 % passengers).
+The tables below give each setting's name in the file in brackets.
 
 ## Graphics settings
 
@@ -338,7 +332,7 @@ lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 sha
 | V-sync (`vsync`) | | on |
 | Simulation on its own thread (`sim_thread`) | | off |
 | Frame limit (`max_fps`) | screen refresh rate, 30 to 144 fps, Unlimited | screen refresh rate |
-| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (through ANGLE), OpenGL; Linux/Android: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
+| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
 
 ### World and memory
 
@@ -353,6 +347,7 @@ lower graphics defaults (2x MSAA, 4x anisotropic, no ambient occlusion, 1024 sha
 | Shadows in the mirrors (`mirror_shadows`) | | off |
 | Smoke and spray in the mirrors (`mirror_particles`) | | off |
 | Video memory (`video_memory`) | Automatic (nine tenths of the card), or 1 to 16 GB | Automatic |
+| Lower texture quality to save video memory (`texture_vram_saver`) | on: textures turn blurry when the card runs short of memory, which can spare a small card from running out; off: they always keep their full quality | off |
 | Compress textures on loading (`texture_compression`) | | on |
 | DXT/BC textures stay compressed on the GPU (`gpu_texture_compression`) | off: for a driver that mishandles them, at 4–8 times the memory | on |
 
@@ -364,9 +359,7 @@ graphics settings, not the full screen choice or the graphics API.
 
 ## Driving settings
 
-**Settings → Driving**, column *Keyboard & mouse*. On phones *Touch controls* come first: **Door
-buttons** (Standard / Direct OMSI triggers, default Standard), **Pedal length** (80–160 %,
-default 100 %) and **Pedal rest zone** (0–40 %, default 15 %).
+**Settings → Driving**, column *Keyboard & mouse*.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -642,7 +635,7 @@ counted.
 
 ## AI Lists
 
-**Settings → AI Lists** (not on phones) chooses which AI cars, lorries and buses a map's traffic
+**Settings → AI Lists** chooses which AI cars, lorries and buses a map's traffic
 and depots are made of, and which buses run on which line.
 
 - **Traffic**: the map's groups of AI vehicles. Add, replace or remove vehicles, and set how
@@ -707,7 +700,6 @@ newer one, a dialog offers it.
   ends (by itself with *Install updates without asking*, else it asks), never while a game runs.
 - A folder ClassicOMSI cannot write to (Program Files, an app opened straight from Downloads on
   macOS) is reported with what to do.
-- On Android the system's installer asks; **Update** replaces ClassicOMSI and starts it again.
 
 **Choose a version…** (Settings → General) lists the releases. Installing an older one turns the
 update check off so that it stays. Versions that did not start on this computer, or are known to

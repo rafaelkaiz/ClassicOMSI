@@ -90,7 +90,7 @@ Files in, plain data out.
 | Crate | What it does |
 | --- | --- |
 | `omsi-launcher-core` | The launcher's data side: maps, buses, lines, profiles, settings, mod installs, running games; the `classicomsi-launcher` terminal program |
-| `omsi-launcher-api` | The page's commands, JSON in and JSON or pictures out (desktop launcher and Android's web view) |
+| `omsi-launcher-api` | The page's commands, JSON in and JSON or pictures out (the desktop launcher and the Mac app) |
 | `omsi-launcher-model` | The window-free model the Swift launcher uses; asks the game through `omsi_launcher_model::host::Host` |
 
 The launcher window itself is `launcher/` (Tauri, a workspace of its own). The Swift app is
@@ -100,7 +100,7 @@ The launcher window itself is `launcher/` (Tauri, a workspace of its own). The S
 
 | Crate | What it does |
 | --- | --- |
-| `omsi-app` | The glue: `App` and its field groups, the frame stages, view sync, the adapters that hold the crates' state, startup, the offscreen run. Also a library (`classicomsi_game`) for Android and Apple |
+| `omsi-app` | The glue: `App` and its field groups, the frame stages, view sync, the adapters that hold the crates' state, startup, the offscreen run. Also a library (`classicomsi_game`) for the Mac app |
 | `omsi-srcscan` | A source scan used by tests that check stage declarations against code |
 | `tools/omsi-check` | Loads every content file of an install and reports failures |
 | `crates/omsi-plugin/demo` | A plugin with OMSI's plugin interface, for `omsi-plugin`'s tests |

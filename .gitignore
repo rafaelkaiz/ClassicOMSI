@@ -10,10 +10,6 @@
 .vscode/
 node_modules/
 
-# Android: local signing key and intermediate output
-/android/debug.keystore
-/android/build
-
 # Desktop launcher: build output, generated Tauri schemas and local mock
 /launcher/src-tauri/target
 /launcher/src-tauri/gen

@@ -3,7 +3,7 @@
 
 /// Bytes of memory the machine has.
 pub fn physical_memory() -> Option<u64> {
-    #[cfg(any(target_os = "macos", target_os = "ios"))]
+    #[cfg(target_os = "macos")]
     {
         unsafe extern "C" {
             fn sysctlbyname(
@@ -28,7 +28,7 @@ pub fn physical_memory() -> Option<u64> {
         };
         (r == 0 && v > 0).then_some(v)
     }
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(target_os = "linux")]
     {
         // MemTotal in kB
         let text = std::fs::read_to_string("/proc/meminfo").ok()?;
@@ -47,22 +47,16 @@ pub fn physical_memory() -> Option<u64> {
         unsafe { GlobalMemoryStatusEx(&mut m) }.ok()?;
         (m.ullTotalPhys > 0).then_some(m.ullTotalPhys)
     }
-    #[cfg(not(any(
-        target_os = "macos",
-        target_os = "ios",
-        target_os = "linux",
-        target_os = "android",
-        windows
-    )))]
+    #[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
     {
         None
     }
 }
 
-/// Bytes of memory the system can give programs now without swapping (Linux and Android:
+/// Bytes of memory the system can give programs now without swapping (Linux:
 /// `MemAvailable`; Windows: the physical memory available). None where it is not known.
 pub fn available_memory() -> Option<u64> {
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(target_os = "linux")]
     {
         let text = std::fs::read_to_string("/proc/meminfo").ok()?;
         kb_field(&text, "MemAvailable:").map(|kb| kb * 1024)
@@ -78,31 +72,28 @@ pub fn available_memory() -> Option<u64> {
         unsafe { GlobalMemoryStatusEx(&mut m) }.ok()?;
         Some(m.ullAvailPhys)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "android", windows)))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         None
     }
 }
 
-/// Bytes of memory this process holds in RAM (its resident set, `VmRSS`). Linux and Android
+/// Bytes of memory this process holds in RAM (its resident set, `VmRSS`). Linux
 /// only; None elsewhere.
 pub fn process_memory() -> Option<u64> {
-    #[cfg(any(target_os = "linux", target_os = "android"))]
+    #[cfg(target_os = "linux")]
     {
         let text = std::fs::read_to_string("/proc/self/status").ok()?;
         kb_field(&text, "VmRSS:").map(|kb| kb * 1024)
     }
-    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    #[cfg(not(target_os = "linux"))]
     {
         None
     }
 }
 
 /// The kB value of the `key` line of a `/proc` file (`MemAvailable:   123456 kB`).
-#[cfg_attr(
-    not(any(target_os = "linux", target_os = "android", test)),
-    allow(dead_code)
-)]
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
 fn kb_field(text: &str, key: &str) -> Option<u64> {
     let line = text.lines().find(|l| l.starts_with(key))?;
     line.split_whitespace().nth(1)?.parse().ok()

@@ -30,7 +30,7 @@ body:
         - Sound
         - Launcher, menus and HUD
         - Modding (vehicle, map and script features)
-        - A new platform or game mode (VR, mobile, trams...)
+        - A new platform or game mode (VR, trams...)
         - Something else
     validations:
       required: true

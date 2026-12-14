@@ -184,6 +184,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         switch_row(app, "mirror_hud_every_frame", "Mirror panels every frame", "The mirror panels in the cab (Ctrl+M) are drawn every frame, as in ETS2, instead of taking turns with the other mirrors"),
         switch_row(app, "mirror_hud_blinkers", "Mirror panels with the indicators", "The mirror panels in the cab (Ctrl+M) appear only while an indicator flashes: the left one shows the left mirror, the right one the right mirror, the hazard lights all of them"),
         pick("video_memory", "Video memory", later),
+        switch_row(app, "texture_vram_saver", "Lower texture quality to save video memory", "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality."),
         switch_row(app, "texture_compression", "Compress textures on loading", later),
         (!omsi_launcher_lib::graphics_profiles().is_empty()).then(|| opens("Load graphics profile", "Applies a graphics profile saved in the launcher", "gfxprofile")),
     ])
@@ -1183,7 +1184,6 @@ fn hud_safe_area_row(app: &App) -> Option<(String, String)> {
         "16:9 HUD safe area",
         "Centre the interface in a 16:9 area in very wide windows; off: OMSI 2's edge-to-edge layout",
     )
-    .filter(|_| !crate::platform::MOBILE)
 }
 
 fn triple_rows(app: &App) -> Vec<Option<(String, String)>> {
@@ -1246,7 +1246,7 @@ fn triple_rows(app: &App) -> Vec<Option<(String, String)>> {
 }
 
 fn touch_camera_rows(app: &App) -> Vec<(String, String)> {
-    if !crate::platform::MOBILE && !app.input.touch.enabled {
+    if !app.input.touch.enabled {
         return Vec::new();
     }
     [

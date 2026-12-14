@@ -13,7 +13,7 @@ The test plan for server-owned fleets: buses a multiplayer server publishes and 
 Run from the repository root:
 
 ```bash
-node --experimental-vm-modules --test launcher/tests/server-fleet.test.mjs launcher/tests/mobile-fleet-consent.test.mjs
+node --experimental-vm-modules --test launcher/tests/server-fleet.test.mjs
 node --test launcher/tests/server-fleet-translations.test.mjs
 cargo test -p omsi-lan selected_bus_request_is_rejected_without_an_authorized_fleet
 node launcher/tests/drive-check.mjs
@@ -62,7 +62,7 @@ See [Dedicated server](SERVER.md) for the server settings.
 | 7 | Local-only compatibility | Install the exact server model and every advertised repaint. Forward UDP and the status endpoint; block the TCP mods port; disable the WS relay. | The local model matches the status catalogue's `content` fingerprint and joining works |
 | 7a | | Change one dependency and repeat. | Join requires the verified server download and refuses when it is unavailable |
 | 7b | | Repeat with `OMSI_NO_LAN_MODS`. | The server advertises fleet version 0 |
-| 8 | Platforms | Check picker layouts and languages on Windows, Linux, macOS and Android as applicable. | Native clients without a consent UI never authorize selected fleet downloads |
+| 8 | Platforms | Check picker layouts and languages on Windows, Linux and macOS as applicable. | Native clients without a consent UI never authorize selected fleet downloads |
 
 **Expected log clues**
 

@@ -221,9 +221,7 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
             .and_then(|x| x.trim().replace(',', ".").parse::<f64>().ok())
             .filter(|x| x.is_finite())
     };
-    // (not on a phone: the PC's OMSI caps at 30, and a phone played at 30 frames)
-    if let Some(x) = num("maxfps").filter(|_| !cfg!(any(target_os = "android", target_os = "ios")))
-    {
+    if let Some(x) = num("maxfps") {
         v["max_fps"] = json!(x.max(0.0) as i64);
     }
     if let Some(x) = num("performance_minobjsize") {
@@ -3418,10 +3416,6 @@ fn entry_doors_setting(door: Option<&str>) -> &'static str {
     }
 }
 
-pub fn settings_from_text(text: Option<&str>) -> Value {
-    settings_from_text_on(text, cfg!(any(target_os = "android", target_os = "ios")))
-}
-
 // Voice chat in multiplayer: off until switched on (the microphone is then used with a
 // talk key held, or open).
 fn voice_defaults(v: &mut Value) {
@@ -3438,7 +3432,7 @@ fn voice_defaults(v: &mut Value) {
     v["voice_all_off"] = json!(false);
 }
 
-// Keep independent opt-in defaults shared by desktop and phone settings.
+// Keep independent opt-in defaults of the settings.
 fn passenger_defaults(v: &mut Value) {
     v["passenger_connections"] = json!(false);
     v["passenger_transfer_percent"] = json!(20.0);
@@ -3452,7 +3446,7 @@ fn passenger_defaults(v: &mut Value) {
     v["passenger_weight_spread"] = json!(0.0);
 }
 
-/// Initial values shared by desktop and phone, kept outside the long settings parser.
+/// Initial values kept outside the long settings parser.
 fn graphics_and_interface_defaults(v: &mut Value) {
     v["upscaler"] = json!("default");
     v["upscale_quality"] = json!("quality");
@@ -3515,32 +3509,16 @@ fn display_defaults(v: &mut Value) {
     }
 }
 
-pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
+pub fn settings_from_text(text: Option<&str>) -> Value {
     let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "simple", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
     v["rear_door_boarding"] = json!(false);
     // (#2037: five speakers for the [3d] sounds - set apart, the `json!` above is already as
     // deep as the macro may go)
     v["audio_surround"] = json!(false);
     graphics_and_interface_defaults(&mut v);
-    if phone {
-        for (k, d) in [
-            ("msaa", json!(2)),
-            ("anisotropy", json!(4)),
-            ("ssao", json!(false)),
-            ("shadow_size", json!(1024)),
-            ("mirror_size", json!(128)),
-            ("max_fps", json!(60)),
-            ("max_obj_dist", json!("900")),
-            ("pax_density", json!(0.7)),
-            ("navigator_corner", json!("top-center")),
-        ] {
-            v[k] = d;
-        }
-    }
     v["touch_door_mode"] = json!("standard");
     v["touch_pedal_length"] = json!(1.0);
     v["touch_pedal_deadzone"] = json!(0.15);
-    v["touch_on_foot_hud"] = json!(false);
     // (the game's menus switch these: saved through this page's writer, unknown they were dropped)
     for k in ["full_tank", "trip_summary"] {
         v[k] = json!(true);
@@ -3553,7 +3531,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
     v["tobii_edges"] = json!(false);
     v["head_tracking_smoothing"] = json!(0.5);
     v["head_tracking_dead_zone"] = json!(0.1);
-    // iPhone, iPad, Mac: the cross-platform launcher (this one, drawn by the game) instead of the
+    // Mac: the cross-platform launcher (this one, drawn by the game) instead of the
     // system's own (SwiftUI); elsewhere there is only this one
     v["cross_platform_launcher"] = json!(false);
     v["discord_app_id"] = json!("");
@@ -4430,8 +4408,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             | "mouse_smooth"
             | "mouse_hold"
             | "mouse_pedals"
-            | "blinker_cancel"
-            | "touch_on_foot_hud" => v[&k] = json!(b(val)),
+            | "blinker_cancel" => v[&k] = json!(b(val)),
             "nav_light" => v[&k] = json!(b(val)),
             "nav_classic_2d" => v[&k] = json!(b(val)),
             "info_bar" | "disable_plugins" => v[&k] = json!(b(val)),
@@ -4450,6 +4427,7 @@ pub fn settings_from_text_on(text: Option<&str>, phone: bool) -> Value {
             "windy_trees"
             | "rain_lights"
             | "window_frost"
+            | "texture_vram_saver"
             | "detailed_trees"
             | "road_snow"
             | "procedural_dirt"
@@ -4658,9 +4636,7 @@ pub fn option_presets() -> Vec<(String, Value)> {
             .to_string_lossy()
             .to_string();
         let mut v = json!({});
-        if !cfg!(any(target_os = "android", target_os = "ios")) {
-            v["max_fps"] = json!(o.i32("maxfps", 0).max(0));
-        }
+        v["max_fps"] = json!(o.i32("maxfps", 0).max(0));
         v["min_obj_size"] = json!(o.f32("performance_minobjsize", 0.013) as f64);
         v["max_obj_dist"] =
             json!((o.f32("performance_maxobjdist", 900.0).round() as i64).to_string());
@@ -5131,10 +5107,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("key_pedal_speed", 1.0).clamp(0.25, 2.0)
     ));
     text.push_str(&format!(
-        "touch_pedal_length={}\ntouch_pedal_deadzone={}\ntouch_on_foot_hud={}\n",
+        "touch_pedal_length={}\ntouch_pedal_deadzone={}\n",
         f("touch_pedal_length", 1.0).clamp(0.8, 1.6),
-        f("touch_pedal_deadzone", 0.15).clamp(0.0, 0.4),
-        b("touch_on_foot_hud", false)
+        f("touch_pedal_deadzone", 0.15).clamp(0.0, 0.4)
     ));
     text.push_str(&resolution_setting_line(v, "resolution"));
     text.push_str(&resolution_setting_line(v, "fullscreen_resolution"));
@@ -5219,10 +5194,11 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     text.push_str(&format!("road_snow={}\n", b("road_snow", false)));
     text.push_str(&format!("procedural_dirt={}\n", b("procedural_dirt", true)));
     text.push_str(&format!(
-        "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\n",
+        "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\ntexture_vram_saver={}\n",
         b("realistic_damage", true),
         b("sim_thread", false),
-        b("rear_door_boarding", false)
+        b("rear_door_boarding", false),
+        b("texture_vram_saver", false)
     ));
     text.push_str(&format!(
         "mirror_hud_every_frame={}\nmirror_hud_blinkers={}\nmirror_shadows={}\nmirror_particles={}\n",
@@ -5463,18 +5439,6 @@ pub struct Launched {
 
 /// Start a game for the duty. Any number may run at once; each writes its own log.
 pub fn launch(d: &Duty) -> Result<Launched> {
-    if IN_PROCESS_GAMES {
-        let args = duty_args(d)?;
-        let command = args.join(" ");
-        log_to_file(&format!("game in this process: {command}"));
-        *IN_PROCESS.lock().unwrap_or_else(|e| e.into_inner()) = Some(args);
-        return Ok(Launched {
-            pid: std::process::id(),
-            log: data_dir().join("game.log").to_string_lossy().to_string(),
-            command,
-            others: 0,
-        });
-    }
     let c = load_config();
     let game = find_game(&c.game).context("the game binary was not found (set it under Setup)")?;
     let args = duty_args(d)?;
@@ -5554,20 +5518,6 @@ pub fn cleanup() {
         log_to_file(&format!("cleanup: {line}"));
     }
 }
-
-/// A phone runs one program: the launcher hands the game's command line over here and the
-/// same process plays it in the same window (see the app's `android.rs`) instead of starting
-/// another process.
-static IN_PROCESS: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
-
-/// The command line of a game the launcher asked for (taken once).
-pub fn take_in_process_launch() -> Option<Vec<String>> {
-    IN_PROCESS.lock().unwrap_or_else(|e| e.into_inner()).take()
-}
-
-/// Whether games run inside the launcher's own process (a phone, an iPhone, an iPad: an app
-/// there may not start programs).
-pub const IN_PROCESS_GAMES: bool = cfg!(any(target_os = "android", target_os = "ios"));
 
 pub use instances::{Instance, list as list_instances, log_tail, stop as stop_instance};
 

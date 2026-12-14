@@ -1313,7 +1313,6 @@ mod dropdown_tests {
 impl App {
     pub(crate) fn stop_search_typing(&mut self) {
         if self.menus.menu_edit_search {
-            crate::platform::phone_keyboard(self.window.as_deref(), false);
             self.menus.menu_edit = None;
             self.menus.menu_edit_search = false;
         }

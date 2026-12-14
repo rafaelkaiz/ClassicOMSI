@@ -261,7 +261,7 @@ went; launcher fixes (METAR airport, Reset timetable).
 
 The game became a library (`openomsi_game`), built for Android as `libopenomsi_game.so`. One
 process runs the launcher and the game in turn. The launcher lays itself out for fingers; the
-game has on-screen controls (`touch.rs`). See [Android](ANDROID.md).
+game has on-screen controls (`touch.rs`).
 
 ## Releases 0.1.5-0.1.8
 

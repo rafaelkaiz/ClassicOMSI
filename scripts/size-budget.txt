@@ -16,6 +16,8 @@ file 2270 crates/omsi-app/src/ui.rs
 file 2707 crates/omsi-input/src/controllers.rs
 file 2758 crates/omsi-lan/src/game.rs
 file 1569 crates/omsi-launcher-api/src/lib.rs
+file 1688 crates/omsi-app/src/photo/panel.rs
+file 2115 crates/omsi-app/src/ui/menu.rs
 file 5731 crates/omsi-launcher-core/src/lib.rs
 file 2197 crates/omsi-model/src/lib.rs
 file 3646 crates/omsi-net/src/lib.rs
@@ -71,10 +73,16 @@ fn 382 crates/omsi-app::window_event crates/omsi-app/src/app_events.rs
 fn 324 crates/omsi-app::toggle_set crates/omsi-app/src/game_lists/options.rs
 fn 435 crates/omsi-app::world_pages crates/omsi-app/src/game_lists/menu_pages.rs
 # Two functions at 301 lines came in with the merge of main, not this change.
+fn 458 crates/omsi-app::draw_menu crates/omsi-app/src/ui/menu.rs
+fn 316 crates/omsi-app::draw_menu_preview crates/omsi-app/src/ui/menu.rs
+fn 540 crates/omsi-app::draw_settings crates/omsi-app/src/ui/menu.rs
+fn 425 crates/omsi-app::photo_render crates/omsi-app/src/photo/render.rs
+fn 635 crates/omsi-app::pro_page crates/omsi-app/src/photo/panel.rs
+fn 344 crates/omsi-app::simple_page crates/omsi-app/src/photo/panel.rs
 fn 301 crates/omsi-app::assemble_app crates/omsi-app/src/lib.rs
 fn 307 crates/omsi-launcher-api::answer crates/omsi-launcher-api/src/lib.rs
 fn 301 crates/omsi-launcher-model::handle crates/omsi-launcher-model/src/state.rs
-fn 1068 crates/omsi-launcher-core::settings_from_text_on crates/omsi-launcher-core/src/lib.rs
+fn 1007 crates/omsi-launcher-core::settings_from_text crates/omsi-launcher-core/src/lib.rs
 fn 681 crates/omsi-launcher-core::settings_to_text crates/omsi-launcher-core/src/lib.rs
 fn 559 crates/omsi-navigator::draw crates/omsi-navigator/src/panel.rs
 fn 442 crates/omsi-navigator::draw_cards crates/omsi-navigator/src/panel/cards.rs

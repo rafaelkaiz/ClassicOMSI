@@ -80,7 +80,7 @@ export async function run(root, Component = DriveMode) {
 
 export async function hostLaunchStaysOnDrive() {
   const { choose, start, pollNow } = await import('../ui/js/data.js');
-  const saved = { choice: S.choice, page: S.page, poll: S.poll, gameStarted: S.gameStarted, toasts: S.toasts };
+  const saved = { choice: S.choice, page: S.page, poll: S.poll, toasts: S.toasts };
   const originalFetch = window.fetch;
   let launched;
   window.fetch = async (url, ...args) => {
@@ -106,18 +106,5 @@ export async function hostLaunchStaysOnDrive() {
   } finally {
     window.fetch = originalFetch;
     set(saved);
-  }
-}
-
-export async function mobileInvitations(root) {
-  const { MobileApp } = await import('../ui/js/mobile/mobile.js');
-  const phone = document.documentElement.classList.contains('phone');
-  const height = root.style.height;
-  document.documentElement.classList.add('phone');
-  root.style.height = '600px';
-  try { return (await run(root, MobileApp)).replaceAll('PASS ', 'PASS phone '); }
-  finally {
-    document.documentElement.classList.toggle('phone', phone);
-    root.style.height = height;
   }
 }

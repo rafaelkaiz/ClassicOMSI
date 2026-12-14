@@ -7,9 +7,6 @@
 //! (`id`, what it says, `len`) followed by `len` bytes: a JPEG for a picture, nothing else
 //! otherwise. Pictures are drawn on the service's thread, maps are read on workers, so a map
 //! that takes a second to read does not stop the bus from turning.
-//!
-//! A phone runs the launcher's page inside the game program itself: there the same service
-//! runs on a thread of its own (`in_process`), asked through a channel instead of a pipe.
 
 use super::showroom::{Look, PreviewView, Quality, Showroom};
 use omsi_render::Renderer;
@@ -74,98 +71,12 @@ pub fn run() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// The service in this process (the phone's launcher page): a thread of its own, asked with
-/// `ask`.
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-pub struct InProcess {
-    tx: Mutex<std::sync::mpsc::Sender<Value>>,
-    waiting: Arc<Mutex<std::collections::HashMap<u64, std::sync::mpsc::Sender<(Value, Vec<u8>)>>>>,
-    next: std::sync::atomic::AtomicU64,
-}
-
-#[cfg_attr(not(target_os = "android"), allow(dead_code))]
-impl InProcess {
-    pub fn start() -> InProcess {
-        let (tx, rx) = std::sync::mpsc::channel::<Value>();
-        let waiting: Arc<
-            Mutex<std::collections::HashMap<u64, std::sync::mpsc::Sender<(Value, Vec<u8>)>>>,
-        > = Arc::default();
-        let w = waiting.clone();
-        let reply: Reply = Arc::new(move |id, head, body| {
-            if let Some(tx) = id
-                .as_u64()
-                .and_then(|i| w.lock().unwrap_or_else(|e| e.into_inner()).remove(&i))
-            {
-                let _ = tx.send((head, body.to_vec()));
-            }
-        });
-        std::thread::Builder::new()
-            .name("launcher service".into())
-            .spawn(move || serve(rx, reply))
-            .ok();
-        InProcess {
-            tx: Mutex::new(tx),
-            waiting,
-            next: std::sync::atomic::AtomicU64::new(1),
-        }
-    }
-
-    /// Ask the service; its answer and the bytes after it.
-    pub fn ask(
-        &self,
-        mut req: Value,
-        wait: std::time::Duration,
-    ) -> Result<(Value, Vec<u8>), String> {
-        let id = self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-        req["id"] = json!(id);
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.waiting
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .insert(id, tx);
-        if self
-            .tx
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .send(req)
-            .is_err()
-        {
-            self.waiting
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .remove(&id);
-            return Err("the preview service ended".to_string());
-        }
-        let answer = rx.recv_timeout(wait);
-        if answer.is_err() {
-            // A request can expire while the shared renderer is still loading a bus.
-            // Its result will be discarded when it arrives, not retained in the table.
-            self.waiting
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .remove(&id);
-        }
-        let (head, body) = answer.map_err(|_| "the preview service did not answer".to_string())?;
-        if head.get("ok").and_then(Value::as_bool) == Some(false) {
-            return Err(head
-                .get("error")
-                .and_then(Value::as_str)
-                .unwrap_or("the preview service failed")
-                .to_string());
-        }
-        Ok((head, body))
-    }
-}
-
 /// Answer requests until they stop coming.
 fn serve(rx: std::sync::mpsc::Receiver<Value>, reply: Reply) {
     let send = |id: &Value, head: Value, body: &[u8]| reply(id, head, body);
     let mut renderer: Option<Renderer> = None;
     let mut quality = Quality::now();
     let mut showroom = Showroom::new();
-    // A phone's game runs in this process: for the drive the preview gives up its renderer
-    // and its bus, which the card's memory - the phone's own - held beside the game's.
-    let mut resting = false;
     let pads = super::pads::Pads::start(super::pads::paths());
     let encoder = {
         let (tx, rx) = std::sync::mpsc::channel::<Encode>();
@@ -220,34 +131,14 @@ fn serve(rx: std::sync::mpsc::Receiver<Value>, reply: Reply) {
                 showroom.auto_turn = req.get("on").and_then(Value::as_bool).unwrap_or(false);
                 send(&id, json!({ "ok": true }), &[]);
             }
-            "rest" => {
-                resting = true;
-                showroom.rest();
-                renderer = None;
-                send(&id, json!({ "ok": true }), &[]);
-            }
-            "wake" => {
-                resting = false;
-                showroom.wake();
-                send(&id, json!({ "ok": true }), &[]);
-            }
             // (the launcher starts: the renderer's pipelines are built now, not on the first picture)
             "warm" => {
-                if renderer.is_none() && !resting {
+                if renderer.is_none() {
                     renderer = open_renderer(quality.options).ok();
                 }
                 send(&id, json!({ "ok": renderer.is_some() }), &[]);
             }
             "frame" => {
-                // (`picture: true` with nothing moving is what stops the page polling until the game ends)
-                if resting {
-                    send(
-                        &id,
-                        json!({ "ok": true, "busy": false, "failed": false, "moving": false, "picture": true, "view": showroom.view.name(), "views": showroom.views() }),
-                        &[],
-                    );
-                    continue;
-                }
                 // (a drag and the wheel come with the picture they ask for: one round trip)
                 let (dx, dy, zoom) = (
                     f("dx", 0.0) as f32,

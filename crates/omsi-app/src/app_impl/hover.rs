@@ -231,15 +231,12 @@ impl App {
     pub(crate) fn set_cursor_kind(&mut self, kind: u8) {
         if kind != self.input.cursor_kind {
             self.input.cursor_kind = kind;
+            // (the mouse steering's blank cursor stays until the cursor is let go: shown then)
+            if self.input.mouse_grab.blanked {
+                return;
+            }
             if let Some(w) = self.window.as_ref() {
-                w.set_cursor(match kind {
-                    5 => winit::window::CursorIcon::Grabbing,
-                    4 => winit::window::CursorIcon::NsResize,
-                    3 => winit::window::CursorIcon::Move,
-                    2 => winit::window::CursorIcon::Crosshair,
-                    1 => winit::window::CursorIcon::Pointer,
-                    _ => winit::window::CursorIcon::Default,
-                });
+                w.set_cursor(cursor_icon(kind));
             }
         }
     }
@@ -269,6 +266,18 @@ impl App {
                 .enumerate()
                 .any(|(i, r)| inside(r) && !self.menu_item_off(i + u.menu_start));
         if clickable { 1 } else { 0 }
+    }
+}
+
+/// The system cursor for a cursor `kind` (`App::set_cursor_kind`).
+pub(crate) fn cursor_icon(kind: u8) -> winit::window::CursorIcon {
+    match kind {
+        5 => winit::window::CursorIcon::Grabbing,
+        4 => winit::window::CursorIcon::NsResize,
+        3 => winit::window::CursorIcon::Move,
+        2 => winit::window::CursorIcon::Crosshair,
+        1 => winit::window::CursorIcon::Pointer,
+        _ => winit::window::CursorIcon::Default,
     }
 }
 
@@ -342,12 +351,8 @@ mod tests {
     fn hud_cursor_matches_the_drawn_ultrawide_viewport() {
         let s = settings::Settings::from_text("hud_safe_area=1\n");
         let v = s.hud_viewport((3440, 1440));
-        if crate::platform::MOBILE {
-            assert_eq!(v, [0.0, 0.0, 3440.0, 1440.0]);
-        } else {
-            assert_eq!(v, [440.0, 0.0, 2560.0, 1440.0]);
-            assert_eq!(hud_size_in_viewport(v), (2560.0, 1440.0));
-        }
+        assert_eq!(v, [440.0, 0.0, 2560.0, 1440.0]);
+        assert_eq!(hud_size_in_viewport(v), (2560.0, 1440.0));
         // a point 123 px into the drawn HUD is 123 px into it for hit-testing too
         assert_eq!(
             hud_cursor_in_viewport((v[0] + 123.0, v[1] + 77.0), v),

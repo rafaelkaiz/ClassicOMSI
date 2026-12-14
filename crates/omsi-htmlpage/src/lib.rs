@@ -1,5 +1,5 @@
 //! The built-in backend of `[htmltexture]`: an HTML/CSS/JavaScript engine that needs no
-//! browser, so it runs the same on every desktop and on Android. What a page may use is
+//! browser, so it runs the same on every desktop. What a page may use is
 //! written in `docs/HTMLTEXTURE.md`.
 //!
 //! # Layout of this crate

@@ -54,7 +54,7 @@ struct CrashButtons: View {
 
     var body: some View {
         if crash.silent {
-            Button { close(); store.page = .settings; store.phoneTab = "settings" } label: { Label("Settings", systemImage: "slider.horizontal.3") }.buttonStyle(.ghost)
+            Button { close(); store.page = .settings } label: { Label("Settings", systemImage: "slider.horizontal.3") }.buttonStyle(.ghost)
         } else {
             Button { copyText(report); Platform.openURL(crash.issueURL(version: store.version, os: store.platform)) } label: { Label("Report on GitHub", systemImage: "arrow.up.forward.square") }.buttonStyle(.ghost)
         }
@@ -63,8 +63,4 @@ struct CrashButtons: View {
     }
 
     private var report: String { crash.report(version: store.version, os: store.platform) }
-}
-
-struct BootCrash: Decodable {
-    var crash: CrashReport?
 }

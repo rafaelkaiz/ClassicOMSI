@@ -3,8 +3,8 @@
 //! played, and says goodbye when it ends.
 //!
 //! What goes out is a random id made for this session alone (not kept anywhere, a new one
-//! every start), the game's version and the kind of system (windows, macos, linux,
-//! android) - no name, no map, nothing of the computer. The service keeps an id for 25
+//! every start), the game's version and the kind of system (windows, macos or
+//! linux) - no name, no map, nothing of the computer. The service keeps an id for 25
 //! minutes after its last word and stores no addresses.
 //!
 //! ClassicOMSI has no such service of its own: nothing is sent unless `OMSI_PRESENCE_URL`
@@ -47,11 +47,7 @@ fn session_id() -> String {
 
 /// The system, as the service counts it.
 fn system() -> &'static str {
-    if cfg!(target_os = "android") {
-        "android"
-    } else if cfg!(target_os = "ios") {
-        "ios"
-    } else if cfg!(windows) {
+    if cfg!(windows) {
         "windows"
     } else if cfg!(target_os = "macos") {
         "macos"

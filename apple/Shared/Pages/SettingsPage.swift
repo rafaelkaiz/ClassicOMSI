@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The Settings page: the game's settings file (`settings.cfg`), every change saved at once,
 /// in the tabs and with the choices of the game's launcher (`launcher/pages.rs`). What a
-/// system cannot have is left out there (a window size on an iPhone, VR on a Mac, the
+/// system cannot have is left out there (VR on a Mac, the
 /// updater of an App Store build).
 struct SettingsPage: View {
     @Environment(LauncherStore.self) private var store
@@ -12,7 +12,6 @@ struct SettingsPage: View {
     @State private var width: CGFloat = 1000
     @State private var confirmReset = false
 
-    private var phone: Bool { store.platform == "ios" }
     private var store_build: Bool { store.storeBuild }
 
     var body: some View {
@@ -76,8 +75,6 @@ struct SettingsPage: View {
 
     private func openControls() {
         store.page = .controls
-        store.phoneTab = "more"
-        store.phoneMore = .controls
     }
 
     private func button(_ label: LocalizedStringKey, _ icon: String, _ action: @escaping () -> Void) -> some View {
@@ -153,14 +150,12 @@ struct SettingsPage: View {
     private var display: some View {
         let mirrors = store.setting("mirror_size")?.string ?? "256"
         return Card("Display") {
-            if !phone {
-                SettingToggle(label: "Fullscreen", key: "fullscreen")
-                SettingSelect(label: "Window size", key: "resolution", options: [("auto", "Automatic"), ("1280x720", "1280 x 720"), ("1280x800", "1280 x 800 (Steam Deck)"), ("1366x768", "1366 x 768"), ("1600x900", "1600 x 900"), ("1920x1080", "1920 x 1080"), ("1920x1200", "1920 x 1200"), ("2560x1440", "2560 x 1440"), ("3440x1440", "3440 x 1440 (21:9)"), ("3840x2160", "3840 x 2160"), ("5120x1440", "5120 x 1440 (32:9)")])
-                SettingToggle(label: "16:9 HUD safe area", key: "hud_safe_area", help: "Centre the interface in a 16:9 area in very wide windows; off: OMSI 2's interface, anchored to the window edges")
-                SettingToggle(label: "V-sync", key: "vsync", fallback: true)
-            }
+            SettingToggle(label: "Fullscreen", key: "fullscreen")
+            SettingSelect(label: "Window size", key: "resolution", options: [("auto", "Automatic"), ("1280x720", "1280 x 720"), ("1280x800", "1280 x 800 (Steam Deck)"), ("1366x768", "1366 x 768"), ("1600x900", "1600 x 900"), ("1920x1080", "1920 x 1080"), ("1920x1200", "1920 x 1200"), ("2560x1440", "2560 x 1440"), ("3440x1440", "3440 x 1440 (21:9)"), ("3840x2160", "3840 x 2160"), ("5120x1440", "5120 x 1440 (32:9)")])
+            SettingToggle(label: "16:9 HUD safe area", key: "hud_safe_area", help: "Centre the interface in a 16:9 area in very wide windows; off: OMSI 2's interface, anchored to the window edges")
+            SettingToggle(label: "V-sync", key: "vsync", fallback: true)
             SettingToggle(label: "Simulation on its own thread", key: "sim_thread")
-            SettingSelect(label: "Frame limit", key: "max_fps", options: phone ? [("0", "Screen refresh rate"), ("30", "30 fps"), ("45", "45 fps"), ("60", "60 fps"), ("120", "120 fps (ProMotion)")] : Choices.maxFps)
+            SettingSelect(label: "Frame limit", key: "max_fps", options: Choices.maxFps)
             SectionTitle("World & memory").padding(.top, 8)
             SettingSelect(label: "View distance", key: "view_distance", options: Choices.viewDistance, heavy: { (Double($0) ?? 0) >= 2000 })
             SettingSelect(label: "Object distance", key: "max_obj_dist", options: Choices.objectDistance, heavy: { (Double($0) ?? 0) >= 1500 })
@@ -169,6 +164,7 @@ struct SettingsPage: View {
             SettingSelect(label: "Bus mirror refresh", key: "mirror_refresh", options: Choices.mirrorRefresh, fallback: "full", heavy: { $0 == "every" && mirrors != "0" })
             SettingToggle(label: "Mirror panels every frame", key: "mirror_hud_every_frame")
             SettingSelect(label: "Video memory", key: "video_memory", options: [("0", "Automatic"), ("1000", "1 GB"), ("1500", "1.5 GB"), ("2000", "2 GB"), ("3000", "3 GB"), ("4000", "4 GB"), ("6000", "6 GB"), ("8000", "8 GB"), ("12000", "12 GB"), ("16000", "16 GB")], help: "Everything the game keeps on the graphics card: textures, models and the picture itself. Automatic is nine tenths of the card.")
+            SettingToggle(label: "Lower texture quality to save video memory", key: "texture_vram_saver", fallback: false, help: "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.")
             SettingToggle(label: "Compress textures on loading", key: "texture_compression", fallback: true)
             SettingToggle(label: "DXT/BC textures stay compressed on the GPU", key: "gpu_texture_compression", fallback: true)
             SectionTitle("Profiles").padding(.top, 8)
@@ -180,25 +176,16 @@ struct SettingsPage: View {
 
     private var driving: some View {
         Card("Keyboard & mouse") {
-            if phone {
-                SectionTitle("Touch controls")
-                SettingSelect(label: "Door buttons", key: "touch_door_mode", options: [("standard", "Standard (physical doors)"), ("direct", "Direct OMSI triggers")])
-                SettingSlider(label: "Pedal length", key: "touch_pedal_length", range: 0.8 ... 1.6, step: 0.05, fallback: 1, round: 0.01) { pct($0) }
-                SettingSlider(label: "Pedal rest zone (a finger at the foot presses nothing)", key: "touch_pedal_deadzone", range: 0 ... 0.4, step: 0.01, fallback: 0.15, round: 0.01) { pct($0) }
-                SectionTitle("Keyboard & mouse").padding(.top, 8)
-            }
             SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "Custom controls (Controls page)"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")], fallback: "simple")
             SettingToggle(label: "Steering linearity (keys at OMSI's steady pace)", key: "steering_linear")
             SettingToggle(label: "Old Steering (the wheel stays, turn it back yourself)", key: "old_steering")
             SettingToggle(label: "Dynamic steering (slower keys at speed, OMSI's redSteerSpd)", key: "red_steer_spd")
-            if !phone {
-                SettingSlider(label: "Mouse steering sensitivity (O)", key: "mouse_sens", range: 0.1 ... 3, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
-                SettingSlider(label: "Mouse pedal strength", key: "mouse_pedal_strength", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
-                SettingToggle(label: "Smooth mouse steering (off: the wheel follows the cursor at once, as in OMSI)", key: "mouse_smooth", fallback: true)
-                SettingToggle(label: "The mouse works the pedals", key: "mouse_pedals", fallback: true, help: "Up the throttle, down the brake, as in OMSI; off: the mouse only steers, the pedals stay on the keys")
-                SettingToggle(label: "Hold the cursor while the mouse steers (off: the system's crosshair, kept inside the window whose edges are the lock; Windows, Linux)", key: "mouse_hold", fallback: true)
-                SettingToggle(label: "A right click ends the mouse steering (as in OMSI)", key: "mouse_right_off")
-            }
+            SettingSlider(label: "Mouse steering sensitivity (O)", key: "mouse_sens", range: 0.1 ... 3, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
+            SettingSlider(label: "Mouse pedal strength", key: "mouse_pedal_strength", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
+            SettingToggle(label: "Smooth mouse steering (off: the wheel follows the cursor at once, as in OMSI)", key: "mouse_smooth", fallback: true)
+            SettingToggle(label: "The mouse works the pedals", key: "mouse_pedals", fallback: true, help: "Up the throttle, down the brake, as in OMSI; off: the mouse only steers, the pedals stay on the keys")
+            SettingToggle(label: "Hold the cursor while the mouse steers (off: the system's crosshair, kept inside the window whose edges are the lock; Windows, Linux)", key: "mouse_hold", fallback: true)
+            SettingToggle(label: "A right click ends the mouse steering (as in OMSI)", key: "mouse_right_off")
             SettingToggle(label: "Indicators cancel themselves (as the bus's script does)", key: "blinker_cancel", fallback: true)
             SettingToggle(label: "The keyboard brake stays on until the throttle (as in OMSI)", key: "brake_hold", fallback: true)
             SettingSlider(label: "Pedal keys speed (100 % = OMSI)", key: "key_pedal_speed", range: 0.25 ... 2, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
@@ -210,20 +197,16 @@ struct SettingsPage: View {
 
     private var controllers: some View {
         Card("Game controllers") {
-            if !phone { button("Set up a wheel or pedals", "gamecontroller", openControls) }
+            button("Set up a wheel or pedals", "gamecontroller", openControls)
             SectionTitle("Wheel and pedals")
             SettingSlider(label: "Wheel rotation", key: "wheel_range", range: 180 ... 1800, step: 30, fallback: 900, round: 1) { deg($0) }
-            if !phone {
-                SettingSlider(label: "Full lock at", key: "wheel_lock", range: 0 ... 1800, step: 30, fallback: 0, round: 1, zeroBelow: 45) { $0 < 45 ? "OMSI" : deg($0) }
-                SettingSlider(label: "Cab wheel rotation", key: "cab_wheel_rotation", range: 0 ... 1800, step: 30, fallback: 0, round: 1, zeroBelow: 90) { $0 < 90 ? String(localized: "Automatic") : deg($0) }
-                SettingSlider(label: "Throttle pedal strength", key: "pedal_throttle", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }
-                SettingSlider(label: "Brake pedal strength", key: "pedal_brake", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }
-            }
+            SettingSlider(label: "Full lock at", key: "wheel_lock", range: 0 ... 1800, step: 30, fallback: 0, round: 1, zeroBelow: 45) { $0 < 45 ? "OMSI" : deg($0) }
+            SettingSlider(label: "Cab wheel rotation", key: "cab_wheel_rotation", range: 0 ... 1800, step: 30, fallback: 0, round: 1, zeroBelow: 90) { $0 < 90 ? String(localized: "Automatic") : deg($0) }
+            SettingSlider(label: "Throttle pedal strength", key: "pedal_throttle", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }
+            SettingSlider(label: "Brake pedal strength", key: "pedal_brake", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }
             SettingToggle(label: "H-pattern shifter: return to neutral when the gear is released", key: "momentary_gears")
-            if !phone {
-                SettingToggle(label: "Arrow keys switch the cameras with a wheel too (no glance)", key: "arrows_switch_cams", fallback: true)
-                SettingToggle(label: "Keep driving in the background", key: "ctrl_background")
-            }
+            SettingToggle(label: "Arrow keys switch the cameras with a wheel too (no glance)", key: "arrows_switch_cams", fallback: true)
+            SettingToggle(label: "Keep driving in the background", key: "ctrl_background")
             SectionTitle("Gamepad").padding(.top, 8)
             SettingSelect(label: "Gamepad type", key: "pad_type", options: [("auto", "Automatic"), ("xbox", "Xbox"), ("ps4", "PlayStation 4"), ("ps5", "PlayStation 5")])
             SettingToggle(label: "Default gamepad buttons (indicators, doors, views, gears, menu, pause)", key: "pad_buttons", fallback: true)
@@ -234,7 +217,7 @@ struct SettingsPage: View {
             SectionTitle("Force feedback").padding(.top, 8)
             SettingToggle(label: "Force feedback and vibration", key: "ff_enabled", fallback: true)
             SettingToggle(label: "Invert force feedback by default", key: "ff_invert")
-            if !phone { note("Wheels with a saved direction use their own setting under Controls → Game controllers.") }
+            note("Wheels with a saved direction use their own setting under Controls → Game controllers.")
             SettingSlider(label: "Road texture vibration", key: "ff_road_vib", range: 0 ... 4, step: 0.05, fallback: 1) { vibration($0) }
             SettingSlider(label: "Impact vibration", key: "ff_impact_vib", range: 0 ... 4, step: 0.05, fallback: 1) { vibration($0) }
             SettingSlider(label: "Engine vibration", key: "ff_engine_vib", range: 0 ... 4, step: 0.05, fallback: 1) { vibration($0) }
@@ -248,7 +231,7 @@ struct SettingsPage: View {
     // --- camera ----------------------------------------------------------------------------
 
     private var camera: some View {
-        let fovKey = !phone && store.flag("triple_screen") ? "triple_fov_deg" : "fov"
+        let fovKey = store.flag("triple_screen") ? "triple_fov_deg" : "fov"
         return Card("Driver's view") {
             SectionTitle("Seat position")
             SettingSlider(label: "Seat forward / back", key: "seat_y", range: -0.6 ... 0.6, step: 0.01, fallback: 0, round: 0.01) { signed($0 * 100, " cm") }
@@ -269,15 +252,11 @@ struct SettingsPage: View {
             SettingSlider(label: "Steering view response", key: "steer_look_response", range: 0.05 ... 1, step: 0.05, fallback: 0.25) { String(format: "%.0f ms", $0 * 1000) }
             SettingToggle(label: "Head moves with the bus", key: "head_movement", fallback: true)
             SettingToggle(label: "Camera glides between viewpoints", key: "driverview_smooth", fallback: true)
-            if !phone {
-                SettingToggle(label: "Right mouse button turns the view, Shift+right zooms (off: right zooms as in OMSI, the wheel button turns)", key: "alt_view", fallback: true)
-            }
+            SettingToggle(label: "Right mouse button turns the view, Shift+right zooms (off: right zooms as in OMSI, the wheel button turns)", key: "alt_view", fallback: true)
             SettingSelect(label: "Mirror panels on the screen", key: "mirror_hud", options: [("0", "Off"), ("2", "Left mirror"), ("1", "Right mirror"), ("3", "Left and right"), ("7", "Left, right and front")])
-            if !phone {
-                SettingToggle(label: "Precision mouse zoom (FOV curve instead of the linear way)", key: "precision_zoom")
-                SettingSlider(label: "Zoom on a key", key: "zoom_hold_amount", range: 0.2 ... 0.8, step: 0.05, fallback: 0.5) { String(format: "%.2f", 1 / max($0, 0.15)).replacingOccurrences(of: #"\.?0+$"#, with: "", options: .regularExpression) + "x" }
-                SettingToggle(label: "Zoom key stays", key: "zoom_hold_latch", help: "One press zooms in, the next zooms out; off: only while the key is held")
-            }
+            SettingToggle(label: "Precision mouse zoom (FOV curve instead of the linear way)", key: "precision_zoom")
+            SettingSlider(label: "Zoom on a key", key: "zoom_hold_amount", range: 0.2 ... 0.8, step: 0.05, fallback: 0.5) { String(format: "%.2f", 1 / max($0, 0.15)).replacingOccurrences(of: #"\.?0+$"#, with: "", options: .regularExpression) + "x" }
+            SettingToggle(label: "Zoom key stays", key: "zoom_hold_latch", help: "One press zooms in, the next zooms out; off: only while the key is held")
         }
     }
 
@@ -291,44 +270,42 @@ struct SettingsPage: View {
         Card("Outside views") {
             SettingToggle(label: "Camera collisions (outside view)", key: "camera_collision", fallback: true)
             SettingToggle(label: "Driver at the wheel (outside views)", key: "driver", fallback: true)
-            if !phone {
-                SectionTitle("Head tracking").padding(.top, 8)
-                SettingToggle(label: "Head tracking (native TrackIR / OpenTrack)", key: "head_tracking")
-                SectionTitle("Rotation").padding(.top, 8)
-                trackSlider("yaw", "Yaw sensitivity (left / right)")
-                trackSlider("pitch", "Pitch sensitivity (up / down)")
-                trackSlider("roll", "Roll sensitivity")
-                SettingToggle(label: "Invert yaw", key: "head_tracking_invert_yaw")
-                SettingToggle(label: "Invert pitch", key: "head_tracking_invert_pitch")
-                SettingToggle(label: "Invert roll", key: "head_tracking_invert_roll")
-                SectionTitle("Position").padding(.top, 8)
-                trackSlider("x", "X sensitivity (left / right)")
-                trackSlider("y", "Y sensitivity (up / down)")
-                trackSlider("z", "Z sensitivity (forward / back)")
-                SettingToggle(label: "Invert X", key: "head_tracking_invert_x")
-                SettingToggle(label: "Invert Y", key: "head_tracking_invert_y")
-                SettingToggle(label: "Invert Z", key: "head_tracking_invert_z")
-                button("Reset head-tracking axes", "arrow.counterclockwise") {
-                    var v: [String: Any] = [:]
-                    for a in Self.trackAxes {
-                        v["head_tracking_\(a)_sens"] = 15
-                        v["head_tracking_invert_\(a)"] = false
-                    }
-                    patch(v)
+            SectionTitle("Head tracking").padding(.top, 8)
+            SettingToggle(label: "Head tracking (native TrackIR / OpenTrack)", key: "head_tracking")
+            SectionTitle("Rotation").padding(.top, 8)
+            trackSlider("yaw", "Yaw sensitivity (left / right)")
+            trackSlider("pitch", "Pitch sensitivity (up / down)")
+            trackSlider("roll", "Roll sensitivity")
+            SettingToggle(label: "Invert yaw", key: "head_tracking_invert_yaw")
+            SettingToggle(label: "Invert pitch", key: "head_tracking_invert_pitch")
+            SettingToggle(label: "Invert roll", key: "head_tracking_invert_roll")
+            SectionTitle("Position").padding(.top, 8)
+            trackSlider("x", "X sensitivity (left / right)")
+            trackSlider("y", "Y sensitivity (up / down)")
+            trackSlider("z", "Z sensitivity (forward / back)")
+            SettingToggle(label: "Invert X", key: "head_tracking_invert_x")
+            SettingToggle(label: "Invert Y", key: "head_tracking_invert_y")
+            SettingToggle(label: "Invert Z", key: "head_tracking_invert_z")
+            button("Reset head-tracking axes", "arrow.counterclockwise") {
+                var v: [String: Any] = [:]
+                for a in Self.trackAxes {
+                    v["head_tracking_\(a)_sens"] = 15
+                    v["head_tracking_invert_\(a)"] = false
                 }
-                SectionTitle("Triple screen").padding(.top, 8)
-                SettingToggle(label: "Three screen projections", key: "triple_screen")
-                SettingToggle(label: "Span three monitors at startup", key: "triple_span", fallback: true)
-                SettingToggle(label: "HUD on centre screen", key: "triple_hud_center", fallback: true)
-                if store.flag("triple_screen") {
-                    note("Three equal screens in a horizontal row. OpenXR takes priority.")
-                    SettingSlider(label: "Visible width of one panel", key: "triple_width_mm", range: 200 ... 2000, step: 10, fallback: 600) { mm($0) }
-                    SettingSlider(label: "Eye to centre screen", key: "triple_distance_mm", range: 200 ... 3000, step: 10, fallback: 650, also: ["triple_fov_deg": 0]) { mm($0) }
-                    SettingSlider(label: "Both frames at each join", key: "triple_bezel_mm", range: 0 ... 100, step: 1, fallback: 0) { mm($0) }
-                    SettingSlider(label: "Left screen inward angle", key: "triple_left_angle_deg", range: 0 ... 90, step: 1, fallback: 45) { deg($0) }
-                    SettingSlider(label: "Right screen inward angle", key: "triple_right_angle_deg", range: 0 ... 90, step: 1, fallback: 45) { deg($0) }
-                    SettingSlider(label: "Eye above screen centre", key: "triple_eye_height_mm", range: -500 ... 500, step: 1, fallback: 0) { mm($0) }
-                }
+                patch(v)
+            }
+            SectionTitle("Triple screen").padding(.top, 8)
+            SettingToggle(label: "Three screen projections", key: "triple_screen")
+            SettingToggle(label: "Span three monitors at startup", key: "triple_span", fallback: true)
+            SettingToggle(label: "HUD on centre screen", key: "triple_hud_center", fallback: true)
+            if store.flag("triple_screen") {
+                note("Three equal screens in a horizontal row. OpenXR takes priority.")
+                SettingSlider(label: "Visible width of one panel", key: "triple_width_mm", range: 200 ... 2000, step: 10, fallback: 600) { mm($0) }
+                SettingSlider(label: "Eye to centre screen", key: "triple_distance_mm", range: 200 ... 3000, step: 10, fallback: 650, also: ["triple_fov_deg": 0]) { mm($0) }
+                SettingSlider(label: "Both frames at each join", key: "triple_bezel_mm", range: 0 ... 100, step: 1, fallback: 0) { mm($0) }
+                SettingSlider(label: "Left screen inward angle", key: "triple_left_angle_deg", range: 0 ... 90, step: 1, fallback: 45) { deg($0) }
+                SettingSlider(label: "Right screen inward angle", key: "triple_right_angle_deg", range: 0 ... 90, step: 1, fallback: 45) { deg($0) }
+                SettingSlider(label: "Eye above screen centre", key: "triple_eye_height_mm", range: -500 ... 500, step: 1, fallback: 0) { mm($0) }
             }
         }
     }
@@ -407,25 +384,23 @@ struct SettingsPage: View {
             if !languages.isEmpty {
                 SettingSelect(label: "Language", key: "language", options: languages)
             }
-            if !phone {
-                SettingToggle(label: "Translate the remaining texts automatically (offline, downloads 620 MB once)", key: "machine_translation")
-                SettingToggle(label: "The launcher rests while a game runs (gives the graphics card to the game)", key: "launcher_rest", fallback: true)
-                SettingToggle(label: "Discord Rich Presence", key: "discord_status", fallback: false, help: "Shows the launcher or your map, bus, line and multiplayer status in Discord.")
-                if store.flag("discord_status") {
-                    SettingToggle(label: "Discord: the map", key: "discord_map", fallback: true)
-                    SettingToggle(label: "Discord: the bus", key: "discord_bus", fallback: true)
-                    SettingToggle(label: "Discord: the line and tour", key: "discord_line", fallback: true)
-                    SettingToggle(label: "Discord: the next stop and the delay", key: "discord_stop", fallback: true)
-                    SettingToggle(label: "Discord: multiplayer and the number of players", key: "discord_players", fallback: true)
-                    SettingToggle(label: "Discord: buttons to the website and the community", key: "discord_buttons", fallback: true)
-                }
-                SettingToggle(label: "Voice chat in multiplayer", key: "voice_enabled", fallback: false, help: "Hold the nearby (V) or radio (B) key to talk. The microphone is used only while a key is held; nothing is recorded")
+            SettingToggle(label: "Translate the remaining texts automatically (offline, downloads 620 MB once)", key: "machine_translation")
+            SettingToggle(label: "The launcher rests while a game runs (gives the graphics card to the game)", key: "launcher_rest", fallback: true)
+            SettingToggle(label: "Discord Rich Presence", key: "discord_status", fallback: false, help: "Shows the launcher or your map, bus, line and multiplayer status in Discord.")
+            if store.flag("discord_status") {
+                SettingToggle(label: "Discord: the map", key: "discord_map", fallback: true)
+                SettingToggle(label: "Discord: the bus", key: "discord_bus", fallback: true)
+                SettingToggle(label: "Discord: the line and tour", key: "discord_line", fallback: true)
+                SettingToggle(label: "Discord: the next stop and the delay", key: "discord_stop", fallback: true)
+                SettingToggle(label: "Discord: multiplayer and the number of players", key: "discord_players", fallback: true)
+                SettingToggle(label: "Discord: buttons to the website and the community", key: "discord_buttons", fallback: true)
             }
+            SettingToggle(label: "Voice chat in multiplayer", key: "voice_enabled", fallback: false, help: "Hold the nearby (V) or radio (B) key to talk. The microphone is used only while a key is held; nothing is recorded")
             SettingToggle(label: "Disable plugins", key: "disable_plugins", fallback: true, help: "Starts the next game without Lua or legacy OMSI plugins, including vehicle plugins. Plugin features will be unavailable. Normal bus scripts still run.")
             SettingSlider(label: "Game interface size", key: "ui_scale", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pct($0) }
             SettingToggle(label: "Interface grows with the window", key: "ui_scale_window", fallback: true)
             SettingSlider(label: "Interface opacity", key: "ui_opacity", range: 0.2 ... 1, step: 0.05, fallback: 0.85, round: 0.01) { pct($0) }
-            if !phone { SettingToggle(label: "Name of the button under the mouse", key: "tooltips", fallback: true) }
+            SettingToggle(label: "Name of the button under the mouse", key: "tooltips", fallback: true)
             SettingToggle(label: "Frame rate in the corner", key: "show_fps")
             SettingSelect(label: "Performance details", key: "perf_overlay", options: [("off", "Off"), ("compact", "Compact"), ("detailed", "Detailed")])
             SettingToggle(label: "Notes in the top-left corner", key: "notes", fallback: true)
@@ -451,7 +426,7 @@ struct SettingsPage: View {
             SettingToggle(label: "3D buildings on the map", key: "nav_3d", fallback: true)
             SettingToggle(label: "Navigator as a widget (drag it anywhere, size it at its corner)", key: "nav_widget", fallback: true)
             SettingSlider(label: "Navigator size", key: "nav_size", range: 0.6 ... 2, step: 0.05, fallback: 1) { String(format: "%.0f %%", $0 * 100) }
-            CornerRow(fallback: phone ? "top-center" : "bottom-left", phone: phone)
+            CornerRow(fallback: "bottom-left")
         }
     }
 
@@ -562,7 +537,6 @@ enum Choices {
 struct CornerRow: View {
     @Environment(LauncherStore.self) private var store
     var fallback: String
-    var phone = false
 
     var body: some View {
         let cur = store.setting("navigator_corner")?.string ?? fallback
@@ -570,16 +544,11 @@ struct CornerRow: View {
             HStack {
                 Spacer(minLength: 0)
                 Grid(horizontalSpacing: 6, verticalSpacing: 6) {
-                    if phone {
-                        GridRow { corner("top-left", "Top left", cur); corner("top-center", "Centre", cur); corner("top-right", "Top right", cur) }
-                        GridRow { corner("bottom-left", "Bottom left", cur); Color.clear; corner("bottom-right", "Bottom right", cur) }
-                    } else {
-                        GridRow { corner("top-left", "Top left", cur); corner("top-right", "Top right", cur) }
-                        GridRow { corner("bottom-left", "Bottom left", cur); corner("bottom-right", "Bottom right", cur) }
-                    }
+                    GridRow { corner("top-left", "Top left", cur); corner("top-right", "Top right", cur) }
+                    GridRow { corner("bottom-left", "Bottom left", cur); corner("bottom-right", "Bottom right", cur) }
                 }
                 .padding(5)
-                .frame(width: phone ? 150 : 110, height: 64)
+                .frame(width: 110, height: 64)
                 .background(Theme.surface2, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
             }
         }

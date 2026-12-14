@@ -164,46 +164,33 @@ impl App {
             && t.throttle_r.w > 0.0
             && t.buttons.iter().any(|b| matches!(b.btn, Btn::Gear(..)));
         if driving {
-            if !t.tilt {
-                let c = t.wheel_c;
-                let r = t.wheel_r;
-                // every part is drawn once, side by side, never one see-through shape over
-                // another (that showed as darker patches where they crossed)
-                use std::f32::consts::{FRAC_PI_2, PI, TAU};
-                let (rim_in, hub) = (r - 12.0 * u, 16.0 * u);
-                let part = Color::rgba(230, 230, 230, if t.steering { 0.95 } else { 0.8 });
-                pt.circle(c, rim_in, panel_bg);
-                // the spokes turn with the wheel (to the settings' lock, see `touch_lock_angle`)
-                let a0 = t.steer * lock_angle;
-                let half = 3.5 * u;
-                for k in 0..3 {
-                    let a = a0 + FRAC_PI_2 + k as f32 * TAU / 3.0 + PI;
-                    let d = Vec2::new(a.cos(), a.sin());
-                    let n = Vec2::new(-d.y, d.x) * half;
-                    // from the hub's edge to the rim's inner edge
-                    let (p0, p1) = (
-                        c + d * hub,
-                        c + d * (rim_in * rim_in - half * half).max(0.0).sqrt(),
-                    );
-                    pt.convex(&[p0 + n, p1 + n, p1 - n, p0 - n], part);
-                }
-                pt.circle(c, hub, part);
-                // the rim, with the top mark in its gap
-                let top = a0 - FRAC_PI_2;
-                pt.arc(c, rim_in, r, top + 0.12, top + TAU - 0.12, part);
-                pt.arc(c, rim_in, r, top - 0.12, top + 0.12, PANEL_ON);
-            } else {
-                pt.text(
-                    atlas,
-                    fonts,
-                    &omsi_ui::tr("TILT"),
-                    14.0 * u,
-                    Weight::Bold,
-                    t.wheel_c,
-                    Align::Center,
-                    DIM,
+            let c = t.wheel_c;
+            let r = t.wheel_r;
+            // every part is drawn once, side by side, never one see-through shape over
+            // another (that showed as darker patches where they crossed)
+            use std::f32::consts::{FRAC_PI_2, PI, TAU};
+            let (rim_in, hub) = (r - 12.0 * u, 16.0 * u);
+            let part = Color::rgba(230, 230, 230, if t.steering { 0.95 } else { 0.8 });
+            pt.circle(c, rim_in, panel_bg);
+            // the spokes turn with the wheel (to the settings' lock, see `touch_lock_angle`)
+            let a0 = t.steer * lock_angle;
+            let half = 3.5 * u;
+            for k in 0..3 {
+                let a = a0 + FRAC_PI_2 + k as f32 * TAU / 3.0 + PI;
+                let d = Vec2::new(a.cos(), a.sin());
+                let n = Vec2::new(-d.y, d.x) * half;
+                // from the hub's edge to the rim's inner edge
+                let (p0, p1) = (
+                    c + d * hub,
+                    c + d * (rim_in * rim_in - half * half).max(0.0).sqrt(),
                 );
+                pt.convex(&[p0 + n, p1 + n, p1 - n, p0 - n], part);
             }
+            pt.circle(c, hub, part);
+            // the rim, with the top mark in its gap
+            let top = a0 - FRAC_PI_2;
+            pt.arc(c, rim_in, r, top + 0.12, top + TAU - 0.12, part);
+            pt.arc(c, rim_in, r, top - 0.12, top + 0.12, PANEL_ON);
             for (r, v, name) in [
                 (t.clutch_r, t.clutch, "CLUTCH"),
                 (t.brake_r, t.brake, "BRAKE"),
@@ -447,7 +434,7 @@ impl Touch {
             speed,
             language: omsi_ui::i18n::language(),
             pedals: [self.steer, self.throttle, self.brake, self.clutch],
-            flags: [self.steering, self.tilt, self.panel, self.hidden],
+            flags: [self.steering, self.panel, self.hidden],
             wheel: (self.wheel_c, self.wheel_r),
             rects: [self.throttle_r, self.brake_r, self.clutch_r],
             stick: (self.stick_c, self.stick_r, self.stick_at),
@@ -495,7 +482,7 @@ pub(super) struct Look {
     speed: Option<String>,
     language: String,
     pedals: [f32; 4],
-    flags: [bool; 4],
+    flags: [bool; 3],
     wheel: (Vec2, f32),
     rects: [Rect; 3],
     stick: (Vec2, f32, Option<(Vec2, Vec2)>),

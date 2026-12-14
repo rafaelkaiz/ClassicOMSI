@@ -221,8 +221,8 @@ game asks for first. The others follow, so a machine without it still starts.
 | Platform | Automatic tries |
 | --- | --- |
 | Windows | DirectX 12, Vulkan, OpenGL, ANGLE (Vulkan first with a discrete AMD Radeon) |
-| Linux, Android | Vulkan, then OpenGL |
-| Mac, iPhone, iPad | always Metal |
+| Linux | Vulkan, then OpenGL |
+| Mac | always Metal |
 
 After a lost device on Vulkan, *Automatic* keeps to DirectX 12 on that machine until the next
 version, or until `~/.classicomsi/vulkan-lost` is deleted.
