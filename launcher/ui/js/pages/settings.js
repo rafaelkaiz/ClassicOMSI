@@ -407,9 +407,9 @@ function CornerRow() {
   const cur = S.settings.navigator_corner || 'bottom-left';
   return html`<div class="setting-row">
     <${Name} label="Corner" />
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:110px;height:64px;padding:5px;border-radius:6px;border:1px solid var(--line);background:var(--surface-2)">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;width:110px;height:64px;padding:5px;border:1px solid var(--line);background:var(--surface-2)">
       ${CORNERS.map(([v, label]) => html`<button type="button" title=${t(label)} aria-label=${t(label)} aria-pressed=${cur === v}
-        style=${`border:0;border-radius:3px;cursor:pointer;background:${cur === v ? 'var(--accent)' : 'var(--surface-3)'}`}
+        style=${`border:0;cursor:pointer;background:${cur === v ? 'var(--accent)' : 'var(--surface-3)'}`}
         onClick=${() => saveSettings({ navigator_corner: v })}></button>`)}
     </div>
   </div>`;

@@ -34,11 +34,10 @@ export function DriveMode() {
       <div class="muted small">${t('The session is selected, not connected yet. Choose your bus and press Join and drive.')}</div>
       ${mapMissing && html`<div class="muted small">${t('The server plays {}, which is not installed here: it is fetched from the server on joining.', [mapName(remoteMap)])}</div>`}
     </div><${Button} small kind="ghost" label="Cancel" onClick=${cancelSession} /></div></${Notice}>` : html`
-      <div class="drive-mode-title small muted">${t('Play mode')}</div>
       <div class="drive-mode-toolbar">
         <div class="drive-mode-options" role="radiogroup" aria-label=${t('Play mode')}>
           ${[['off', 'Solo driving', 'Drive on your own without creating a room.', 'user'], ['host', 'Invite friends', 'Host your selected map, bus and duty. Share the code after starting.', 'users']].map(([value, label, hint, icon]) => html`
-            <label title=${t(hint)} class=${'drive-mode-option' + ((mode || 'off') === value ? ' selected' : '')}>
+            <label title=${t(hint)} class=${'drive-mode-option' + ((mode || 'off') === value ? ' on' : '')}>
               <input type="radio" name="drive-play-mode" value=${value} checked=${(mode || 'off') === value} onChange=${() => select(value)} />
               <${Icon} name=${icon} size=${18} /><strong>${t(label)}</strong>
             </label>`)}

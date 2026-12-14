@@ -26,8 +26,8 @@ import { ChangelogDialog } from './changelog.js';
 import { onDrop, inTauri, call } from './api.js';
 
 const GROUPS = [
-  ['Play', [['drive', 'Drive', 'bus', DrivePage], ['depot', 'Depot', 'garage', DepotPage], ['multiplayer', 'Servers', 'globe', MultiplayerPage], ['games', 'Running games', 'gamepad', GamesPage]]],
-  ['Content', [['mods', 'Mods', 'puzzle', ModsPage], ['plugins', 'Plugins', 'power', PluginsPage], ['timetable', 'Timetable', 'clock', TimetablePage], ['addons', 'Add-ons', 'globe', AddonsPage]]],
+  ['Play', [['drive', 'Drive', 'bus', DrivePage], ['depot', 'Depot', 'garage', DepotPage], ['multiplayer', 'Servers', 'servers', MultiplayerPage], ['games', 'Running games', 'running', GamesPage]]],
+  ['Content', [['mods', 'Mods', 'puzzle', ModsPage], ['plugins', 'Plugins', 'power', PluginsPage], ['timetable', 'Timetable', 'timetable', TimetablePage], ['addons', 'Add-ons', 'box', AddonsPage]]],
   ['Options', [['settings', 'Settings', 'sliders', SettingsPage], ['controls', 'Controls', 'keyboard', ControlsPage], ['setup', 'Setup', 'folder', SetupPage]]],
   ['Help', [['tutorials', 'Tutorials', 'book', TutorialsPage], ['troubleshoot', 'Troubleshooting', 'alert', TroubleshootPage]]],
 ];
@@ -46,7 +46,7 @@ function Sidebar() {
     remember('sidebar', icons ? 'full' : 'icons');
   };
   return html`<nav class=${'sidebar' + (icons ? ' icons' : '')}>
-    <div class="brand"><img src="logo.svg" alt="" /><div><b>ClassicOMSI</b><small>${t('Launcher')} ${s.boot?.version || ''}</small></div></div>
+    <div class="brand"><img class="wordmark on-dark" src="classicomsi-wordmark-light.svg" alt="ClassicOMSI" /><img class="wordmark on-light" src="classicomsi-wordmark-dark.svg" alt="ClassicOMSI" /><img class="mark" src="logo.svg" alt="ClassicOMSI" /><small>${t('Launcher')} ${s.boot?.version || ''}</small></div>
     ${GROUPS.map(([title, pages]) => html`<div class="nav-group" role="group" aria-label=${t(title)}>
       <div class="nav-title">${t(title)}</div>
       ${pages.map(([id, label, icon]) => {

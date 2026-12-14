@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A name, logos and colour of its own**: ClassicOMSI is green. Its settings are in `~/.classicomsi` and it
   installs beside openOMSI, so both can be used on one computer.
 - **No connection to openOMSI's "playing now" counter, Discord application or updates.**
+- **The launcher's folder in `%LOCALAPPDATA%` is called `ClassicOMSI`** rather than `io.github.turbo-devv.classicomsi.launcher`.
+  What was in the old one is moved over the first time.
 - **Textures keep their full quality.** They lose it to save video memory only with the new option *Lower texture quality to
   save video memory*, which is off. ([openOMSI #4829](https://github.com/openOMSI-org/openOMSI/pull/4829), [@thibautgnt](https://github.com/thibautgnt))
 - **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
@@ -30,8 +32,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and orange, and arrows to turn the pages both ways. The AI driver and the emergency call have their tiles but are
   always greyed, for the game has neither. The pump and the wash are greyed away from a petrol station. The city map and the
   wash are on the second page, the player list and the administration on the third.
-- **The launcher's folder in `%LOCALAPPDATA%` is called `ClassicOMSI`** rather than `io.github.turbo-devv.classicomsi.launcher`.
-  What was in the old one is moved over the first time.
+- **A flat launcher in black and green** (white and green in the light look): square corners, no shadows, the wordmark at
+  the top of the menu, the current choice on a green background, and 65 new icons of its own with a green part.
 - **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
   still work on a touch screen of a computer (`OMSI_TOUCH`).
 
