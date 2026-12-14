@@ -255,6 +255,7 @@ impl App {
                         crate::touch::composite(&mut px, &over);
                     }
                 }
+                px.chunks_exact_mut(4).for_each(|p| p[3] = 255);
                 image::save_buffer(
                     &path,
                     &px,
