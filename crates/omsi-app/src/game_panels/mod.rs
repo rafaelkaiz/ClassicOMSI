@@ -56,7 +56,7 @@ pub(crate) struct GamePanels {
     /// Where the map camera's click asks to move the bus to.
     pub(crate) move_to: Option<glam::DVec3>,
     pub(crate) take: Option<u64>,
-    pub(crate) teleport: Option<teleport::Teleport>,
+    pub(crate) teleport: Option<omsi_map::spots::Spots>,
 }
 
 impl GamePanels {
@@ -374,7 +374,7 @@ impl crate::App {
                     .game_panels
                     .teleport
                     .as_ref()
-                    .map(|t| t.panel(pal)),
+                    .map(|t| teleport::panel(t, pal)),
             ),
             (
                 "radio",

@@ -285,7 +285,7 @@ fn preview() {
         omsi_ui::theme::with_palette(pal, || {
             picture(
                 &format!("game-panels-teleport-{name}.png"),
-                &[(teleport.panel(pal), Some("spot 4"))],
+                &[(teleport::panel(&teleport, pal), Some("spot 4"))],
             );
         });
     }

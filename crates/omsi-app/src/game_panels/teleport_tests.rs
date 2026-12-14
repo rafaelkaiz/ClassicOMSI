@@ -1,7 +1,8 @@
 use super::*;
+use omsi_map::spots::Spot;
 
-pub(crate) fn window(names: &[&str]) -> Teleport {
-    Teleport {
+pub(crate) fn window(names: &[&str]) -> Spots {
+    Spots {
         spots: names
             .iter()
             .enumerate()
@@ -15,7 +16,7 @@ pub(crate) fn window(names: &[&str]) -> Teleport {
     }
 }
 
-fn many(n: usize) -> Teleport {
+fn many(n: usize) -> Spots {
     let names: Vec<String> = (0..n).map(|i| format!("Stop {i:02}")).collect();
     window(&names.iter().map(String::as_str).collect::<Vec<_>>())
 }
@@ -25,8 +26,8 @@ fn app() -> crate::App {
     crate::assemble_app(args, Default::default())
 }
 
-fn hits(t: &Teleport) -> Vec<String> {
-    let laid = omsi_plugin_ui::layout(&t.panel(Palette::CLASSICOMSI), &omsi_ui::Fonts::new(), 1.0);
+fn hits(t: &Spots) -> Vec<String> {
+    let laid = omsi_plugin_ui::layout(&panel(t, Palette::CLASSICOMSI), &omsi_ui::Fonts::new(), 1.0);
     laid.hits.iter().filter_map(|h| h.element.clone()).collect()
 }
 
@@ -97,8 +98,7 @@ fn the_bus_is_sent_only_once_a_place_is_chosen() {
 #[test]
 fn the_window_keeps_its_height_while_searching() {
     let fonts = omsi_ui::Fonts::new();
-    let height =
-        |t: &Teleport| omsi_plugin_ui::layout(&t.panel(Palette::CLASSICOMSI), &fonts, 1.0).h;
+    let height = |t: &Spots| omsi_plugin_ui::layout(&panel(t, Palette::CLASSICOMSI), &fonts, 1.0).h;
     let mut t = many(9);
     let full = height(&t);
     t.search("Stop 03");

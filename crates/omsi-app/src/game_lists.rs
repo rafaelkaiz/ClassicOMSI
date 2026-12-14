@@ -327,33 +327,6 @@ fn bus_label(name: &str) -> String {
 }
 
 /// Numbers inside names sort as numbers (DL9 before DL10), case does not matter.
-/// The map's entry points by name, in the order Omsi.exe's list shows them: each name once
-/// with its places in global.cfg's order (an entry point without a name stands alone).
-fn spot_groups(points: &[omsi_map::global::EntryPoint]) -> Vec<(Option<String>, Vec<usize>)> {
-    let mut groups: Vec<(Option<String>, Vec<usize>)> = Vec::new();
-    for (i, e) in points.iter().enumerate() {
-        let name = e.name.trim();
-        if name.is_empty() {
-            groups.push((None, vec![i]));
-        } else if let Some(g) = groups.iter_mut().find(|g| {
-            g.0.as_deref()
-                .is_some_and(|n| n.to_lowercase() == name.to_lowercase())
-        }) {
-            g.1.push(i);
-        } else {
-            groups.push((Some(name.to_string()), vec![i]));
-        }
-    }
-    // (the nameless ones after the names, in their own order)
-    groups.sort_by(|a, b| match (&a.0, &b.0) {
-        (Some(x), Some(y)) => omsi_cfg::collate::windows_cmp(x, y),
-        (Some(_), None) => std::cmp::Ordering::Less,
-        (None, Some(_)) => std::cmp::Ordering::Greater,
-        (None, None) => a.1[0].cmp(&b.1[0]),
-    });
-    groups
-}
-
 /// Does a vehicle stand on entry point `ep`: the player's own bus, an AI vehicle or a LAN
 /// player's (the bus put down there, with half a metre to spare, would touch it)?
 fn spot_taken(app: &App, w: &omsi_scene::World, ep: &omsi_map::global::EntryPoint) -> bool {
@@ -381,13 +354,13 @@ fn spot_taken(app: &App, w: &omsi_scene::World, ep: &omsi_map::global::EntryPoin
 
 /// The map's entry points as OMSI's list shows them: a name once, in its order, and left out
 /// where every place of it is taken; `metres` from the bus to its first free place.
-pub(crate) fn free_spots(app: &App) -> Vec<crate::game_panels::teleport::Spot> {
+pub(crate) fn free_spots(app: &App) -> Vec<omsi_map::spots::Spot> {
     let Some(w) = app.world.as_ref() else {
         return Vec::new();
     };
     let points = &w.global.entry_points;
     let bus = app.player.as_ref().map(|p| p.vehicle.position);
-    spot_groups(points)
+    omsi_map::spots::spot_groups(points)
         .into_iter()
         .filter_map(|(name, places)| {
             let free = places
@@ -400,7 +373,7 @@ pub(crate) fn free_spots(app: &App) -> Vec<crate::game_panels::teleport::Spot> {
             let metres = bus
                 .zip(w.entry_point_place(&points[free]))
                 .map(|(b, (at, _))| b.truncate().distance(at.truncate()));
-            Some(crate::game_panels::teleport::Spot {
+            Some(omsi_map::spots::Spot {
                 name,
                 first: places[0],
                 metres,
@@ -419,7 +392,7 @@ pub(crate) fn teleport_to_spot(app: &mut App, first: usize) {
         w.index();
         // the first place of that name nobody stands on, in global.cfg's order: as
         // in OMSI, choosing the name again moves the bus on to the next one
-        let (_, places) = spot_groups(&w.global.entry_points)
+        let (_, places) = omsi_map::spots::spot_groups(&w.global.entry_points)
             .into_iter()
             .find(|(_, p)| p.contains(&first))?;
         let free = places
@@ -2091,7 +2064,7 @@ mod tests {
             ep("ab"),
             ep("Nordspitze Bauernhof"),
         ];
-        let groups = super::spot_groups(&points);
+        let groups = omsi_map::spots::spot_groups(&points);
         let names: Vec<Option<&str>> = groups.iter().map(|g| g.0.as_deref()).collect();
         assert_eq!(
             names,
