@@ -68,6 +68,11 @@ pub struct Palette {
     pub accent_hover: Color,
     pub accent_ink: Color,
     pub danger_2: Color,
+    /// The current choice (a category, the card of the keyboard), its text and its icon's
+    /// accent part.
+    pub pick: Color,
+    pub pick_ink: Color,
+    pub pick_accent: Color,
     /// The corners of a panel (points).
     pub radius: f32,
     /// Panels of frosted glass rather than solid ones.
@@ -85,30 +90,33 @@ impl Palette {
         text_soft: Color::rgba(200, 200, 200, 1.0),
         text_dim: Color::rgba(142, 142, 142, 1.0),
         text_faint: Color::rgba(96, 96, 96, 1.0),
-        rail: Color::rgba(18, 18, 18, 1.0),
-        panel: Color::rgba(22, 22, 22, 1.0),
-        field: Color::rgba(31, 31, 31, 1.0),
-        hover: Color::rgba(38, 38, 38, 1.0),
-        selected: Color::rgba(44, 44, 44, 1.0),
+        rail: Color::rgba(0, 0, 0, 1.0),
+        panel: Color::rgba(24, 24, 24, 1.0),
+        field: Color::rgba(35, 35, 35, 1.0),
+        hover: Color::rgba(40, 40, 40, 1.0),
+        selected: Color::rgba(48, 48, 48, 1.0),
         edge: Color::rgba(255, 255, 255, 0.06),
-        bg: Color::rgba(18, 18, 18, 1.0),
-        sidebar: Color::rgba(23, 23, 23, 1.0),
-        surface: Color::rgba(28, 28, 28, 1.0),
-        surface_2: Color::rgba(37, 37, 37, 1.0),
-        surface_3: Color::rgba(47, 47, 47, 1.0),
-        ink: Color::rgba(237, 237, 237, 1.0),
-        ink_2: Color::rgba(184, 184, 184, 1.0),
-        ink_muted: Color::rgba(138, 138, 138, 1.0),
+        bg: Color::rgba(15, 15, 15, 1.0),
+        sidebar: Color::rgba(0, 0, 0, 1.0),
+        surface: Color::rgba(24, 24, 24, 1.0),
+        surface_2: Color::rgba(35, 35, 35, 1.0),
+        surface_3: Color::rgba(48, 48, 48, 1.0),
+        ink: Color::rgba(255, 255, 255, 1.0),
+        ink_2: Color::rgba(196, 196, 196, 1.0),
+        ink_muted: Color::rgba(140, 140, 140, 1.0),
         accent_hover: Color::rgba(88, 203, 122, 1.0),
-        accent_ink: Color::rgba(6, 23, 12, 1.0),
+        accent_ink: Color::rgba(4, 20, 10, 1.0),
         danger_2: Color::rgba(229, 83, 75, 1.0),
-        radius: 8.0,
+        pick: Color::rgba(28, 107, 56, 1.0),
+        pick_ink: Color::WHITE,
+        pick_accent: Color::rgba(143, 240, 174, 1.0),
+        radius: 0.0,
         glass: None,
     };
 
     /// ClassicOMSI's light look (the setting `ui_theme` "light").
     pub const LIGHT: Palette = Palette {
-        accent: Color::rgba(30, 142, 69, 1.0),
+        accent: Color::rgba(24, 128, 64, 1.0),
         accent_2: Color::rgba(52, 116, 184, 1.0),
         danger: Color::rgba(188, 54, 48, 1.0),
         ok: Color::rgba(42, 132, 62, 1.0),
@@ -117,24 +125,27 @@ impl Palette {
         text_soft: Color::rgba(72, 72, 72, 1.0),
         text_dim: Color::rgba(104, 104, 104, 1.0),
         text_faint: Color::rgba(136, 136, 136, 1.0),
-        rail: Color::rgba(239, 239, 239, 1.0),
-        panel: Color::rgba(252, 252, 252, 1.0),
-        field: Color::rgba(246, 246, 246, 1.0),
-        hover: Color::rgba(234, 234, 234, 1.0),
-        selected: Color::rgba(224, 224, 224, 1.0),
+        rail: Color::rgba(255, 255, 255, 1.0),
+        panel: Color::rgba(255, 255, 255, 1.0),
+        field: Color::rgba(238, 242, 239, 1.0),
+        hover: Color::rgba(228, 234, 230, 1.0),
+        selected: Color::rgba(223, 230, 225, 1.0),
         edge: Color::rgba(0, 0, 0, 0.12),
-        bg: Color::rgba(247, 247, 247, 1.0),
-        sidebar: Color::rgba(239, 239, 239, 1.0),
+        bg: Color::rgba(244, 246, 244, 1.0),
+        sidebar: Color::rgba(255, 255, 255, 1.0),
         surface: Color::rgba(255, 255, 255, 1.0),
-        surface_2: Color::rgba(242, 242, 242, 1.0),
-        surface_3: Color::rgba(230, 230, 230, 1.0),
-        ink: Color::rgba(28, 28, 28, 1.0),
-        ink_2: Color::rgba(76, 76, 76, 1.0),
-        ink_muted: Color::rgba(112, 112, 112, 1.0),
-        accent_hover: Color::rgba(40, 160, 82, 1.0),
-        accent_ink: Color::rgba(3, 18, 8, 1.0),
+        surface_2: Color::rgba(238, 242, 239, 1.0),
+        surface_3: Color::rgba(223, 230, 225, 1.0),
+        ink: Color::rgba(16, 21, 18, 1.0),
+        ink_2: Color::rgba(61, 72, 65, 1.0),
+        ink_muted: Color::rgba(103, 115, 107, 1.0),
+        accent_hover: Color::rgba(18, 106, 52, 1.0),
+        accent_ink: Color::rgba(255, 255, 255, 1.0),
         danger_2: Color::rgba(203, 62, 55, 1.0),
-        radius: 8.0,
+        pick: Color::rgba(24, 128, 64, 1.0),
+        pick_ink: Color::WHITE,
+        pick_accent: Color::WHITE,
+        radius: 0.0,
         glass: None,
     };
 
@@ -167,6 +178,9 @@ impl Palette {
             "accent_hover" => &mut self.accent_hover,
             "accent_ink" => &mut self.accent_ink,
             "danger_2" => &mut self.danger_2,
+            "pick" => &mut self.pick,
+            "pick_ink" => &mut self.pick_ink,
+            "pick_accent" => &mut self.pick_accent,
             _ => return None,
         })
     }
@@ -180,6 +194,7 @@ impl Palette {
         given: impl IntoIterator<Item = (&'a str, Color)>,
     ) -> (Palette, Vec<&'a str>) {
         let mut p = base;
+        p.radius = THEME_RADIUS;
         let mut set: Vec<&str> = Vec::new();
         let mut unknown = Vec::new();
         for (name, c) in given {
@@ -192,7 +207,7 @@ impl Palette {
             }
         }
         // (what follows what when it was not given itself)
-        const FOLLOWS: [(&str, &str); 13] = [
+        const FOLLOWS: [(&str, &str); 15] = [
             ("rail", "bg"),
             ("sidebar", "bg"),
             ("panel", "surface"),
@@ -206,6 +221,8 @@ impl Palette {
             ("danger_2", "danger"),
             ("accent_hover", "accent"),
             ("warn", "accent"),
+            ("pick", "accent"),
+            ("pick_accent", "accent"),
         ];
         for (to, from) in FOLLOWS {
             if !set.contains(&to) && set.contains(&from) {
@@ -213,6 +230,8 @@ impl Palette {
                 match to {
                     "accent_hover" => c = c.lighten(0.12),
                     "text_faint" => c = c.darken(0.3),
+                    "pick" => c = c.darken(0.45),
+                    "pick_accent" => c = c.lighten(0.5),
                     _ => {}
                 }
                 *p.color_mut(to).unwrap() = c;
@@ -245,11 +264,17 @@ pub fn th() -> Palette {
         .unwrap_or_else(|| *PALETTE.read().unwrap_or_else(|e| e.into_inner()))
 }
 
-/// A corner of `r` as ClassicOMSI draws it, moved by as much as the palette's `radius` differs from
-/// ClassicOMSI's: a theme's rounder (or squarer) corners for every surface, the ClassicOMSI look's own
-/// unchanged.
+/// The corners of a theme that gives no `radius`.
+pub const THEME_RADIUS: f32 = 8.0;
+
+/// A corner designed as `r` for panels of [`THEME_RADIUS`], in the palette in force: rounder or
+/// squarer with its `radius`, and square without one, as ClassicOMSI's own look is.
 pub fn corner(r: f32) -> f32 {
-    (r + th().radius - Palette::CLASSICOMSI.radius).max(0.0)
+    let radius = th().radius;
+    if radius <= 0.0 {
+        return 0.0;
+    }
+    (r + radius - THEME_RADIUS).max(0.0)
 }
 
 /// Puts `p` in force for every screen drawn after.
@@ -357,6 +382,22 @@ mod tests {
             [("background", navy), ("sidebar", orange)],
         );
         assert_eq!((p.rail, p.sidebar), (navy, orange));
+    }
+
+    #[test]
+    fn corners_are_square_in_the_own_look_and_follow_a_themes_radius() {
+        let at = |radius, r| {
+            let p = Palette {
+                radius,
+                ..Palette::CLASSICOMSI
+            };
+            with_palette(p, || corner(r))
+        };
+        assert_eq!(with_palette(Palette::CLASSICOMSI, || corner(18.0)), 0.0);
+        assert_eq!(at(THEME_RADIUS, 6.0), 6.0);
+        assert_eq!(at(12.0, 6.0), 10.0);
+        let (p, _) = Palette::with_colors(Palette::CLASSICOMSI, []);
+        assert_eq!(p.radius, THEME_RADIUS);
     }
 
     /// The light look is a palette of its own, with ClassicOMSI's corners and no glass; a theme's

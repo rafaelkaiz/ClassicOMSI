@@ -70,7 +70,7 @@ Everything is optional. What a theme leaves out stays ClassicOMSI's (light or da
 | `name` | The theme's name in the options, at most 40 characters. Without it: the id. |
 | `title` | The name at the top of the pause menu, beside `logo`, above ClassicOMSI's version. At most 40 characters. |
 | `colors` | Colours by name (see [Colours](#colours)). |
-| `radius` | Panel corners, 0 to 24 points. ClassicOMSI's own is 8. |
+| `radius` | Panel corners, 0 to 24 points, 8 without it. ClassicOMSI's own look has square corners (0). |
 | `glass` | Frosted glass panels: `true` for the defaults, or an object (see [Glass](#glass)). |
 | `loading` | The loading screen: `background`, `text`, `logo` and `progress`. |
 | `logo` | The logo at the top of the pause menu (see [Logos](#logos)). |
@@ -83,13 +83,14 @@ Write a colour as `"#rrggbb"`, `"#rrggbbaa"`, `[r, g, b]` or `[r, g, b, a]` (0 t
 
 | Group | Names |
 |---|---|
+| Current choice | `pick` (its background), `pick_ink` (its text), `pick_accent` (the coloured part of its icon) |
 | Accent | `accent`, `accent_hover`, `accent_ink` (text on the accent), `accent_2` |
 | Surfaces | `background`, `sidebar`, `surface`, `surface_2`, `surface_3` (each a step lighter) |
 | Text | `ink`, `ink_2`, `ink_muted` |
 | Status | `danger`, `danger_2`, `ok`, `warn` |
 | Older screens | `rail`, `panel`, `field`, `hover`, `selected`, `edge`, `text`, `text_soft`, `text_dim`, `text_faint` |
 
-A colour you leave out follows the one it belongs with, if that is given: `sidebar` follows the background, `panel` the surface, `text` the ink, `accent_hover` becomes a lighter accent, and so on. So a theme of a few colours is complete.
+A colour you leave out follows the one it belongs with, if that is given: `sidebar` follows the background, `panel` the surface, `text` the ink, `accent_hover` becomes a lighter accent, `pick` a darker one, and so on. So a theme of a few colours is complete.
 
 ### Glass
 

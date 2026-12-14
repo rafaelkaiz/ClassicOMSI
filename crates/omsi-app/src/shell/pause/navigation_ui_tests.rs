@@ -68,7 +68,7 @@ fn pause_navigation_category_click_is_not_a_game_action() {
     click(
         &mut sh,
         &view(&rail),
-        Vec2::new(60.0, 202.0 + row as f32 * 60.0),
+        Vec2::new(60.0, 186.0 + row as f32 * 52.0),
     );
     assert_eq!(sh.actions, [Action::PauseCategory(Category::Saves)]);
 }
@@ -178,7 +178,7 @@ fn pause_navigation_write_preview() {
     rail.insert(1, ("multiplayer", "Multiplayer...".into(), None));
     for (name, category, w, h, selected) in [
         ("pause-home", Category::Home, 1440, 900, None),
-        ("pause-home-focus", Category::Home, 1440, 900, Some(2)),
+        ("pause-home-focus", Category::Home, 1440, 900, Some(3)),
         (
             "pause-quit-focus",
             Category::Home,
@@ -268,14 +268,13 @@ fn pause_navigation_flat_cards_keep_keyboard_focus_visible() {
             2,
             Rect::new(350.0, 184.0, 480.0, 120.0),
             selected,
-            false,
         );
         counts.push(
             sh.ui
                 .p()
                 .verts
                 .iter()
-                .filter(|vertex| vertex.color == th().accent.0)
+                .filter(|vertex| vertex.color == th().pick.0)
                 .count(),
         );
     }

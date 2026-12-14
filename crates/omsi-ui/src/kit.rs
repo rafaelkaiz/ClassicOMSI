@@ -710,13 +710,26 @@ impl Ui {
         n as f32 * lh
     }
 
+    /// An icon by name. The accent part of a flat one (`flat/<name>`) is in the accent colour.
     pub fn icon(&mut self, name: &str, center: Vec2, size: f32, c: Color) {
+        self.icon_in(name, center, size, c, th().accent.alpha(c.0[3]));
+    }
+
+    /// An icon by name, the accent part of a flat one in `accent`.
+    pub fn icon_in(&mut self, name: &str, center: Vec2, size: f32, c: Color, accent: Color) {
         let Ui { atlas, layers, .. } = self;
         layers
             .last_mut()
             .unwrap()
             .1
-            .icon(atlas, name, center, size, c)
+            .icon(atlas, name, center, size, c);
+        if name.starts_with("flat/") && crate::icons::svg(&format!("{name}+")).is_some() {
+            layers
+                .last_mut()
+                .unwrap()
+                .1
+                .icon(atlas, &format!("{name}+"), center, size, accent);
+        }
     }
 
     pub fn width(&self, text: &str, px: f32, weight: Weight) -> f32 {
@@ -846,7 +859,7 @@ impl Ui {
             ),
         };
         let rad = 6.0;
-        self.p().rounded(rr, rad, fill);
+        self.p().rounded(rr, corner(rad), fill);
         if edge.0[3] > 0.0 {
             self.border(rr, rad, 1.0, edge);
         }
@@ -910,12 +923,13 @@ impl Ui {
         let track = Rect::new(r.right() - tw, r.y + (r.h - track_h) * 0.5, tw, track_h);
         let track_c = th().surface_3.mix(th().accent, on);
         let text_c = if h { th().text } else { th().text_soft };
-        self.p().rounded(track, track_h * 0.5, track_c);
+        self.p().rounded(track, corner(track_h * 0.5), track_c);
         let kx = track.x + track_h * 0.5 + (tw - track_h) * on;
-        self.p().circle(
-            Vec2::new(kx, track.center().y),
-            track_h * 0.5 - 3.0,
-            Color::rgba(240, 240, 240, 1.0),
+        let knob = track_h - 6.0;
+        self.p().rounded(
+            Rect::new(kx - knob * 0.5, track.center().y - knob * 0.5, knob, knob),
+            corner(knob * 0.5),
+            th().ink_muted.mix(th().pick_ink, on),
         );
         self.text_in(
             label,
@@ -1018,17 +1032,18 @@ impl Ui {
         let cy = track_r.center().y;
         let track_h = 4.0;
         let track = Rect::new(track_r.x, cy - track_h * 0.5, track_r.w, track_h);
-        self.p().rounded(track, track_h * 0.5, th().surface_3);
+        self.p()
+            .rounded(track, corner(track_h * 0.5), th().surface_3);
         self.p().rounded(
             Rect::new(track.x, track.y, track.w * shown, track_h),
-            track_h * 0.5,
+            corner(track_h * 0.5),
             th().accent,
         );
-        let kc = Vec2::new(track.x + track.w * shown, cy);
-        self.p().circle(
-            kc,
-            if h || held { 7.5 } else { 6.5 },
-            Color::rgba(240, 240, 240, 1.0),
+        let kr = if h || held { 7.5 } else { 6.5 };
+        self.p().rounded(
+            Rect::new(track.x + track.w * shown - kr, cy - kr, 2.0 * kr, 2.0 * kr),
+            corner(kr),
+            th().ink,
         );
         let txt = fmt(*value);
         self.text_in(
@@ -1052,16 +1067,13 @@ impl Ui {
     ) -> bool {
         let n = labels.len().max(1);
         let id = id_of(name);
-        let (track, knob_c) = if self.flat {
-            (th().surface, th().surface_3)
-        } else {
-            (th().field, th().surface_3)
-        };
-        self.p().rounded(r, 6.0, track);
+        let track = if self.flat { th().surface } else { th().field };
+        self.p().rounded(r, corner(6.0), track);
         let w = r.w / n as f32;
         let at = self.anim(id, *selected as f32, 0.07);
-        let knob = Rect::new(r.x + 3.0 + w * at, r.y + 3.0, w - 6.0, r.h - 6.0);
-        self.p().rounded(knob, 4.0, knob_c);
+        let gap = corner(3.0);
+        let knob = Rect::new(r.x + w * at, r.y, w, r.h).inset(gap);
+        self.p().rounded(knob, corner(4.0), th().pick);
         let mut changed = false;
         for (k, l) in labels.iter().enumerate() {
             let cell = Rect::new(r.x + w * k as f32, r.y, w, r.h);
@@ -1071,7 +1083,7 @@ impl Ui {
                 changed = true;
             }
             let c = if *selected == k {
-                th().text
+                th().pick_ink
             } else if h {
                 th().text_soft
             } else {
@@ -1112,7 +1124,7 @@ impl Ui {
         let open = self.popup.as_ref().map(|p| p.id == id).unwrap_or(false);
         let t = self.anim(id, if h || open { 1.0 } else { 0.0 }, 0.08);
         let (field, field_hot) = self.field_fill();
-        self.p().rounded(r, 6.0, field.mix(field_hot, t));
+        self.p().rounded(r, corner(6.0), field.mix(field_hot, t));
         self.border(
             r,
             6.0,
@@ -1265,7 +1277,8 @@ impl Ui {
             0.08,
         );
         let (field, field_hot) = self.field_fill();
-        self.p().rounded(r, 6.0, field.mix(field_hot, t * 0.5));
+        self.p()
+            .rounded(r, corner(6.0), field.mix(field_hot, t * 0.5));
         self.border(
             r,
             6.0,
@@ -1397,7 +1410,7 @@ impl Ui {
     pub fn time_field(&mut self, name: &str, r: Rect, minutes: &mut i32) -> bool {
         let before = *minutes;
         let fill = self.field_fill().0;
-        self.p().rounded(r, 6.0, fill);
+        self.p().rounded(r, corner(6.0), fill);
         self.border(r, 6.0, 1.0, th().edge);
         let half = (r.w - 16.0) * 0.5;
         for (k, (unit, step)) in [(60, 60), (1, 5)].iter().enumerate() {
@@ -1480,7 +1493,7 @@ impl Ui {
             .unwrap_or(false);
         let t = self.anim(id, if h || open { 1.0 } else { 0.0 }, 0.08);
         let (field, field_hot) = self.field_fill();
-        self.p().rounded(r, 6.0, field.mix(field_hot, t));
+        self.p().rounded(r, corner(6.0), field.mix(field_hot, t));
         self.border(
             r,
             6.0,
@@ -1534,10 +1547,10 @@ impl Ui {
 
     /// A progress bar (0..1), animated stripes while `busy`.
     pub fn progress(&mut self, r: Rect, frac: f32, busy: bool) {
-        self.p().rounded(r, r.h * 0.5, th().surface_3);
+        self.p().rounded(r, corner(r.h * 0.5), th().surface_3);
         let w = (r.w * frac.clamp(0.0, 1.0)).max(r.h);
         self.p()
-            .rounded(Rect::new(r.x, r.y, w, r.h), r.h * 0.5, th().accent);
+            .rounded(Rect::new(r.x, r.y, w, r.h), corner(r.h * 0.5), th().accent);
         if busy {
             let x = r.x + ((self.time * 0.6) % 1.0) * (w + 60.0) - 60.0;
             self.push_clip(Rect::new(r.x, r.y, w, r.h), r.h * 0.5);
@@ -1555,7 +1568,7 @@ impl Ui {
     pub fn scroll_area(&mut self, name: &str, r: Rect, body: &mut dyn FnMut(&mut Ui, Rect) -> f32) {
         let id = id_of(name);
         let off = self.scroll.get(&id).copied().unwrap_or(0.0);
-        self.push_clip(r, 6.0);
+        self.push_clip(r, corner(6.0));
         let content = body(self, Rect::new(r.x, r.y - off, r.w, r.h));
         self.pop_clip();
         self.scroll_keep(name, r, content);
@@ -1596,7 +1609,7 @@ impl Ui {
                 0.15,
             );
             let thumb = th().ink.alpha(0.10 + 0.25 * t);
-            self.p().rounded(bar, 2.0, thumb);
+            self.p().rounded(bar, corner(2.0), thumb);
         }
         target = target.clamp(0.0, max);
         self.scroll.insert(id ^ 0xabc, target);
@@ -1633,14 +1646,14 @@ impl Ui {
         let t = self.anim(id, if h { 1.0 } else { 0.0 }, 0.08);
         let s = self.anim(id ^ 4, if selected { 1.0 } else { 0.0 }, 0.1);
         if s > 0.01 {
-            self.p().rounded(r, 6.0, th().selected.alpha(s));
+            self.p().rounded(r, corner(6.0), th().selected.alpha(s));
             self.p().rounded(
                 Rect::new(r.x, r.y + 8.0, 2.0, r.h - 16.0),
-                1.0,
+                corner(1.0),
                 th().accent.alpha(s),
             );
         } else if t > 0.01 {
-            self.p().rounded(r, 6.0, th().hover.alpha(t));
+            self.p().rounded(r, corner(6.0), th().hover.alpha(t));
         }
         clicked
     }
@@ -1649,7 +1662,7 @@ impl Ui {
     pub fn badge(&mut self, at: Vec2, text: &str, c: Color) -> f32 {
         let w = self.width(text, 10.0, Weight::Bold) + 10.0;
         let r = Rect::new(at.x, at.y, w, 16.0);
-        self.p().rounded(r, 4.0, c.alpha(0.14));
+        self.p().rounded(r, corner(4.0), c.alpha(0.14));
         self.text_in(text, r, 10.0, Weight::Bold, c, Align::Center);
         w
     }
@@ -1687,7 +1700,7 @@ impl Ui {
             };
             let edge = th().edge;
             let text = th().text_soft;
-            self.p().rounded(r, 6.0, fill);
+            self.p().rounded(r, corner(6.0), fill);
             self.border(r, 7.0, 1.0, edge);
             self.push_clip(
                 Rect::new(r.x + 10.0, r.y + 4.0, text_w, (h - 8.0).max(0.0)),
@@ -1777,7 +1790,7 @@ impl Ui {
         let e = 1.0 - (1.0 - p.opened).powi(3);
         let rr = Rect::new(r.x, r.y - 6.0 * (1.0 - e), r.w, r.h);
         let fill = theme.surface_2.alpha(e);
-        self.p().rounded(rr, 8.0, fill);
+        self.p().rounded(rr, corner(8.0), fill);
         self.border(rr, 8.0, 1.0, theme.edge.alpha(e));
         let row = 34.0;
         let shown = p.shown();
@@ -1810,7 +1823,7 @@ impl Ui {
         if !self.input.down || self.input.released {
             p.drag = None;
         }
-        self.push_clip(rr.inset(4.0), 8.0);
+        self.push_clip(rr.inset(4.0), corner(8.0));
         if head > 0.0 {
             let y = rr.y + 4.0 - p.scroll;
             self.icon(
@@ -1855,7 +1868,7 @@ impl Ui {
                 && !dragging
                 && !(max > 0.0 && track.contains(self.input.mouse));
             if k == p.selected {
-                self.p().rounded(cell, 5.0, theme.selected);
+                self.p().rounded(cell, corner(5.0), theme.selected);
                 self.icon(
                     "check",
                     Vec2::new(cell.right() - 16.0, cell.center().y),
@@ -1863,7 +1876,7 @@ impl Ui {
                     theme.accent,
                 );
             } else if h {
-                self.p().rounded(cell, 5.0, theme.hover);
+                self.p().rounded(cell, corner(5.0), theme.hover);
             }
             self.text_in(
                 o,
@@ -1906,7 +1919,7 @@ impl Ui {
         p.opened = (p.opened + self.dt / 0.12).min(1.0);
         let e = 1.0 - (1.0 - p.opened).powi(3);
         let fill = theme.surface_2.alpha(e);
-        self.p().rounded(r, 8.0, fill);
+        self.p().rounded(r, corner(8.0), fill);
         self.border(r, 8.0, 1.0, theme.edge.alpha(e));
         let m = self.input.mouse;
         let click = self.input.released;
@@ -1932,7 +1945,7 @@ impl Ui {
         ] {
             let h = b.contains(m);
             if h {
-                self.p().rounded(b, 6.0, theme.ink.alpha(0.08));
+                self.p().rounded(b, corner(6.0), theme.ink.alpha(0.08));
                 self.cursor = winit::window::CursorIcon::Pointer;
             }
             self.icon(
@@ -1998,9 +2011,9 @@ impl Ui {
             let h = cell.contains(m);
             let is_chosen = chosen == Some((p.year, p.month, d));
             if is_chosen {
-                self.p().rounded(cell, 7.0, theme.accent);
+                self.p().rounded(cell, corner(7.0), theme.accent);
             } else if h {
-                self.p().rounded(cell, 7.0, theme.ink.alpha(0.09));
+                self.p().rounded(cell, corner(7.0), theme.ink.alpha(0.09));
             }
             self.text_in(
                 &d.to_string(),

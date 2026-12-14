@@ -81,31 +81,31 @@ pub(crate) struct Summary {
     pub driver: String,
 }
 
-/// The Material icon of a line of the game menu (the launcher's icon set).
+/// The icon of a line of the game menu.
 pub(crate) fn rail_icon(id: &str) -> &'static str {
     match id {
-        "resume" => "play_arrow",
-        "tobus" => "directions_bus",
-        "options" => "settings",
-        "controls" => "sports_esports",
-        "camera" => "videocam",
-        "photo" | "shot" => "photo_camera",
-        "vehicle" => "airport_shuttle",
-        "world" => "partly_cloudy_day",
-        "map" => "map",
-        "streets" => "search",
-        "duty" => "departure_board",
-        "skipstop" => "near_me",
-        "endduty" => "sports_score",
-        "save" => "save",
-        "saveslot" => "add",
-        "load" => "history",
-        "copycode" => "content_copy",
-        "admin" => "key",
-        "players" | "multiplayer" => "group",
-        "plugin" => "extension",
-        "quit" => "logout",
-        _ => "chevron_right",
+        "resume" => "flat/play",
+        "tobus" => "flat/bus",
+        "options" => "flat/gear",
+        "controls" => "flat/gamepad",
+        "camera" => "flat/video",
+        "photo" | "shot" => "flat/camera",
+        "vehicle" => "flat/world",
+        "world" => "flat/partly",
+        "map" => "flat/map",
+        "streets" => "flat/search",
+        "duty" => "flat/timetable",
+        "skipstop" => "flat/skip",
+        "endduty" => "flat/flag",
+        "save" => "flat/save",
+        "saveslot" => "flat/plus",
+        "load" => "flat/history",
+        "copycode" => "flat/copy",
+        "admin" => "flat/key",
+        "players" | "multiplayer" => "flat/users",
+        "plugin" => "flat/puzzle",
+        "quit" => "flat/exit",
+        _ => "flat/right",
     }
 }
 
@@ -308,7 +308,9 @@ fn list_page(sh: &mut Shell, v: &PauseView, list: &ListView, page: Rect) {
         let badge_width = (sh.ui.width(&text, 12.0, Weight::Medium) + 16.0).max(24.0);
         let title_width = sh.ui.width(&title, 26.0, Weight::Bold);
         if let Some(badge) = count_badge_rect(title_width, badge_width, tx, area.right(), area.y) {
-            sh.ui.p().rounded(badge, 6.0, th().accent.alpha(0.16));
+            sh.ui
+                .p()
+                .rounded(badge, corner(6.0), th().accent.alpha(0.16));
             sh.ui.text_in(
                 &text,
                 badge,
@@ -486,7 +488,7 @@ fn settings_rows(
                         let t = omsi_ui::tr(parse_row(label).name);
                         ui.p().rounded(
                             Rect::new(inner.x, row_y + 7.0, 3.0, 20.0),
-                            1.5,
+                            corner(1.5),
                             th().accent,
                         );
                         ui.text_in(
@@ -575,12 +577,18 @@ fn settings_row(
     let t = ui.anim(id ^ 0x51, if hov || kbd { 1.0 } else { 0.0 }, 0.06);
     if t > 0.01 {
         // (half a step lighter than the panel: the fields in the row stay apart from it)
-        ui.p()
-            .rounded(r, 6.0, th().surface.mix(th().surface_2, 0.5).alpha(t));
+        ui.p().rounded(
+            r,
+            corner(6.0),
+            th().surface.mix(th().surface_2, 0.5).alpha(t),
+        );
     }
     if kbd {
-        ui.p()
-            .rounded(Rect::new(r.x, r.y + 8.0, 2.0, r.h - 16.0), 1.0, th().accent);
+        ui.p().rounded(
+            Rect::new(r.x, r.y + 8.0, 2.0, r.h - 16.0),
+            corner(1.0),
+            th().accent,
+        );
     }
     let lx = r.x + 8.0;
     let ctl_w = (r.w * 0.5).min(300.0);
@@ -656,7 +664,7 @@ fn settings_row(
         }
         // a stepper: the value between the two arrows of a field
         "c" => {
-            ui.p().rounded(ctl, 6.0, th().surface_2);
+            ui.p().rounded(ctl, corner(6.0), th().surface_2);
             ui.text_in(
                 row.value,
                 ctl.pad(36.0, 0.0),
@@ -671,7 +679,7 @@ fn settings_row(
             for (half, icon, fx) in [(left, "chevron_left", 0.0), (right, "chevron_right", 1.0)] {
                 let (h, _, clicked) = ui.interact(id_of(&format!("pause-st-{k}-{icon}")), half);
                 if h {
-                    ui.p().rounded(half.inset(3.0), 5.0, th().surface_3);
+                    ui.p().rounded(half.inset(3.0), corner(5.0), th().surface_3);
                 }
                 ui.icon(
                     icon,
@@ -691,7 +699,7 @@ fn settings_row(
             let a = ui.anim(id ^ 0x77, if h || dd_open { 1.0 } else { 0.0 }, 0.08);
             // (open: a step lighter, as under the mouse; no ring round it)
             ui.p()
-                .rounded(ctl, 6.0, th().surface_2.mix(th().surface_3, a));
+                .rounded(ctl, corner(6.0), th().surface_2.mix(th().surface_3, a));
             // (without a value it opens a list of its own: a way on, not a drop-down)
             let text = if row.value.is_empty() {
                 omsi_ui::tr("Change").into_owned()
@@ -744,7 +752,7 @@ fn settings_row(
         }
         // a value being typed
         "E" => {
-            ui.p().rounded(ctl, 6.0, th().surface_3);
+            ui.p().rounded(ctl, corner(6.0), th().surface_3);
             let caret = if (ui.time * 2.0) as i64 % 2 == 0 {
                 "|"
             } else {
@@ -803,8 +811,8 @@ fn dropdown(sh: &mut Shell, d: &DropdownView, a: Rect, kbd: bool) {
     // (over the scroll area's clip: a layer of its own over the whole window)
     ui.push_clip(Rect::new(0.0, 0.0, ui.size.x, ui.size.y), 0.0);
     ui.p()
-        .rounded(rr.inset(-2.0), 10.0, Color::rgba(0, 0, 0, 0.35));
-    ui.p().rounded(rr, 8.0, th().surface_2);
+        .rounded(rr.inset(-2.0), corner(10.0), Color::rgba(0, 0, 0, 0.35));
+    ui.p().rounded(rr, corner(8.0), th().surface_2);
     let row = 34.0;
     let id = id_of("pause-dropdown");
     let content = d.items.len() as f32 * row + 8.0;
@@ -838,7 +846,7 @@ fn dropdown(sh: &mut Shell, d: &DropdownView, a: Rect, kbd: bool) {
         let cell = Rect::new(rr.x + 4.0, y, rr.w - 8.0, row);
         let (h, _, clicked) = ui.interact(id_of(&format!("pause-dd-{i}")), cell);
         if d.current == Some(i) {
-            ui.p().rounded(cell, 5.0, th().surface_3);
+            ui.p().rounded(cell, corner(5.0), th().surface_3);
             ui.icon(
                 "check",
                 Vec2::new(cell.right() - 16.0, cell.center().y),
@@ -846,7 +854,7 @@ fn dropdown(sh: &mut Shell, d: &DropdownView, a: Rect, kbd: bool) {
                 th().accent,
             );
         } else if h || (kbd && d.sel == i) {
-            ui.p().rounded(cell, 5.0, th().surface_3.alpha(0.6));
+            ui.p().rounded(cell, corner(5.0), th().surface_3.alpha(0.6));
         }
         ui.text_in(
             item,
@@ -866,7 +874,7 @@ fn dropdown(sh: &mut Shell, d: &DropdownView, a: Rect, kbd: bool) {
         let y = rr.y + (rr.h - bar_h) * (scroll / max);
         ui.p().rounded(
             Rect::new(rr.right() - 5.0, y, 3.0, bar_h),
-            1.5,
+            corner(1.5),
             Color::WHITE.alpha(0.3),
         );
     }
@@ -956,7 +964,7 @@ fn list_rows(sh: &mut Shell, v: &PauseView, list: &ListView, r: Rect, keep_marke
             let cy = row.center().y;
             if id == "search" {
                 let field = row.inset(2.0);
-                ui.p().rounded(field, 6.0, th().surface_2);
+                ui.p().rounded(field, corner(6.0), th().surface_2);
                 ui.icon("search", Vec2::new(field.x + 16.0, cy), 16.0, th().text_dim);
                 ui.text_in(
                     label,
@@ -976,7 +984,7 @@ fn list_rows(sh: &mut Shell, v: &PauseView, list: &ListView, r: Rect, keep_marke
                 let sign = Rect::new(row.x + 10.0, cy - 13.0, sw, 26.0);
                 ui.p().rounded(
                     sign,
-                    6.0,
+                    corner(6.0),
                     th().accent.mix(
                         Color::rgba(150, 104, 30, 1.0),
                         if marked || h { 0.0 } else { 0.3 },
@@ -1258,7 +1266,7 @@ fn preview(sh: &mut Shell, p: &Preview, list: &ListView, r: Rect) {
                             let (num, dest) = rest.split_once("  ›  ").unwrap_or((rest, ""));
                             let tw = (ui.width(num.trim(), 12.5, Weight::Bold) + 16.0).max(34.0);
                             let tile = Rect::new(view.x, y + 3.0, tw, lh - 6.0);
-                            ui.p().rounded(tile, 5.0, th().accent.alpha(0.16));
+                            ui.p().rounded(tile, corner(5.0), th().accent.alpha(0.16));
                             ui.text_in(
                                 num.trim(),
                                 tile,

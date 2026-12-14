@@ -40,6 +40,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   wash are on the second page, the player list and the administration on the third.
 - **A flat launcher in black and green** (white and green in the light look): square corners, no shadows, the wordmark at
   the top of the menu, the current choice on a green background, and 65 new icons of its own with a green part.
+- **The pause menu in the same flat look**: black and green, or white and green in the light look, with square corners,
+  the launcher's icons and the wordmark at the top. Themes keep their rounded corners, and have three more colours for
+  the current choice: `pick`, `pick_ink` and `pick_accent`. ([Themes](docs/THEMES.md))
 - **The versions for Android, iPhone and iPad are gone.** ClassicOMSI is for Windows, macOS and Linux. The touch controls
   still work on a touch screen of a computer (`OMSI_TOUCH`).
 
