@@ -543,10 +543,10 @@ fn latest_from_site() -> anyhow::Result<Option<Release>> {
     let page = format!("{REPO_URL}/releases/latest");
     let r = with_retries("asking github.com", || agent().head(&page).call())
         .map_err(|e| anyhow::anyhow!("{}", short_error(&e)))?;
-    let tag = r.get_url().rsplit('/').next().unwrap_or("").to_string();
-    if !tag.starts_with(['v', 'V']) {
-        anyhow::bail!("github.com named no release ({})", r.get_url());
-    }
+    let Some(tag) = latest_tag(r.get_url())? else {
+        log::info!("update check: there is no stable release yet");
+        return Ok(None);
+    };
     let version = tag.trim_start_matches(['v', 'V']).to_string();
     if is_test_build(current_version())
         || !newer(&version, current_version())
@@ -582,6 +582,19 @@ fn latest_from_site() -> anyhow::Result<Option<Release>> {
         manifest_url: Some(manifest_url),
         signed_files: None,
     }))
+}
+
+/// The tag `releases/latest` led to; none where there are only betas, as GitHub then shows the
+/// list of releases.
+fn latest_tag(url: &str) -> anyhow::Result<Option<String>> {
+    if url.trim_end_matches('/') == format!("{REPO_URL}/releases") {
+        return Ok(None);
+    }
+    let tag = url.rsplit('/').next().unwrap_or("");
+    if !tag.starts_with(['v', 'V']) {
+        anyhow::bail!("github.com named no release ({url})");
+    }
+    Ok(Some(tag.to_string()))
 }
 
 pub fn beta_channel() -> bool {
