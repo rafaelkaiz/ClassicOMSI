@@ -17,7 +17,6 @@ import { SettingsPage } from './pages/settings.js';
 import { ControlsPage } from './pages/controls.js';
 import { GamesPage } from './pages/games.js';
 import { TutorialsPage } from './pages/tutorials.js';
-import { AddonsPage } from './pages/addons.js';
 import { TimetablePage } from './pages/timetable.js';
 import { SetupPage } from './pages/setup.js';
 import { GameEndDialogs, watchGameEnds } from './crash.js';
@@ -27,7 +26,7 @@ import { onDrop, inTauri, call } from './api.js';
 
 const GROUPS = [
   ['Play', [['drive', 'Drive', 'bus', DrivePage], ['depot', 'Depot', 'garage', DepotPage], ['multiplayer', 'Servers', 'servers', MultiplayerPage], ['games', 'Running games', 'running', GamesPage]]],
-  ['Content', [['mods', 'Mods', 'puzzle', ModsPage], ['plugins', 'Plugins', 'power', PluginsPage], ['timetable', 'Timetable', 'timetable', TimetablePage], ['addons', 'Add-ons', 'box', AddonsPage]]],
+  ['Content', [['mods', 'Mods', 'puzzle', ModsPage], ['plugins', 'Plugins', 'power', PluginsPage], ['timetable', 'Timetable', 'timetable', TimetablePage]]],
   ['Options', [['settings', 'Settings', 'sliders', SettingsPage], ['controls', 'Controls', 'keyboard', ControlsPage], ['setup', 'Setup', 'folder', SetupPage]]],
   ['Help', [['tutorials', 'Tutorials', 'book', TutorialsPage], ['troubleshoot', 'Troubleshooting', 'alert', TroubleshootPage]]],
 ];
