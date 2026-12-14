@@ -3500,5 +3500,3 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Қосулы: бейнекартаның жады жетпегенде, орын босату үшін текстуралар бұлдырырақ болады. Қосу әлсіз бейнекарталарда бейне жадының таусылуын болдырмауы мүмкін, бірақ текстуралар бұлдыр болады. Өшірулі: текстуралар әрқашан толық сапасын сақтайды."
 
 "Missing font replacement": "Жоқ қаріптерді ауыстыру"
-
-"Community photo by: \"{author}\"": "Қауымдастық суреті: «{author}»"

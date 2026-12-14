@@ -22,6 +22,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Cars you let go with the high beam may thank you** with their hazard lights. ([openOMSI #4826](https://github.com/openOMSI-org/openOMSI/pull/4826), [@szambonurek-88](https://github.com/szambonurek-88))
 - **The driver always sits as in OMSI 2**, in every bus: Omsi.exe's own seated pose, back on the seat with the forearms
   forward. The options *Driver sits as in OMSI 2* and *Driver's hands in the cab view* are gone.
+- **A plain loading screen**: a dark grey background in place of the community photos, and a loading ring in place of the
+  turning wheel. Nothing is downloaded for it any more, and pictures in `LoadingBackgrounds` are not read.
 - **Maps load sooner, above all in winter**: textures are looked up on every core and from the folders' listings.
   ([openOMSI #4838](https://github.com/openOMSI-org/openOMSI/pull/4838), [@thibautgnt](https://github.com/thibautgnt))
 - **The people are always OMSI's own.** The option *Character models* is gone, and with it the *High quality (improved)* models

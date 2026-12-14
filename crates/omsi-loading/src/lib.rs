@@ -1,6 +1,5 @@
 //! Software 2D loading canvas. Window and swap-chain ownership remain with the application.
 
-mod background;
 mod canvas;
 mod tips;
 
@@ -9,7 +8,6 @@ mod presentation;
 #[cfg(feature = "presentation")]
 pub use presentation::{FRAME_INTERVAL, LoadingScreenController};
 
-pub use background::Backgrounds;
 pub use canvas::Canvas;
 
 use std::time::Duration;
