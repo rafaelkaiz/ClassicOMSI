@@ -5,6 +5,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **AMD FSR 3 is no longer marked as experimental**, neither its upscaling nor its frame generation.
+
 ### Changes
 
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
