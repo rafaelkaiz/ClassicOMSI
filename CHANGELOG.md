@@ -24,6 +24,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Removed
 
+- **The OMSI 2 from Steam card of the launcher's Setup page**, which signed in to Steam and downloaded OMSI 2.
+  Install OMSI 2 with Steam itself: the launcher still finds it.
 - **The launcher's Add-ons page**, a list of links kept by openOMSI.
 
 ### Fixes

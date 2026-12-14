@@ -1013,21 +1013,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "crc"
-version = "3.4.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5eb8a2a1cd12ab0d987a5d5e825195d372001a4094a0376319d5a0ad71c1ba0d"
-dependencies = [
- "crc-catalog",
-]
-
-[[package]]
-name = "crc-catalog"
-version = "2.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "217698eaf96b4a3f0bc4f3662aaa55bdf913cd54d7204591faa790070c6d0853"
-
-[[package]]
 name = "crc-turbo"
 version = "1.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2816,16 +2801,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "lzma-rs"
-version = "0.3.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "297e814c836ae64db86b36cf2a557ba54368d03f6afcd7d947c266692f71115e"
-dependencies = [
- "byteorder",
- "crc",
-]
-
-[[package]]
 name = "lzma-rust2"
 version = "0.25.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3830,7 +3805,6 @@ dependencies = [
  "omsi-net",
  "omsi-platform",
  "omsi-serverlist",
- "omsi-steam",
  "omsi-timetable",
  "omsi-weather",
  "serde",
@@ -4280,28 +4254,6 @@ dependencies = [
 [[package]]
 name = "omsi-srcscan"
 version = "0.1.0"
-
-[[package]]
-name = "omsi-steam"
-version = "0.1.0"
-dependencies = [
- "aes",
- "anyhow",
- "base64 0.23.1",
- "cbc",
- "clap",
- "flate2",
- "libc",
- "lzma-rs",
- "qrcodegen",
- "serde",
- "serde_json",
- "sha1",
- "tungstenite",
- "ureq",
- "zip",
- "zstd",
-]
 
 [[package]]
 name = "omsi-texture"
