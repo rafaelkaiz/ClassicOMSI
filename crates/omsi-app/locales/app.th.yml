@@ -843,7 +843,10 @@
 "Now and then the signal is lost for a moment": "บางครั้งสัญญาณหายไปชั่วครู่"
 "Change vehicle": "เปลี่ยนยานพาหนะ"
 "Remove vehicle": "นำยานพาหนะออก"
-"Reset vehicle": "รีเซ็ตยานพาหนะ"
+"Teleport the vehicle": "เทเลพอร์ตยานพาหนะ"
+"Choose where it should appear": "เลือกตำแหน่งที่จะให้ปรากฏ"
+"Teleport": "เทเลพอร์ต"
+"No vehicle to teleport": "ไม่มียานพาหนะให้เทเลพอร์ต"
 "Destination": "ปลายทาง"
 "Refuel / wash": "เติมน้ำมัน / ล้างรถ"
 "Route arrows": "ลูกศรเส้นทาง"
@@ -3203,3 +3206,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "เปิด: เมื่อการ์ดจอมีหน่วยความจำไม่พอ เท็กซ์เจอร์จะถูกทำให้เบลอลงเพื่อเพิ่มพื้นที่ การเปิดอาจช่วยไม่ให้หน่วยความจำวิดีโอหมดบนการ์ดจอขนาดเล็ก แลกกับเท็กซ์เจอร์ที่เบลอ ปิด: เท็กซ์เจอร์คงคุณภาพเต็มเสมอ"
 
 "Missing font replacement": "แทนที่แบบอักษรที่หายไป"
+"DirectX 11 (older graphics cards)": "DirectX 11 (การ์ดจอรุ่นเก่า)"

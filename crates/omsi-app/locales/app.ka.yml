@@ -1642,7 +1642,10 @@
 "Now and then the signal is lost for a moment": "დროდადრო სიგნალი წამით იკარგება"
 "Change vehicle": "მანქანის შეცვლა"
 "Remove vehicle": "მანქანის მოშორება"
-"Reset vehicle": "მანქანის აღდგენა"
+"Teleport the vehicle": "მანქანის ტელეპორტაცია"
+"Choose where it should appear": "აირჩიეთ, სად უნდა გამოჩნდეს"
+"Teleport": "ტელეპორტაცია"
+"No vehicle to teleport": "ტელეპორტაციისთვის მანქანა არ არის"
 "Destination": "დანიშნულება"
 "Refuel / wash": "საწვავის შევსება / რეცხვა"
 "Route arrows": "მარშრუტის ისრები"
@@ -4631,3 +4634,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "ჩართული: როცა ვიდეობარათს მეხსიერება აკლდება, ტექსტურები ბუნდოვანი ხდება ადგილის გასათავისუფლებლად. ჩართვამ შეიძლება სუსტ ვიდეობარათებზე ვიდეომეხსიერების ამოწურვა აიცილოს, ბუნდოვანი ტექსტურების ფასად. გამორთული: ტექსტურები ყოველთვის სრულ ხარისხს ინარჩუნებს."
 
 "Missing font replacement": "დაკარგული შრიფტების ჩანაცვლება"
+"DirectX 11 (older graphics cards)": "DirectX 11 (ძველი ვიდეობარათები)"

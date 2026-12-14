@@ -1642,7 +1642,10 @@
 "Now and then the signal is lost for a moment": "訊號不時短暫中斷"
 "Change vehicle": "切換車輛"
 "Remove vehicle": "移除車輛"
-"Reset vehicle": "重設車輛"
+"Teleport the vehicle": "傳送車輛"
+"Choose where it should appear": "選擇車輛出現的地點"
+"Teleport": "傳送"
+"No vehicle to teleport": "沒有可傳送的車輛"
 "Destination": "目的地"
 "Refuel / wash": "加油 / 洗車"
 "Route arrows": "路線箭頭"
@@ -4631,3 +4634,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "開啟：顯示卡記憶體不足時，材質會變模糊以騰出空間。開啟後可避免小顯示記憶體的顯示卡耗盡記憶體，但材質會變模糊。關閉：材質始終保持完整畫質。"
 
 "Missing font replacement": "替換缺少的字型"
+"DirectX 11 (older graphics cards)": "DirectX 11 (較舊的顯示卡)"

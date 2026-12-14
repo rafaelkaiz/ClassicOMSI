@@ -1643,7 +1643,10 @@
 "Now and then the signal is lost for a moment": "Povremeno se signal izgubi na trenutak"
 "Change vehicle": "Promeni vozilo"
 "Remove vehicle": "Uklonite vozilo"
-"Reset vehicle": "Resetujte vozilo"
+"Teleport the vehicle": "Teleportuj vozilo"
+"Choose where it should appear": "Izaberite gde treba da se pojavi"
+"Teleport": "Teleportuj"
+"No vehicle to teleport": "Nema vozila za teleportovanje"
 "Destination": "Odredište"
 "Refuel / wash": "Napunite gorivo / operite"
 "Route arrows": "Strelice rute"
@@ -4631,3 +4634,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Укључено: када графичкој картици понестане меморије, текстуре постају мутније да би се ослободило место. Укључивање може спречити да слабијим графичким картицама понестане видео меморије, по цену мутних текстура. Искључено: текстуре увек задржавају пун квалитет."
 
 "Missing font replacement": "Замена недостајућих фонтова"
+"DirectX 11 (older graphics cards)": "DirectX 11 (starije grafičke kartice)"

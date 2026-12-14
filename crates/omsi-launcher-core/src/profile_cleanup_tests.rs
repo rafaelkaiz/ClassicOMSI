@@ -68,7 +68,7 @@ fn the_presets_rise_in_steps() {
     for (name, preset) in &p {
         assert!(preset.get("video_memory").is_none(), "{name}");
         assert_eq!(preset["clouds"], true, "{name}");
-        assert_eq!(preset["reflections"], 1.0, "{name}");
+        assert_eq!(preset["reflections"], 0.55, "{name}");
     }
 }
 
@@ -218,6 +218,7 @@ fn the_reflections_are_a_strength_and_older_files_read_as_on_or_off() {
         );
     }
     let mut v = settings_from_text(None);
+    assert_eq!(v["reflections"], 0.55);
     v["reflections"] = json!(false);
     assert_eq!(
         settings_from_text(Some(&settings_to_text(&v, None)))["reflections"],

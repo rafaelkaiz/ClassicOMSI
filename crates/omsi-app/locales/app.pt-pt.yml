@@ -1644,7 +1644,10 @@
 "Now and then the signal is lost for a moment": "De vez em quando o sinal perde-se por um instante"
 "Change vehicle": "Trocar de veículo"
 "Remove vehicle": "Remover veículo"
-"Reset vehicle": "Repor veículo"
+"Teleport the vehicle": "Teletransportar o veículo"
+"Choose where it should appear": "Escolha onde deve aparecer"
+"Teleport": "Teletransportar"
+"No vehicle to teleport": "Não há nenhum veículo para teletransportar"
 "Destination": "Destino"
 "Refuel / wash": "Abastecer / lavar"
 "Route arrows": "Setas de percurso"
@@ -4633,3 +4636,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Ligado: quando a placa gráfica fica sem memória, as texturas ficam mais desfocadas para libertar espaço. Ligar pode evitar ficar sem memória de vídeo em placas gráficas pequenas, à custa de texturas desfocadas. Desligado: as texturas mantêm sempre a qualidade total."
 
 "Missing font replacement": "Substituir tipos de letra em falta"
+"DirectX 11 (older graphics cards)": "DirectX 11 (placas gráficas antigas)"

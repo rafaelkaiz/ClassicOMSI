@@ -17,6 +17,7 @@ mod move_here;
 mod multiplayer;
 pub(crate) mod radio_panel;
 pub(crate) mod take_control;
+pub(crate) mod teleport;
 pub(crate) use dest_form::open as open_dest_form;
 pub(crate) use move_here::ask as ask_move;
 #[cfg(test)]
@@ -55,6 +56,7 @@ pub(crate) struct GamePanels {
     /// Where the map camera's click asks to move the bus to.
     pub(crate) move_to: Option<glam::DVec3>,
     pub(crate) take: Option<u64>,
+    pub(crate) teleport: Option<omsi_map::spots::Spots>,
 }
 
 impl GamePanels {
@@ -68,6 +70,7 @@ impl GamePanels {
             || self.radio.is_some()
             || self.move_to.is_some()
             || self.take.is_some()
+            || self.teleport.is_some()
             || self.remote.is_some()
             || self.setvars.is_some()
     }
@@ -270,6 +273,7 @@ impl crate::App {
                 "view" => view_editor::click(self, el),
                 "move" => move_here::click(self, el),
                 "take" => take_control::click(self, el),
+                "teleport" => teleport::click(self, el),
                 "radio" => radio_panel::click(self, el),
                 "remote" => remote_panel::click(self, el),
                 "setvars" => setvar_editor::click(self, el),
@@ -281,6 +285,7 @@ impl crate::App {
                 "view" => view_editor::change(self, &c.element, &c.value),
                 "setvars" => setvar_editor::change(self, &c.element, &c.value),
                 "dest" => dest_form::change(self, &c.element, &c.value),
+                "teleport" => teleport::change(self, &c.element, &c.value),
                 "multiplayer" => {}
                 _ => {}
             }
@@ -362,6 +367,14 @@ impl crate::App {
                     .take
                     .and_then(|id| take_control::name_of(self, id))
                     .map(|n| take_control::panel(&n, pal)),
+            ),
+            (
+                "teleport",
+                self.menus
+                    .game_panels
+                    .teleport
+                    .as_ref()
+                    .map(|t| teleport::panel(t, pal)),
             ),
             (
                 "radio",
@@ -496,6 +509,7 @@ impl crate::App {
                 || gp.dest.is_some()
                 || gp.move_to.is_some()
                 || gp.take.is_some()
+                || gp.teleport.is_some()
                 || gp.remote.is_some()
                 || gp.setvars.is_some();
         };
@@ -549,7 +563,7 @@ impl crate::App {
         if code == KeyCode::Escape {
             return self.close_game_panel();
         }
-        quick_menu::key(self, code)
+        teleport::key(self, code) || quick_menu::key(self, code)
     }
 
     /// Esc: the panel on top closes (the quick menu, the question, the form, the summary,
@@ -563,6 +577,7 @@ impl crate::App {
         if gp.quick.take().is_some()
             || gp.move_to.take().is_some()
             || gp.take.take().is_some()
+            || gp.teleport.take().is_some()
             || gp.dest.take().is_some()
             || gp.trip.take().is_some()
             || gp.radio.take().is_some()

@@ -843,7 +843,10 @@
 "Now and then the signal is lost for a moment": "Thỉnh thoảng sóng mất đi trong chốc lát"
 "Change vehicle": "Đổi phương tiện"
 "Remove vehicle": "Gỡ phương tiện"
-"Reset vehicle": "Đặt lại phương tiện"
+"Teleport the vehicle": "Dịch chuyển phương tiện"
+"Choose where it should appear": "Chọn nơi phương tiện sẽ xuất hiện"
+"Teleport": "Dịch chuyển"
+"No vehicle to teleport": "Không có phương tiện để dịch chuyển"
 "Destination": "Điểm đến"
 "Refuel / wash": "Đổ xăng / rửa xe"
 "Route arrows": "Mũi tên lộ trình"
@@ -3203,3 +3206,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Bật: khi card đồ họa thiếu bộ nhớ, texture sẽ bị làm mờ đi để giải phóng chỗ. Bật có thể tránh hết bộ nhớ video trên card đồ họa nhỏ, đổi lại texture bị mờ. Tắt: texture luôn giữ chất lượng đầy đủ."
 
 "Missing font replacement": "Thay thế phông chữ bị thiếu"
+"DirectX 11 (older graphics cards)": "DirectX 11 (card đồ họa cũ)"

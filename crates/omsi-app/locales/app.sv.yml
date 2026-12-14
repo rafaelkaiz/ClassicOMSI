@@ -1635,7 +1635,10 @@
 "Now and then the signal is lost for a moment": "Signalen försvinner kort då och då"
 "Change vehicle": "Byt fordon"
 "Remove vehicle": "Ta bort fordon"
-"Reset vehicle": "Återställ fordon"
+"Teleport the vehicle": "Teleportera fordonet"
+"Choose where it should appear": "Välj var det ska dyka upp"
+"Teleport": "Teleportera"
+"No vehicle to teleport": "Inget fordon att teleportera"
 "Destination": "Destination"
 "Refuel / wash": "Tanka / tvätta"
 "Route arrows": "Ruttpilar"
@@ -4082,3 +4085,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "På: när grafikkortet får ont om minne blir texturerna suddigare för att göra plats. Att slå på det kan hindra att videominnet tar slut på små grafikkort, till priset av suddiga texturer. Av: texturerna behåller alltid full kvalitet."
 
 "Missing font replacement": "Ersätt saknade teckensnitt"
+"DirectX 11 (older graphics cards)": "DirectX 11 (äldre grafikkort)"

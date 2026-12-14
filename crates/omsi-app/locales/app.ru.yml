@@ -1642,7 +1642,10 @@
 "Now and then the signal is lost for a moment": "Время от времени сигнал ненадолго пропадает"
 "Change vehicle": "Сменить транспорт"
 "Remove vehicle": "Убрать транспорт"
-"Reset vehicle": "Сбросить транспорт"
+"Teleport the vehicle": "Телепортировать транспорт"
+"Choose where it should appear": "Выберите, где он должен появиться"
+"Teleport": "Телепортировать"
+"No vehicle to teleport": "Нет транспорта для телепортации"
 "Destination": "Маршрутный указатель"
 "Refuel / wash": "Заправка / мойка"
 "Route arrows": "Стрелки маршрута"
@@ -4660,3 +4663,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Вкл.: когда видеокарте не хватает памяти, текстуры становятся более размытыми, чтобы освободить место. Включение может уберечь слабые видеокарты от нехватки видеопамяти ценой размытых текстур. Выкл.: текстуры всегда сохраняют полное качество."
 
 "Missing font replacement": "Замена отсутствующих шрифтов"
+"DirectX 11 (older graphics cards)": "DirectX 11 (старые видеокарты)"

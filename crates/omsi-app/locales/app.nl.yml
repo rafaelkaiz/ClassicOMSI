@@ -1488,7 +1488,10 @@
 "Now and then the signal is lost for a moment": "Af en toe valt het signaal even weg"
 "Change vehicle": "Voertuig wisselen"
 "Remove vehicle": "Voertuig verwijderen"
-"Reset vehicle": "Voertuig herstellen"
+"Teleport the vehicle": "Voertuig teleporteren"
+"Choose where it should appear": "Kies waar het moet verschijnen"
+"Teleport": "Teleporteren"
+"No vehicle to teleport": "Geen voertuig om te teleporteren"
 "Destination": "Bestemming"
 "Refuel / wash": "Tanken / wassen"
 "Route arrows": "Routepijlen"
@@ -3862,3 +3865,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Aan: als de videokaart te weinig geheugen heeft, worden texturen waziger om ruimte te maken. Aanzetten kan voorkomen dat kleine videokaarten zonder videogeheugen komen te zitten, ten koste van wazige texturen. Uit: texturen houden altijd hun volle kwaliteit."
 
 "Missing font replacement": "Ontbrekende lettertypen vervangen"
+"DirectX 11 (older graphics cards)": "DirectX 11 (oudere grafische kaarten)"

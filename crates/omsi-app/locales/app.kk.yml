@@ -1132,7 +1132,10 @@
 "Now and then the signal is lost for a moment": "Анда-санда сигнал бір сәтке жоғалады"
 "Change vehicle": "Көлікті ауыстыру"
 "Remove vehicle": "Көлікті алып тастау"
-"Reset vehicle": "Көлікті қалпына келтіру"
+"Teleport the vehicle": "Көлікті телепорттау"
+"Choose where it should appear": "Қай жерде пайда болатынын таңдаңыз"
+"Teleport": "Телепорттау"
+"No vehicle to teleport": "Телепорттайтын көлік жоқ"
 "Destination": "Бағыт көрсеткіші"
 "Refuel / wash": "Жанармай / жуу"
 "Route arrows": "Бағыт нұсқарлары"
@@ -3490,3 +3493,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Қосулы: бейнекартаның жады жетпегенде, орын босату үшін текстуралар бұлдырырақ болады. Қосу әлсіз бейнекарталарда бейне жадының таусылуын болдырмауы мүмкін, бірақ текстуралар бұлдыр болады. Өшірулі: текстуралар әрқашан толық сапасын сақтайды."
 
 "Missing font replacement": "Жоқ қаріптерді ауыстыру"
+"DirectX 11 (older graphics cards)": "DirectX 11 (ескі бейнекарталар)"
