@@ -306,7 +306,7 @@ The tables below give each setting's name in the file in brackets.
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
 | Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
-| Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 100 % |
+| Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 55 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
 | Clouds (`clouds`) | | on |
 | Rain quality (`rain_quality`) | High, Medium, Low | High |
