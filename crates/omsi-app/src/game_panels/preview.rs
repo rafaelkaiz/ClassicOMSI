@@ -266,6 +266,29 @@ fn preview() {
             None,
         )],
     );
+    let spandau = [
+        "Am Omnibushof",
+        "Betriebshof Spandau",
+        "Falkensee Bahnhof",
+        "Heerstr. E. Reimerweg",
+        "Spandau Am Kiesteich",
+        "Spandau Fernbahnhof",
+        "Spandau Freudstr.",
+        "Spandau Galenstr.",
+        "Spandau Nervenklinik",
+        "Spandau Waldkrankenhaus (N)",
+        "Spandau Waldkrankenhaus (S)",
+    ];
+    let mut teleport = teleport::tests::window(&spandau);
+    teleport.chosen = Some(10);
+    for (name, pal) in [("dark", Palette::CLASSICOMSI), ("light", Palette::LIGHT)] {
+        omsi_ui::theme::with_palette(pal, || {
+            picture(
+                &format!("game-panels-teleport-{name}.png"),
+                &[(teleport.panel(pal), Some("spot 4"))],
+            );
+        });
+    }
     picture(
         "game-panels-move.png",
         &[(

@@ -26,9 +26,11 @@ use omsi_ui::{Atlas, Color, Draw, Fonts, Gpu, Layer, Painter, Rect, Vertex, Weig
 pub mod input;
 mod nav;
 pub use nav::{Docked, DockedMap};
+mod flat;
 mod look;
 #[cfg(test)]
 mod preview;
+pub use flat::FLAT_H;
 mod square;
 mod widgets;
 use look::*;
@@ -183,6 +185,7 @@ struct Layout<'a> {
     colors: ThemeColors,
     /// The text field being typed into (it shows the caret).
     typing: Option<&'a str>,
+    square: bool,
 }
 
 impl Layout<'_> {
@@ -421,7 +424,10 @@ impl Layout<'_> {
     fn emit(&mut self, e: &Element, r: Rect, in_row: bool) {
         // (before what is in it: a clickable row's buttons are found first, as drawn later)
         if e.takes_clicks()
-            && !matches!(e.kind, Kind::Button { .. } | Kind::Tile { .. })
+            && !matches!(
+                e.kind,
+                Kind::Button { .. } | Kind::Tile { .. } | Kind::Flat { .. }
+            )
             && !e.is_control()
         {
             self.out.hits.push(Hit {
@@ -653,6 +659,7 @@ fn layout_typing_with_theme(
         out: Laid::default(),
         colors: ThemeColors::of(pal),
         typing,
+        square: p.radius == 0.0,
     };
     let stripe = if p.accent.is_some() { STRIPE } else { 0.0 };
     let x0 = stripe + p.padding;

@@ -379,6 +379,71 @@ fn spot_taken(app: &App, w: &omsi_scene::World, ep: &omsi_map::global::EntryPoin
             .is_some_and(|t| t.touches(&[body], pos))
 }
 
+/// The map's entry points as OMSI's list shows them: a name once, in its order, and left out
+/// where every place of it is taken; `metres` from the bus to its first free place.
+pub(crate) fn free_spots(app: &App) -> Vec<crate::game_panels::teleport::Spot> {
+    let Some(w) = app.world.as_ref() else {
+        return Vec::new();
+    };
+    let points = &w.global.entry_points;
+    let bus = app.player.as_ref().map(|p| p.vehicle.position);
+    spot_groups(points)
+        .into_iter()
+        .filter_map(|(name, places)| {
+            let free = places
+                .iter()
+                .copied()
+                .find(|&i| !spot_taken(app, w, &points[i]))?;
+            let name = name.unwrap_or_else(|| {
+                format!("{} {}", omsi_ui::tr("entry"), points[places[0]].index + 1)
+            });
+            let metres = bus
+                .zip(w.entry_point_place(&points[free]))
+                .map(|(b, (at, _))| b.truncate().distance(at.truncate()));
+            Some(crate::game_panels::teleport::Spot {
+                name,
+                first: places[0],
+                metres,
+            })
+        })
+        .collect()
+}
+
+/// The bus put on the first free place of the entry point `first`'s name.
+pub(crate) fn teleport_to_spot(app: &mut App, first: usize) {
+    let found = app.world.clone().and_then(|w| {
+        if first >= w.global.entry_points.len() {
+            return None;
+        }
+        // (the entry points of tiles that are not loaded come from the map index)
+        w.index();
+        // the first place of that name nobody stands on, in global.cfg's order: as
+        // in OMSI, choosing the name again moves the bus on to the next one
+        let (_, places) = spot_groups(&w.global.entry_points)
+            .into_iter()
+            .find(|(_, p)| p.contains(&first))?;
+        let free = places
+            .iter()
+            .copied()
+            .find(|&i| !spot_taken(app, &w, &w.global.entry_points[i]))
+            .unwrap_or(first);
+        w.entry_point_place(&w.global.entry_points[free])
+            .map(|(pos, rot)| (pos, rot[0]))
+    });
+    match found {
+        Some((pos, heading)) => {
+            if crate::admin::request_teleport(app, pos, heading) {
+                app.service_msg = Some((
+                    omsi_ui::tr("The bus stands at the start point").into_owned(),
+                    3.0,
+                ));
+                app.service_event("teleport", app.menu_by(), None);
+            }
+        }
+        None => app.service_msg = Some(("That start point is not in the map".into(), 3.0)),
+    }
+}
+
 fn bus_cmp(a: &str, b: &str) -> std::cmp::Ordering {
     use std::cmp::Ordering;
     let (a, b) = (a.to_lowercase(), b.to_lowercase());
@@ -970,24 +1035,8 @@ pub(crate) fn items(app: &App, kind: &ListKind) -> Vec<(String, String)> {
             }
         }
         ListKind::Spots => {
-            if let Some(w) = app.world.as_ref() {
-                // (the map's entry points as OMSI's list shows them: a name once, in its
-                // order, and left out where every place of it is taken)
-                for (name, places) in spot_groups(&w.global.entry_points) {
-                    if places
-                        .iter()
-                        .any(|&i| !spot_taken(app, w, &w.global.entry_points[i]))
-                    {
-                        let label = name.unwrap_or_else(|| {
-                            format!(
-                                "{} {}",
-                                tr("entry"),
-                                w.global.entry_points[places[0]].index + 1
-                            )
-                        });
-                        out.push((label, format!("spot {}", places[0])));
-                    }
-                }
+            for s in free_spots(app) {
+                out.push((s.name, format!("spot {}", s.first)));
             }
             if out.is_empty() {
                 out.push((tr("This map has no entry points"), "back".into()));
@@ -1822,39 +1871,7 @@ pub(crate) fn run_move(app: &mut App, kind: &ListKind, action: &str, mv: Move) -
             None
         }
         ListKind::Spots => {
-            let found = app.world.clone().and_then(|w| {
-                let first = arg
-                    .trim()
-                    .parse::<usize>()
-                    .ok()
-                    .filter(|&i| i < w.global.entry_points.len())?;
-                // (the entry points of tiles that are not loaded come from the map index)
-                w.index();
-                // the first place of that name nobody stands on, in global.cfg's order: as
-                // in OMSI, choosing the name again moves the bus on to the next one
-                let (_, places) = spot_groups(&w.global.entry_points)
-                    .into_iter()
-                    .find(|(_, p)| p.contains(&first))?;
-                let free = places
-                    .iter()
-                    .copied()
-                    .find(|&i| !spot_taken(app, &w, &w.global.entry_points[i]))
-                    .unwrap_or(first);
-                w.entry_point_place(&w.global.entry_points[free])
-                    .map(|(pos, rot)| (pos, rot[0]))
-            });
-            match found {
-                Some((pos, heading)) => {
-                    if crate::admin::request_teleport(app, pos, heading) {
-                        app.service_msg = Some((
-                            omsi_ui::tr("The bus stands at the start point").into_owned(),
-                            3.0,
-                        ));
-                        app.service_event("teleport", app.menu_by(), None);
-                    }
-                }
-                None => app.service_msg = Some(("That start point is not in the map".into(), 3.0)),
-            }
+            teleport_to_spot(app, arg.trim().parse().unwrap_or(usize::MAX));
             None
         }
         ListKind::PlaceMaker | ListKind::PlaceType(_) if verb == "maker" => {
