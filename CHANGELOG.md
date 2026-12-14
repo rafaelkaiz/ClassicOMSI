@@ -7,7 +7,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.0 (1.0 beta 1)
 
-**The first version of ClassicOMSI**, based on openOMSI 0.3.60.
+**The first version of ClassicOMSI**, based on openOMSI 0.3.60. It is for those who want OMSI 2 as they remember it, on
+a modern 64-bit engine: what OMSI 2 does comes first, and what it never had stays out of the way or is an option.
+It runs the maps, buses and mods of your own OMSI 2 and needs it installed. New here are the launcher, the pause menu
+and the loading screen in one flat look, an Alt menu like OMSI 2's, and a 1:1 steering wheel.
 
 ### Changes
 
@@ -62,7 +65,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Mouse steering on Windows follows the pointer speed**, as in OMSI 2. ([openOMSI #4814](https://github.com/openOMSI-org/openOMSI/pull/4814), [@yazouv](https://github.com/yazouv))
 - **The Alt menu's route arrows tile, and its key, switch both kinds of arrows**: the dynamic ones and the ones the
   map's author placed. It switched the dynamic ones only.
-- **The loading screen draws Chinese and the other scripts** its own font lacks, and its photo credit is translated.
+- **The loading screen draws Chinese and the other scripts** its own font lacks.
   ([openOMSI #4823](https://github.com/openOMSI-org/openOMSI/pull/4823), [@thibautgnt](https://github.com/thibautgnt))
 - **Rain drops stay behind solid screens** in the cab. ([@rafaelkaiz](https://github.com/rafaelkaiz))
 - **Bus stop signs show their whole text.** ([@rafaelkaiz](https://github.com/rafaelkaiz))
