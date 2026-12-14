@@ -24,39 +24,19 @@ language. A random first tip changes every six seconds with a short fade. The te
 wraps to two lines on narrow windows. Tip layout is cached until the tip or window
 size changes and is released with the loading canvas.
 
-## Community and local backgrounds
+## Background
 
-The originals are in [openOMSI-org/GameImages](https://github.com/openOMSI-org/GameImages/tree/main/loading).
-Uploads on `main` regenerate the [optimized catalog](https://github.com/openOMSI-org/GameImages/tree/catalog).
-The loading worker shuffles the catalog and fetches one WebP at a time over
-HTTPS. It checks the published size and SHA-256 before decoding. A long load can
-show the full catalog without repeats. The next load starts with a fresh shuffle.
-
-The bottom of each photo shows `Foto da Comunidade by: "NICK"`. The credit is
-derived from the filename without its extension or a final `_1`. That makes
-`sarkzin9.webp` and `sarkzin9_1.webp` display the same credit.
-
-The game keeps three reserved slots for compressed community photos under
-`cache/loading-photos` in the ClassicOMSI user directory. Once those slots are full,
-each new download replaces the oldest cached photo. Offline loads shuffle the
-usable cache slots. First launches and empty or unreadable caches can fall back
-to three bundled photos, then to the solid backdrop. Local PNG, JPEG and WebP in
-`LoadingBackgrounds` take precedence. The local decoder accepts up to 64 files,
-12 MiB per input and 2048 pixels per side. Remote WebPs also have a 1 MB download cap.
-
-Background decoding and HTTP requests run off-thread with a bounded queue and
-short request timeouts. Closing an operation drops its decoded photos, canvas,
-textures and presentation objects. Work already in progress may finish, then
-discards its result. WGPU releases submitted resources according to its normal
-lifetimes.
+The background is a dark grey, a little lighter behind the wordmark, drawn once for each window
+size and dithered so that its few greys show no bands. The screen shows no photos and fetches
+nothing from the internet.
 
 ## Runtime artwork
 
 The loading screen uses the ClassicOMSI identity from the existing application
 assets. Its horizontal wordmark is rasterized from
-`assets/logos/classicomsi-wordmark-light.svg` at 2400 pixels wide. The status row uses the transparent animation, in green, from the V3 reference package,
-with its original frame timings sampled at up to 30 FPS. The central wordmark uses
-the original logo. The progress bar and background transitions remain time-based.
+`assets/logos/classicomsi-wordmark-light.svg` at 2400 pixels wide. The status row shows a grey ring with a green
+arc going round, one turn in 1.1 seconds, drawn by the canvas at up to 30 FPS. The central wordmark uses
+the original logo. The ring and the progress bar are time-based.
 
 The HTML V3 stylesheet supplies the central wordmark placement, bottom status
 row, rounded track and graphics/phase labels. The software canvas follows its
