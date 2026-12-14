@@ -148,7 +148,8 @@ impl VehicleInstance {
                 std::mem::replace(&mut self.state.vars[id as usize], v),
             )
         });
-        let wheel = self.cab_wheel.step(wheel, self.physics.max_steer_deg, dt);
+        let (span, every) = self.physical_wheel_span();
+        let wheel = self.cab_wheel.step(wheel, span, every, dt);
         for (i, a) in self.animators.iter_mut().enumerate() {
             self.mesh_transforms[i] = a.update_with_physical_wheel(dt, &self.state.vars, wheel);
         }

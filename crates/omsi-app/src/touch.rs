@@ -1348,7 +1348,7 @@ fn touch_lock_angle(s: &crate::settings::Settings) -> f32 {
     } else {
         s.wheel_range
     };
-    (lock_to_lock.clamp(90.0, 2880.0) * 0.5).to_radians()
+    (lock_to_lock.clamp(90.0, 2800.0) * 0.5).to_radians()
 }
 
 /// Convert a vertical finger drag (physical pixels, down positive) to the

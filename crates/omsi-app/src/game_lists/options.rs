@@ -104,7 +104,6 @@ pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
         }
         "wheel_range" => s.wheel_range,
         "wheel_lock" => s.wheel_lock,
-        "cab_wheel_rotation" => s.cab_wheel_rotation as f32,
         "triple_width_mm" => s.triple.width_mm,
         "triple_distance_mm" => s.triple.distance_mm,
         "triple_bezel_mm" => s.triple.bezel_mm,
@@ -382,7 +381,6 @@ pub(super) fn option_set(
             app.settings.wheel_lock = if v < 45.0 { 0.0 } else { v.round() };
             Some(("wheel_lock", app.settings.wheel_lock.to_string()))
         }
-        "cab_wheel_rotation" => Some(set_cab_wheel_rotation(app, v)),
         "triple_width_mm" => {
             app.settings.triple.width_mm = v.clamp(200.0, 2000.0);
             Some(("triple_width_mm", app.settings.triple.width_mm.to_string()))
@@ -576,20 +574,6 @@ fn set_graphics_brightness(app: &mut App, verb: &str, v: f32) -> Option<(&'stati
     }
 }
 
-/// The cab wheel's rotation lock to lock (`cab_wheel_rotation`): the player's bus takes it at
-/// once, the AI buses keep their own wheels.
-fn set_cab_wheel_rotation(app: &mut App, v: f32) -> (&'static str, String) {
-    app.settings.cab_wheel_rotation = crate::settings::cab_wheel_rotation(v);
-    if let Some(p) = app.player.as_mut() {
-        p.vehicle
-            .set_cab_wheel_rotation(app.settings.cab_wheel_rotation);
-    }
-    (
-        "cab_wheel_rotation",
-        app.settings.cab_wheel_rotation.to_string(),
-    )
-}
-
 /// Whether the switch `id` is on (None: `id` is no switch).
 pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
     if id == "tag_steering" {
@@ -721,6 +705,7 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "old_steering" => s.old_steering,
         "red_steer_spd" => s.red_steer_spd,
         "momentary_gears" => s.momentary_gears,
+        "cab_wheel_sync" => s.cab_wheel_sync,
         "auto_shift" => s.auto_shift,
         "ff_invert" => s.ff_invert,
         "machine_translation" => s.machine_translation,
@@ -1272,6 +1257,10 @@ fn toggle_set_graphics_and_controls(
         "red_steer_spd" => {
             app.settings.red_steer_spd = on;
             Some(("red_steer_spd", bit))
+        }
+        "cab_wheel_sync" => {
+            app.settings.cab_wheel_sync = on;
+            Some(("cab_wheel_sync", bit))
         }
         "momentary_gears" => {
             app.settings.momentary_gears = on;

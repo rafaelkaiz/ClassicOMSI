@@ -27,6 +27,8 @@ pub(crate) struct CabWheelFrame {
     axle_equivalent: Option<f32>,
     changed: bool,
     mix: f32,
+    /// Every steering wheel follows it, not only the animations marked for it.
+    every: bool,
 }
 
 impl CabWheel {
@@ -34,6 +36,7 @@ impl CabWheel {
         &mut self,
         wheel: Option<(u64, f32)>,
         lock_deg: f32,
+        every: bool,
         dt: f32,
     ) -> Option<CabWheelFrame> {
         let wheel = wheel.filter(|&(_, position)| {
@@ -51,6 +54,7 @@ impl CabWheel {
             axle_equivalent: wheel.map(|(_, p)| p.clamp(-1.0, 1.0) * lock_deg.to_radians()),
             changed,
             mix,
+            every,
         })
     }
 }
@@ -137,8 +141,9 @@ impl MeshAnimator {
                         var,
                         value: 0.0,
                         initialized: false,
-                        wheel: (a.cab_wheel && a.kind == Some(AnimKind::Rot))
-                            .then(|| Box::new(WheelAnimation::default())),
+                        wheel: ((a.cab_wheel && a.kind == Some(AnimKind::Rot))
+                            || crate::vehicle::is_cab_wheel_anim(a))
+                        .then(|| Box::new(WheelAnimation::default())),
                     },
                 )
             })
@@ -157,6 +162,14 @@ impl MeshAnimator {
                 st.var = Some(id);
             }
         }
+    }
+
+    /// The largest factor (magnitude) of its animations that follow a physical wheel.
+    pub(crate) fn cab_wheel_factor(&self) -> f32 {
+        self.anims
+            .iter()
+            .filter(|(_, _, st)| st.wheel.is_some())
+            .fold(0.0, |most, (a, _, _)| a.factor.abs().max(most))
     }
 
     pub fn has_animations(&self) -> bool {
@@ -206,10 +219,10 @@ impl MeshAnimator {
             // rotations they are measured in (both are read in the original's left-handed
             // frame, so both change sign here) - with only one of them flipped the wiper
             // sweeps down into the bonnet instead of across the glass.
-            let angle = st
-                .wheel
-                .as_mut()
-                .map_or(st.value, |state| state.angle(a, st.value, wheel));
+            let angle = st.wheel.as_mut().map_or(st.value, |state| {
+                let wheel = wheel.filter(|w| w.every || a.cab_wheel);
+                state.angle(a, st.value, wheel)
+            });
             m = animation_transform(a.kind, *origin, angle) * m;
         }
         m

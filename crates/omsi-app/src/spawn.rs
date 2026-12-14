@@ -431,8 +431,6 @@ pub(crate) fn spawn_player_prepared(
     // only the developer flag `OMSI_REALISTIC_ROAD=1` still selects the other model)
     omsi_sim::rigid::set_realistic_default(false);
     omsi_sim::vehicle::set_realistic_damage(loaded.realistic_damage);
-    // (the cab's steering wheel turned as far as the player's own, if asked: this bus only)
-    vehicle.set_cab_wheel_rotation(loaded.cab_wheel_rotation);
     let objects = loaded.collision_objects;
     vehicle.collision = objects.then(|| world.data.peek().lists.collision.clone());
     vehicle.wheel_walls = objects;

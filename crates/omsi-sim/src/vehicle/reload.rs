@@ -142,9 +142,7 @@ impl VehicleInstance {
                 .collect::<Vec<_>>(),
         );
         self.animators = animators;
-        // (the cab wheel scaled again: the new animators have the model's factors)
         self.cab_wheel = Default::default();
-        self.apply_cab_wheel_rotation();
         Ok(())
     }
 

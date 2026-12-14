@@ -24,7 +24,6 @@ fn gaz_geometry(marked: bool) -> VehicleInstance {
         VehicleHost::new(Default::default()),
     );
     v.enable_rigid_body();
-    v.set_cab_wheel_rotation(1080);
     v
 }
 
@@ -42,8 +41,9 @@ fn step_to_settle(v: &mut VehicleInstance, steering: f32, wheel: Option<(u64, f3
     }
 }
 
-fn wheel_pose(physical: f32) -> Mat4 {
-    Mat4::from_rotation_x((-540.0 * physical).to_radians())
+fn wheel_pose(v: &VehicleInstance, physical: f32) -> Mat4 {
+    let lock = 1680.0 * v.physics.max_steer_deg.to_radians();
+    Mat4::from_rotation_x((-lock * physical).to_radians())
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn the_marked_cab_tracks_the_full_physical_range_in_the_animation_tick() {
             legacy.rigid.as_ref().unwrap().wheels[0].steer
         );
         assert!(
-            tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(physical), 1e-5),
+            tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(&tracked, physical), 1e-5),
             "axis {physical}"
         );
         assert_eq!(tracked.mesh_transforms[1..], legacy.mesh_transforms[1..]);
@@ -96,14 +96,14 @@ fn a_new_wheel_and_an_unmarked_input_take_over_smoothly() {
     let mut legacy = gaz_geometry(false);
     step_to_settle(&mut tracked, 0.25, Some((1, 0.5)));
     step_to_settle(&mut legacy, 0.25, None);
-    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(0.5), 1e-5));
+    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(&tracked, 0.5), 1e-5));
 
     step(&mut tracked, -0.25, Some((2, -0.5)));
     step(&mut legacy, -0.25, None);
-    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(0.5), 1e-5));
+    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(&tracked, 0.5), 1e-5));
     step_to_settle(&mut tracked, -0.25, Some((2, -0.5)));
     step_to_settle(&mut legacy, -0.25, None);
-    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(-0.5), 1e-5));
+    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(&tracked, -0.5), 1e-5));
 
     // An unplugged wheel or any input without the marked source takes the same fallback.
     tracked.set_controls(Controls {
@@ -112,8 +112,44 @@ fn a_new_wheel_and_an_unmarked_input_take_over_smoothly() {
     });
     tracked.update(DT);
     step(&mut legacy, 0.1, None);
-    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(-0.5), 1e-5));
+    assert!(tracked.mesh_transforms[0].abs_diff_eq(wheel_pose(&tracked, -0.5), 1e-5));
     step_to_settle(&mut tracked, 0.1, None);
     step_to_settle(&mut legacy, 0.1, None);
     assert_eq!(tracked.mesh_transforms, legacy.mesh_transforms);
+}
+
+#[test]
+fn a_synced_cab_wheel_turns_degree_for_degree_with_the_physical_one() {
+    for (range, marked) in [(900.0, false), (2520.0, false), (2800.0, true)] {
+        let mut v = gaz_geometry(marked);
+        v.set_cab_wheel_sync(Some(range));
+        step_to_settle(&mut v, 0.0, Some((1, 0.0)));
+        for i in -20..=20 {
+            let physical = i as f32 / 20.0;
+            // "Full lock at" halfway round: the cab wheel goes on with the player's
+            step(
+                &mut v,
+                (physical * 2.0).clamp(-1.0, 1.0),
+                Some((1, physical)),
+            );
+            let want = Mat4::from_rotation_x((-range * 0.5 * physical).to_radians());
+            assert!(
+                v.mesh_transforms[0].abs_diff_eq(want, 1e-4),
+                "{range}° wheel at {physical}"
+            );
+        }
+        // the road wheel keeps the axle's angle
+        let axle = v.var("Axle_Steering_0_L").unwrap();
+        assert!(v.mesh_transforms[2].abs_diff_eq(Mat4::from_rotation_x(-axle), 1e-4));
+    }
+}
+
+#[test]
+fn a_synced_cab_wheel_stays_the_models_own_without_a_physical_one() {
+    let mut v = gaz_geometry(false);
+    let mut plain = gaz_geometry(false);
+    v.set_cab_wheel_sync(Some(2520.0));
+    step_to_settle(&mut v, 0.6, None);
+    step_to_settle(&mut plain, 0.6, None);
+    assert_eq!(v.mesh_transforms, plain.mesh_transforms);
 }

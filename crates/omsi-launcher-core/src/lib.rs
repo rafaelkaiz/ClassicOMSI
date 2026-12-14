@@ -3645,7 +3645,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
         ("auto_shift", json!(false)),
         ("wheel_range", json!(900.0)),
         ("wheel_lock", json!(0.0)),
-        ("cab_wheel_rotation", json!(0)),
+        ("cab_wheel_sync", json!(false)),
         ("fov", json!(0.0)),
         ("camera_collision", json!(true)),
         ("right_stick_look", json!(true)),
@@ -4133,22 +4133,12 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                         .clamp(0.5, 3.0)
                 )
             }
-            "wheel_range" => v[&k] = json!(val.parse::<f64>().unwrap_or(900.0).clamp(90.0, 2880.0)),
+            "wheel_range" => v[&k] = json!(val.parse::<f64>().unwrap_or(900.0).clamp(90.0, 2800.0)),
             "wheel_lock" => {
                 v[&k] = json!(
                     val.parse::<f64>()
-                        .map(|x| if x < 45.0 { 0.0 } else { x.min(2880.0) })
+                        .map(|x| if x < 45.0 { 0.0 } else { x.min(2800.0) })
                         .unwrap_or(0.0)
-                )
-            }
-            // (the cab's steering wheel model, degrees lock to lock; 0 = the bus's own animation)
-            "cab_wheel_rotation" => {
-                v[&k] = json!(
-                    val.parse::<f64>()
-                        .ok()
-                        .filter(|x| x.is_finite() && *x >= 90.0)
-                        .map(|x| (x.round() as i64).clamp(180, 1800))
-                        .unwrap_or(0)
                 )
             }
             "fov" => {
@@ -4402,6 +4392,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "brake_hold"
             | "auto_clutch"
             | "momentary_gears"
+            | "cab_wheel_sync"
             | "auto_shift"
             | "mouse_steering"
             | "mouse_right_off"
@@ -4851,7 +4842,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("precision_zoom", false),
     );
     let text = format!(
-        "{text}nav_dynamic_arrows={dynamic_arrows}\nnav_map_arrows={map_arrows}\npax_voices={}\nnav_ai={}\nnav_ai_cars={}\nnav_surface={}\nnav_3d={}\nnav_classic_2d={}\nnav_widget={}\nnav_size={}\nget_up={}\ntime_speed={}\nmachine_translation={}\nshadow_casters={}\nshadow_blobs={}\nctrl_deadzone={}\nupdate_check={}\nupdate_auto={}\nupdate_notify={}\npresence={}\nhardware_id={}\nreflections={}\nmouse_sens={}\nmouse_pedal_strength={}\ngraphics_api={}\nctrl_off={}\nsteering_linear={}\nold_steering={}\nred_steer_spd={}\nff_invert={}\nwheel_range={}\nwheel_lock={}\ncab_wheel_rotation={}\nfov={}\ncamera_collision={}\npedal_throttle={}\npedal_brake={}\nseat_x={}\nseat_y={}\nseat_z={}\nseat_pitch_deg={}\nsteer_look={}\nhead_tracking={}\nhead_tracking_yaw_sens={}\nhead_tracking_pitch_sens={}\nhead_tracking_roll_sens={}\nhead_tracking_x_sens={}\nhead_tracking_y_sens={}\nhead_tracking_z_sens={}\nhead_tracking_invert_yaw={}\nhead_tracking_invert_pitch={}\nhead_tracking_invert_roll={}\nhead_tracking_invert_x={}\nhead_tracking_invert_y={}\nhead_tracking_invert_z={}\nff_enabled={}\nbrake_hold={}\nauto_clutch={}\nmomentary_gears={}\nauto_shift={}\nbrightness={}\nui_scale={}\nui_scale_window={}\nchat_size={}\nnotes={}\nnotes_driving={}\nnotes_script={}\nnotes_trip={}\nnotes_tickets={}\nnotes_tickets_right={}\nmouse_steering={}\nmouse_right_off={}\nmouse_smooth={}\nmouse_hold={}\nblinker_cancel={}\nff_road_vib={}\nff_impact_vib={}\nff_engine_vib={}\nff_fade={}\n",
+        "{text}nav_dynamic_arrows={dynamic_arrows}\nnav_map_arrows={map_arrows}\npax_voices={}\nnav_ai={}\nnav_ai_cars={}\nnav_surface={}\nnav_3d={}\nnav_classic_2d={}\nnav_widget={}\nnav_size={}\nget_up={}\ntime_speed={}\nmachine_translation={}\nshadow_casters={}\nshadow_blobs={}\nctrl_deadzone={}\nupdate_check={}\nupdate_auto={}\nupdate_notify={}\npresence={}\nhardware_id={}\nreflections={}\nmouse_sens={}\nmouse_pedal_strength={}\ngraphics_api={}\nctrl_off={}\nsteering_linear={}\nold_steering={}\nred_steer_spd={}\nff_invert={}\nwheel_range={}\nwheel_lock={}\ncab_wheel_sync={}\nfov={}\ncamera_collision={}\npedal_throttle={}\npedal_brake={}\nseat_x={}\nseat_y={}\nseat_z={}\nseat_pitch_deg={}\nsteer_look={}\nhead_tracking={}\nhead_tracking_yaw_sens={}\nhead_tracking_pitch_sens={}\nhead_tracking_roll_sens={}\nhead_tracking_x_sens={}\nhead_tracking_y_sens={}\nhead_tracking_z_sens={}\nhead_tracking_invert_yaw={}\nhead_tracking_invert_pitch={}\nhead_tracking_invert_roll={}\nhead_tracking_invert_x={}\nhead_tracking_invert_y={}\nhead_tracking_invert_z={}\nff_enabled={}\nbrake_hold={}\nauto_clutch={}\nmomentary_gears={}\nauto_shift={}\nbrightness={}\nui_scale={}\nui_scale_window={}\nchat_size={}\nnotes={}\nnotes_driving={}\nnotes_script={}\nnotes_trip={}\nnotes_tickets={}\nnotes_tickets_right={}\nmouse_steering={}\nmouse_right_off={}\nmouse_smooth={}\nmouse_hold={}\nblinker_cancel={}\nff_road_vib={}\nff_impact_vib={}\nff_engine_vib={}\nff_fade={}\n",
         pax_voices(v),
         b("nav_ai", true),
         b("nav_ai_cars", true),
@@ -4910,12 +4901,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("old_steering", false),
         b("red_steer_spd", false),
         b("ff_invert", false),
-        f("wheel_range", 900.0).clamp(90.0, 2880.0),
-        f("wheel_lock", 0.0).clamp(0.0, 2880.0),
-        match n("cab_wheel_rotation", 0) {
-            x if x < 90 => 0,
-            x => x.clamp(180, 1800),
-        },
+        f("wheel_range", 900.0).clamp(90.0, 2800.0),
+        f("wheel_lock", 0.0).clamp(0.0, 2800.0),
+        b("cab_wheel_sync", false),
         f("fov", 0.0).clamp(0.0, 120.0),
         b("camera_collision", true),
         f("pedal_throttle", 1.0).clamp(0.25, 4.0),

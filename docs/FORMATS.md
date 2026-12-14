@@ -873,6 +873,9 @@ or the model's axle-lock span when it is set to Automatic. To match physical deg
 set the cab range to the physical wheel's calibrated lock-to-lock range. The script
 variable and axle physics keep their normal values.
 
+With *1:1 steering wheel* on (`cab_wheel_sync`) no marker is needed: every rotation on
+`Axle_Steering_*` whose factor is 300 or more follows the physical wheel degree for degree.
+
 ### Materials
 
 **`[matl] texture index`** starts a material slot. Commands after it change that slot.
@@ -1599,7 +1602,8 @@ as UTF-16 with a byte-order mark.
   mask: 1 the action gets the key's state every frame (throttle, brake, steering), 2 Shift,
   4 Ctrl. ClassicOMSI adds 8 for Alt, which OMSI ignores.
 - `gamectrler.cfg`: `ctrl`, `axis`, `buttons`, `FFScale`.
-- To enable physical-wheel tracking for an explicitly marked model, add a section
+- The steering axis of a device with force feedback counts as a physical wheel. For a wheel
+  without it, add a section
   `[ClassicOMSI.WheelAxis]` to the corresponding `[ctrl]` device record, followed by its
   zero-based steering axis slot (0–7) on the next line. The slot must already be bound to
   steering on a non-gamepad device. Use its exact reported device name in the `[ctrl]`

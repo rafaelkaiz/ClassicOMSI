@@ -231,6 +231,16 @@ fn wheel_steering(axis: f32, reversed: bool, flags: i32, deadzone: f32, gain: f3
     (steering.clamp(-1.0, 1.0), position.clamp(-1.0, 1.0))
 }
 
+/// Whether the device's axis `k` is a steering wheel's, whose place the cab wheel shows: the one
+/// `[ClassicOMSI.WheelAxis]` names, else the steering axis of a device with force feedback.
+fn is_wheel_axis(cfg: &DeviceCfg, device: &Connected, k: usize) -> bool {
+    let steers = cfg
+        .axes
+        .get(k)
+        .is_some_and(|a| matches!(a, Some((Func::Steering, _))));
+    !device.gamepad && steers && cfg.wheel_axis.map_or(device.ff_capable, |axis| axis == k)
+}
+
 /// A device connected now: its name, its axes (DirectInput slot, -1..1), whether the system
 /// knows it as a gamepad (a known layout of sticks and triggers), and whether it can push
 /// back (force feedback).
@@ -1714,7 +1724,7 @@ impl Controllers {
         let ambiguous_wheels: Vec<_> = pads
             .iter()
             .filter(|(cfg, device)| {
-                cfg.is_some_and(|cfg| cfg.wheel_axis.is_some())
+                cfg.is_some_and(|cfg| (0..8).any(|k| is_wheel_axis(cfg, device, k)))
                     && pads
                         .iter()
                         .filter(|(_, other)| other.name.eq_ignore_ascii_case(&device.name))
@@ -1751,8 +1761,7 @@ impl Controllers {
                                 self.zones.of(Func::Steering, dz),
                                 self.steer_gain,
                             );
-                            let wheel = (!c.gamepad
-                                && d.wheel_axis == Some(k)
+                            let wheel = (is_wheel_axis(d, &c, k)
                                 && d.name.eq_ignore_ascii_case(&c.name)
                                 && !ambiguous_wheels
                                     .iter()
