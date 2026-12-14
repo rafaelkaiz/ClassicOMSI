@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A name, logos and colour of its own**: ClassicOMSI is green. Its settings are in `~/.classicomsi` and it
   installs beside openOMSI, so both can be used on one computer.
 - **No connection to openOMSI's "playing now" counter, Discord application or updates.**
+- **The launcher's folder in `%LOCALAPPDATA%` is called `ClassicOMSI`** rather than `io.github.turbo-devv.classicomsi.launcher`.
+  What was in the old one is moved over the first time.
 - **Textures keep their full quality.** They lose it to save video memory only with the new option *Lower texture quality to
   save video memory*, which is off. ([openOMSI #4829](https://github.com/openOMSI-org/openOMSI/pull/4829), [@thibautgnt](https://github.com/thibautgnt))
 - **The graphics modes are *Classic* and *Classic Plus***, the new names of Vanilla and Vanilla+. Enhanced and
