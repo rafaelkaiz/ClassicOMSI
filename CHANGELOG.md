@@ -5,6 +5,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
+
 ## 1.0.0 (1.0 beta 1)
 
 **The first version of ClassicOMSI**, based on openOMSI 0.3.60. It is for those who want OMSI 2 as they remember it, on

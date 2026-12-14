@@ -3210,3 +3210,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Naka-on: kapag kinakapos sa memory ang graphics card, pinalalabo ang mga texture para magkaroon ng puwang. Ang pag-on nito ay maaaring makaiwas sa pagkaubos ng video memory sa maliliit na graphics card, kapalit ng malalabong texture. Naka-off: laging buo ang kalidad ng mga texture."
 
 "Missing font replacement": "Kapalit ng nawawalang font"
+"DirectX 11 (older graphics cards)": "DirectX 11 (mga lumang graphics card)"

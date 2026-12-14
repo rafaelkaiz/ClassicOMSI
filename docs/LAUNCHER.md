@@ -332,7 +332,7 @@ The tables below give each setting's name in the file in brackets.
 | V-sync (`vsync`) | | on |
 | Simulation on its own thread (`sim_thread`) | | off |
 | Frame limit (`max_fps`) | screen refresh rate, 30 to 144 fps, Unlimited | screen refresh rate |
-| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
+| Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (older graphics cards; OpenGL ES through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
 
 ### World and memory
 

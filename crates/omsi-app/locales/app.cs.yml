@@ -3515,3 +3515,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "Zapnuto: když grafické kartě dochází paměť, textury se rozmažou, aby se uvolnilo místo. Zapnutí může na malých grafických kartách zabránit vyčerpání videopaměti, za cenu rozmazaných textur. Vypnuto: textury si vždy zachovají plnou kvalitu."
 
 "Missing font replacement": "Náhrada chybějících písem"
+"DirectX 11 (older graphics cards)": "DirectX 11 (starší grafické karty)"

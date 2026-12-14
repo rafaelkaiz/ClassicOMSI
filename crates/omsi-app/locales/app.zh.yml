@@ -3889,3 +3889,4 @@
 "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.": "开启：显卡内存不足时，纹理会变模糊以腾出空间。开启后可避免小显存显卡耗尽显存，但纹理会变模糊。关闭：纹理始终保持完整画质。"
 
 "Missing font replacement": "替换缺失字体"
+"DirectX 11 (older graphics cards)": "DirectX 11 (较旧的显卡)"
