@@ -273,7 +273,7 @@ fn the_route_arrows_key_switches_both_kinds_of_arrows() {
 fn a_tile_leaves_the_pause_as_it_was() {
     let mut app = app();
     for (paused, stale) in [(true, false), (false, true)] {
-        for tile in ["reset", "remove", "repair"] {
+        for tile in ["spots", "remove", "repair"] {
             app.paused = paused;
             app.menus.menu_prev_pause = stale;
             toggle(&mut app);
