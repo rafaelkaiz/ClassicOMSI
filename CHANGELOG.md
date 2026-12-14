@@ -5,6 +5,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Removed
+
+- **The launcher's Add-ons page**, a list of links kept by openOMSI.
+
 ### Fixes
 
 - **The Windows installer shows its texts in all its languages**: the OMSI 2 folder page and some names of the
