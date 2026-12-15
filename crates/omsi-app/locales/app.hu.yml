@@ -3496,3 +3496,4 @@
 
 "Missing font replacement": "Hiányzó betűtípusok helyettesítése"
 "DirectX 11 (older graphics cards)": "DirectX 11 (régebbi videokártyák)"
+"Works with DirectX 12 only: choose it in Graphics API": "Csak DirectX 12-vel működik: válaszd ki a Grafikai API-ban"

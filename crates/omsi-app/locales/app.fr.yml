@@ -4634,3 +4634,4 @@
 
 "Missing font replacement": "Remplacer les polices manquantes"
 "DirectX 11 (older graphics cards)": "DirectX 11 (anciennes cartes graphiques)"
+"Works with DirectX 12 only: choose it in Graphics API": "Fonctionne uniquement avec DirectX 12 : choisissez-le dans API rendu graphique"

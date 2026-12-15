@@ -13,6 +13,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
+  disappearing from the launcher's settings.
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.
 - **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red

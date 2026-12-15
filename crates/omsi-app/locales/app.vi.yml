@@ -3206,3 +3206,4 @@
 
 "Missing font replacement": "Thay thế phông chữ bị thiếu"
 "DirectX 11 (older graphics cards)": "DirectX 11 (card đồ họa cũ)"
+"Works with DirectX 12 only: choose it in Graphics API": "Chỉ hoạt động với DirectX 12: hãy chọn trong API đồ họa"

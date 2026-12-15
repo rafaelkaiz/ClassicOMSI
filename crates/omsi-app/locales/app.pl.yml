@@ -3758,3 +3758,4 @@
 
 "Missing font replacement": "Zastąp brakujące czcionki"
 "DirectX 11 (older graphics cards)": "DirectX 11 (starsze karty graficzne)"
+"Works with DirectX 12 only: choose it in Graphics API": "Działa tylko z DirectX 12: wybierz go w API grafiki"

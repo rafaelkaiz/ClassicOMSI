@@ -3495,3 +3495,4 @@
 
 "Missing font replacement": "गुम फ़ॉन्ट का प्रतिस्थापन"
 "DirectX 11 (older graphics cards)": "DirectX 11 (पुराने ग्राफ़िक्स कार्ड)"
+"Works with DirectX 12 only: choose it in Graphics API": "केवल DirectX 12 के साथ काम करता है: इसे ग्राफ़िक्स API में चुनें"

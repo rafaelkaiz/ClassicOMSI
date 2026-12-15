@@ -3206,3 +3206,4 @@
 
 "Missing font replacement": "แทนที่แบบอักษรที่หายไป"
 "DirectX 11 (older graphics cards)": "DirectX 11 (การ์ดจอรุ่นเก่า)"
+"Works with DirectX 12 only: choose it in Graphics API": "ใช้ได้กับ DirectX 12 เท่านั้น: เลือกได้ใน API กราฟิก"

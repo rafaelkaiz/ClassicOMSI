@@ -4642,3 +4642,4 @@
 
 "Missing font replacement": "Замена отсутствующих шрифтов"
 "DirectX 11 (older graphics cards)": "DirectX 11 (старые видеокарты)"
+"Works with DirectX 12 only: choose it in Graphics API": "Работает только с DirectX 12: выберите его в «Графический API»"

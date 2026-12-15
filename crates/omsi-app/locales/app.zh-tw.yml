@@ -4634,3 +4634,4 @@
 
 "Missing font replacement": "替換缺少的字型"
 "DirectX 11 (older graphics cards)": "DirectX 11 (較舊的顯示卡)"
+"Works with DirectX 12 only: choose it in Graphics API": "僅適用於 DirectX 12：請在「圖形 API」中選擇"
