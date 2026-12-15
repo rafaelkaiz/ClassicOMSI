@@ -16,6 +16,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
 - **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
   disappearing from the launcher's settings.
 - **NVIDIA DLSS shows as unavailable without an NVIDIA RTX card.** *Upscaling* lists it greyed, with the reason, and its

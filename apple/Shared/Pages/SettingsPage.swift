@@ -512,7 +512,7 @@ enum Choices {
             switch name {
             case "metalfx": return (name, "Apple MetalFX (experimental)")
             case "fsr3": return (name, "AMD FSR 3")
-            case "dlss": return (name, "NVIDIA DLSS (experimental)")
+            case "dlss": return (name, "NVIDIA DLSS")
             default: return nil
             }
         }
