@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Changes
 
 - **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
+- **openOMSI's official server is no longer put in the Servers list**, where a label said that ClassicOMSI ran it.
+  It can still be joined by adding the address `openomsi`.
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.
 - **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
@@ -21,6 +23,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The rain drops show on the windows with DirectX 12 too.** Only the blur of the wet glass was drawn, without the
+  drops that Vulkan shows.
 - **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.
 
 ### Removed

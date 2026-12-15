@@ -1,5 +1,5 @@
-//! The official server by name: a player types `openomsi` (the launcher lists it as
-//! "openOMSI | Official Server") and is joined to wherever that server is reached now.
+//! openOMSI's official server by name: a player types `openomsi` and is joined to wherever
+//! that server is reached now.
 //!
 //! The server is reached through a Cloudflare quick tunnel, whose address changes whenever
 //! it starts again. It posts that address to a fixed topic of the public relay (`bridge`'s
@@ -12,8 +12,8 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// What a player types for the official server.
 pub const ALIAS: &str = "openomsi";
-/// Its name in the launcher's list.
-pub const NAME: &str = "openOMSI | Official Server";
+/// The name 1.0.0 and older listed it under without being asked.
+const NAME: &str = "openOMSI | Official Server";
 /// The relay topic its address is posted under.
 const TOPIC: &str = "openomsi-official-server-7f3a9c";
 const RELAY: &str = "https://ntfy.sh";
@@ -28,6 +28,11 @@ const FRESH: Duration = Duration::from_secs(40 * 60);
 /// Is `target` the official server's name?
 pub fn is_alias(target: &str) -> bool {
     target.trim().eq_ignore_ascii_case(ALIAS)
+}
+
+/// Is this the entry older versions added to the list by themselves, not one the player saved?
+pub fn was_listed_unasked(name: &str, address: &str) -> bool {
+    is_alias(address) && name == NAME
 }
 
 fn now() -> u64 {
@@ -143,6 +148,14 @@ pub fn generate_key() -> Result<(Vec<u8>, String), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_entry_added_unasked_is_told_apart() {
+        assert!(was_listed_unasked(NAME, ALIAS));
+        assert!(!was_listed_unasked("openomsi", ALIAS));
+        assert!(!was_listed_unasked("", ALIAS));
+        assert!(!was_listed_unasked(NAME, "play.example.org"));
+    }
     use ring::signature::KeyPair;
 
     #[test]
