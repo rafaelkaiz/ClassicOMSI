@@ -9329,3 +9329,6 @@ _version: 2
 
 "DirectX 11 (older graphics cards)":
   en: "DirectX 11 (older graphics cards)"
+
+"Needs an NVIDIA RTX card":
+  en: "Needs an NVIDIA RTX card"
