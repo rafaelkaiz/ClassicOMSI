@@ -2772,7 +2772,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Asli mempertahankan resolusi jendela dan hanya menghaluskan tepi; makin rendah kualitas, makin kecil gambar digambar dan makin tinggi laju bingkai"
 "Frame generation": "Pembuatan frame"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Menampilkan satu frame buatan di antara setiap dua frame yang digambar: gerakan lebih halus dengan input lag sedikit lebih besar. Memerlukan peningkatan skala Apple MetalFX dan bekerja paling baik mulai 30 frame yang digambar per detik; dengan V-sync, game menggambar setengah dari laju layar"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Catmull-Rom standar atau AMD FSR 1 langsung berubah; NVIDIA DLSS atau AMD FSR 3 menggantikan anti-aliasing dan skala render, di DirectX 12 atau Vulkan, mulai peluncuran berikutnya"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Catmull-Rom standar atau AMD FSR 1 langsung berubah; NVIDIA DLSS atau AMD FSR menggantikan anti-aliasing dan skala render, di DirectX 12 atau Vulkan, mulai peluncuran berikutnya"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Catmull-Rom standar atau AMD FSR 1 langsung berubah; Apple MetalFX menggantikan anti-aliasing dan skala render, mulai peluncuran berikutnya"
 "Putting the poles on the wire": "Memasang tiang ke kabel"
 "Taking the poles down": "Menurunkan tiang"
@@ -3205,5 +3205,8 @@
 
 "Missing font replacement": "Pengganti font yang hilang"
 "DirectX 11 (older graphics cards)": "DirectX 11 (kartu grafis lama)"
+"This graphics card cannot run it": "Kartu grafis ini tidak dapat menjalankannya"
+"Works with DirectX 12 or Vulkan only": "Hanya berfungsi dengan DirectX 12 atau Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Hanya berfungsi dengan DirectX 12: pilih di API grafis"
 "Needs an NVIDIA RTX card": "Memerlukan kartu NVIDIA RTX"
+"odometer": "Odometer"

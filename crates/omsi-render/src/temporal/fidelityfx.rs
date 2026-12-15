@@ -172,6 +172,7 @@ struct DispatchUpscale {
 const _: () = {
     assert!(std::mem::size_of::<Resource>() == 48);
     assert!(std::mem::size_of::<CreateVersion>() == 24);
+    assert!(std::mem::size_of::<QueryVersion>() == 32);
     assert!(std::mem::size_of::<CreateBackendVk>() == 40);
     assert!(std::mem::size_of::<CreateUpscale>() == 48);
     assert!(std::mem::size_of::<DispatchUpscale>() == 432);
@@ -180,6 +181,7 @@ const _: () = {
 };
 
 pub(super) const CREATE_BACKEND_DX12: u64 = 0x0000_0002;
+const QUERY_PROVIDER_VERSION: u64 = 6;
 const CREATE_BACKEND_VK: u64 = 0x0100_0003;
 const CREATE_UPSCALE: u64 = 0x0001_0000;
 const DISPATCH_UPSCALE: u64 = 0x0001_0001;
@@ -282,6 +284,28 @@ pub(super) fn api(gpu: Gpu) -> Result<&'static Api> {
             loader_name(gpu)
         )
     })
+}
+
+#[repr(C)]
+struct QueryVersion {
+    header: Header,
+    id: u64,
+    name: *const std::ffi::c_char,
+}
+
+pub(super) fn note_version(api: &Api, context: *mut FfxContext, part: &str) {
+    let mut q = QueryVersion {
+        header: Header::new(QUERY_PROVIDER_VERSION),
+        id: 0,
+        name: std::ptr::null(),
+    };
+    if unsafe { (api.query)(context, &mut q.header) } != 0 || q.name.is_null() {
+        log::info!("AMD FSR {part}: the running version is not known");
+        return;
+    }
+    let version = unsafe { CStr::from_ptr(q.name) }.to_string_lossy();
+    log::info!("AMD FSR {part}: version {version} is running");
+    omsi_cfg::upscaler_files::note_fsr_version(part, &version);
 }
 
 pub(super) fn check(what: &str, r: u32) -> Result<()> {
@@ -539,6 +563,7 @@ impl Upscaler {
                 (api.create_context)(&mut *context, &create.0.header, std::ptr::null())
             })?;
             log::info!("FSR 3 upscaling: {}x{}", display.0, display.1);
+            note_version(api, &mut *context, "upscaling");
             self.context = Some(UpscaleContext {
                 context,
                 display,

@@ -4209,7 +4209,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Izvorna zadržava rezoluciju prozora i samo zaglađuje ivice; što je kvalitet niži, slika se crta manja, a broj sličica je veći"
 "Frame generation": "Generisanje kadrova"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Prikazuje generisani kadar između svaka dva nacrtana: glađe kretanje uz malo veće kašnjenje unosa. Zahteva Apple MetalFX povećanje rezolucije i najbolje radi od 30 nacrtanih kadrova u sekundi; uz V-sync igra crta polovinu učestalosti ekrana"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standardni Catmull-Rom ili AMD FSR 1 menjaju se odmah; NVIDIA DLSS ili AMD FSR 3 zamenjuju zaglađivanje i razmeru iscrtavanja, na DirectX 12 ili Vulkan, od sledećeg pokretanja"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standardni Catmull-Rom ili AMD FSR 1 menjaju se odmah; NVIDIA DLSS ili AMD FSR zamenjuju zaglađivanje i razmeru iscrtavanja, na DirectX 12 ili Vulkan, od sledećeg pokretanja"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Standardni Catmull-Rom ili AMD FSR 1 menjaju se odmah; Apple MetalFX zamenjuje zaglađivanje i razmeru iscrtavanja, od sledećeg pokretanja"
 "Putting the poles on the wire": "Oduzimači se postavljaju na žicu"
 "Taking the poles down": "Oduzimači se spuštaju"
@@ -4633,5 +4633,8 @@
 
 "Missing font replacement": "Замена недостајућих фонтова"
 "DirectX 11 (older graphics cards)": "DirectX 11 (starije grafičke kartice)"
+"This graphics card cannot run it": "Ova grafička kartica ne može da ga koristi"
+"Works with DirectX 12 or Vulkan only": "Radi samo sa DirectX 12 ili Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Radi samo sa DirectX 12: izaberite ga u Grafički API"
 "Needs an NVIDIA RTX card": "Potrebna je NVIDIA RTX kartica"
+"odometer": "odometar"

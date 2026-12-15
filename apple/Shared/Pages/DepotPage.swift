@@ -292,7 +292,7 @@ struct DepotDetail: View {
                 }
             }
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
-                StatTile(icon: "gauge.with.dots.needle.67percent", value: b.odometer.map { "\(Int($0.rounded()).formatted()) km" } ?? String(localized: "never"), label: "Odometer")
+                StatTile(icon: "gauge.with.dots.needle.67percent", value: b.odometer.map { "\(Int($0.rounded()).formatted()) km" } ?? "-", label: "odometer")
                 StatTile(icon: "point.topleft.down.to.point.bottomright.curvepath.fill", value: String(format: "%.1f km", b.metres / 1000), label: "distance")
                 StatTile(icon: "clock.fill", value: tr("{h} h {m} min", ["h": "\(Int(b.seconds) / 3600)", "m": String(format: "%02d", (Int(b.seconds) % 3600) / 60)]), label: "hours driven")
                 StatTile(icon: "gamecontroller.fill", value: "\(b.sessions)", label: "runs")
