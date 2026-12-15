@@ -9328,5 +9328,7 @@ _version: 2
 "DirectX 11 (older graphics cards)":
   en: "DirectX 11 (older graphics cards)"
 
+"Works with DirectX 12 only: choose it in Graphics API":
+  en: "Works with DirectX 12 only: choose it in Graphics API"
 "Needs an NVIDIA RTX card":
   en: "Needs an NVIDIA RTX card"

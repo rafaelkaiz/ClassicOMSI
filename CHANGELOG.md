@@ -15,6 +15,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
+  disappearing from the launcher's settings.
 - **NVIDIA DLSS shows as unavailable without an NVIDIA RTX card.** *Upscaling* lists it greyed, with the reason, and its
   download is not shown; before, both were there though DLSS cannot run on that card.
 - **openOMSI's official server is no longer put in the Servers list**, where a label said that ClassicOMSI ran it.
