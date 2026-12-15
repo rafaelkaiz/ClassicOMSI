@@ -3076,7 +3076,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Nativní zachová rozlišení okna a jen vyhladí hrany; čím nižší kvalita, tím menší vykreslovaný obraz a vyšší snímková frekvence"
 "Frame generation": "Generování snímků"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Mezi každé dva vykreslené snímky vloží jeden vygenerovaný: plynulejší pohyb za cenu o něco větší odezvy vstupu. Vyžaduje upscaling Apple MetalFX a nejlépe funguje od 30 vykreslených snímků za sekundu; s V-sync hra vykresluje polovinu frekvence displeje"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standardní Catmull-Rom nebo AMD FSR 1 se změní hned; NVIDIA DLSS nebo AMD FSR 3 nahradí vyhlazování a měřítko vykreslování, na DirectX 12 nebo Vulkan, od příštího spuštění"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standardní Catmull-Rom nebo AMD FSR 1 se změní hned; NVIDIA DLSS nebo AMD FSR nahradí vyhlazování a měřítko vykreslování, na DirectX 12 nebo Vulkan, od příštího spuštění"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Standardní Catmull-Rom nebo AMD FSR 1 se změní hned; Apple MetalFX nahradí vyhlazování a měřítko vykreslování, od příštího spuštění"
 "Putting the poles on the wire": "Nasazování sběračů na trolej"
 "Taking the poles down": "Stahování sběračů"
@@ -3509,6 +3509,8 @@
 
 "Missing font replacement": "Náhrada chybějících písem"
 "DirectX 11 (older graphics cards)": "DirectX 11 (starší grafické karty)"
+"This graphics card cannot run it": "Tato grafická karta ho nedokáže použít"
+"Works with DirectX 12 or Vulkan only": "Funguje jen s DirectX 12 nebo Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Funguje jen s DirectX 12: zvolte ho v Grafické API"
 "Needs an NVIDIA RTX card": "Vyžaduje kartu NVIDIA RTX"
 "odometer": "tachometr"

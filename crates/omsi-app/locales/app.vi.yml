@@ -2772,7 +2772,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Gốc giữ nguyên độ phân giải của cửa sổ và chỉ làm mượt các cạnh; chất lượng càng thấp thì hình ảnh được vẽ càng nhỏ và tốc độ khung hình càng cao"
 "Frame generation": "Tạo khung hình"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Hiển thị một khung hình được tạo ra giữa mỗi hai khung hình được vẽ: chuyển động mượt hơn, đổi lại độ trễ đầu vào tăng nhẹ. Cần nâng độ phân giải Apple MetalFX và hoạt động tốt nhất từ 30 khung hình được vẽ mỗi giây; khi bật V-sync, trò chơi vẽ một nửa tần số của màn hình"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Catmull-Rom tiêu chuẩn hoặc AMD FSR 1 thay đổi ngay lập tức; NVIDIA DLSS hoặc AMD FSR 3 thay thế khử răng cưa và tỷ lệ kết xuất, trên DirectX 12 hoặc Vulkan, từ lần khởi động tiếp theo"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Catmull-Rom tiêu chuẩn hoặc AMD FSR 1 thay đổi ngay lập tức; NVIDIA DLSS hoặc AMD FSR thay thế khử răng cưa và tỷ lệ kết xuất, trên DirectX 12 hoặc Vulkan, từ lần khởi động tiếp theo"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Catmull-Rom tiêu chuẩn hoặc AMD FSR 1 thay đổi ngay lập tức; Apple MetalFX thay thế khử răng cưa và tỷ lệ kết xuất, từ lần khởi động tiếp theo"
 "Putting the poles on the wire": "Đang đưa cần lên dây"
 "Taking the poles down": "Đang hạ cần"
@@ -3205,6 +3205,8 @@
 
 "Missing font replacement": "Thay thế phông chữ bị thiếu"
 "DirectX 11 (older graphics cards)": "DirectX 11 (card đồ họa cũ)"
+"This graphics card cannot run it": "Card đồ họa này không chạy được"
+"Works with DirectX 12 or Vulkan only": "Chỉ hoạt động với DirectX 12 hoặc Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Chỉ hoạt động với DirectX 12: hãy chọn trong API đồ họa"
 "Needs an NVIDIA RTX card": "Cần card NVIDIA RTX"
 "odometer": "Đồng hồ công-tơ-mét"
