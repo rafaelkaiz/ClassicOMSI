@@ -573,6 +573,8 @@ pub(crate) struct MenuState {
     /// air and cabin temperatures, the passengers aboard, the trip and its next stop along
     /// the top of the picture.
     pub(crate) info_bar: bool,
+    /// How much of it shows (`ui::InfoBar::up_to`): 1 .. 3.
+    pub(crate) info_level: u8,
     pub(crate) clean_screen: bool,
     /// OMSI's timetable window (`view_set_schedule`, Insert).
     pub(crate) timetable: bool,

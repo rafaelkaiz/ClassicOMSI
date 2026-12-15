@@ -1223,6 +1223,12 @@ impl App {
                 }
                 true
             }
+            _ if self.shortcut_hit("info_bar", code, shift, ctrl, alt) => {
+                if pressed && !repeat {
+                    self.cycle_info_bar();
+                }
+                true
+            }
             // the free camera's keys are its own
             _ if self
                 .session

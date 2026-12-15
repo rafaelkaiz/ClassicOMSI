@@ -5,6 +5,15 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **Shift+Y shows the information bar in three steps, as in OMSI 2**: the first press shows the driving details,
+  now with the day and date and the time due at the next stop; the second adds the bus and the weather, with the
+  humidity, the wind, the heading, the altitude and the trip's destination; the third adds the frame rate,
+  the pedals, the tiles loaded and the texture memory; the fourth hides it. A new session, the
+  menu's switch and the touch button show it at the step it was left on.
+  It is drawn as OMSI 2's red lines at the top left; Options → Information bar style offers the cards instead.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: weather that stays out of articulated buses, AMD FSR named by the version

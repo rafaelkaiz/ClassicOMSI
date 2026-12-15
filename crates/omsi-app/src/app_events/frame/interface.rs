@@ -678,6 +678,26 @@ impl App {
         let (Some(r), Some(scene)) = (self.renderer.as_ref(), self.scene.as_mut()) else {
             return;
         };
+        let info_level = self.menus.info_level;
+        let info_extras = super::super::InfoExtras {
+            weather: (info_level >= 2)
+                .then(|| self.session.weather.as_ref())
+                .flatten()
+                .map(|w| super::super::InfoWeather {
+                    wind_dir: w.wind.0,
+                    wind_ms: w.wind.1,
+                    temperature: w.temp.0,
+                    humidity: crate::weather_setup::relative_humidity(w.temp.0, w.temp.1),
+                }),
+            fps: (info_level >= 3).then(|| {
+                let secs = self.started.elapsed().as_secs_f32().max(1.0);
+                (self.perf.fps, self.perf.total_frames as f32 / secs)
+            }),
+            tiles: (info_level >= 3)
+                .then(|| self.world.as_ref().map(|w| w.loaded_tiles().len()))
+                .flatten(),
+            texture_bytes: (info_level >= 3 && self.menus.info_bar).then(|| r.texture_bytes(scene)),
+        };
         if let (Some(ui), Some(s)) = (self.ui.as_mut(), self.gfx.surface.as_ref()) {
             let scale = self
                 .window
@@ -908,13 +928,16 @@ impl App {
                             .as_ref()
                             .filter(|n| n.enabled)
                             .and_then(|n| n.speed_limit),
+                        &info_extras,
                     )
+                    .up_to(info_level)
                 }),
                 info_room: self
                     .input
                     .touch
                     .info_room
                     .filter(|_| self.input.touch.enabled),
+                info_classic: self.settings.info_bar_style == "classic",
                 tutorial: self
                     .menus
                     .tutorial

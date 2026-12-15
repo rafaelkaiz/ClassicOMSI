@@ -3551,6 +3551,9 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     v["fullscreen_resolution"] = json!("auto");
     // the game's information bar along the top, as the last session left it (#1164)
     v["info_bar"] = json!(false);
+    // how much of it Shift+Y shows, 1 .. 3 (the game's `ui::InfoBar::up_to`)
+    v["info_bar_level"] = json!(2);
+    v["info_bar_style"] = json!("classic");
     v["perf_overlay"] = json!("off");
     for key in ["info_size", "timetable_size", "perf_size"] {
         v[key] = json!(1.0);
@@ -4408,6 +4411,18 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "nav_light" => v[&k] = json!(b(val)),
             "nav_classic_2d" => v[&k] = json!(b(val)),
             "info_bar" | "disable_plugins" => v[&k] = json!(b(val)),
+            "info_bar_style" => {
+                v[&k] = json!(if val.trim() == "modern" { "modern" } else { "classic" })
+            }
+            "info_bar_level" => {
+                v[&k] = json!(
+                    val.trim()
+                        .parse::<i64>()
+                        .ok()
+                        .map(|l| l.clamp(1, 3))
+                        .unwrap_or(2)
+                )
+            }
             "info_size" | "timetable_size" | "perf_size" => {
                 v[&k] = json!(
                     val.parse::<f64>()
@@ -5166,8 +5181,10 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("triple_bezel_mm", 0.0).clamp(0.0, 100.0)
     ));
     text.push_str(&format!(
-        "info_bar={}\nperf_overlay={}\n",
+        "info_bar={}\ninfo_bar_level={}\ninfo_bar_style={}\nperf_overlay={}\n",
         b("info_bar", false),
+        n("info_bar_level", 2).clamp(1, 3),
+        if v.get("info_bar_style").and_then(Value::as_str) == Some("modern") { "modern" } else { "classic" },
         perf_overlay_mode(
             &v.get("perf_overlay")
                 .map(|x| x.as_str().map_or_else(|| x.to_string(), str::to_string))

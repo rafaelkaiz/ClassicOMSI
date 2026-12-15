@@ -459,6 +459,22 @@ _version: 2
   en: "Automatic"
 "Texture memory":
   en: "Texture memory"
+"Altitude":
+  en: "Altitude"
+"FPS / average":
+  en: "FPS / average"
+"Throttle / brake / clutch":
+  en: "Throttle / brake / clutch"
+"Tiles loaded":
+  en: "Tiles loaded"
+"Information bar style":
+  en: "Information bar style"
+"Modern":
+  en: "Modern"
+"Classic (OMSI 2)":
+  en: "Classic (OMSI 2)"
+"Modern: cards at the top. Classic: red lines at the top left, as in OMSI 2":
+  en: "Modern: cards at the top. Classic: red lines at the top left, as in OMSI 2"
 "Video memory":
   en: "Video memory"
 "Everything the game keeps on the graphics card: textures, models and the picture itself. Automatic is nine tenths of the card.":

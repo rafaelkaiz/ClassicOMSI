@@ -842,7 +842,7 @@ impl App {
                 }
                 // OMSI's `view_toggle_informationdisplay` (Shift+Y: 21 / 2)
                 _ if bound!("info_bar") => {
-                    self.set_info_bar(!self.menus.info_bar);
+                    self.cycle_info_bar();
                     return true;
                 }
                 // OMSI's `view_set_schedule` (Insert: 210 / 1, the key's state every frame),

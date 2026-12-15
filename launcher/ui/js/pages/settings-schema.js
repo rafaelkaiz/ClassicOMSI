@@ -469,6 +469,7 @@ const general = {
         { type: 'toggle', key: 'tooltips', label: 'Name of the button under the mouse' },
         { type: 'toggle', key: 'show_fps', label: 'Frame rate in the corner' },
         { type: 'select', key: 'perf_overlay', label: 'Performance details', options: [['off', 'Off'], ['compact', 'Compact'], ['detailed', 'Detailed']] },
+        { type: 'select', key: 'info_bar_style', label: 'Information bar style', options: [['classic', 'Classic (OMSI 2)'], ['modern', 'Modern']] },
         { type: 'toggle', key: 'notes', label: 'Notes in the top-left corner' },
         { type: 'toggle', key: 'notes_driving', label: 'Notes: why the bus does not move', when: (s) => s.notes !== false },
         { type: 'toggle', key: 'notes_script', label: "Notes: the bus's own messages", when: (s) => s.notes !== false },

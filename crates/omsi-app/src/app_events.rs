@@ -1250,6 +1250,35 @@ struct InfoLineData {
     temperatures: Option<(String, String)>,
     passengers: Option<(&'static str, String)>,
     fuel: Option<f32>,
+    date: Option<String>,
+    next_stop_time: Option<String>,
+    outside_temperature: Option<String>,
+    humidity: Option<(String, Option<String>)>,
+    wind: Option<String>,
+    heading: Option<String>,
+    altitude: Option<String>,
+    destination: Option<String>,
+    fps: Option<String>,
+    pedals: Option<String>,
+    tiles: Option<String>,
+    textures: Option<String>,
+}
+
+/// What the information bar shows beyond the bus and the duty: the weather, the frame rate
+/// and what the map has loaded.
+#[derive(Default)]
+pub(crate) struct InfoExtras {
+    pub(crate) weather: Option<InfoWeather>,
+    pub(crate) fps: Option<(f32, f32)>,
+    pub(crate) tiles: Option<usize>,
+    pub(crate) texture_bytes: Option<u64>,
+}
+
+pub(crate) struct InfoWeather {
+    pub(crate) wind_dir: f32,
+    pub(crate) wind_ms: f32,
+    pub(crate) temperature: f32,
+    pub(crate) humidity: f32,
 }
 
 fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
@@ -1258,9 +1287,14 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
     let mut info = crate::ui::InfoBar {
         primary: vec![item("Time", data.time, InfoItemStyle::Clock)],
         secondary: Vec::new(),
+        technical: Vec::new(),
     };
+    if let Some(value) = data.date {
+        info.primary
+            .push(item("Date", value, InfoItemStyle::Normal));
+    }
     if let Some((line, terminus)) = data.route {
-        let mut route = item("Route", terminus, InfoItemStyle::Route);
+        let mut route = item("Line", terminus, InfoItemStyle::Route);
         route.badge = Some(line);
         info.primary.insert(0, route);
     }
@@ -1277,6 +1311,10 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
             .push(item("Stop requested", String::new(), InfoItemStyle::Status));
     }
     if let Some(value) = data.next_stop {
+        let value = match data.next_stop_time {
+            Some(at) => format!("{value} · {at}"),
+            None => value,
+        };
         info.primary
             .push(item("Next stop", value, InfoItemStyle::NextStop));
     }
@@ -1299,6 +1337,29 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
             InfoItemStyle::Detail,
         ));
     }
+    if let Some(value) = data.outside_temperature {
+        info.secondary
+            .push(item("Temperature", value, InfoItemStyle::Detail));
+    }
+    if let Some((outside, cabin)) = data.humidity {
+        let value = match cabin {
+            Some(cabin) => format!("{outside} / {cabin}"),
+            None => outside,
+        };
+        info.secondary
+            .push(item("Humidity", value, InfoItemStyle::Detail));
+    }
+    for (label, value) in [
+        ("Wind", data.wind),
+        ("Heading", data.heading),
+        ("Altitude", data.altitude),
+        ("Destination", data.destination),
+    ] {
+        if let Some(value) = value {
+            info.secondary
+                .push(item(label, value, InfoItemStyle::Detail));
+        }
+    }
     if let Some((label, value)) = data.passengers {
         info.secondary
             .push(item(label, value, InfoItemStyle::Detail));
@@ -1312,6 +1373,17 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
         fuel.progress = Some(progress);
         info.secondary.push(fuel);
     }
+    for (label, value) in [
+        ("FPS / average", data.fps),
+        ("Throttle / brake / clutch", data.pedals),
+        ("Tiles loaded", data.tiles),
+        ("Texture memory", data.textures),
+    ] {
+        if let Some(value) = value {
+            info.technical
+                .push(item(label, value, InfoItemStyle::Detail));
+        }
+    }
     info
 }
 
@@ -1323,13 +1395,62 @@ fn info_line(
     passengers: Option<usize>,
     metres: f64,
     speed_limit: Option<f32>,
+    extras: &InfoExtras,
 ) -> crate::ui::InfoBar {
     let t = clock.time;
+    let u = crate::units::Units::now();
+    let (day, month) = clock.day_month();
     let mut data = InfoLineData {
         time: crate::units::ClockFormat::now().time(t, true),
+        date: Some(format!(
+            "{} {day}.{month}.{}",
+            omsi_ui::tr(WEEKDAYS[clock.weekday().clamp(0, 6) as usize]),
+            clock.year
+        )),
         ..Default::default()
     };
+    if let Some(w) = &extras.weather {
+        data.wind = Some(format!(
+            "{:.0}° · {}",
+            w.wind_dir.rem_euclid(360.0),
+            u.speed_text(w.wind_ms * 3.6)
+        ));
+        data.humidity = Some((format!("{:.0} %", w.humidity), None));
+        if player.is_none() {
+            data.outside_temperature = Some(u.temperature(w.temperature));
+        }
+    }
+    if let Some((now, average)) = extras.fps {
+        data.fps = Some(format!("{now:.0} / {average:.0}"));
+    }
+    data.tiles = extras.tiles.map(|n| n.to_string());
+    data.textures = extras
+        .texture_bytes
+        .map(|b| format!("{:.0} MB", b as f64 / 1e6));
     if let Some(p) = player {
+        let v = &p.vehicle;
+        if let Some((outside, _)) = data.humidity.take() {
+            let cabin = v
+                .var("Cabinair_relhum")
+                .filter(|h| h.is_finite())
+                .map(|h| format!("{:.0} %", if h <= 1.0 { h * 100.0 } else { h }));
+            data.humidity = Some((outside, cabin));
+        }
+        data.heading = Some(format!("{:.0}°", v.heading.rem_euclid(360.0)));
+        data.altitude = Some(altitude_text(u, v.position.z));
+        data.destination = v
+            .var("AI_target_index")
+            .filter(|i| i.is_finite() && *i >= 0.0)
+            .and_then(|i| v.host.hof.as_ref()?.termini.get(i as usize).cloned())
+            .map(|t| t.display_name().trim().to_string())
+            .filter(|n| !n.is_empty());
+        let pedal = |name: &str| v.var(name).filter(|x| x.is_finite()).unwrap_or(0.0);
+        data.pedals = Some(format!(
+            "{:.0} % / {:.0} % / {:.0} %",
+            pedal("Throttle") * 100.0,
+            pedal("Brake") * 100.0,
+            pedal("Clutch") * 100.0
+        ));
         data.speed =
             Some(crate::units::Units::now().speed_text(p.vehicle.physics.velocity_kmh().abs()));
         // the road's speed limit, as the navigator's top bar has it (#2476: its sign there is small)
@@ -1375,9 +1496,18 @@ fn info_line(
                 } else {
                     trip.line.trim()
                 };
-                data.route = Some((line.to_string(), trip.terminus.trim().to_string()));
+                data.route = Some((line.to_string(), String::new()));
+                let last = trip.stops.last().map(|s| s.name.trim()).unwrap_or_default();
+                let end = if trip.terminus.trim().is_empty() { last } else { trip.terminus.trim() };
+                if !end.is_empty() {
+                    data.destination = Some(end.to_string());
+                }
                 let next = omsi_sim::timetable_run::next_calling_stop(&trip.stops, d.next_stop);
                 data.next_stop = trip.stops.get(next).map(|s| s.name.trim().to_string());
+                data.next_stop_time = trip.stops.get(next).map(|s| {
+                    let at = if s.arr > 0.0 { s.arr } else { s.dep };
+                    crate::units::ClockFormat::now().time(at, false)
+                });
                 let delay = p.vehicle.host.tt_delay;
                 data.delay = Some(format!(
                     "{}{}:{:02}",
@@ -1389,6 +1519,15 @@ fn info_line(
         }
     }
     info_bar(data)
+}
+
+const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+fn altitude_text(units: crate::units::Units, metres: f64) -> String {
+    match units {
+        crate::units::Units::Metric => format!("{metres:.1} m"),
+        _ => format!("{:.0} ft", metres / 0.3048),
+    }
 }
 
 /// The kilometres driven this session (`Career::metres`), to a hundred metres.
@@ -1487,7 +1626,7 @@ mod info_tests {
                 .map(|item| (item.label, item.value.as_str()))
                 .collect::<Vec<_>>(),
             [
-                ("Route", "Central"),
+                ("Line", "Central"),
                 ("Time", "09:00:00"),
                 ("Speed", "48 km/h"),
                 ("Speed limit", "50"),
@@ -1546,6 +1685,69 @@ mod info_tests {
             ["Time"]
         );
         assert!(bare.secondary.is_empty());
+    }
+
+    #[test]
+    fn each_press_of_shift_y_shows_one_more_part_of_the_bar() {
+        let info = super::info_bar(super::InfoLineData {
+            time: "05:04:23".into(),
+            date: Some("Thu 13.6.1996".into()),
+            next_stop: Some("Bauernhof".into()),
+            next_stop_time: Some("05:07".into()),
+            humidity: Some(("51 %".into(), Some("48 %".into()))),
+            wind: Some("0° · 0 km/h".into()),
+            heading: Some("180°".into()),
+            altitude: Some("-0.1 m".into()),
+            destination: Some("Grundorf".into()),
+            fps: Some("180 / 158".into()),
+            pedals: Some("0 % / 0 % / 0 %".into()),
+            tiles: Some("13".into()),
+            textures: Some("992 MB".into()),
+            ..Default::default()
+        });
+        let labels = |items: &[crate::ui::InfoItem]| {
+            items
+                .iter()
+                .map(|item| (item.label, item.value.clone()))
+                .collect::<Vec<_>>()
+        };
+        let first = info.clone().up_to(1);
+        assert_eq!(
+            labels(&first.primary),
+            [
+                ("Time", "05:04:23".to_string()),
+                ("Date", "Thu 13.6.1996".to_string()),
+                ("Next stop", "Bauernhof · 05:07".to_string()),
+            ]
+        );
+        assert!(first.secondary.is_empty() && first.technical.is_empty());
+        let second = info.clone().up_to(2);
+        assert_eq!(
+            labels(&second.secondary),
+            [
+                ("Humidity", "51 % / 48 %".to_string()),
+                ("Wind", "0° · 0 km/h".to_string()),
+                ("Heading", "180°".to_string()),
+                ("Altitude", "-0.1 m".to_string()),
+                ("Destination", "Grundorf".to_string()),
+            ]
+        );
+        assert!(second.technical.is_empty());
+        assert_eq!(
+            labels(&info.up_to(3).technical),
+            [
+                ("FPS / average", "180 / 158".to_string()),
+                ("Throttle / brake / clutch", "0 % / 0 % / 0 %".to_string()),
+                ("Tiles loaded", "13".to_string()),
+                ("Texture memory", "992 MB".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn an_altitude_follows_the_units() {
+        assert_eq!(super::altitude_text(crate::units::Units::Metric, -0.12), "-0.1 m");
+        assert_eq!(super::altitude_text(crate::units::Units::American, 30.48), "100 ft");
     }
 }
 

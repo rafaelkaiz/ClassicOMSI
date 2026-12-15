@@ -855,6 +855,7 @@ fn assemble_app(args: Args, settings: settings::Settings) -> App {
             menu_prev_pause: false,
             // (as the last session left it, #1164)
             info_bar: settings.info_bar,
+            info_level: settings.info_bar_level,
             timetable: false,
             clean_screen: false,
             hud_resize: None,
