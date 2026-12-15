@@ -5,43 +5,49 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
-- **Thirteen texts of the game menu are translated into every language**: among them the sun shadows, the brightness and the frame generation help in the graphics options, which showed in English.
-- **The game menu shows frame generation with Vulkan too**, as off, with a note that it works with DirectX 12 only, instead of leaving the row out.
-- **The depot shows a dash for the odometer of a bus never driven yet**, rather than "never", and names it in lower case like the other figures.
-- **It no longer rains or snows inside the bellows of an articulated bus**: the boxes that keep the weather out of each section now reach over the joint to the next one.
-- **Passengers riding in a bus no longer gather snow or rain**: in the back of an articulated bus they had snow on their heads, shoulders and shoes.
-- **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
-- **The Alt menu is black with the light look too**, as in OMSI 2: its icons are drawn for a dark background.
-- ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
-  start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
-  is still in the pause menu.
-- **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
-- **AMD FSR 3 is no longer marked as experimental**, neither its upscaling nor its frame generation.
+## 1.0.1 (1.0 beta 2)
+
+The second beta of ClassicOMSI 1.0: weather that stays out of articulated buses, AMD FSR named by the version
+that really runs, an Alt menu closer to OMSI 2's, and the game's menu translated in full.
 
 ### Changes
 
+- ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
+  start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
+  is still in the pause menu.
+- **The Alt menu is black with the light look too**, as in OMSI 2: its icons are drawn for a dark background.
+- **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
+  whether it was on or off; now it turns orange as soon as it is on.
 - **AMD FSR is shown with the version that really runs**, such as *AMD FSR 4.1.2*, in the launcher, the game's menu and
   the frame rate display. AMD's library picks it by the graphics card; the menus said *FSR 3* with every card. Before
   the first drive with it they say which versions it can be: *AMD FSR 3.1 / 4.1* (frame generation *3.1 / 4.0*).
   A card that cannot run it shows FSR greyed, as unavailable, as does OpenGL or DirectX 11 chosen.
-- **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
-- **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
-  disappearing from the launcher's settings.
 - **NVIDIA DLSS shows as unavailable without an NVIDIA RTX card.** *Upscaling* lists it greyed, with the reason, and its
   download is not shown; before, both were there though DLSS cannot run on that card.
+- **AMD FSR and NVIDIA DLSS are no longer marked as experimental**, neither their upscaling nor their frame
+  generation, in the launcher, the game's menu and the Mac launcher.
+- **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
+  disappearing from the launcher's settings.
+- **The game menu shows frame generation with Vulkan too**, as off, with a note that it works with DirectX 12 only, instead of leaving the row out.
+- **The graphics API *DirectX 11 (through ANGLE)* is called *DirectX 11 (older graphics cards)*** in the launcher, which is what it is for. Nothing else about it changes.
+- **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **openOMSI's official server is no longer put in the Servers list**, where a label said that ClassicOMSI ran it.
   It can still be joined by adding the address `openomsi`.
-- **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.
-- **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
-  whether it was on or off; now it turns orange as soon as it is on.
 
 ### Fixes
 
-- **The line with the game's version in the launcher's settings is no longer squeezed** to one word a line in a narrow
-  window: the buttons beside it go to the next line.
+- **It no longer rains or snows inside the bellows of an articulated bus**: the boxes that keep the weather out of each section now reach over the joint to the next one.
+- **Passengers riding in a bus no longer gather snow or rain**: in the back of an articulated bus they had snow on their heads, shoulders and shoes.
+- **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
 - **The rain drops show on the windows with DirectX 12 too.** Only the blur of the wet glass was drawn, without the
   drops that Vulkan shows.
+- **Thirteen texts of the game menu are translated into every language**: among them the sun shadows, the brightness and the frame generation help in the graphics options, which showed in English.
+- **The Windows installer shows its texts in all its languages**: the OMSI 2 folder page and some names of the
+  components were empty in every language but English, German and Russian.
+- **The depot shows a dash for the odometer of a bus never driven yet**, rather than "never", and names it in lower case like the other figures.
+- **The line with the game's version in the launcher's settings is no longer squeezed** to one word a line in a narrow
+  window: the buttons beside it go to the next line.
 - **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.
 
 ### Removed
@@ -49,11 +55,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The OMSI 2 from Steam card of the launcher's Setup page**, which signed in to Steam and downloaded OMSI 2.
   Install OMSI 2 with Steam itself: the launcher still finds it.
 - **The launcher's Add-ons page**, a list of links kept by openOMSI.
-
-### Fixes
-
-- **The Windows installer shows its texts in all its languages**: the OMSI 2 folder page and some names of the
-  components were empty in every language but English, German and Russian.
 
 ## 1.0.0 (1.0 beta 1)
 
