@@ -13,6 +13,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.
 - **The Alt menu shows at once that a tile is switched on.** Under the cursor, *Route arrows* kept the same red
