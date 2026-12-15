@@ -4209,7 +4209,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Nativ behält die Fensterauflösung und glättet nur die Kanten; je niedriger die Qualität, desto kleiner wird das Bild gezeichnet und desto höher die Bildrate"
 "Frame generation": "Frame-Generierung"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Zeigt zwischen je zwei gezeichneten Bildern ein erzeugtes: flüssigere Bewegung für etwas mehr Eingabeverzögerung. Braucht die Hochskalierung Apple MetalFX und wirkt am besten ab 30 gezeichneten Bildern pro Sekunde; mit V-Sync zeichnet das Spiel die halbe Bildwiederholrate des Bildschirms"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standard Catmull-Rom oder AMD FSR 1 wirken sofort; NVIDIA DLSS oder AMD FSR 3 ersetzen Kantenglättung und Renderskalierung, auf DirectX 12 oder Vulkan, ab dem nächsten Start"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standard Catmull-Rom oder AMD FSR 1 wirken sofort; NVIDIA DLSS oder AMD FSR ersetzen Kantenglättung und Renderskalierung, auf DirectX 12 oder Vulkan, ab dem nächsten Start"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Standard Catmull-Rom oder AMD FSR 1 wirken sofort; Apple MetalFX ersetzt Kantenglättung und Renderskalierung, ab dem nächsten Start"
 "Putting the poles on the wire": "Stangen werden an den Fahrdraht gelegt"
 "Taking the poles down": "Stangen werden eingezogen"
@@ -4641,6 +4641,8 @@
 
 "Missing font replacement": "Ersatz für fehlende Schriftarten"
 "DirectX 11 (older graphics cards)": "DirectX 11 (ältere Grafikkarten)"
+"This graphics card cannot run it": "Diese Grafikkarte kann es nicht ausführen"
+"Works with DirectX 12 or Vulkan only": "Funktioniert nur mit DirectX 12 oder Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Funktioniert nur mit DirectX 12: unter Grafik-API auswählen"
 "Needs an NVIDIA RTX card": "Benötigt eine NVIDIA-RTX-Karte"
 "Classic 2D navigator": "Klassischer 2D-Navigator"
@@ -4653,3 +4655,4 @@
 "No vehicle loaded": "Kein Fahrzeug geladen"
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 braucht DLSS- oder FSR-3-Hochskalierung; die Bildgenerierung von NVIDIA DLSS braucht DLSS-Hochskalierung. Beide brauchen DirectX 12 und die Laufzeit des Herstellers, die unterstützte Karten und Multiplikatoren prüft"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR braucht DLSS- oder FSR-Hochskalierung; die Bildgenerierung von NVIDIA DLSS braucht DLSS-Hochskalierung. Beide brauchen DirectX 12 und die Laufzeit des Herstellers, die unterstützte Karten und Multiplikatoren prüft"
+"odometer": "Kilometerzähler"

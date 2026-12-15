@@ -1007,18 +1007,18 @@ fn upscaler_rows(app: &App, file: &serde_json::Value) -> Vec<(String, String)> {
     // (a generator this machine has that runs with the chosen upscaler; Windows' on DirectX 12,
     // which DLSS and FSR 3 take unless Vulkan is chosen)
     let vulkan = cfg!(windows) && app.settings.graphics_api.eq_ignore_ascii_case("vulkan");
-    let generation = !vulkan
-        && app.settings.temporal_upscaling().is_some_and(|t| {
-            omsi_cfg::upscaler_files::wgpu_frame_generation_choices(&dir)
-                .into_iter()
-                .filter_map(omsi_render::FrameGenerationKind::parse)
-                .any(|k| k.takes(t.upscaler))
-        });
+    let generation = app.settings.temporal_upscaling().is_some_and(|t| {
+        omsi_cfg::upscaler_files::wgpu_frame_generation_choices(&dir)
+            .into_iter()
+            .filter_map(omsi_render::FrameGenerationKind::parse)
+            .any(|k| k.takes(t.upscaler))
+    });
     let pct = |v: f32| format!("{:.0} %", v * 100.0);
     [
         select_row(file, "upscaler", "Upscaling", omsi_cfg::upscaler_files::menu_help(offered)),
         select_row(file, "upscale_quality", "Upscaling quality", "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate").filter(|_| temporal),
-        select_row(file, "frame_generation", "Frame generation", omsi_cfg::upscaler_files::frame_generation_help()).filter(|_| generation),
+        select_row(file, "frame_generation", "Frame generation", omsi_cfg::upscaler_files::frame_generation_help()).filter(|_| generation && !vulkan),
+        Some((row("Frame generation", 'i', &omsi_ui::tr("Off"), "Works with DirectX 12 only: choose it in Graphics API", None), "noop".to_string())).filter(|_| generation && vulkan),
         select_row(file, "fsr_quality", "FSR quality", &fsr_size(app)).filter(|_| fsr),
         slider_row(app, "fsr_sharpness", "FSR sharpness", "RCAS sharpening strength", &pct).filter(|_| fsr),
         slider_row(app, "dlss_sharpness", "DLSS sharpness", "How much the picture is sharpened after DLSS; 25 % as before", &pct).filter(|_| dlss),

@@ -3061,7 +3061,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Натыўная захоўвае раздзяляльнасць акна і толькі згладжвае краі; чым ніжэйшая якасць, тым меншы малюнак і вышэйшая частата кадраў"
 "Frame generation": "Генерацыя кадраў"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Паказвае згенераваны кадр паміж кожнымі двума намаляванымі: больш плаўны рух коштам крыху большай затрымкі ўводу. Патрабуе павелічэння маштабу Apple MetalFX і найлепш працуе ад 30 намаляваных кадраў у секунду; з вертыкальнай сінхранізацыяй гульня малюе палову частаты экрана"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Стандартны Catmull-Rom або AMD FSR 1 змяняюцца адразу; NVIDIA DLSS або AMD FSR 3 замяняюць згладжванне і маштаб рэндэрынгу, на DirectX 12 або Vulkan, з наступнага запуску"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Стандартны Catmull-Rom або AMD FSR 1 змяняюцца адразу; NVIDIA DLSS або AMD FSR замяняюць згладжванне і маштаб рэндэрынгу, на DirectX 12 або Vulkan, з наступнага запуску"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Стандартны Catmull-Rom або AMD FSR 1 змяняюцца адразу; Apple MetalFX замяняе згладжванне і маштаб рэндэрынгу, з наступнага запуску"
 "Putting the poles on the wire": "Штангі ставяцца на провад"
 "Taking the poles down": "Штангі здымаюцца"
@@ -3493,6 +3493,8 @@
 
 "Missing font replacement": "Замена адсутных шрыфтоў"
 "DirectX 11 (older graphics cards)": "DirectX 11 (старыя відэакарты)"
+"This graphics card cannot run it": "Гэтая відэакарта не можа яго выкарыстоўваць"
+"Works with DirectX 12 or Vulkan only": "Працуе толькі з DirectX 12 або Vulkan"
 "Works with DirectX 12 only: choose it in Graphics API": "Працуе толькі з DirectX 12: выберыце яго ў «Графічны API»"
 "Needs an NVIDIA RTX card": "Патрэбна відэакарта NVIDIA RTX"
 "Classic 2D navigator": "Класічны 2D-навігатар"
@@ -3505,3 +3507,4 @@
 "No vehicle loaded": "Транспарт не загружаны"
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 патрабуе маштабавання DLSS або FSR 3; генерацыя кадраў NVIDIA DLSS патрабуе маштабавання DLSS. Абодвум патрэбныя DirectX 12 і асяроддзе выканання вытворцы, якое правярае падтрымліваныя карты і множнікі"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR патрабуе маштабавання DLSS або FSR; генерацыя кадраў NVIDIA DLSS патрабуе маштабавання DLSS. Абодвум патрэбныя DirectX 12 і асяроддзе выканання вытворцы, якое правярае падтрымліваныя карты і множнікі"
+"odometer": "адометр"

@@ -143,12 +143,97 @@ pub fn of_the_system() -> Vec<&'static str> {
     metalfx_present().then_some("metalfx").into_iter().collect()
 }
 
+const FSR_VERSIONS: &str = "fsr-versions.cfg";
+
+fn version_in(text: &str, part: &str) -> Option<String> {
+    text.lines()
+        .filter_map(|l| l.split_once('='))
+        .find(|(k, _)| k.trim() == part)
+        .map(|(_, v)| v.trim().to_string())
+        .filter(|v| {
+            (1..=16).contains(&v.len())
+                && v.bytes()
+                    .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        })
+}
+
+fn version_noted(text: &str, part: &str, version: &str) -> String {
+    ["upscaling", "frames"]
+        .into_iter()
+        .filter_map(|p| {
+            let v = if p == part {
+                Some(version.trim().to_string())
+            } else {
+                version_in(text, p)
+            };
+            v.map(|v| format!("{p}={v}\n"))
+        })
+        .collect()
+}
+
+/// The version of AMD's FSR that ran last for `part` (`upscaling` or `frames`): its library
+/// holds several and takes one by the graphics card, so only a run tells which.
+pub fn fsr_version(part: &str) -> Option<String> {
+    let path = crate::folders::user_dir()?.join(FSR_VERSIONS);
+    version_in(&std::fs::read_to_string(path).ok()?, part)
+}
+
+pub const FSR_UNAVAILABLE: &str = "unavailable";
+
+pub fn note_fsr_version(part: &str, version: &str) {
+    if part == "upscaling" && version != FSR_UNAVAILABLE {
+        let _ = RUNNING.set(fsr_name(Some(version.trim().to_string())));
+    }
+    let Some(path) = crate::folders::user_dir().map(|d| d.join(FSR_VERSIONS)) else {
+        return;
+    };
+    let old = std::fs::read_to_string(&path).unwrap_or_default();
+    let new = version_noted(&old, part, version);
+    if new != old
+        && let Err(e) = std::fs::write(&path, new)
+    {
+        log::warn!("{}: {e}", path.display());
+    }
+}
+
+fn fsr_name(version: Option<String>) -> &'static str {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    static NAMES: Mutex<Option<HashMap<String, &'static str>>> = Mutex::new(None);
+    let Some(version) = version.filter(|v| v != FSR_UNAVAILABLE) else {
+        return "AMD FSR";
+    };
+    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    let names = names.get_or_insert_with(HashMap::new);
+    if let Some(name) = names.get(&version) {
+        return name;
+    }
+    let name: &'static str = Box::leak(format!("AMD FSR {version}").into_boxed_str());
+    names.insert(version, name);
+    name
+}
+
+fn fsr_label(part: &str) -> &'static str {
+    match fsr_version(part).filter(|v| v != FSR_UNAVAILABLE) {
+        Some(v) => fsr_name(Some(v)),
+        None if part == "upscaling" => "AMD FSR 3.1 / 4.1",
+        None => "AMD FSR 3.1 / 4.0",
+    }
+}
+
+static RUNNING: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// FSR's name with the version this game's upscaling runs, for what is drawn every frame.
+pub fn fsr_running() -> &'static str {
+    RUNNING.get().copied().unwrap_or("AMD FSR")
+}
+
 /// An upscaler's name as a menu shows it.
 pub fn label(upscaler: &str) -> &'static str {
     match upscaler {
         "dlss" => "NVIDIA DLSS",
         "metalfx" => "Apple MetalFX (experimental)",
-        _ => "AMD FSR 3",
+        _ => fsr_label("upscaling"),
     }
 }
 
@@ -203,7 +288,7 @@ pub fn menu_help(offered: bool) -> &'static str {
     } else if cfg!(target_os = "macos") {
         "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start"
     } else {
-        "Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
+        "Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
     }
 }
 
@@ -286,7 +371,7 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
         ("dlss2x", "NVIDIA DLSS 2x"),
         ("dlss3x", "NVIDIA DLSS 3x"),
         ("dlss4x", "NVIDIA DLSS 4x"),
-        ("fsr3", "AMD FSR 3"),
+        ("fsr3", fsr_label("frames")),
     ] {
         if choices.contains(&word) {
             menu.push((word, name));
@@ -298,7 +383,7 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
 /// The Frame generation row's help text, as the in-game menu shows it.
 pub fn frame_generation_help() -> &'static str {
     if cfg!(windows) {
-        "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
+        "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
     } else {
         "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate"
     }
@@ -369,6 +454,24 @@ mod tests {
     }
 
     #[test]
+    fn fsr_is_named_by_the_version_that_ran() {
+        let one = version_noted("", "upscaling", "4.1.2");
+        let both = version_noted(&one, "frames", "4.0.2");
+        assert_eq!(both, "upscaling=4.1.2\nframes=4.0.2\n");
+        assert_eq!(
+            version_noted(&both, "upscaling", "3.1.5"),
+            "upscaling=3.1.5\nframes=4.0.2\n"
+        );
+        assert_eq!(version_in(&both, "frames").as_deref(), Some("4.0.2"));
+        assert_eq!(version_in("upscaling=<b>", "upscaling"), None);
+        assert_eq!(version_in("", "upscaling"), None);
+        assert_eq!(fsr_name(version_in(&both, "upscaling")), "AMD FSR 4.1.2");
+        let off = version_noted(&both, "frames", FSR_UNAVAILABLE);
+        assert_eq!(fsr_name(version_in(&off, "frames")), "AMD FSR");
+        assert_eq!(version_in(&off, "upscaling").as_deref(), Some("4.1.2"));
+    }
+
+    #[test]
     fn retired_upscaler_dlls_do_not_expose_unsupported_choices() {
         let dir = scratch("retired");
         for file in ["libxess.dll", "libxess_fg.dll", "libxell.dll"] {
@@ -417,8 +520,8 @@ mod tests {
             cfg!(all(target_os = "macos", target_arch = "aarch64")) && Path::new(METALFX).is_dir()
         );
         assert_eq!(
-            (label("dlss"), label("fsr3"), label("metalfx")),
-            ("NVIDIA DLSS", "AMD FSR 3", "Apple MetalFX (experimental)")
+            (label("dlss"), fsr_name(None), label("metalfx")),
+            ("NVIDIA DLSS", "AMD FSR", "Apple MetalFX (experimental)")
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
