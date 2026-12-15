@@ -330,17 +330,14 @@ impl Shared {
         check("creating the frame generation context", unsafe {
             (self.api.create_context)(&mut *context, &create.0.header, std::ptr::null())
         })?;
+        super::fidelityfx::note_version(self.api, &mut *context, "frames");
         self.generator = Some(Generator {
             context,
             display,
             _create: create,
         });
         self.since_made = 0;
-        log::info!(
-            "frame generation: AMD FSR 3 for {}x{}",
-            display.0,
-            display.1
-        );
+        log::info!("frame generation: AMD FSR for {}x{}", display.0, display.1);
         Ok(())
     }
 
