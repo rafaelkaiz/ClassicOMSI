@@ -1105,7 +1105,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "세션과 서버는 ClassicOMSI가 아니라 플레이어가 운영합니다. 호스트는 운전자 이름, 네트워크 주소, 채팅과 음성을 받으며 로그를 보관할 수 있습니다."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "호스트로서 당신의 게임은 플레이어의 운전자 이름, 네트워크 주소, 채팅과 음성을 받습니다. 로그와 차단 목록처럼 그중 보관하는 것에 대한 책임은 당신에게 있습니다."
 "Community server": "커뮤니티 서버"
-"Run by ClassicOMSI": "ClassicOMSI 운영"
 "Send servers an identifier for bans": "차단용 식별자를 서버에 보내기"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "이 컴퓨터의 ID로 만들어지며 서버 소유자마다 달라서, 서버끼리 당신을 대조할 수 없습니다. 일부 서버는 이것이 없는 플레이어를 받지 않습니다."
 "Privacy": "개인정보 보호"
