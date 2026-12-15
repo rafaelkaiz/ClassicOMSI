@@ -58,7 +58,7 @@ function Detail({ b, groups = [] }) {
     loadDepot();
   };
   const tiles = [
-    ['route', b.odometer != null ? `${Math.round(b.odometer).toLocaleString()} km` : t('never'), 'Odometer'],
+    ['route', b.odometer != null ? `${Math.round(b.odometer).toLocaleString()} km` : '-', 'odometer'],
     ['route', `${(b.metres / 1000).toFixed(1)} km`, 'distance'],
     ['clock', hours(b.seconds), 'hours driven'],
     ['gamepad', b.sessions, 'runs'],

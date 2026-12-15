@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The depot shows a dash for the odometer of a bus never driven yet**, rather than "never", and names it in lower case like the other figures.
 - **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
 - **The Alt menu is black with the light look too**, as in OMSI 2: its icons are drawn for a dark background.
 - ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
