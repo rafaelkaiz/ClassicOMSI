@@ -20,6 +20,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The line with the game's version in the launcher's settings is no longer squeezed** to one word a line in a narrow
+  window: the buttons beside it go to the next line.
 - **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.
 
 ### Removed
