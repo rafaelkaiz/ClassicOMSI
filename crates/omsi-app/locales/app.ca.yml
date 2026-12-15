@@ -4328,4 +4328,5 @@
 
 "Missing font replacement": "Substitució de tipus de lletra absents"
 "DirectX 11 (older graphics cards)": "DirectX 11 (targetes gràfiques antigues)"
+"Works with DirectX 12 only: choose it in Graphics API": "Només funciona amb DirectX 12: tria-la a API gràfica"
 "Needs an NVIDIA RTX card": "Cal una targeta NVIDIA RTX"
