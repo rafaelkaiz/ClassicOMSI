@@ -9330,3 +9330,5 @@ _version: 2
 
 "Works with DirectX 12 only: choose it in Graphics API":
   en: "Works with DirectX 12 only: choose it in Graphics API"
+"Needs an NVIDIA RTX card":
+  en: "Needs an NVIDIA RTX card"

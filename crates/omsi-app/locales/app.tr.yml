@@ -3508,3 +3508,4 @@
 "Missing font replacement": "Eksik yazı tipini değiştir"
 "DirectX 11 (older graphics cards)": "DirectX 11 (eski ekran kartları)"
 "Works with DirectX 12 only: choose it in Graphics API": "Yalnızca DirectX 12 ile çalışır: Grafik API'si içinden seçin"
+"Needs an NVIDIA RTX card": "NVIDIA RTX kart gerektirir"

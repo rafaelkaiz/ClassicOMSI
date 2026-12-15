@@ -421,7 +421,7 @@ function VersionRow() {
   const [open, setOpen] = useState(false);
   return html`<${UpdateRow} /><div class="setting-row full">
     <div class="row wrap">
-      <span class="muted small grow">${t('This is ClassicOMSI {version}', { version: S.boot?.version || '' })}</span>
+      <span class="muted small" style="flex:1 1 auto">${t('This is ClassicOMSI {version}', { version: S.boot?.version || '' })}</span>
       ${S.boot?.versions && html`<${Button} small icon="history" label="Choose a version…" onClick=${() => setOpen(true)} />`}
       <${Button} small kind="ghost" icon="external" onClick=${() => call('open_url', { url: REPO_URL }).catch((e) => toast(t(e.message), 'error'))}>github.com/rafaelkaiz/ClassicOMSI</${Button}>
       <${Button} small kind="ghost" label="Privacy" onClick=${() => call('open_url', { url: PRIVACY_URL }).catch((e) => toast(t(e.message), 'error'))} />

@@ -3206,3 +3206,4 @@
 "Missing font replacement": "Gantian fon yang hilang"
 "DirectX 11 (older graphics cards)": "DirectX 11 (kad grafik lama)"
 "Works with DirectX 12 only: choose it in Graphics API": "Hanya berfungsi dengan DirectX 12: pilihnya dalam API grafik"
+"Needs an NVIDIA RTX card": "Memerlukan kad NVIDIA RTX"
