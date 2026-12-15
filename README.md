@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases"><img alt="Version: not released yet" src="https://img.shields.io/badge/version-not%20released%20yet-35b960?style=for-the-badge"></a>
+  <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases"><img alt="Latest version" src="https://img.shields.io/github/v/release/rafaelkaiz/ClassicOMSI?include_prereleases&style=for-the-badge&label=version&color=35b960"></a>
   <a href="docs"><img alt="Docs" src="https://img.shields.io/badge/docs-in%20this%20repository-2d3138?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2d3138?style=for-the-badge"></a>
 </p>
