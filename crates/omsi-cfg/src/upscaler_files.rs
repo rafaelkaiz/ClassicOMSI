@@ -413,11 +413,7 @@ mod tests {
         );
         assert_eq!(
             (label("dlss"), label("fsr3"), label("metalfx")),
-            (
-                "NVIDIA DLSS",
-                "AMD FSR 3",
-                "Apple MetalFX (experimental)"
-            )
+            ("NVIDIA DLSS", "AMD FSR 3", "Apple MetalFX (experimental)")
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
