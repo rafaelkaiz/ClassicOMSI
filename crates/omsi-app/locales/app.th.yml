@@ -1105,7 +1105,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "เซสชันและเซิร์ฟเวอร์ดำเนินการโดยผู้เล่น ไม่ใช่ ClassicOMSI โฮสต์จะได้รับชื่อคนขับ ที่อยู่เครือข่าย แชต และเสียงของคุณ และอาจเก็บบันทึกไว้"
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "ในฐานะโฮสต์ เกมของคุณจะได้รับชื่อคนขับ ที่อยู่เครือข่าย แชต และเสียงของผู้เล่น คุณต้องรับผิดชอบสิ่งที่คุณเก็บไว้ เช่น บันทึกและการแบน"
 "Community server": "เซิร์ฟเวอร์ชุมชน"
-"Run by ClassicOMSI": "ดำเนินการโดย ClassicOMSI"
 "Send servers an identifier for bans": "ส่งตัวระบุสำหรับการแบนให้เซิร์ฟเวอร์"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "สร้างจาก ID ของคอมพิวเตอร์เครื่องนี้ และแตกต่างกันในแต่ละเจ้าของเซิร์ฟเวอร์ เซิร์ฟเวอร์จึงจับคู่คุณระหว่างกันไม่ได้ บางเซิร์ฟเวอร์ไม่รับผู้เล่นที่ไม่มีตัวระบุนี้"
 "Privacy": "ความเป็นส่วนตัว"

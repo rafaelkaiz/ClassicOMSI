@@ -199,12 +199,37 @@ mod tests {
         );
     }
 
+    #[test]
+    fn no_scene_struct_holds_a_two_row_matrix_hlsl_would_lose() {
+        let source = super::scene_shader_dx12(crate::ArrayPath::Storage);
+        let module = naga::front::wgsl::parse_str(&source).expect("scene WGSL must parse");
+        for (_, ty) in module.types.iter() {
+            let naga::TypeInner::Struct { members, .. } = &ty.inner else {
+                continue;
+            };
+            for member in members {
+                assert!(
+                    !matches!(
+                        module.types[member.ty].inner,
+                        naga::TypeInner::Matrix {
+                            rows: naga::VectorSize::Bi,
+                            ..
+                        }
+                    ),
+                    "{:?}.{:?}",
+                    ty.name,
+                    member.name
+                );
+            }
+        }
+    }
+
     /// The assembled module is the text it was when this hash was taken: an edit nobody meant
     /// shows here, a deliberate one updates it. (With Unix line ends: a Windows checkout may
     /// turn the parts' into CRLF.)
     #[test]
     fn the_assembled_scene_shader_is_the_recorded_one() {
         let scene = super::SCENE.replace("\r\n", "\n");
-        assert_eq!((scene.len(), fnv1a(&scene)), (195635, 3163661480321119162));
+        assert_eq!((scene.len(), fnv1a(&scene)), (195696, 13277100483547043820));
     }
 }
