@@ -3492,4 +3492,5 @@
 
 "Missing font replacement": "Жоқ қаріптерді ауыстыру"
 "DirectX 11 (older graphics cards)": "DirectX 11 (ескі бейнекарталар)"
+"Works with DirectX 12 only: choose it in Graphics API": "Тек DirectX 12-мен жұмыс істейді: оны «Графика API» ішінде таңдаңыз"
 "Needs an NVIDIA RTX card": "NVIDIA RTX картасы қажет"

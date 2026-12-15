@@ -3883,4 +3883,5 @@
 
 "Missing font replacement": "替换缺失字体"
 "DirectX 11 (older graphics cards)": "DirectX 11 (较旧的显卡)"
+"Works with DirectX 12 only: choose it in Graphics API": "仅适用于 DirectX 12：请在“图形API”中选择"
 "Needs an NVIDIA RTX card": "需要 NVIDIA RTX 显卡"

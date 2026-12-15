@@ -4633,4 +4633,5 @@
 
 "Missing font replacement": "დაკარგული შრიფტების ჩანაცვლება"
 "DirectX 11 (older graphics cards)": "DirectX 11 (ძველი ვიდეობარათები)"
+"Works with DirectX 12 only: choose it in Graphics API": "მუშაობს მხოლოდ DirectX 12-ით: აირჩიეთ გრაფიკულ API-ში"
 "Needs an NVIDIA RTX card": "საჭიროა NVIDIA RTX ბარათი"

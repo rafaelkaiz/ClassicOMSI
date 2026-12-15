@@ -4635,4 +4635,5 @@
 
 "Missing font replacement": "Substituir tipos de letra em falta"
 "DirectX 11 (older graphics cards)": "DirectX 11 (placas gráficas antigas)"
+"Works with DirectX 12 only: choose it in Graphics API": "Só funciona com DirectX 12: escolha-o em API gráfica"
 "Needs an NVIDIA RTX card": "Requer uma placa NVIDIA RTX"

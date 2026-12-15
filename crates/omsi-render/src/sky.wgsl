@@ -32,6 +32,9 @@ struct Camera {
     inside2_a: vec4<f32>,
     inside2_b: vec4<f32>,
     inside2_c: vec4<f32>,
+    inside3_a: vec4<f32>,
+    inside3_b: vec4<f32>,
+    inside3_c: vec4<f32>,
     // x: the textures' mip bias (FSR 1: negative, see `CameraUniform::lod`)
     lod: vec4<f32>,
     // x frost on the player's bus's panes, y how far its defroster has cleared the windscreen
