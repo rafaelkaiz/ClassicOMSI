@@ -118,11 +118,12 @@ fn pane_to_world(b: PaneBase, t: vec3<f32>) -> vec3<f32> {
 // The pane laid flat along two of the vehicle's axes (`axis`: 0 across and up, the
 // windscreen and the rear window; 1 along and up, the side windows; 2 the plan, a roof
 // light): where the pixel is (m: x across, y down), how an offset there is taken back onto
-// the glass (`m`: metres along `side_w` and `down_w`, the glass's own across and down in
+// the glass (`mx`, `my`: metres along `side_w` and `down_w`, the glass's own across and down in
 // the world), and the projection's screen derivatives (for the wiper's ridge).
 struct PaneProj {
     q: vec2<f32>,
-    m: mat2x2<f32>,
+    mx: vec2<f32>,
+    my: vec2<f32>,
     side_w: vec3<f32>,
     down_w: vec3<f32>,
     dqx: vec2<f32>,
@@ -157,7 +158,8 @@ fn pane_proj(b: PaneBase, axis: i32) -> PaneProj {
     dl = select(normalize(t2), dl / max(length(dl), 1e-6), dot(dl, dl) > 0.02 && p.steep);
     var sl = t1 - dl * dot(t1, dl);
     sl = sl / max(length(sl), 1e-6);
-    p.m = mat2x2<f32>(vec2<f32>(dot(t1, sl), dot(t1, dl)), vec2<f32>(dot(t2, sl), dot(t2, dl)));
+    p.mx = vec2<f32>(dot(t1, sl), dot(t1, dl));
+    p.my = vec2<f32>(dot(t2, sl), dot(t2, dl));
     // the same two ways in the world, square to the normal on the rain's side
     var sw = pane_to_world(b, sl);
     sw = sw - b.out * dot(sw, b.out);
@@ -268,7 +270,7 @@ fn glass_bead(a: ptr<function, DropAcc>, p: PaneProj, layer: f32, cell: f32, occ
     if (length(dq) > radius * 1.3) {
         return;
     }
-    var d = p.m * dq;
+    var d = p.mx * dq.x + p.my * dq.y;
     // No drop is a circle: its rim wanders where the glass held it as it spread, and its
     // weight draws it a little fuller below than above.
     let h3 = rain_hash(arrival + 23.9);
@@ -417,7 +419,7 @@ fn glass_drops(a: ptr<function, DropAcc>, b: PaneBase, p: PaneProj, w: f32, wet:
             }
             let ang = (f0 + f32(k)) * fstep;
             let cs = vec2<f32>(cos(ang), sin(ang));
-            let mr = p.m * mat2x2<f32>(vec2<f32>(cs.x, -cs.y), vec2<f32>(cs.y, cs.x));
+            let mr = mat2x2<f32>(p.mx, p.my) * mat2x2<f32>(vec2<f32>(cs.x, -cs.y), vec2<f32>(cs.y, cs.x));
             glass_runners(a, rain_turn(p.q, ang), mr, f0 + f32(k), wet * wk, heavy, blow, size, t, b.px_area);
         }
     }
