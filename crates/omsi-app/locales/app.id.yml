@@ -1105,7 +1105,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sesi dan server dijalankan oleh pemain, bukan oleh ClassicOMSI. Host menerima nama sopir, alamat jaringan, obrolan, dan suara Anda, serta dapat menyimpan log."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Sebagai host, game Anda menerima nama sopir, alamat jaringan, obrolan, dan suara pemain Anda. Anda bertanggung jawab atas apa yang Anda simpan, seperti log dan larangan."
 "Community server": "Server komunitas"
-"Run by ClassicOMSI": "Dijalankan oleh ClassicOMSI"
 "Send servers an identifier for bans": "Kirim pengenal untuk larangan ke server"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Dibuat dari ID komputer ini, berbeda untuk setiap pemilik server, sehingga server tidak bisa mencocokkan Anda satu sama lain. Beberapa server menolak pemain tanpanya."
 "Privacy": "Privasi"
