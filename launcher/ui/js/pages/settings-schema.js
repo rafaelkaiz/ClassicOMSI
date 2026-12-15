@@ -45,7 +45,7 @@ const tripleOn = (s) => !!s.triple_screen;
 const vrOn = (s, p) => windows(s, p) && !!s.vr;
 // (what `Settings::temporal_upscaling` tells: DLSS, FSR 3 or MetalFX take the place of the anti-aliasing and the render scale)
 // (the upscalers `temporal_upscalers` may name, as `omsi_cfg::upscaler_files::label` calls them)
-const TEMPORAL_LABELS = { dlss: 'NVIDIA DLSS (experimental)', fsr3: 'AMD FSR 3', metalfx: 'Apple MetalFX (experimental)' };
+const TEMPORAL_LABELS = { dlss: 'NVIDIA DLSS', fsr3: 'AMD FSR 3', metalfx: 'Apple MetalFX (experimental)' };
 const temporalOn = (s, p) => (s.temporal_upscalers || []).includes(s.upscaler) && !tripleOn(s) && !vrOn(s, p);
 const dlssUnavailable = (s, b) => (b?.platform === 'windows' && !s.nvidia_rtx && !(s.temporal_upscalers || []).includes('dlss') ? [['dlss', TEMPORAL_LABELS.dlss, 'Needs an NVIDIA RTX card']] : []);
 // (what `omsi_cfg::upscaler_files::frame_generation_choices` tells: AMD FSR 3 and NVIDIA DLSS on

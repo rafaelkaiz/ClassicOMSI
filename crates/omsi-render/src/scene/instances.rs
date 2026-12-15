@@ -181,6 +181,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             roof_snow: None,
+            shelter: None,
         });
         let idx = scene.instances.len() - 1;
         if scene.bounds_known.get(mesh).copied().unwrap_or(false) {
@@ -257,6 +258,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             roof_snow: None,
+            shelter: None,
         });
         let idx = scene.instances.len() - 1;
         if scene.bounds_known.get(mesh).copied().unwrap_or(false) {
@@ -416,6 +418,16 @@ impl Renderer {
         if let Some(i) = scene.instances.get_mut(instance) {
             if i.roof_snow != snow {
                 i.roof_snow = snow;
+                Self::mark_changed(scene, instance);
+            }
+        }
+    }
+
+    /// The roof over a person riding in a vehicle (see [`Instance::shelter`]).
+    pub fn set_shelter(&self, scene: &mut Scene, instance: usize, shelter: Option<f32>) {
+        if let Some(i) = scene.instances.get_mut(instance) {
+            if i.shelter != shelter {
+                i.shelter = shelter;
                 Self::mark_changed(scene, instance);
             }
         }

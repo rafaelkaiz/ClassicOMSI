@@ -146,7 +146,7 @@ pub fn of_the_system() -> Vec<&'static str> {
 /// An upscaler's name as a menu shows it.
 pub fn label(upscaler: &str) -> &'static str {
     match upscaler {
-        "dlss" => "NVIDIA DLSS (experimental)",
+        "dlss" => "NVIDIA DLSS",
         "metalfx" => "Apple MetalFX (experimental)",
         _ => "AMD FSR 3",
     }
@@ -283,9 +283,9 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
         menu.push(("metalfx", label("metalfx")));
     }
     for (word, name) in [
-        ("dlss2x", "NVIDIA DLSS 2x (experimental)"),
-        ("dlss3x", "NVIDIA DLSS 3x (experimental)"),
-        ("dlss4x", "NVIDIA DLSS 4x (experimental)"),
+        ("dlss2x", "NVIDIA DLSS 2x"),
+        ("dlss3x", "NVIDIA DLSS 3x"),
+        ("dlss4x", "NVIDIA DLSS 4x"),
         ("fsr3", "AMD FSR 3"),
     ] {
         if choices.contains(&word) {
@@ -418,11 +418,7 @@ mod tests {
         );
         assert_eq!(
             (label("dlss"), label("fsr3"), label("metalfx")),
-            (
-                "NVIDIA DLSS (experimental)",
-                "AMD FSR 3",
-                "Apple MetalFX (experimental)"
-            )
+            ("NVIDIA DLSS", "AMD FSR 3", "Apple MetalFX (experimental)")
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
