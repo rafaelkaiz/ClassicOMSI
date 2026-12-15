@@ -61,8 +61,9 @@ It loads the existing OMSI 2 maps, buses, scenery and mods as they are.
 
 ## Download
 
-Builds are published on the [Releases](https://github.com/rafaelkaiz/ClassicOMSI/releases) page. Until
-the first release is out, [build it from source](#building-from-source).
+Builds are published on the [Releases](https://github.com/rafaelkaiz/ClassicOMSI/releases) page. ClassicOMSI 1.0 is
+in beta: so far every release is a beta (a pre-release). The launcher's Stable channel offers the
+first stable release when it is out; to get each beta as well, choose the Beta channel (see below).
 
 | Platform | File |
 | --- | --- |
@@ -112,7 +113,7 @@ window) or put into the `Mods` folder next to the game.
   saved, the message says what the chosen folder lacks.
 * **The game closes after a few seconds, or "the graphics device was lost"** - update the
   graphics driver (from NVIDIA, AMD or Intel, not the one Windows installs). On Windows,
-  **Settings → Graphics → Graphics API** can switch to DirectX 12, OpenGL or ANGLE (DirectX 11).
+  **Settings → Graphics → Graphics API** can switch to DirectX 12, OpenGL or DirectX 11 (older graphics cards).
 * **An older graphics card** - ClassicOMSI falls back to another graphics API by itself; the same
   setting chooses one by hand.
 * **Stuck at a bridge or an invisible wall** on a mod map - Esc → Options → *Collisions with
