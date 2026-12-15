@@ -1405,7 +1405,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Oturumları ve sunucuları ClassicOMSI değil, oyuncular yönetir. Sunucu sahibi sürücü adınızı, ağ adresinizi, sohbetinizi ve sesinizi alır ve kayıt tutabilir."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Sunucu sahibi olarak oyununuz oyuncularınızın sürücü adlarını, ağ adreslerini, sohbetlerini ve seslerini alır. Bunlardan sakladıklarınızdan, örneğin kayıtlardan ve yasaklardan siz sorumlusunuz."
 "Community server": "Topluluk sunucusu"
-"Run by ClassicOMSI": "ClassicOMSI tarafından yönetilir"
 "Send servers an identifier for bans": "Sunuculara yasaklar için bir kimlik gönder"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Bu bilgisayarın kimliğinden üretilir ve her sunucu sahibi için farklıdır, bu yüzden sunucular sizi birbirleriyle eşleştiremez. Bazı sunucular bu olmadan oyuncu kabul etmez."
 "Privacy": "Gizlilik"
@@ -3508,3 +3507,4 @@
 
 "Missing font replacement": "Eksik yazı tipini değiştir"
 "DirectX 11 (older graphics cards)": "DirectX 11 (eski ekran kartları)"
+"Needs an NVIDIA RTX card": "NVIDIA RTX kart gerektirir"

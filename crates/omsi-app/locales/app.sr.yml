@@ -2059,7 +2059,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sesije i servere vode igrači, a ne ClassicOMSI. Domaćin dobija vaše ime vozača, mrežnu adresu, čet i glas i može da čuva zapise."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Kao domaćin, vaša igra dobija imena vozača, mrežne adrese, čet i glas vaših igrača. Vi ste odgovorni za ono što od toga čuvate, kao što su zapisi i zabrane."
 "Community server": "Server zajednice"
-"Run by ClassicOMSI": "Vodi ga ClassicOMSI"
 "Send servers an identifier for bans": "Šalji serverima identifikator za zabrane"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Pravi se iz ID-ja ovog računara, različit je za svakog vlasnika servera, pa vas serveri ne mogu povezati međusobno. Neki serveri ne puštaju igrače bez njega."
 "Privacy": "Privatnost"
@@ -4634,3 +4633,4 @@
 
 "Missing font replacement": "Замена недостајућих фонтова"
 "DirectX 11 (older graphics cards)": "DirectX 11 (starije grafičke kartice)"
+"Needs an NVIDIA RTX card": "Potrebna je NVIDIA RTX kartica"

@@ -1447,7 +1447,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Сесії та сервери ведуть гравці, а не ClassicOMSI. Хост отримує ваше ім'я водія, мережеву адресу, повідомлення чату й голос і може зберігати журнали."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Як хост, ваша гра отримує імена водіїв, мережеві адреси, повідомлення чату й голоси ваших гравців. Ви відповідаєте за те, що з цього зберігаєте, наприклад журнали й бани."
 "Community server": "Сервер спільноти"
-"Run by ClassicOMSI": "Працює від ClassicOMSI"
 "Send servers an identifier for bans": "Надсилати серверам ідентифікатор для банів"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Створюється з ідентифікатора цього комп'ютера й відрізняється для кожного власника сервера, тож сервери не можуть зіставити вас між собою. Деякі сервери не пускають гравців без нього."
 "Privacy": "Конфіденційність"
@@ -3592,3 +3591,4 @@
 
 "Missing font replacement": "Заміна відсутніх шрифтів"
 "DirectX 11 (older graphics cards)": "DirectX 11 (старі відеокарти)"
+"Needs an NVIDIA RTX card": "Потрібна відеокарта NVIDIA RTX"

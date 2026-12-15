@@ -1105,7 +1105,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Sesi dan pelayan dikendalikan oleh pemain, bukan oleh ClassicOMSI. Hos menerima nama pemandu, alamat rangkaian, sembang dan suara anda, dan mungkin menyimpan log."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Sebagai hos, permainan anda menerima nama pemandu, alamat rangkaian, sembang dan suara pemain anda. Anda bertanggungjawab atas apa yang anda simpan, seperti log dan sekatan."
 "Community server": "Pelayan komuniti"
-"Run by ClassicOMSI": "Dikendalikan oleh ClassicOMSI"
 "Send servers an identifier for bans": "Hantar pengecam untuk sekatan kepada pelayan"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Dijana daripada ID komputer ini, berbeza bagi setiap pemilik pelayan, jadi pelayan tidak dapat memadankan anda antara satu sama lain. Sesetengah pelayan menolak pemain tanpanya."
 "Privacy": "Privasi"
@@ -3206,3 +3205,4 @@
 
 "Missing font replacement": "Gantian fon yang hilang"
 "DirectX 11 (older graphics cards)": "DirectX 11 (kad grafik lama)"
+"Needs an NVIDIA RTX card": "Memerlukan kad NVIDIA RTX"

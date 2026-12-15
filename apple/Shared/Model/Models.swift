@@ -338,7 +338,6 @@ struct Server: Decodable, Identifiable, Hashable {
     var name: String
     var address: String
     var info: ServerInfo?
-    var official: Bool?
     var `protocol`: String?
     var id: String { address }
 }

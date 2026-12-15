@@ -2059,7 +2059,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Les sessions i els servidors els gestionen jugadors, no ClassicOMSI. L'amfitrió rep el teu nom de conductor, la teva adreça de xarxa, el teu xat i la teva veu, i pot conservar registres."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Com a amfitrió, el teu joc rep els noms de conductor, les adreces de xarxa, el xat i la veu dels teus jugadors. Ets responsable del que en conservis, com ara els registres i les expulsions."
 "Community server": "Servidor de la comunitat"
-"Run by ClassicOMSI": "Gestionat per ClassicOMSI"
 "Send servers an identifier for bans": "Envia als servidors un identificador per a les expulsions"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Es genera a partir de l'ID d'aquest ordinador i és diferent per a cada propietari de servidor, així que els servidors no et poden identificar entre ells. Alguns servidors no deixen entrar jugadors sense ell."
 "Privacy": "Privadesa"
@@ -4329,3 +4328,4 @@
 
 "Missing font replacement": "Substitució de tipus de lletra absents"
 "DirectX 11 (older graphics cards)": "DirectX 11 (targetes gràfiques antigues)"
+"Needs an NVIDIA RTX card": "Cal una targeta NVIDIA RTX"

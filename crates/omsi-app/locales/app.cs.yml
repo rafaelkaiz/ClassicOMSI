@@ -1407,7 +1407,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "Relace a servery provozují hráči, ne ClassicOMSI. Hostitel dostává vaše jméno řidiče, síťovou adresu, chat a hlas a může uchovávat záznamy."
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "Jako hostitel vaše hra dostává jména řidičů, síťové adresy, chat a hlas vašich hráčů. Odpovídáte za to, co si z toho ponecháte, například záznamy a zákazy."
 "Community server": "Komunitní server"
-"Run by ClassicOMSI": "Provozuje ClassicOMSI"
 "Send servers an identifier for bans": "Posílat serverům identifikátor pro zákazy"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "Vytváří se z ID tohoto počítače a pro každého majitele serveru je jiný, takže vás servery nemohou mezi sebou spárovat. Některé servery bez něj hráče nepustí."
 "Privacy": "Soukromí"
@@ -3510,3 +3509,4 @@
 
 "Missing font replacement": "Náhrada chybějících písem"
 "DirectX 11 (older graphics cards)": "DirectX 11 (starší grafické karty)"
+"Needs an NVIDIA RTX card": "Vyžaduje kartu NVIDIA RTX"

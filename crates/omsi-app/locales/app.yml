@@ -4129,8 +4129,6 @@ _version: 2
   en: "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans."
 "Community server":
   en: "Community server"
-"Run by ClassicOMSI":
-  en: "Run by ClassicOMSI"
 "Send servers an identifier for bans":
   en: "Send servers an identifier for bans"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.":
@@ -9329,3 +9327,6 @@ _version: 2
 
 "DirectX 11 (older graphics cards)":
   en: "DirectX 11 (older graphics cards)"
+
+"Needs an NVIDIA RTX card":
+  en: "Needs an NVIDIA RTX card"

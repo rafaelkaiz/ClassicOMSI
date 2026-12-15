@@ -2058,7 +2058,6 @@
 "Sessions and servers are run by players, not by ClassicOMSI. The host receives your driver name, network address, chat and voice, and may keep logs.": "工作階段和伺服器由玩家經營，而非 ClassicOMSI。主持人會收到你的駕駛名稱、網路位址、聊天和語音，並可能保留紀錄。"
 "As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.": "身為主持人，你的遊戲會收到玩家的駕駛名稱、網路位址、聊天和語音。你要為自己保留的內容負責，例如紀錄和封鎖名單。"
 "Community server": "社群伺服器"
-"Run by ClassicOMSI": "由 ClassicOMSI 經營"
 "Send servers an identifier for bans": "傳送封鎖用的識別碼給伺服器"
 "Made from this computer's ID, different for each server owner, so servers cannot match you with each other. Some servers turn away players without it.": "由這台電腦的 ID 產生，每個伺服器擁有者各不相同，因此伺服器之間無法比對出你。有些伺服器會拒絕沒有它的玩家。"
 "Privacy": "隱私權"
@@ -4634,3 +4633,4 @@
 
 "Missing font replacement": "替換缺少的字型"
 "DirectX 11 (older graphics cards)": "DirectX 11 (較舊的顯示卡)"
+"Needs an NVIDIA RTX card": "需要 NVIDIA RTX 顯示卡"
