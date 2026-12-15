@@ -5,7 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
-- **The windows of an articulated bus are as clear behind the joint as in front of it in the rain**: the rear section wore the wet film meant for the windows of the traffic.
+- **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
 - ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
   start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
   is still in the pause menu.

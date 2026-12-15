@@ -732,11 +732,13 @@ fn glass_frost_color(amount: f32) -> vec3<f32> {
 // The same drops and runners (`glass_water`), as wet as the roads (`camera.shadow.w`); none
 // on the player's own bus, whose films carry its rain.
 fn near_player_rear(world: vec3<f32>) -> bool {
-    let d = world - camera.inside2_a.xyz;
-    let sh = camera.inside2_a.w;
-    let ch = camera.inside2_b.x;
-    let p = vec3<f32>(d.x * ch - d.y * sh, d.x * sh + d.y * ch, d.z) - camera.inside2_c.xyz;
-    return camera.inside2_c.w > 0.5 && all(abs(p) < camera.inside2_b.yzw + vec3<f32>(0.25));
+    return near_part(world, camera.inside2_a, camera.inside2_b, camera.inside2_c) || near_part(world, camera.inside3_a, camera.inside3_b, camera.inside3_c);
+}
+
+fn near_part(world: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> bool {
+    let d = world - a.xyz;
+    let p = vec3<f32>(d.x * b.x - d.y * a.w, d.x * a.w + d.y * b.x, d.z) - c.xyz;
+    return c.w > 0.5 && all(abs(p) < b.yzw + vec3<f32>(0.25));
 }
 
 fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {

@@ -436,6 +436,8 @@ impl Renderer {
             self.queue
                 .write_buffer(&self.lights.snow_track_uniform, 0, bytemuck::cast_slice(&v));
         }
+        let parts =
+            [0, 1].map(|i| part_box(lighting.puddle_parts.get(i), ro, lighting.inside.is_some()));
         let cu = CameraUniform {
             post: [
                 0.0,
@@ -579,26 +581,12 @@ impl Renderer {
                 };
                 [wind.x, wind.y, drift.x as f32, drift.y as f32]
             },
-            inside2_a: match lighting.puddle_parts.first() {
-                Some((o, h, _)) => {
-                    let r = (*o - ro).as_vec3();
-                    [r.x, r.y, r.z, (*h as f32).to_radians().sin()]
-                }
-                None => [0.0; 4],
-            },
-            inside2_b: match lighting.puddle_parts.first() {
-                Some((_, h, bb)) => [
-                    (*h as f32).to_radians().cos(),
-                    bb[0] * 0.5,
-                    bb[1] * 0.5,
-                    bb[2] * 0.5,
-                ],
-                None => [1.0, 0.0, 0.0, 0.0],
-            },
-            inside2_c: match lighting.puddle_parts.first() {
-                Some((_, _, bb)) if lighting.inside.is_some() => [bb[3], bb[4], bb[5], 1.0],
-                _ => [0.0; 4],
-            },
+            inside2_a: parts[0][0],
+            inside2_b: parts[0][1],
+            inside2_c: parts[0][2],
+            inside3_a: parts[1][0],
+            inside3_b: parts[1][1],
+            inside3_c: parts[1][2],
             lod: [
                 self.fsr_mip_bias(f),
                 0.0,
@@ -624,6 +612,22 @@ impl Renderer {
         }
         self.write_vehicle_dirt(lighting, ro);
         (vp_mat, cu)
+    }
+}
+
+/// A section coupled behind the player's vehicle as the camera uniform's `inside2_*` and `inside3_*`.
+fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3, inside: bool) -> [[f32; 4]; 3] {
+    match part {
+        Some((o, h, bb)) => {
+            let r = (*o - ro).as_vec3();
+            let (s, c) = (*h as f32).to_radians().sin_cos();
+            [
+                [r.x, r.y, r.z, s],
+                [c, bb[0] * 0.5, bb[1] * 0.5, bb[2] * 0.5],
+                [bb[3], bb[4], bb[5], if inside { 1.0 } else { 0.0 }],
+            ]
+        }
+        None => [[0.0; 4], [1.0, 0.0, 0.0, 0.0], [0.0; 4]],
     }
 }
 

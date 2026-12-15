@@ -58,6 +58,10 @@ pub(crate) struct CameraUniform {
     pub(crate) inside2_a: [f32; 4],
     pub(crate) inside2_b: [f32; 4],
     pub(crate) inside2_c: [f32; 4],
+    /// The section behind it, of a bi-articulated bus, as `inside2_*`.
+    pub(crate) inside3_a: [f32; 4],
+    pub(crate) inside3_b: [f32; 4],
+    pub(crate) inside3_c: [f32; 4],
     /// x: the textures' mip bias - negative (log2 of the scale) while FSR 1 scales the picture
     /// up, as AMD advises for it: its textures as detailed as the window's size wants, not
     /// the smaller picture's (letters, gauges and signs came out soft); 0 otherwise.
