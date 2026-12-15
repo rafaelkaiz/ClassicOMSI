@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The Alt menu is black with the light look too**, as in OMSI 2: its icons are drawn for a dark background.
 - ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
   start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
   is still in the pause menu.
@@ -14,6 +15,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Changes
 
 - **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
+- **NVIDIA DLSS shows as unavailable without an NVIDIA RTX card.** *Upscaling* lists it greyed, with the reason, and its
+  download is not shown; before, both were there though DLSS cannot run on that card.
 - **openOMSI's official server is no longer put in the Servers list**, where a label said that ClassicOMSI ran it.
   It can still be joined by adding the address `openomsi`.
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
@@ -23,6 +26,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The line with the game's version in the launcher's settings is no longer squeezed** to one word a line in a narrow
+  window: the buttons beside it go to the next line.
 - **The rain drops show on the windows with DirectX 12 too.** Only the blur of the wet glass was drawn, without the
   drops that Vulkan shows.
 - **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.

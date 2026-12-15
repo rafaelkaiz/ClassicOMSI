@@ -73,7 +73,7 @@ fn present(dir: &Path, upscaler: &str) -> bool {
         .any(|api| !files(upscaler, api).is_empty() && missing(dir, upscaler, api).is_empty())
 }
 
-/// The launcher's preliminary check for DLSS frame generation. The runtime checks
+/// The preliminary check for DLSS and its frame generation. The runtime checks
 /// the selected adapter and driver when the game starts.
 pub fn rtx_candidate(vendor: u32, name: &str) -> bool {
     vendor == 0x10de && name.to_ascii_uppercase().contains("RTX")
@@ -127,13 +127,13 @@ pub fn metalfx_present() -> bool {
 }
 
 pub fn available(dir: &Path) -> Vec<&'static str> {
-    offered(dir, cfg!(windows), metalfx_present())
+    offered(dir, cfg!(windows), rtx_present(), metalfx_present())
 }
 
-fn offered(dir: &Path, windows: bool, metalfx: bool) -> Vec<&'static str> {
+fn offered(dir: &Path, windows: bool, rtx: bool, metalfx: bool) -> Vec<&'static str> {
     let files = ["dlss", "fsr3"]
         .into_iter()
-        .filter(|u| windows && present(dir, u));
+        .filter(|u| windows && (*u != "dlss" || rtx) && present(dir, u));
     files.chain(metalfx.then_some("metalfx")).collect()
 }
 
@@ -345,15 +345,15 @@ mod tests {
     fn an_upscaler_needs_all_of_its_files() {
         let dir = scratch("all");
         assert_eq!(missing(&dir, "fsr3", Api::Dx12), FSR3_DX12);
-        assert!(offered(&dir, true, false).is_empty());
+        assert!(offered(&dir, true, true, false).is_empty());
         std::fs::write(dir.join(FSR3_DX12[0]), b"").unwrap();
         assert_eq!(missing(&dir, "fsr3", Api::Dx12), [FSR3_DX12[1]]);
-        assert!(offered(&dir, true, false).is_empty());
+        assert!(offered(&dir, true, true, false).is_empty());
         std::fs::write(dir.join(FSR3_DX12[1]), b"").unwrap();
         assert!(missing(&dir, "fsr3", Api::Dx12).is_empty());
         assert_eq!(missing(&dir, "fsr3", Api::Vulkan), FSR3_VULKAN);
-        assert_eq!(offered(&dir, true, false), ["fsr3"]);
-        assert!(offered(&dir, false, false).is_empty(), "Windows only");
+        assert_eq!(offered(&dir, true, true, false), ["fsr3"]);
+        assert!(offered(&dir, false, true, false).is_empty(), "Windows only");
         assert_eq!(missing(&dir, "dlss", Api::Vulkan), DLSS);
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -364,7 +364,7 @@ mod tests {
         for f in FSR3_VULKAN {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, false), ["fsr3"]);
+        assert_eq!(offered(&dir, true, true, false), ["fsr3"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -374,7 +374,7 @@ mod tests {
         for file in ["libxess.dll", "libxess_fg.dll", "libxell.dll"] {
             std::fs::write(dir.join(file), b"").unwrap();
         }
-        assert!(offered(&dir, true, false).is_empty());
+        assert!(offered(&dir, true, true, false).is_empty());
         assert_eq!(frame_generation_word("xess"), "off");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -385,8 +385,13 @@ mod tests {
         for f in DLSS.iter().chain(&FSR3_DX12) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, false), ["dlss", "fsr3"]);
-        assert!(offered(&dir, false, false).is_empty());
+        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr3"]);
+        assert_eq!(
+            offered(&dir, true, false, false),
+            ["fsr3"],
+            "no RTX card, no DLSS"
+        );
+        assert!(offered(&dir, false, true, false).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -395,14 +400,14 @@ mod tests {
     #[test]
     fn metalfx_needs_no_files_and_only_a_mac_has_it() {
         let dir = scratch("metalfx");
-        assert_eq!(offered(&dir, false, true), ["metalfx"]);
-        assert!(offered(&dir, false, false).is_empty());
+        assert_eq!(offered(&dir, false, true, true), ["metalfx"]);
+        assert!(offered(&dir, false, true, false).is_empty());
         for f in DLSS.iter().chain(&FSR3_DX12) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, false), ["dlss", "fsr3"]);
+        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr3"]);
         assert_eq!(
-            offered(&dir, false, true),
+            offered(&dir, false, true, true),
             ["metalfx"],
             "the DLLs are of no use on a Mac"
         );

@@ -3127,6 +3127,7 @@ pub fn get_settings() -> Result<Value> {
             omsi_cfg::upscaler_files::available(&d)
         })
     );
+    v["nvidia_rtx"] = json!(omsi_cfg::upscaler_files::rtx_present());
     v["frame_generators"] = json!(omsi_cfg::upscaler_files::frame_generation_choices());
     // (the wgpu game's frame generation, from its DLLs beside the game; a Mac's needs no file)
     let game_dir =
