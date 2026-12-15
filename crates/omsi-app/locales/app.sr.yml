@@ -4635,4 +4635,5 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (starije grafičke kartice)"
 "This graphics card cannot run it": "Ova grafička kartica ne može da ga koristi"
 "Works with DirectX 12 or Vulkan only": "Radi samo sa DirectX 12 ili Vulkan"
+"Works with DirectX 12 only: choose it in Graphics API": "Radi samo sa DirectX 12: izaberite ga u Grafički API"
 "Needs an NVIDIA RTX card": "Potrebna je NVIDIA RTX kartica"

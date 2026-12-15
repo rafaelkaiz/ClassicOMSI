@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
 - **The Alt menu is black with the light look too**, as in OMSI 2: its icons are drawn for a dark background.
 - ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
   start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
@@ -18,6 +19,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame rate display. AMD's library picks it by the graphics card; the menus said *FSR 3* with every card. Before
   the first drive with it they say which versions it can be: *AMD FSR 3.1 / 4.1* (frame generation *3.1 / 4.0*).
   A card that cannot run it shows FSR greyed, as unavailable, as does OpenGL or DirectX 11 chosen.
+- **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
+  disappearing from the launcher's settings.
 - **NVIDIA DLSS shows as unavailable without an NVIDIA RTX card.** *Upscaling* lists it greyed, with the reason, and its
   download is not shown; before, both were there though DLSS cannot run on that card.
 - **openOMSI's official server is no longer put in the Servers list**, where a label said that ClassicOMSI ran it.

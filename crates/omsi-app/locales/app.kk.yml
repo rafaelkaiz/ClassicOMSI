@@ -3494,4 +3494,5 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (ескі бейнекарталар)"
 "This graphics card cannot run it": "Бұл бейнекарта оны іске қоса алмайды"
 "Works with DirectX 12 or Vulkan only": "Тек DirectX 12 немесе Vulkan-мен жұмыс істейді"
+"Works with DirectX 12 only: choose it in Graphics API": "Тек DirectX 12-мен жұмыс істейді: оны «Графика API» ішінде таңдаңыз"
 "Needs an NVIDIA RTX card": "NVIDIA RTX картасы қажет"

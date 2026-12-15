@@ -3497,4 +3497,5 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (régebbi videokártyák)"
 "This graphics card cannot run it": "Ez a videokártya nem tudja futtatni"
 "Works with DirectX 12 or Vulkan only": "Csak DirectX 12-vel vagy Vulkannal működik"
+"Works with DirectX 12 only: choose it in Graphics API": "Csak DirectX 12-vel működik: válaszd ki a Grafikai API-ban"
 "Needs an NVIDIA RTX card": "NVIDIA RTX kártya szükséges"
