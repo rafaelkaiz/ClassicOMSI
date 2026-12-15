@@ -25,6 +25,9 @@ use omsi_sim::view_events::{PeopleFrame, PersonFrame};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+/// The roof over a person riding in a bus, above their feet (m): the snow and the rain stay off them under it.
+const RIDER_ROOF: f32 = 2.4;
+
 mod animation;
 mod figures;
 
@@ -867,9 +870,11 @@ impl PeopleView {
                 0.0
             };
             st.lit += (lit_to - st.lit) * (sdt / 0.4).min(1.0);
+            let shelter = matches!(p.place, Place::Bus(..)).then_some(RIDER_ROOF);
             for (_, inst) in &st.meshes {
                 renderer.set_transform(scene, *inst, at, xf);
                 renderer.set_interior(scene, *inst, st.lit * 0.5);
+                renderer.set_shelter(scene, *inst, shelter);
             }
             if p.hidden.is_some()
                 && omsi_cfg::flags::OMSI_DEBUG_FOOT.is_set()
