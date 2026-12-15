@@ -3511,3 +3511,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (starší grafické karty)"
 "This graphics card cannot run it": "Tato grafická karta ho nedokáže použít"
 "Works with DirectX 12 or Vulkan only": "Funguje jen s DirectX 12 nebo Vulkan"
+"Needs an NVIDIA RTX card": "Vyžaduje kartu NVIDIA RTX"

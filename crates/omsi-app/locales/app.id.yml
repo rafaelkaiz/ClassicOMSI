@@ -3207,3 +3207,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (kartu grafis lama)"
 "This graphics card cannot run it": "Kartu grafis ini tidak dapat menjalankannya"
 "Works with DirectX 12 or Vulkan only": "Hanya berfungsi dengan DirectX 12 atau Vulkan"
+"Needs an NVIDIA RTX card": "Memerlukan kartu NVIDIA RTX"

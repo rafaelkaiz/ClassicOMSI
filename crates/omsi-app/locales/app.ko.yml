@@ -3258,3 +3258,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (구형 그래픽 카드)"
 "This graphics card cannot run it": "이 그래픽 카드에서는 사용할 수 없습니다"
 "Works with DirectX 12 or Vulkan only": "DirectX 12 또는 Vulkan에서만 작동합니다"
+"Needs an NVIDIA RTX card": "NVIDIA RTX 그래픽 카드가 필요합니다"

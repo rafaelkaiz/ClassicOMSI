@@ -4635,3 +4635,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (較舊的顯示卡)"
 "This graphics card cannot run it": "這張顯示卡無法使用"
 "Works with DirectX 12 or Vulkan only": "僅適用於 DirectX 12 或 Vulkan"
+"Needs an NVIDIA RTX card": "需要 NVIDIA RTX 顯示卡"

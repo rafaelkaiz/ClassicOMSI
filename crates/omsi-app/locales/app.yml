@@ -9333,3 +9333,5 @@ _version: 2
 
 "Works with DirectX 12 or Vulkan only":
   en: "Works with DirectX 12 or Vulkan only"
+"Needs an NVIDIA RTX card":
+  en: "Needs an NVIDIA RTX card"

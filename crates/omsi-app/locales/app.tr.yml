@@ -3509,3 +3509,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (eski ekran kartları)"
 "This graphics card cannot run it": "Bu ekran kartı bunu çalıştıramaz"
 "Works with DirectX 12 or Vulkan only": "Yalnızca DirectX 12 veya Vulkan ile çalışır"
+"Needs an NVIDIA RTX card": "NVIDIA RTX kart gerektirir"

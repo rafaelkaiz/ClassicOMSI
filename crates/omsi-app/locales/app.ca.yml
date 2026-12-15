@@ -4330,3 +4330,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (targetes gràfiques antigues)"
 "This graphics card cannot run it": "Aquesta targeta gràfica no el pot fer servir"
 "Works with DirectX 12 or Vulkan only": "Només funciona amb DirectX 12 o Vulkan"
+"Needs an NVIDIA RTX card": "Cal una targeta NVIDIA RTX"

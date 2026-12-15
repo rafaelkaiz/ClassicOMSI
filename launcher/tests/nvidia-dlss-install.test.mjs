@@ -49,11 +49,12 @@ test('installer downloads only official Streamline and verifies SDK hash and sig
   assert.match(packager, /bin\/x64\/reflex/);
 });
 
-test('installer is available in the Windows game folder regardless of adapter', () => {
+test('installer is available in the Windows game folder and shown on NVIDIA RTX cards only', () => {
   assert.match(backend, /#\[cfg\(windows\)\]/);
   const install = backend.slice(backend.indexOf('pub fn install('));
   assert.doesNotMatch(install, /rtx_present|requires an NVIDIA RTX GPU/);
-  assert.doesNotMatch(frontend, /status\??\.rtx/);
+  assert.match(schema, /id: 'nvidia_dlss_install'.*nvidia_rtx/);
+  assert.match(schema, /['dlss', TEMPORAL_LABELS.dlss, 'Needs an NVIDIA RTX card']/);
   assert.match(backend, /classicomsi\.exe/);
   assert.match(installer, /-notmatch '--launcher-service'/);
   assert.match(installer, /Close ClassicOMSI before installing/);

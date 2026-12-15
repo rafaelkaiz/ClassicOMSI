@@ -3496,3 +3496,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (पुराने ग्राफ़िक्स कार्ड)"
 "This graphics card cannot run it": "यह ग्राफ़िक्स कार्ड इसे नहीं चला सकता"
 "Works with DirectX 12 or Vulkan only": "केवल DirectX 12 या Vulkan के साथ काम करता है"
+"Needs an NVIDIA RTX card": "NVIDIA RTX कार्ड चाहिए"

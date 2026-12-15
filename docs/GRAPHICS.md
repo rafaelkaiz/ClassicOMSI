@@ -163,8 +163,8 @@ picture is drawn without it.
 
 ### NVIDIA DLSS
 
-DLSS is offered only when NVIDIA's DLLs are beside `classicomsi.exe`. They are not part of the
-ClassicOMSI download. On Windows with an RTX card:
+DLSS is offered only with an NVIDIA RTX card and NVIDIA's DLLs beside `classicomsi.exe`. They are not part of the
+ClassicOMSI download. With another card DLSS is listed greyed, as unavailable, and its download is not shown. On Windows with an RTX card:
 
 1. Open **Settings → Graphics**. Under **NVIDIA DLSS runtime (optional)**, read NVIDIA's licences
    (the buttons open them).

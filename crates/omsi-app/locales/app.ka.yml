@@ -4635,3 +4635,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (ძველი ვიდეობარათები)"
 "This graphics card cannot run it": "ამ ვიდეობარათს მისი გაშვება არ შეუძლია"
 "Works with DirectX 12 or Vulkan only": "მუშაობს მხოლოდ DirectX 12-ით ან Vulkan-ით"
+"Needs an NVIDIA RTX card": "საჭიროა NVIDIA RTX ბარათი"

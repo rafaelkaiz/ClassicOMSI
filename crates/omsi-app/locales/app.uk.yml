@@ -3593,3 +3593,4 @@
 "DirectX 11 (older graphics cards)": "DirectX 11 (старі відеокарти)"
 "This graphics card cannot run it": "Ця відеокарта не може його використовувати"
 "Works with DirectX 12 or Vulkan only": "Працює лише з DirectX 12 або Vulkan"
+"Needs an NVIDIA RTX card": "Потрібна відеокарта NVIDIA RTX"
