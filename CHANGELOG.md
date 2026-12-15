@@ -15,7 +15,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **AMD FSR is shown with the version that really runs**, such as *AMD FSR 4.1.2*, in the launcher, the game's menu and
   the frame rate display. AMD's library picks it by the graphics card; the menus said *FSR 3* with every card. Before
-  the first drive with it they say *AMD FSR*.
+  the first drive with it they say which versions it can be: *AMD FSR 3.1 / 4.1* (frame generation *3.1 / 4.0*).
   A card that cannot run it shows FSR greyed, as unavailable, as does OpenGL or DirectX 11 chosen.
 - **Reflective objects reflect at 55 % by default**, in new settings and in the graphics presets, rather than at 100 %.
 - **Screenshots have no see-through specks any more.** The edges of leaves and fences were saved partly transparent, and an image viewer with a light background showed them as white dots.

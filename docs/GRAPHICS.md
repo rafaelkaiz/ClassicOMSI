@@ -181,7 +181,8 @@ DLSS. NVIDIA's runtime still checks the card and driver when it starts.
 The Windows x64 package includes AMD's four FidelityFX SDK 2.4.0 DLLs, which AMD's licence lists
 as MIT-licensed. FSR is offered on any vendor's card where the runtime supports it.
 AMD's library holds several versions and picks one by the card: FSR 4 on a Radeon RX 9000, for
-example. After the first drive with it the menus show the version that ran, such as *AMD FSR 4.1.2*.
+example. Before the first drive with it the menus say which it can be, *AMD FSR 3.1 / 4.1* (*3.1 / 4.0* for frame
+generation); after it they show the version that ran, such as *AMD FSR 4.1.2*.
 If the card cannot run it, the launcher lists FSR greyed, as unavailable, from then on; with OpenGL or DirectX 11
 chosen it does the same.
 

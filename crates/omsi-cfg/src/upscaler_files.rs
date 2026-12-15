@@ -213,6 +213,14 @@ fn fsr_name(version: Option<String>) -> &'static str {
     name
 }
 
+fn fsr_label(part: &str) -> &'static str {
+    match fsr_version(part).filter(|v| v != FSR_UNAVAILABLE) {
+        Some(v) => fsr_name(Some(v)),
+        None if part == "upscaling" => "AMD FSR 3.1 / 4.1",
+        None => "AMD FSR 3.1 / 4.0",
+    }
+}
+
 static RUNNING: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
 
 /// FSR's name with the version this game's upscaling runs, for what is drawn every frame.
@@ -225,7 +233,7 @@ pub fn label(upscaler: &str) -> &'static str {
     match upscaler {
         "dlss" => "NVIDIA DLSS (experimental)",
         "metalfx" => "Apple MetalFX (experimental)",
-        _ => fsr_name(fsr_version("upscaling")),
+        _ => fsr_label("upscaling"),
     }
 }
 
@@ -363,7 +371,7 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
         ("dlss2x", "NVIDIA DLSS 2x (experimental)"),
         ("dlss3x", "NVIDIA DLSS 3x (experimental)"),
         ("dlss4x", "NVIDIA DLSS 4x (experimental)"),
-        ("fsr3", fsr_name(fsr_version("frames"))),
+        ("fsr3", fsr_label("frames")),
     ] {
         if choices.contains(&word) {
             menu.push((word, name));
