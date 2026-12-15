@@ -9337,5 +9337,25 @@ _version: 2
   en: "Works with DirectX 12 only: choose it in Graphics API"
 "Needs an NVIDIA RTX card":
   en: "Needs an NVIDIA RTX card"
+"Classic 2D navigator":
+  en: "Classic 2D navigator"
+"A lightweight top-down route map with streets and vehicles, without detailed surfaces, buildings or shadows":
+  en: "A lightweight top-down route map with streets and vehicles, without detailed surfaces, buildings or shadows"
+"All graphics modes: enables/disables the sun's shadows":
+  en: "All graphics modes: enables/disables the sun's shadows"
+"Traffic headlight brightness":
+  en: "Traffic headlight brightness"
+"All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights":
+  en: "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights"
+"Apply graphics changes...":
+  en: "Apply graphics changes..."
+"Apply compatible graphics options in-game. Renderer mode and device formats require restart.":
+  en: "Apply compatible graphics options in-game. Renderer mode and device formats require restart."
+"No vehicle loaded":
+  en: "No vehicle loaded"
+"AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime":
+  en: "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
+"AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime":
+  en: "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
 "odometer":
   en: "odometer"
