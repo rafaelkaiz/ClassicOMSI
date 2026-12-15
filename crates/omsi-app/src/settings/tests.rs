@@ -246,6 +246,28 @@ fn the_information_bar_is_kept_between_sessions() {
     );
     assert!(super::Settings::from_text("info_bar=1\n").info_bar);
     assert!(!super::Settings::from_text("info_bar=0\n").info_bar);
+    assert_eq!(super::Settings::default().info_bar_level, 2);
+    assert_eq!(
+        super::Settings::from_text("info_bar_level=3\n").info_bar_level,
+        3
+    );
+    assert_eq!(
+        super::Settings::from_text("info_bar_level=9\n").info_bar_level,
+        3
+    );
+    assert_eq!(
+        super::Settings::from_text("info_bar_level=x\n").info_bar_level,
+        2
+    );
+    assert_eq!(super::Settings::default().info_bar_style, "classic");
+    assert_eq!(
+        super::Settings::from_text("info_bar_style=modern\n").info_bar_style,
+        "modern"
+    );
+    assert_eq!(
+        super::Settings::from_text("info_bar_style=red\n").info_bar_style,
+        "classic"
+    );
     assert_eq!(super::Settings::default().perf_overlay, "off");
     assert_eq!(
         super::Settings::from_text(

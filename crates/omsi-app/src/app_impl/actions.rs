@@ -294,7 +294,7 @@ impl App {
                 }
                 let _ = self.special_camera(schedule);
             }
-            "view_toggle_informationdisplay" => self.set_info_bar(!self.menus.info_bar),
+            "view_toggle_informationdisplay" => self.cycle_info_bar(),
             "view_toggle_route_arrows" => self.toggle_route_arrows(),
             // (Omsi.exe's camera reset, 0x7edde4, puts back the field of view with the
             // direction: the zoom goes as well, #244)
@@ -654,6 +654,26 @@ impl App {
         if self.settings.info_bar != on {
             self.settings.info_bar = on;
             crate::game_lists::remember_setting("info_bar", if on { "1" } else { "0" });
+        }
+    }
+
+    /// Shift+Y as OMSI 2's: off, then one more line of information a press, then off again.
+    pub(crate) fn cycle_info_bar(&mut self) {
+        if !self.menus.info_bar {
+            self.set_info_level(1);
+            self.set_info_bar(true);
+        } else if self.menus.info_level < 3 {
+            self.set_info_level(self.menus.info_level + 1);
+        } else {
+            self.set_info_bar(false);
+        }
+    }
+
+    fn set_info_level(&mut self, level: u8) {
+        self.menus.info_level = level;
+        if self.settings.info_bar_level != level {
+            self.settings.info_bar_level = level;
+            crate::game_lists::remember_setting("info_bar_level", &level.to_string());
         }
     }
 

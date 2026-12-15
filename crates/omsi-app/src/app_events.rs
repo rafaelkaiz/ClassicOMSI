@@ -1250,6 +1250,35 @@ struct InfoLineData {
     temperatures: Option<(String, String)>,
     passengers: Option<(&'static str, String)>,
     fuel: Option<f32>,
+    date: Option<String>,
+    next_stop_time: Option<String>,
+    outside_temperature: Option<String>,
+    humidity: Option<(String, Option<String>)>,
+    wind: Option<String>,
+    heading: Option<String>,
+    altitude: Option<String>,
+    destination: Option<String>,
+    fps: Option<String>,
+    pedals: Option<String>,
+    tiles: Option<String>,
+    textures: Option<String>,
+}
+
+/// What the information bar shows beyond the bus and the duty: the weather, the frame rate
+/// and what the map has loaded.
+#[derive(Default)]
+pub(crate) struct InfoExtras {
+    pub(crate) weather: Option<InfoWeather>,
+    pub(crate) fps: Option<(f32, f32)>,
+    pub(crate) tiles: Option<usize>,
+    pub(crate) texture_bytes: Option<u64>,
+}
+
+pub(crate) struct InfoWeather {
+    pub(crate) wind_dir: f32,
+    pub(crate) wind_ms: f32,
+    pub(crate) temperature: f32,
+    pub(crate) humidity: f32,
 }
 
 fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
@@ -1258,9 +1287,14 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
     let mut info = crate::ui::InfoBar {
         primary: vec![item("Time", data.time, InfoItemStyle::Clock)],
         secondary: Vec::new(),
+        technical: Vec::new(),
     };
+    if let Some(value) = data.date {
+        info.primary
+            .push(item("Date", value, InfoItemStyle::Normal));
+    }
     if let Some((line, terminus)) = data.route {
-        let mut route = item("Route", terminus, InfoItemStyle::Route);
+        let mut route = item("Line", terminus, InfoItemStyle::Route);
         route.badge = Some(line);
         info.primary.insert(0, route);
     }
@@ -1277,6 +1311,10 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
             .push(item("Stop requested", String::new(), InfoItemStyle::Status));
     }
     if let Some(value) = data.next_stop {
+        let value = match data.next_stop_time {
+            Some(at) => format!("{value} · {at}"),
+            None => value,
+        };
         info.primary
             .push(item("Next stop", value, InfoItemStyle::NextStop));
     }
@@ -1299,6 +1337,29 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
             InfoItemStyle::Detail,
         ));
     }
+    if let Some(value) = data.outside_temperature {
+        info.secondary
+            .push(item("Temperature", value, InfoItemStyle::Detail));
+    }
+    if let Some((outside, cabin)) = data.humidity {
+        let value = match cabin {
+            Some(cabin) => format!("{outside} / {cabin}"),
+            None => outside,
+        };
+        info.secondary
+            .push(item("Humidity", value, InfoItemStyle::Detail));
+    }
+    for (label, value) in [
+        ("Wind", data.wind),
+        ("Heading", data.heading),
+        ("Altitude", data.altitude),
+        ("Destination", data.destination),
+    ] {
+        if let Some(value) = value {
+            info.secondary
+                .push(item(label, value, InfoItemStyle::Detail));
+        }
+    }
     if let Some((label, value)) = data.passengers {
         info.secondary
             .push(item(label, value, InfoItemStyle::Detail));
@@ -1312,6 +1373,17 @@ fn info_bar(data: InfoLineData) -> crate::ui::InfoBar {
         fuel.progress = Some(progress);
         info.secondary.push(fuel);
     }
+    for (label, value) in [
+        ("FPS / average", data.fps),
+        ("Throttle / brake / clutch", data.pedals),
+        ("Tiles loaded", data.tiles),
+        ("Texture memory", data.textures),
+    ] {
+        if let Some(value) = value {
+            info.technical
+                .push(item(label, value, InfoItemStyle::Detail));
+        }
+    }
     info
 }
 
@@ -1323,13 +1395,62 @@ fn info_line(
     passengers: Option<usize>,
     metres: f64,
     speed_limit: Option<f32>,
+    extras: &InfoExtras,
 ) -> crate::ui::InfoBar {
     let t = clock.time;
+    let u = crate::units::Units::now();
+    let (day, month) = clock.day_month();
     let mut data = InfoLineData {
         time: crate::units::ClockFormat::now().time(t, true),
+        date: Some(format!(
+            "{} {day}.{month}.{}",
+            omsi_ui::tr(WEEKDAYS[clock.weekday().clamp(0, 6) as usize]),
+            clock.year
+        )),
         ..Default::default()
     };
+    if let Some(w) = &extras.weather {
+        data.wind = Some(format!(
+            "{:.0}° · {}",
+            w.wind_dir.rem_euclid(360.0),
+            u.speed_text(w.wind_ms * 3.6)
+        ));
+        data.humidity = Some((format!("{:.0} %", w.humidity), None));
+        if player.is_none() {
+            data.outside_temperature = Some(u.temperature(w.temperature));
+        }
+    }
+    if let Some((now, average)) = extras.fps {
+        data.fps = Some(format!("{now:.0} / {average:.0}"));
+    }
+    data.tiles = extras.tiles.map(|n| n.to_string());
+    data.textures = extras
+        .texture_bytes
+        .map(|b| format!("{:.0} MB", b as f64 / 1e6));
     if let Some(p) = player {
+        let v = &p.vehicle;
+        if let Some((outside, _)) = data.humidity.take() {
+            let cabin = v
+                .var("Cabinair_relhum")
+                .filter(|h| h.is_finite())
+                .map(|h| format!("{:.0} %", if h <= 1.0 { h * 100.0 } else { h }));
+            data.humidity = Some((outside, cabin));
+        }
+        data.heading = Some(format!("{:.0}°", v.heading.rem_euclid(360.0)));
+        data.altitude = Some(altitude_text(u, v.position.z));
+        data.destination = v
+            .var("AI_target_index")
+            .filter(|i| i.is_finite() && *i >= 0.0)
+            .and_then(|i| v.host.hof.as_ref()?.termini.get(i as usize).cloned())
+            .map(|t| t.display_name().trim().to_string())
+            .filter(|n| !n.is_empty());
+        let pedal = |name: &str| v.var(name).filter(|x| x.is_finite()).unwrap_or(0.0);
+        data.pedals = Some(format!(
+            "{:.0} % / {:.0} % / {:.0} %",
+            pedal("Throttle") * 100.0,
+            pedal("Brake") * 100.0,
+            pedal("Clutch") * 100.0
+        ));
         data.speed =
             Some(crate::units::Units::now().speed_text(p.vehicle.physics.velocity_kmh().abs()));
         // the road's speed limit, as the navigator's top bar has it (#2476: its sign there is small)
@@ -1375,9 +1496,22 @@ fn info_line(
                 } else {
                     trip.line.trim()
                 };
-                data.route = Some((line.to_string(), trip.terminus.trim().to_string()));
+                data.route = Some((line.to_string(), String::new()));
+                let last = trip.stops.last().map(|s| s.name.trim()).unwrap_or_default();
+                let end = if trip.terminus.trim().is_empty() {
+                    last
+                } else {
+                    trip.terminus.trim()
+                };
+                if !end.is_empty() {
+                    data.destination = Some(end.to_string());
+                }
                 let next = omsi_sim::timetable_run::next_calling_stop(&trip.stops, d.next_stop);
                 data.next_stop = trip.stops.get(next).map(|s| s.name.trim().to_string());
+                data.next_stop_time = trip.stops.get(next).map(|s| {
+                    let at = if s.arr > 0.0 { s.arr } else { s.dep };
+                    crate::units::ClockFormat::now().time(at, false)
+                });
                 let delay = p.vehicle.host.tt_delay;
                 data.delay = Some(format!(
                     "{}{}:{:02}",
@@ -1389,6 +1523,15 @@ fn info_line(
         }
     }
     info_bar(data)
+}
+
+const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+fn altitude_text(units: crate::units::Units, metres: f64) -> String {
+    match units {
+        crate::units::Units::Metric => format!("{metres:.1} m"),
+        _ => format!("{:.0} ft", metres / 0.3048),
+    }
 }
 
 /// The kilometres driven this session (`Career::metres`), to a hundred metres.
@@ -1433,201 +1576,10 @@ mod governor_tests {
 }
 
 #[cfg(test)]
-mod info_tests {
-    use super::{distance_driven, odometer_value, passenger_count};
-
-    #[test]
-    fn the_distance_driven_is_written_in_kilometres() {
-        // the unit is translated: in English under the lock of the tests that switch language
-        crate::with_test_language("ENG", || {
-            assert_eq!(distance_driven(0.0), "0.0 km");
-            assert_eq!(distance_driven(12_345.0), "12.3 km");
-        });
-    }
-
-    #[test]
-    fn the_odometer_reads_kilometres_and_tenths() {
-        crate::with_test_language("ENG", || {
-            assert_eq!(odometer_value(75_556.639), "75556.6 km")
-        });
-    }
-
-    #[test]
-    fn passenger_count_stays_separate_from_its_localized_label() {
-        assert_eq!(passenger_count(0, None), "0");
-        assert_eq!(passenger_count(1, None), "1");
-        assert_eq!(passenger_count(23, None), "23");
-    }
-
-    #[test]
-    fn passenger_count_includes_the_bus_capacity() {
-        assert_eq!(passenger_count(4, Some(65)), "4/65");
-    }
-
-    #[test]
-    fn the_information_bar_separates_driving_details_from_vehicle_data() {
-        let info = super::info_bar(super::InfoLineData {
-            time: "09:00:00".into(),
-            speed: Some("48 km/h".into()),
-            speed_limit: Some("50".into()),
-            stop_requested: true,
-            route: Some(("76".into(), "Central".into())),
-            next_stop: Some("Market".into()),
-            delay: Some("+2:14".into()),
-            distance: Some("12.3 km".into()),
-            odometer: Some("75556.6 km".into()),
-            temperatures: Some(("15 °C".into(), "20 °C".into())),
-            passengers: Some(("Passengers", "4/65".into())),
-            fuel: Some(0.8),
-            ..Default::default()
-        });
-        assert_eq!(
-            info.primary
-                .iter()
-                .map(|item| (item.label, item.value.as_str()))
-                .collect::<Vec<_>>(),
-            [
-                ("Route", "Central"),
-                ("Time", "09:00:00"),
-                ("Speed", "48 km/h"),
-                ("Speed limit", "50"),
-                ("Stop requested", ""),
-                ("Next stop", "Market"),
-                ("Delay", "+2:14"),
-            ]
-        );
-        assert_eq!(
-            info.secondary
-                .iter()
-                .map(|item| (item.label, item.value.as_str()))
-                .collect::<Vec<_>>(),
-            [
-                ("Distance", "12.3 km"),
-                ("Odometer", "75556.6 km"),
-                ("Outside / cabin", "15 °C / 20 °C"),
-                ("Passengers", "4/65"),
-                ("Fuel", "80%"),
-            ]
-        );
-        assert_eq!(
-            info.primary
-                .iter()
-                .map(|item| item.style)
-                .collect::<Vec<_>>(),
-            [
-                crate::ui::InfoItemStyle::Route,
-                crate::ui::InfoItemStyle::Clock,
-                crate::ui::InfoItemStyle::Speed,
-                crate::ui::InfoItemStyle::SpeedLimit,
-                crate::ui::InfoItemStyle::Status,
-                crate::ui::InfoItemStyle::NextStop,
-                crate::ui::InfoItemStyle::Delay,
-            ]
-        );
-        assert!(
-            info.secondary
-                .iter()
-                .take(4)
-                .all(|item| item.style == crate::ui::InfoItemStyle::Detail)
-        );
-        assert_eq!(info.secondary[4].style, crate::ui::InfoItemStyle::Fuel);
-        assert_eq!(info.primary[0].badge.as_deref(), Some("76"));
-        assert_eq!(info.secondary[4].progress, Some(0.8));
-
-        let bare = super::info_bar(super::InfoLineData {
-            time: "09:00:00".into(),
-            ..Default::default()
-        });
-        assert_eq!(
-            bare.primary
-                .iter()
-                .map(|item| item.label)
-                .collect::<Vec<_>>(),
-            ["Time"]
-        );
-        assert!(bare.secondary.is_empty());
-    }
-}
+mod info_tests;
 
 #[cfg(test)]
-mod vr_mirror_tests {
-    use super::{mirror_updates, vr_mirror_updates};
-
-    /// The window's mirrors: the same count every frame once the frame time has settled,
-    /// never two after a slow frame below one a frame, and the rate kept.
-    #[test]
-    fn window_mirrors_take_a_steady_count() {
-        for (fps, rate, want) in [
-            (140.0f32, 75.0f32, None),
-            (60.0, 75.0, Some(1)),
-            (30.0, 75.0, Some(2)),
-            (240.0, 75.0, None),
-        ] {
-            let (mut budget, mut avg) = (1.0, 0.0);
-            let mut total = 0;
-            for n in 0..(fps as usize * 4) {
-                // (frame times wobbling by a tenth)
-                let dt = (1.0 + if n % 3 == 0 { 0.1 } else { -0.05 }) / fps;
-                let k = mirror_updates(&mut budget, &mut avg, dt, rate, 40.0, 2);
-                assert!(k <= 1 || want == Some(2), "fps {fps}: {k}");
-                if let Some(w) = want.filter(|_| n > fps as usize) {
-                    assert_eq!(k, w, "fps {fps} frame {n}");
-                }
-                total += k;
-            }
-            let per_s = total as f32 / 4.0;
-            assert!(
-                per_s >= 40.0 && per_s <= rate.max(fps) + 1.0,
-                "fps {fps}: {per_s} a second"
-            );
-            if fps > rate {
-                assert!((per_s - rate).abs() < 2.0, "fps {fps}: {per_s} a second");
-            }
-        }
-        // a slow frame below one a frame: one mirror, not a burst
-        let (mut budget, mut avg) = (0.0, 1.0 / 140.0);
-        assert!(mirror_updates(&mut budget, &mut avg, 0.1, 75.0, 40.0, 2) <= 2);
-        assert_eq!(mirror_updates(&mut budget, &mut avg, 0.0, 0.0, 40.0, 2), 0);
-    }
-
-    #[test]
-    fn every_frame_updates_all_mirrors_even_at_low_game_fps() {
-        let mut budget = 0.75;
-        for dt in [1.0 / 90.0, 1.0 / 30.0, 0.5] {
-            assert_eq!(vr_mirror_updates(&mut budget, dt, -1.0, 8), 8);
-            assert_eq!(budget, 0.0);
-        }
-    }
-
-    #[test]
-    fn a_high_budget_is_not_limited_to_two_mirrors_per_frame() {
-        let mut budget = 0.0;
-        assert_eq!(vr_mirror_updates(&mut budget, 1.0 / 60.0, 240.0, 4), 4);
-        assert_eq!(vr_mirror_updates(&mut budget, 0.5, 360.0, 4), 4);
-        assert!(budget <= 0.5);
-    }
-
-    #[test]
-    fn fractional_credit_preserves_the_selected_total_rate() {
-        for fps in [30, 60, 90] {
-            let mut budget = 0.0;
-            let updates: usize = (0..fps * 10)
-                .map(|_| vr_mirror_updates(&mut budget, 1.0 / fps as f32, 16.0, 4))
-                .sum();
-            assert!((159..=160).contains(&updates), "fps={fps}: {updates}");
-        }
-    }
-
-    #[test]
-    fn off_and_no_mirrors_discard_old_credit() {
-        let mut budget = 2.5;
-        assert_eq!(vr_mirror_updates(&mut budget, 0.1, 0.0, 4), 0);
-        assert_eq!(budget, 0.0);
-        assert_eq!(vr_mirror_updates(&mut budget, 0.1, -1.0, 0), 0);
-        assert_eq!(vr_mirror_updates(&mut budget, 0.1, 360.0, 0), 0);
-        assert_eq!(budget, 0.0);
-    }
-}
+mod vr_mirror_tests;
 
 /// How long after a notch of the mouse wheel that zoomed the next one still counts as the same
 /// turn of the wheel (a turn sends its notches some 20-100 ms apart).

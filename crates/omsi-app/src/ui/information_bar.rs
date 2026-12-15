@@ -1,4 +1,4 @@
-use super::{hud, wrap_rows, Frame, Label, MenuKind, Renderer, Scene, TextureId, Ui, BOLD};
+use super::{BOLD, Frame, Label, MenuKind, Renderer, Scene, TextureId, Ui, hud, wrap_rows};
 
 /// A translated label and its live value on the information bar.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +42,46 @@ pub enum InfoItemStyle {
 pub struct InfoBar {
     pub primary: Vec<InfoItem>,
     pub secondary: Vec<InfoItem>,
+    pub technical: Vec<InfoItem>,
+}
+
+impl InfoBar {
+    fn sections(&self) -> [&[InfoItem]; 3] {
+        [&self.primary, &self.secondary, &self.technical]
+    }
+
+    /// The bar as Shift+Y's `level` shows it, as OMSI 2's lines: 1 driving, 2 also the bus
+    /// and the weather, 3 also the frame rate, the pedals and what is loaded.
+    pub(crate) fn up_to(mut self, level: u8) -> Self {
+        if level < 3 {
+            self.technical.clear();
+        }
+        if level < 2 {
+            self.secondary.clear();
+        }
+        self
+    }
+
+    fn is_empty(&self) -> bool {
+        self.sections().iter().all(|items| items.is_empty())
+    }
+}
+
+const CLASSIC_RED: [u8; 4] = [255, 40, 32, 255];
+
+/// An item as OMSI 2's red lines wrote it: "Label: value".
+fn classic_text(item: &InfoItem) -> String {
+    let label = omsi_ui::tr(item.label);
+    let value = match &item.badge {
+        Some(badge) => format!("{badge} {}", item.value),
+        None => item.value.clone(),
+    };
+    let value = value.replace('\n', " ");
+    if value.trim().is_empty() {
+        label.into_owned()
+    } else {
+        format!("{label}: {value}")
+    }
 }
 
 struct InfoItemRows {
@@ -152,7 +192,9 @@ fn delay_seconds(value: &str) -> f32 {
         Some(rest) => (-1.0, rest),
         None => (1.0, value.trim_start_matches('+')),
     };
-    let mut parts = rest.split(':').map(|part| part.trim().parse::<f32>().unwrap_or(0.0));
+    let mut parts = rest
+        .split(':')
+        .map(|part| part.trim().parse::<f32>().unwrap_or(0.0));
     let minutes = parts.next().unwrap_or(0.0);
     let seconds = parts.next().unwrap_or(0.0);
     sign * (minutes * 60.0 + seconds)
@@ -231,7 +273,15 @@ impl Ui {
                     InfoItemStyle::Normal => 13.0,
                 };
                 let value_px = (value_px * s).round().max(1.0) as u32;
-                let value_weight = if !secondary && matches!(item.style, InfoItemStyle::Clock | InfoItemStyle::Speed | InfoItemStyle::SpeedLimit) { BOLD } else { 0 };
+                let value_weight = if !secondary
+                    && matches!(
+                        item.style,
+                        InfoItemStyle::Clock | InfoItemStyle::Speed | InfoItemStyle::SpeedLimit
+                    ) {
+                    BOLD
+                } else {
+                    0
+                };
                 let tint = match item.style {
                     InfoItemStyle::Status => Some(hud::WARN),
                     InfoItemStyle::Delay => Some(hud::delay_color(delay_seconds(&item.value))),
@@ -256,7 +306,11 @@ impl Ui {
                         _ => None,
                     }
                 };
-                let icon_size = if item.style == InfoItemStyle::Status { 18.0 } else { 16.0 } * s;
+                let icon_size = if item.style == InfoItemStyle::Status {
+                    18.0
+                } else {
+                    16.0
+                } * s;
                 let icon_room = icon_name.map_or(0.0, |_| icon_size + stack_gap);
                 let prefix_room = if icon_room > 0.0 {
                     icon_room
@@ -300,7 +354,10 @@ impl Ui {
                 let values: Vec<Label> = text
                     .values
                     .iter()
-                    .map(|line| ui.text.label_op(r, scene, line, value_px | value_weight, value_color, 1.0))
+                    .map(|line| {
+                        ui.text
+                            .label_op(r, scene, line, value_px | value_weight, value_color, 1.0)
+                    })
                     .collect();
                 let badge = item.badge.as_deref().map(|text| {
                     ui.text
@@ -380,6 +437,8 @@ impl Ui {
                     prefix
                         + if values.is_empty() {
                             label_width
+                        } else if label_width > 0.0 {
+                            label_width + stack_gap + value_width + progress_width
                         } else {
                             value_width + progress_width
                         }
@@ -564,7 +623,64 @@ impl Ui {
         }
     }
 
+    fn draw_classic_info_bar(
+        &mut self,
+        r: &Renderer,
+        scene: &mut Scene,
+        info: &InfoBar,
+        f: &Frame,
+        s: f32,
+    ) {
+        let px = (15.0 * s).round().max(1.0) as u32 | BOLD;
+        let [x0, x1, y0] = f.info_room.unwrap_or([8.0 * s, f.width - 8.0 * s, 6.0 * s]);
+        let room = (x1 - x0).max(1.0);
+        let sep = self.text.label_raw(r, scene, " - ", px, CLASSIC_RED);
+        let mut lines: Vec<Vec<Label>> = Vec::new();
+        for items in info.sections() {
+            let mut line: Vec<Label> = Vec::new();
+            let mut width = 0.0;
+            for item in items {
+                let label = self
+                    .text
+                    .label_raw(r, scene, &classic_text(item), px, CLASSIC_RED);
+                let step = if line.is_empty() { 0.0 } else { sep.w as f32 };
+                if !line.is_empty() && width + step + label.w as f32 > room {
+                    lines.push(std::mem::take(&mut line));
+                    width = 0.0;
+                }
+                width += if line.is_empty() { 0.0 } else { sep.w as f32 } + label.w as f32;
+                line.push(label);
+            }
+            if !line.is_empty() {
+                lines.push(line);
+            }
+        }
+        let mut y = y0;
+        let mut right = x0;
+        for line in &lines {
+            let mut x = x0;
+            let h = line.iter().map(|l| l.h).max().unwrap_or(0) as f32;
+            for (at, label) in line.iter().enumerate() {
+                if at > 0 {
+                    scene
+                        .overlays
+                        .push((sep.tex, [x, y, x + sep.w as f32, y + sep.h as f32]));
+                    x += sep.w as f32;
+                }
+                scene
+                    .overlays
+                    .push((label.tex, [x, y, x + label.w as f32, y + label.h as f32]));
+                x += label.w as f32;
+            }
+            right = right.max(x);
+            y += h;
+        }
+        let rect = [x0, y0, right, y];
+        self.info_rect = Some(rect);
+    }
+
     pub(super) fn draw_info_bar(&mut self, r: &Renderer, scene: &mut Scene, f: &Frame, s: f32) {
+        let fixed = s;
         let size = self.shown_size(0, f.sizes[0]);
         let s = s * size;
         // --- the information bar: driving details first, vehicle data beneath
@@ -572,11 +688,13 @@ impl Ui {
         // (not under the pause menu's rail, from under which it stood out)
         let rail =
             f.menu.is_some() && f.menu_kind == MenuKind::Game && f.menu_head.is_none() && !f.vr;
-        if let Some(info) = f
-            .info
-            .as_ref()
-            .filter(|info| !rail && (!info.primary.is_empty() || !info.secondary.is_empty()))
-        {
+        if f.info_classic {
+            if let Some(info) = f.info.as_ref().filter(|info| !rail && !info.is_empty()) {
+                self.draw_classic_info_bar(r, scene, info, f, fixed);
+            }
+            return;
+        }
+        if let Some(info) = f.info.as_ref().filter(|info| !rail && !info.is_empty()) {
             let label_px = (11.0 * s).round().max(1.0) as u32;
             let pad_x = 9.0 * s;
             let pad_y = 6.0 * s;
@@ -592,42 +710,29 @@ impl Ui {
             let available_width = (x1 - x0).max(1.0);
             let preferred_width = (available_width * 0.94).min(1120.0 * s).max(1.0);
             let room = (preferred_width - pad_x * 2.0).max(1.0);
-            let primary_labels = self.render_info_items(
-                r,
-                scene,
-                &info.primary,
-                false,
-                s,
-                room,
-                label_px,
-                stack_gap,
-                badge_pad_x,
-                badge_pad_y,
-            );
-            let secondary_labels = self.render_info_items(
-                r,
-                scene,
-                &info.secondary,
-                true,
-                s,
-                room,
-                label_px,
-                stack_gap,
-                badge_pad_x,
-                badge_pad_y,
-            );
-            let primary_rows = info_rows(&info.primary, room, gap, |index, _| {
-                primary_labels[index].width
-            });
-            let secondary_rows = info_rows(&info.secondary, room, gap, |index, _| {
-                secondary_labels[index].width
-            });
+            let sections = info.sections();
+            let section_labels: Vec<Vec<InfoItemLabels>> = sections
+                .iter()
+                .enumerate()
+                .map(|(at, items)| {
+                    self.render_info_items(
+                        r,
+                        scene,
+                        items,
+                        at > 0,
+                        s,
+                        room,
+                        label_px,
+                        stack_gap,
+                        badge_pad_x,
+                        badge_pad_y,
+                    )
+                })
+                .collect();
             let mut rows = Vec::new();
-            for (primary, item_rows, labels) in [
-                (true, &primary_rows, &primary_labels),
-                (false, &secondary_rows, &secondary_labels),
-            ] {
-                for indexes in item_rows {
+            for (section, (items, labels)) in sections.iter().zip(&section_labels).enumerate() {
+                let item_rows = info_rows(items, room, gap, |index, _| labels[index].width);
+                for indexes in &item_rows {
                     let width: f32 = indexes
                         .iter()
                         .map(|&index| labels[index].width)
@@ -637,7 +742,7 @@ impl Ui {
                         .iter()
                         .map(|&index| labels[index].height)
                         .fold(0.0, f32::max);
-                    rows.push((primary, indexes.clone(), width, height));
+                    rows.push((section, indexes.clone(), width, height));
                 }
             }
             if !rows.is_empty() {
@@ -646,7 +751,7 @@ impl Ui {
                 let row_spacing = rows
                     .windows(2)
                     .map(|pair| {
-                        if pair[0].0 && !pair[1].0 {
+                        if pair[0].0 != pair[1].0 {
                             section_gap
                         } else {
                             row_gap
@@ -655,27 +760,21 @@ impl Ui {
                     .sum::<f32>();
                 let h = rows.iter().map(|row| row.3).sum::<f32>() + row_spacing + pad_y * 2.0;
                 let (w, h) = quantize_info_bar_dimensions(w, h, available_width, 8.0 * s);
-                let x = (x0 + x1 - w) * 0.5;
+                let x = x0;
                 let opacity = self.text.backdrop.clamp(0.0, 1.0);
                 self.hud_card(r, scene, [x, y, x + w, y + h], hud::RADIUS * s, opacity, s);
-                let divider = self
-                    .text
-                    .solid(r, scene, hud::tint(self.hud.ink, (30.0 * opacity).round() as u8));
+                let divider = self.text.solid(
+                    r,
+                    scene,
+                    hud::tint(self.hud.ink, (30.0 * opacity).round() as u8),
+                );
                 let mut row_y = y + pad_y;
-                for (row_at, (primary, indexes, row_width, row_height)) in rows.iter().enumerate() {
-                    let labels = if *primary {
-                        &primary_labels
-                    } else {
-                        &secondary_labels
-                    };
+                for (row_at, (section, indexes, _, row_height)) in rows.iter().enumerate() {
+                    let labels = &section_labels[*section];
                     let item_widths: Vec<f32> =
                         indexes.iter().map(|&index| labels[index].width).collect();
-                    let row_x = if indexes.len() == 1 {
-                        x + (w - row_width) * 0.5
-                    } else {
-                        x + pad_x
-                    };
-                    let item_offsets = info_row_offsets(&item_widths, gap, w - pad_x * 2.0);
+                    let row_x = x + pad_x;
+                    let item_offsets = info_row_offsets(&item_widths, gap, 0.0);
                     for (item_at, &index) in indexes.iter().enumerate() {
                         let item = &labels[index];
                         let item_x = row_x + item_offsets[item_at];
@@ -696,7 +795,7 @@ impl Ui {
                             r,
                             scene,
                             item,
-                            *primary,
+                            *section == 0,
                             item_x,
                             item_y,
                             stack_gap,
@@ -705,13 +804,13 @@ impl Ui {
                             s,
                         );
                     }
-                    if let Some((next_primary, _, _, _)) = rows.get(row_at + 1) {
-                        let spacing = if *primary && !next_primary {
+                    if let Some((next_section, _, _, _)) = rows.get(row_at + 1) {
+                        let spacing = if section != next_section {
                             section_gap
                         } else {
                             row_gap
                         };
-                        if *primary && !next_primary {
+                        if section != next_section {
                             let divider_y = row_y + row_height + (spacing - s) * 0.5;
                             scene.overlays.push((
                                 divider,
@@ -732,6 +831,29 @@ impl Ui {
 mod tests {
     use super::*;
     #[test]
+    fn the_classic_bar_writes_each_item_as_omsi_2_did() {
+        let mut route = InfoItem::new("Route", "Grundorf".into(), InfoItemStyle::Route);
+        route.badge = Some("76".into());
+        assert_eq!(classic_text(&route), "Route: 76 Grundorf");
+        assert_eq!(
+            classic_text(&InfoItem::new(
+                "Speed",
+                "0 km/h".into(),
+                InfoItemStyle::Speed
+            )),
+            "Speed: 0 km/h"
+        );
+        assert_eq!(
+            classic_text(&InfoItem::new(
+                "Stop requested",
+                String::new(),
+                InfoItemStyle::Status
+            )),
+            "Stop requested"
+        );
+    }
+
+    #[test]
     fn the_delay_reads_back_from_its_text() {
         assert_eq!(delay_seconds("+6:52"), 412.0);
         assert_eq!(delay_seconds("-1:05"), -65.0);
@@ -749,6 +871,7 @@ mod tests {
                 InfoItem::new("Next stop", "Bauernhof".into(), InfoItemStyle::NextStop),
                 InfoItem::new("Delay", "-6:52".into(), InfoItemStyle::Delay),
             ],
+            technical: Vec::new(),
         };
         let width = |_: usize, item: &InfoItem| {
             (item.label.chars().count() + item.value.chars().count()) as f32
@@ -819,11 +942,13 @@ mod tests {
         });
         assert_eq!(lines.labels.join(" "), "Next stop");
         assert_eq!(lines.values.concat(), item.value);
-        assert!(lines
-            .labels
-            .iter()
-            .chain(&lines.values)
-            .all(|line| line.chars().count() <= 8));
+        assert!(
+            lines
+                .labels
+                .iter()
+                .chain(&lines.values)
+                .all(|line| line.chars().count() <= 8)
+        );
     }
 
     #[test]
@@ -847,10 +972,12 @@ mod tests {
             |text, _| text.chars().count() as f32,
         );
         assert_eq!(lines.values.concat(), item.value);
-        assert!(lines
-            .values
-            .iter()
-            .all(|line| line.chars().count() as f32 + icon_and_gap <= room));
+        assert!(
+            lines
+                .values
+                .iter()
+                .all(|line| line.chars().count() as f32 + icon_and_gap <= room)
+        );
     }
 
     #[test]

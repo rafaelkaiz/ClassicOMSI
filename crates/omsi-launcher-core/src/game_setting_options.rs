@@ -156,6 +156,7 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("3840x2160", "3840 x 2160"),
             ("5120x1440", "5120 x 1440 (32:9)"),
         ],
+        "info_bar_style" => vec![("classic", "Classic (OMSI 2)"), ("modern", "Modern")],
         "navigator_corner" => vec![
             ("top-left", "Top left"),
             ("top-right", "Top right"),

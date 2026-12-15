@@ -407,6 +407,8 @@ pub struct Frame<'a> {
     /// The room the information bar has along the top: from x to x, from y down (on a
     /// touch screen the gap between its buttons); none: the window's width.
     pub info_room: Option<[f32; 3]>,
+    /// The information bar as OMSI 2 drew it: red lines at the top left, no cards.
+    pub info_classic: bool,
     /// A tutorial page: title, text, picture, page number and count.
     pub tutorial: Option<(&'a str, &'a str, Option<&'a std::path::Path>, usize, usize)>,
     /// Name tags: a screen position (the point above a bus), the name and a second line.

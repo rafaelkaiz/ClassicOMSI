@@ -703,6 +703,20 @@ fn interface_size_round_trip() {
             .lines()
             .any(|l| l == "info_bar=1")
     );
+    assert_eq!(settings_from_text(None)["info_bar_level"], json!(2));
+    let third = settings_from_text(Some("info_bar_level=3\n"));
+    assert!(
+        settings_to_text(&third, None)
+            .lines()
+            .any(|l| l == "info_bar_level=3")
+    );
+    assert_eq!(settings_from_text(None)["info_bar_style"], json!("classic"));
+    let modern = settings_from_text(Some("info_bar_style=modern\n"));
+    assert!(
+        settings_to_text(&modern, None)
+            .lines()
+            .any(|l| l == "info_bar_style=modern")
+    );
     assert_eq!(settings_from_text(None)["perf_overlay"], json!("off"));
     assert!(
         settings_to_text(&settings_from_text(Some("perf_overlay=detailed\n")), None)
