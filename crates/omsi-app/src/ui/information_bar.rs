@@ -1,4 +1,4 @@
-use super::{hud, wrap_rows, Frame, Label, MenuKind, Renderer, Scene, TextureId, Ui, BOLD};
+use super::{BOLD, Frame, Label, MenuKind, Renderer, Scene, TextureId, Ui, hud, wrap_rows};
 
 /// A translated label and its live value on the information bar.
 #[derive(Clone, Debug, PartialEq)]
@@ -192,7 +192,9 @@ fn delay_seconds(value: &str) -> f32 {
         Some(rest) => (-1.0, rest),
         None => (1.0, value.trim_start_matches('+')),
     };
-    let mut parts = rest.split(':').map(|part| part.trim().parse::<f32>().unwrap_or(0.0));
+    let mut parts = rest
+        .split(':')
+        .map(|part| part.trim().parse::<f32>().unwrap_or(0.0));
     let minutes = parts.next().unwrap_or(0.0);
     let seconds = parts.next().unwrap_or(0.0);
     sign * (minutes * 60.0 + seconds)
@@ -271,7 +273,15 @@ impl Ui {
                     InfoItemStyle::Normal => 13.0,
                 };
                 let value_px = (value_px * s).round().max(1.0) as u32;
-                let value_weight = if !secondary && matches!(item.style, InfoItemStyle::Clock | InfoItemStyle::Speed | InfoItemStyle::SpeedLimit) { BOLD } else { 0 };
+                let value_weight = if !secondary
+                    && matches!(
+                        item.style,
+                        InfoItemStyle::Clock | InfoItemStyle::Speed | InfoItemStyle::SpeedLimit
+                    ) {
+                    BOLD
+                } else {
+                    0
+                };
                 let tint = match item.style {
                     InfoItemStyle::Status => Some(hud::WARN),
                     InfoItemStyle::Delay => Some(hud::delay_color(delay_seconds(&item.value))),
@@ -296,7 +306,11 @@ impl Ui {
                         _ => None,
                     }
                 };
-                let icon_size = if item.style == InfoItemStyle::Status { 18.0 } else { 16.0 } * s;
+                let icon_size = if item.style == InfoItemStyle::Status {
+                    18.0
+                } else {
+                    16.0
+                } * s;
                 let icon_room = icon_name.map_or(0.0, |_| icon_size + stack_gap);
                 let prefix_room = if icon_room > 0.0 {
                     icon_room
@@ -340,7 +354,10 @@ impl Ui {
                 let values: Vec<Label> = text
                     .values
                     .iter()
-                    .map(|line| ui.text.label_op(r, scene, line, value_px | value_weight, value_color, 1.0))
+                    .map(|line| {
+                        ui.text
+                            .label_op(r, scene, line, value_px | value_weight, value_color, 1.0)
+                    })
                     .collect();
                 let badge = item.badge.as_deref().map(|text| {
                     ui.text
@@ -623,7 +640,9 @@ impl Ui {
             let mut line: Vec<Label> = Vec::new();
             let mut width = 0.0;
             for item in items {
-                let label = self.text.label_raw(r, scene, &classic_text(item), px, CLASSIC_RED);
+                let label = self
+                    .text
+                    .label_raw(r, scene, &classic_text(item), px, CLASSIC_RED);
                 let step = if line.is_empty() { 0.0 } else { sep.w as f32 };
                 if !line.is_empty() && width + step + label.w as f32 > room {
                     lines.push(std::mem::take(&mut line));
@@ -643,10 +662,14 @@ impl Ui {
             let h = line.iter().map(|l| l.h).max().unwrap_or(0) as f32;
             for (at, label) in line.iter().enumerate() {
                 if at > 0 {
-                    scene.overlays.push((sep.tex, [x, y, x + sep.w as f32, y + sep.h as f32]));
+                    scene
+                        .overlays
+                        .push((sep.tex, [x, y, x + sep.w as f32, y + sep.h as f32]));
                     x += sep.w as f32;
                 }
-                scene.overlays.push((label.tex, [x, y, x + label.w as f32, y + label.h as f32]));
+                scene
+                    .overlays
+                    .push((label.tex, [x, y, x + label.w as f32, y + label.h as f32]));
                 x += label.w as f32;
             }
             right = right.max(x);
@@ -813,11 +836,19 @@ mod tests {
         route.badge = Some("76".into());
         assert_eq!(classic_text(&route), "Route: 76 Grundorf");
         assert_eq!(
-            classic_text(&InfoItem::new("Speed", "0 km/h".into(), InfoItemStyle::Speed)),
+            classic_text(&InfoItem::new(
+                "Speed",
+                "0 km/h".into(),
+                InfoItemStyle::Speed
+            )),
             "Speed: 0 km/h"
         );
         assert_eq!(
-            classic_text(&InfoItem::new("Stop requested", String::new(), InfoItemStyle::Status)),
+            classic_text(&InfoItem::new(
+                "Stop requested",
+                String::new(),
+                InfoItemStyle::Status
+            )),
             "Stop requested"
         );
     }

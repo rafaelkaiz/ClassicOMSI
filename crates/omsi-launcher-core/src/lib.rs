@@ -4412,7 +4412,11 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "nav_classic_2d" => v[&k] = json!(b(val)),
             "info_bar" | "disable_plugins" => v[&k] = json!(b(val)),
             "info_bar_style" => {
-                v[&k] = json!(if val.trim() == "modern" { "modern" } else { "classic" })
+                v[&k] = json!(if val.trim() == "modern" {
+                    "modern"
+                } else {
+                    "classic"
+                })
             }
             "info_bar_level" => {
                 v[&k] = json!(
@@ -5184,7 +5188,11 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         "info_bar={}\ninfo_bar_level={}\ninfo_bar_style={}\nperf_overlay={}\n",
         b("info_bar", false),
         n("info_bar_level", 2).clamp(1, 3),
-        if v.get("info_bar_style").and_then(Value::as_str) == Some("modern") { "modern" } else { "classic" },
+        if v.get("info_bar_style").and_then(Value::as_str) == Some("modern") {
+            "modern"
+        } else {
+            "classic"
+        },
         perf_overlay_mode(
             &v.get("perf_overlay")
                 .map(|x| x.as_str().map_or_else(|| x.to_string(), str::to_string))
