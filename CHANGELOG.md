@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The game menu shows frame generation with Vulkan too**, as off, with a note that it works with DirectX 12 only, instead of leaving the row out.
 - **The depot shows a dash for the odometer of a bus never driven yet**, rather than "never", and names it in lower case like the other figures.
 - **It no longer rains or snows inside the bellows of an articulated bus**: the boxes that keep the weather out of each section now reach over the joint to the next one.
 - **Passengers riding in a bus no longer gather snow or rain**: in the back of an articulated bus they had snow on their heads, shoulders and shoes.
