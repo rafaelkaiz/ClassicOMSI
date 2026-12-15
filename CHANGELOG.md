@@ -5,6 +5,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+- **The depot shows a dash for the odometer of a bus never driven yet**, rather than "never", and names it in lower case like the other figures.
 - **It no longer rains or snows inside the bellows of an articulated bus**: the boxes that keep the weather out of each section now reach over the joint to the next one.
 - **Passengers riding in a bus no longer gather snow or rain**: in the back of an articulated bus they had snow on their heads, shoulders and shoes.
 - **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.

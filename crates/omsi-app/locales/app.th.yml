@@ -3209,3 +3209,4 @@
 "Works with DirectX 12 or Vulkan only": "ใช้ได้กับ DirectX 12 หรือ Vulkan เท่านั้น"
 "Works with DirectX 12 only: choose it in Graphics API": "ใช้ได้กับ DirectX 12 เท่านั้น: เลือกได้ใน API กราฟิก"
 "Needs an NVIDIA RTX card": "ต้องใช้การ์ด NVIDIA RTX"
+"odometer": "มาตรวัดระยะทาง"
