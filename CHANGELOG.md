@@ -20,6 +20,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The rain drops show on the windows with DirectX 12 too.** Only the blur of the wet glass was drawn, without the
+  drops that Vulkan shows.
 - **Looking for updates no longer ends in an error (404)** while ClassicOMSI has no stable release yet.
 
 ### Removed
