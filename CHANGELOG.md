@@ -16,6 +16,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **AMD FSR is shown with the version that really runs**, such as *AMD FSR 4.1.2*, in the launcher, the game's menu and
+  the frame rate display. AMD's library picks it by the graphics card; the menus said *FSR 3* with every card. Before
+  the first drive with it they say which versions it can be: *AMD FSR 3.1 / 4.1* (frame generation *3.1 / 4.0*).
+  A card that cannot run it shows FSR greyed, as unavailable, as does OpenGL or DirectX 11 chosen.
 - **NVIDIA DLSS is no longer called experimental** in the launcher, the game's menu and the Mac launcher.
 - **Frame generation says that it works with DirectX 12 only** when another graphics API is chosen, instead of
   disappearing from the launcher's settings.
