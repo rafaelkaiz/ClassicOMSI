@@ -263,7 +263,7 @@ fn snapshot(s: &mut State) -> Value {
                 Ok(i) => json!({ "ok": true, "name": i.name, "motd": i.motd, "map": i.map, "players": i.players, "max_players": i.max_players, "version": i.version, "time": i.time, "weather": i.weather, "password": i.password, "vehicles": i.vehicles.len() }),
                 Err(e) => json!({ "ok": false, "error": omsi_ui::tr(e) }),
             });
-            json!({ "name": e.name, "address": e.address, "protocol": e.protocol, "info": info, "official": omsi_net::official::is_alias(&e.address) })
+            json!({ "name": e.name, "address": e.address, "protocol": e.protocol, "info": info })
         })
         .collect();
     let mod_info = s.mod_info.as_ref().map(|r| match r {
