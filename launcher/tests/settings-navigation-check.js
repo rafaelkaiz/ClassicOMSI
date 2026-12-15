@@ -173,7 +173,7 @@ export async function run(root) {
     await sleep(80);
     assert(favouriteCount() === 2, 'Searching must not change the visible favourite count');
     await click('[data-settings-category=favourites]');
-    set({ boot: { ...S.boot, platform: 'windows' } });
+    set({ boot: { ...S.boot, platform: 'windows' }, settings: { ...S.settings, nvidia_rtx: true } });
     await sleep(100);
     assertFavouriteCount(3);
     set({ settings: { ...S.settings, graphics: 'classic_plus' } });
