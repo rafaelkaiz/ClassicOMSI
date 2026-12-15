@@ -3127,6 +3127,10 @@ pub fn get_settings() -> Result<Value> {
             omsi_cfg::upscaler_files::available(&d)
         })
     );
+    v["fsr_versions"] = json!({
+        "upscaling": omsi_cfg::upscaler_files::fsr_version("upscaling"),
+        "frames": omsi_cfg::upscaler_files::fsr_version("frames"),
+    });
     v["frame_generators"] = json!(omsi_cfg::upscaler_files::frame_generation_choices());
     // (the wgpu game's frame generation, from its DLLs beside the game; a Mac's needs no file)
     let game_dir =

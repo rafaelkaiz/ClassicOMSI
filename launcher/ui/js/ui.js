@@ -37,7 +37,7 @@ export function Select({ value, options, onChange, disabled, raw, placeholder, a
   const has = options.some(([v]) => String(v) === now);
   const items = [
     ...(has ? [] : [[now, value === '' || value == null ? t(placeholder || 'Choose…') : now]]),
-    ...options.map(([v, l]) => [String(v), raw ? l : t(l)]),
+    ...options.map(([v, l, why]) => [String(v), raw ? l : t(l), why && t(why)]),
   ];
   const searchable = items.length > 12;
   const fold = (x) => String(x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -113,7 +113,7 @@ export function Select({ value, options, onChange, disabled, raw, placeholder, a
       move(e.key === 'Home' ? 0 : shown.length - 1);
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (shown[hi]) pick(shown[hi][0]);
+      if (shown[hi] && !shown[hi][2]) pick(shown[hi][0]);
     }
   };
   const label = items.find(([v]) => v === now)?.[1] ?? '';
@@ -123,9 +123,9 @@ export function Select({ value, options, onChange, disabled, raw, placeholder, a
     ${open && place && html`<div class="dropdown-list" role="listbox" ref=${list}
       style=${(place.left != null ? `left:${place.left}px;` : `right:${place.right}px;`) + `min-width:${place.width}px;width:max-content;max-width:${place.widest}px;max-height:${place.max}px;` + (place.top != null ? `top:${place.top}px` : `bottom:${place.bottom}px`)}>
       ${searchable && html`<div class="dropdown-search">${q || t('Type to search')}</div>`}
-      ${shown.map(([v, l], i) => html`<div role="option" aria-selected=${v === now} title=${l}
-        class=${'dropdown-item' + (v === now ? ' on' : '') + (i === hi ? ' hi' : '')}
-        onMouseMove=${() => i !== hi && setHi(i)} onMouseDown=${(e) => { e.preventDefault(); pick(v); }}>${l}</div>`)}
+      ${shown.map(([v, l, why], i) => html`<div role="option" aria-selected=${v === now} aria-disabled=${!!why} title=${why ? `${l}: ${why}` : l}
+        class=${'dropdown-item' + (v === now ? ' on' : '') + (i === hi ? ' hi' : '') + (why ? ' off' : '')}
+        onMouseMove=${() => i !== hi && setHi(i)} onMouseDown=${(e) => { e.preventDefault(); if (!why) pick(v); }}>${l}${why && html`<span class="why">${why}</span>`}</div>`)}
     </div>`}
   </div>`;
 }

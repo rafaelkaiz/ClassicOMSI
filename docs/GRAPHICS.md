@@ -152,7 +152,7 @@ Upscaling** (`upscaler`):
 | **Standard (Catmull-Rom)** (`default`) | everywhere | at once, with the render scale |
 | **AMD FSR 1** (`fsr1`) | everywhere | at once; *FSR quality* and *FSR sharpness* |
 | **NVIDIA DLSS** (`dlss`) | Windows, NVIDIA RTX, DirectX 12 or Vulkan | next start |
-| **AMD FSR 3** (`fsr3`) | Windows, any card, DirectX 12 or Vulkan | next start |
+| **AMD FSR** (`fsr3`) | Windows, any card, DirectX 12 or Vulkan | next start |
 | **Apple MetalFX** (`metalfx`) | Mac with Apple silicon, macOS 13+ | next start |
 
 The temporal upscalers (DLSS, FSR 3, MetalFX) use the last frames and take the place of the
@@ -176,10 +176,14 @@ checks its SHA-256 and each DLL's NVIDIA signature, and installs only `sl.interp
 `sl.common.dll`, `sl.dlss.dll`, `nvngx_dlss.dll` and their licences. It then restarts to show
 DLSS. NVIDIA's runtime still checks the card and driver when it starts.
 
-### AMD FSR 3
+### AMD FSR
 
 The Windows x64 package includes AMD's four FidelityFX SDK 2.4.0 DLLs, which AMD's licence lists
-as MIT-licensed. FSR 3 is offered on any vendor's card where the runtime supports it.
+as MIT-licensed. FSR is offered on any vendor's card where the runtime supports it.
+AMD's library holds several versions and picks one by the card: FSR 4 on a Radeon RX 9000, for
+example. After the first drive with it the menus show the version that ran, such as *AMD FSR 4.1.2*.
+If the card cannot run it, the launcher lists FSR greyed, as unavailable, from then on; with OpenGL or DirectX 11
+chosen it does the same.
 
 ### Licensing
 

@@ -234,7 +234,9 @@ impl TemporalUpscaler {
     pub fn label(self) -> &'static str {
         match self {
             TemporalUpscaler::Dlss => "DLSS",
-            TemporalUpscaler::Fsr3 => "FSR 3",
+            TemporalUpscaler::Fsr3 => {
+                omsi_cfg::upscaler_files::fsr_running().trim_start_matches("AMD ")
+            }
             TemporalUpscaler::MetalFx => "MetalFX",
         }
     }

@@ -3075,7 +3075,7 @@
 "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate": "Yerel, pencere çözünürlüğünü korur ve yalnızca kenarları yumuşatır; kalite düştükçe görüntü daha küçük çizilir ve kare hızı artar"
 "Frame generation": "Kare üretimi"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate": "Çizilen her iki kare arasında üretilmiş bir kare gösterir: biraz daha fazla giriş gecikmesi karşılığında daha akıcı hareket. Apple MetalFX ölçek büyütmesi gerektirir ve saniyede 30 çizilmiş kareden itibaren en iyi sonucu verir; V-sync açıkken oyun ekran hızının yarısını çizer"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR 3 take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standart Catmull-Rom veya AMD FSR 1 hemen değişir; NVIDIA DLSS veya AMD FSR 3 sonraki başlatmadan itibaren DirectX 12'de veya Vulkan'da kenar yumuşatma ve işleme ölçeğinin yerini alır"
+"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start": "Standart Catmull-Rom veya AMD FSR 1 hemen değişir; NVIDIA DLSS veya AMD FSR sonraki başlatmadan itibaren DirectX 12'de veya Vulkan'da kenar yumuşatma ve işleme ölçeğinin yerini alır"
 "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start": "Standart Catmull-Rom veya AMD FSR 1 hemen değişir; Apple MetalFX sonraki başlatmadan itibaren kenar yumuşatma ve işleme ölçeğinin yerini alır"
 "Putting the poles on the wire": "Kollar tele takılıyor"
 "Taking the poles down": "Kollar indiriliyor"
@@ -3508,3 +3508,5 @@
 
 "Missing font replacement": "Eksik yazı tipini değiştir"
 "DirectX 11 (older graphics cards)": "DirectX 11 (eski ekran kartları)"
+"This graphics card cannot run it": "Bu ekran kartı bunu çalıştıramaz"
+"Works with DirectX 12 or Vulkan only": "Yalnızca DirectX 12 veya Vulkan ile çalışır"
