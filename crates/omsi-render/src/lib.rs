@@ -18,6 +18,8 @@
 pub mod angle;
 mod glass_mips;
 mod gpu_memory;
+mod joint_boxes;
+pub use joint_boxes::reach_joints;
 pub mod mirror_occlusion;
 pub use gpu_memory::{Ceiling, GpuMemory, card_vram_mb, set_system_memory_mb};
 mod device_selection;
