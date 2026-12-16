@@ -13,11 +13,27 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **A bus standing braked on a grade no longer reports an acceleration to its scripts**:
+  `A_Trans_*` is the change of the body's velocity over the frame, as in OMSI 2, so it reads 0
+  standing still on a slope. It reported the grade's pull instead (−0.59 m/s² on 6 %): the stock
+  scripts that read it (the rattle and the swinging driver's door) saw a phantom acceleration.
+  From openOMSI #4845.
 - **Force feedback: the steering wheel feels the front wheels' bumps fully, the rear wheels'
   softer**: only the front axle counts as the one the steering turns. On a bus whose rear axle
   lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
   steering wheel at full strength while it was turned, and with the steering centred every bus's
   front bumps came through at 0.55. From openOMSI #4872.
+
+- **No more street lamps floating in the sky at St-Servan**: a `[light_enh_2]` whose factor is 0 stays
+  dark, as OMSI shows it. The lamp posts of St-Servan and of the GPM LINEO objects declare such a
+  lamp 8 m above the arm, and lit it hung in the night sky over every mast. From openOMSI #4884.
+
+### Changes
+
+- **Cars, taxis and lorries drive past the bus bays** instead of swerving into every empty one the map
+  leaves open to them: at a fork whose two ways meet again within 300 m, as a bay beside the road
+  does, they keep to the shorter way. OMSI 2 sends them into the bays; buses, timetable routes and
+  junctions where the ways part for good are unchanged. From openOMSI #4864.
 
 ## 1.0.1 (1.0 beta 2)
 
