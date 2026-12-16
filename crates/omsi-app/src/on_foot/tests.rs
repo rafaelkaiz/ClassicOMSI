@@ -182,6 +182,56 @@ fn the_cab_is_heard_by_how_far_in_the_eyes_are() {
     assert!((half - 0.5).abs() < 0.02, "{half}");
 }
 
+/// In an articulated or a bi-articulated bus the bellows between two parts are inside, not
+/// outside between two boxes; beside the joint, out in the street, and past the bus's ends it
+/// is still outside.
+#[test]
+fn the_bellows_are_heard_from_the_cab() {
+    let bb = [2.5, 6.0, 3.0, 0.0, 0.0, 1.5];
+    let part = |y: f32| {
+        (
+            Some(bb),
+            glam::Mat4::from_translation(glam::Vec3::new(0.0, y, 0.0)),
+        )
+    };
+    let eye = |x: f32, y: f32| glam::Vec3::new(x, y, 1.7);
+    // three parts 6 m long with 1 m bellows: 0 .. -6.5, -7.5 .. -13.5 in the middle, last behind
+    for train in [
+        vec![part(0.0), part(-7.0)],
+        vec![part(0.0), part(-7.0), part(-14.0)],
+    ] {
+        for gap in 0..train.len() - 1 {
+            let joint = -3.5 - 7.0 * gap as f32;
+            assert_eq!(
+                super::inside_train(&train, eye(0.0, joint)),
+                1.0,
+                "bellows {gap}"
+            );
+            assert_eq!(
+                super::inside_train(&train, eye(2.5, joint)),
+                0.0,
+                "beside bellows {gap}"
+            );
+        }
+        let rear = -3.0 - 7.0 * (train.len() - 1) as f32;
+        assert_eq!(
+            super::inside_train(&train, eye(0.0, 4.0)),
+            0.0,
+            "before the front"
+        );
+        assert_eq!(
+            super::inside_train(&train, eye(0.0, rear - 1.0)),
+            0.0,
+            "behind the rear"
+        );
+    }
+    assert_eq!(
+        super::inside_train(&[part(0.0)], eye(0.0, -3.5)),
+        0.0,
+        "a rigid bus's end"
+    );
+}
+
 /// Walking north up made-up ground: a 12 cm kerb is a step; a 55 degree embankment is
 /// climbed one step high however finely it is walked; a 20 degree path all the way.
 #[test]

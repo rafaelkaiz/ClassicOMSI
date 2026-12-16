@@ -5,6 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **Walking through the bellows of an articulated bus sounds like the inside of the bus**, not the street:
+  standing in the joint between two parts, the outside sounds no longer took over. Bi-articulated buses too.
+
 ### Changes
 
 - **Shift+Y shows the information bar in three steps, as in OMSI 2**: the first press shows the driving details,
