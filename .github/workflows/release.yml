@@ -489,6 +489,17 @@ jobs:
         with:
           path: out
           merge-multiple: true
+      - name: Every platform
+        if: ${{ !inputs.only || inputs.only == 'all' }}
+        run: |
+          missing=
+          for f in windows-x64.zip windows-x64-setup.exe windows-arm64.zip windows-arm64-setup.exe macos-arm64.zip macos-arm64.dmg macos-x64.zip macos-x64.dmg linux-x64.zip linux-arm64.zip server-linux-x64.zip server-linux-arm64.zip server-windows-x64.zip server-windows-arm64.zip; do
+            [ -f "out/ClassicOMSI-$VERSION-$f" ] || missing="$missing $f"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::v$VERSION is not published without:$missing (re-run the failed jobs)"
+            exit 1
+          fi
       # The signed manifest (crates/omsi-platform/src/updater/signed.rs): every file's size
       # and SHA-256 and every archive's files, signed with the project's Ed25519 key. The
       # updater installs no newer release without it, so a release is not made without it.
