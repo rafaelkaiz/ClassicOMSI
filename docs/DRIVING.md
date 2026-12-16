@@ -264,10 +264,11 @@ there too (see [Launcher and settings](LAUNCHER.md#game-controllers)).
 
 - **Left-click** a cockpit switch to work it. The name of the switch under the cursor shows in
   the HUD.
-- **Hold the left button and move** to turn a knob, or roll the mouse wheel over it.
+- **Hold the left button and move** to turn a knob, as in OMSI.
 - **Right-drag** (or drag with the wheel pressed) looks round in any view: the head turns inside,
   the camera swings round the bus outside. **Shift+right-drag** zooms.
-- The **mouse wheel** zooms: outside the camera comes closer, inside the view narrows.
+- The **mouse wheel** zooms, also over a switch or with one held: outside the camera comes closer,
+  inside the view narrows.
   **Ctrl+wheel** outside narrows the view instead (a telephoto).
 
 With **Settings → Camera → Right mouse button turns the view** off, the right button zooms as in

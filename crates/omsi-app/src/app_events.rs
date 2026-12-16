@@ -769,20 +769,13 @@ impl App {
                 return;
             }
         }
-        // The wheel over a cockpit switch turns it: the same <event>_drag the
-        // original fires while the mouse is dragged, with the notch as the
-        // movement. Knobs, the sun blind and the ignition key are far easier to
-        // set that way than by holding the button down and moving the mouse.
-        // (not while the wheel is zooming: the zoom moved the switches under the cursor, and
-        // the wheel's next notch turned one instead of zooming on, #1224)
-        let zooming = wheel_goes_on(self.input.wheel_zoomed_at, std::time::Instant::now());
         // The headset pointer can move with the head without a CursorMoved event.
         // Pick its current ray directly; a stale hover label or desktop zoom
         // cooldown must not swallow the wheel over a VR cockpit control.
         let vr_cockpit = self.vr_active()
             && !self.input.mouse_drive
             && matches!(self.view.as_str(), "driver" | "pax");
-        if self.view != "free" && ((self.menus.hover.is_some() && !zooming) || vr_cockpit) {
+        if vr_cockpit {
             let ray = self
                 .camera
                 .as_ref()
@@ -795,11 +788,7 @@ impl App {
                     // a notch is worth a good push of the mouse: the scripts divide
                     // the movement by 10 (the ignition key), 200 (the parking brake)
                     // or 500 (the driver's window), so a few pixels would do nothing
-                    if vr_cockpit {
-                        p.wheel_precise(o, d, spread, -amount * 40.0);
-                    } else {
-                        p.wheel(o, d, spread, -amount * 40.0);
-                    }
+                    p.wheel_precise(o, d, spread, -amount * 40.0);
                     return;
                 }
             }
@@ -821,9 +810,6 @@ impl App {
         }
         let ctrl = self.input.keys.contains(&KeyCode::ControlLeft)
             || self.input.keys.contains(&KeyCode::ControlRight);
-        if matches!(self.view.as_str(), "driver" | "pax") && self.player.is_some() {
-            self.input.wheel_zoomed_at = Some(std::time::Instant::now());
-        }
         if self.view == "outside" && self.player.is_some() && ctrl {
             // Ctrl+wheel: the outside camera stays where it is and narrows its field of view
             // (a telephoto; OMSI's own zoom there only moves the camera, as the wheel does)
@@ -1580,30 +1566,6 @@ mod info_tests;
 
 #[cfg(test)]
 mod vr_mirror_tests;
-
-/// How long after a notch of the mouse wheel that zoomed the next one still counts as the same
-/// turn of the wheel (a turn sends its notches some 20-100 ms apart).
-const WHEEL_TURN: std::time::Duration = std::time::Duration::from_millis(350);
-
-/// Whether a notch of the wheel at `now` goes on zooming, the last one having zoomed at
-/// `zoomed` (#1224).
-fn wheel_goes_on(zoomed: Option<std::time::Instant>, now: std::time::Instant) -> bool {
-    zoomed.is_some_and(|t| now.saturating_duration_since(t) < WHEEL_TURN)
-}
-
-#[cfg(test)]
-mod wheel_turn_tests {
-    /// A turn of the wheel that zooms goes on zooming over a switch; a notch a while later
-    /// over the switch turns the switch (#1224).
-    #[test]
-    fn a_turn_of_the_wheel_zooms_on() {
-        let t = std::time::Instant::now();
-        let ms = std::time::Duration::from_millis;
-        assert!(!super::wheel_goes_on(None, t));
-        assert!(super::wheel_goes_on(Some(t), t + ms(80)));
-        assert!(!super::wheel_goes_on(Some(t), t + ms(600)));
-    }
-}
 
 /// A test window in the background driven by an input script (`OMSI_BACKGROUND` with
 /// `OMSI_INPUT`): its mouse is the script's alone.
