@@ -207,6 +207,15 @@ pub struct RigidWheel {
     pub lever: f32,
     pub radius: f32,
     pub driven: bool,
+    /// On the steer axle: the front-most axle, the one the steering wheel turns (as
+    /// `drive.rs` takes it). Every other axle also aims at the turning centre (`steer`), but
+    /// that is the body's geometry, not the steering linkage: set each step from a non-zero
+    /// angle, a rear axle a few centimetres off `[rot_pnt_long]` counted as steered, and its
+    /// kerb hits kicked the force-feedback wheel. A steerable tag axle further back is not
+    /// counted as steered here, while OMSI 2 jolts the steering for any axle more than 1 m off
+    /// the turning line: on such vehicles this is not exact OMSI 2 parity, by intent: such an
+    /// axle is turned by its own hydraulics or, self-steering, by the road, not by the steering
+    /// linkage, so its kerb hit does not reach the steering wheel.
     pub steered: bool,
     /// The wheel's steering angle this step (rad, positive to the right): every axle points
     /// at the turning centre on the `[rot_pnt_long]` line, atan((long - rot_pnt_long) x
@@ -642,8 +651,12 @@ pub struct RigidBody {
     /// third state of `+0x1d8`, in which its side ray bounces nothing (0x7e29b9).
     pub stood: bool,
     pub rolling_resistance: f32,
-    /// Body-frame acceleration of the last step (m/s²), for `A_Trans_*`.
+    /// Body-frame acceleration of the last step (m/s²): the specific force, gravity's 9.81
+    /// m/s² standing (the wheels' springs).
     pub accel_body: Vec3,
+    /// The body's velocity (world) at the end of the vehicle's last frame, for `A_Trans_*`
+    /// (`vehicle::update::frame_acceleration`); None after [`RigidBody::place`].
+    pub last_frame_velocity: Option<Vec3>,
     pub friction: f32,
     /// Wheels a face stopped during the last step, one entry per wheel.
     pub wheel_impacts: Vec<Impact>,
