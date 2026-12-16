@@ -18,6 +18,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   steering wheel at full strength while it was turned, and with the steering centred every bus's
   front bumps came through at 0.55. From openOMSI #4872.
 
+### Changes
+
+- **Cars, taxis and lorries drive past the bus bays** instead of swerving into every empty one the map
+  leaves open to them: at a fork whose two ways meet again within 300 m, as a bay beside the road
+  does, they keep to the shorter way. OMSI 2 sends them into the bays; buses, timetable routes and
+  junctions where the ways part for good are unchanged. From openOMSI #4864.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: OMSI 2's information bar with its three steps, weather that stays out of
