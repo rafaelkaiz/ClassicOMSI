@@ -2041,20 +2041,54 @@ const CAB_SOUND_DEPTH: f32 = 0.4;
 /// still jump a little).
 const CAB_SOUND_EASE: f32 = 0.12;
 
+/// How far past a coupled end of a part's `[boundingbox]` the bellows still count as inside:
+/// the boxes stop at the bodies, the joint between them is the bus's aisle all the same.
+const JOINT_REACH: f32 = 1.5;
+
 /// How far `eye` is inside the bodies of `v` - the front part's `[boundingbox]` and its
 /// coupled parts' -, 0 at or outside the walls, 1 from `CAB_SOUND_DEPTH` in.
 fn inside_amount(v: &omsi_sim::VehicleInstance, eye: DVec3) -> f32 {
-    let depth = |bb: Option<[f32; 6]>, xf: glam::Mat4| -> f32 {
-        let Some(bb) = bb else { return f32::MIN };
-        let at = xf.inverse().transform_point3(eye.as_vec3());
-        let d = at - glam::Vec3::new(bb[3], bb[4], bb[5]);
-        (bb[0] * 0.5 - d.x.abs())
-            .min(bb[1] * 0.5 - d.y.abs())
-            .min(bb[2] * 0.5 - d.z.abs())
+    let parts: Vec<_> = std::iter::once((v.ty.def.bounding_box, v.world_transform()))
+        .chain(
+            v.trailers
+                .iter()
+                .map(|t| (t.ty.def.bounding_box, t.world_transform())),
+        )
+        .collect();
+    inside_train(&parts, eye.as_vec3())
+}
+
+/// [`inside_amount`] for the parts of a train in their order, each box open towards the part
+/// coupled to it by [`JOINT_REACH`].
+fn inside_train(parts: &[(Option<[f32; 6]>, glam::Mat4)], eye: glam::Vec3) -> f32 {
+    let centre = |(bb, xf): &(Option<[f32; 6]>, glam::Mat4)| {
+        bb.map(|bb| xf.transform_point3(glam::Vec3::new(bb[3], bb[4], bb[5])))
     };
-    let mut deepest = depth(v.ty.def.bounding_box, v.world_transform());
-    for t in &v.trailers {
-        deepest = deepest.max(depth(t.ty.def.bounding_box, t.world_transform()));
+    let mut deepest = f32::MIN;
+    for (i, part) in parts.iter().enumerate() {
+        let (Some(bb), xf) = part else { continue };
+        let to_local = xf.inverse();
+        let d = to_local.transform_point3(eye) - glam::Vec3::new(bb[3], bb[4], bb[5]);
+        let (mut ahead, mut behind) = (0.0, 0.0);
+        for n in [i.checked_sub(1), Some(i + 1)].into_iter().flatten() {
+            let Some(c) = parts.get(n).and_then(centre) else {
+                continue;
+            };
+            if to_local.transform_point3(c).y >= bb[4] {
+                ahead = JOINT_REACH;
+            } else {
+                behind = JOINT_REACH;
+            }
+        }
+        let along = if d.y >= 0.0 {
+            bb[1] * 0.5 + ahead - d.y
+        } else {
+            bb[1] * 0.5 + behind + d.y
+        };
+        let depth = (bb[0] * 0.5 - d.x.abs())
+            .min(along)
+            .min(bb[2] * 0.5 - d.z.abs());
+        deepest = deepest.max(depth);
     }
     (deepest / CAB_SOUND_DEPTH).clamp(0.0, 1.0)
 }
