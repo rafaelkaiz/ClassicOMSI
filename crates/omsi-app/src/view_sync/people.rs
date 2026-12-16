@@ -514,13 +514,8 @@ impl PeopleView {
                 continue;
             };
             let st = self.people.get(&p.id);
-            let (at, heading, tilt) = self.frame.buses[*k].follow(
-                d,
-                l,
-                p.position,
-                p.heading,
-                p.tilt,
-            );
+            let (at, heading, tilt) =
+                self.frame.buses[*k].follow(d, l, p.position, p.heading, p.tilt);
             if avatar == Some(p.id) {
                 moved = Some(at - p.position);
             }
@@ -587,12 +582,7 @@ impl PeopleView {
     /// the renderer. Near people are posed every frame, far ones every few frames and people
     /// out of view rarely; the posing and skinning run in parallel. Reads nothing of the
     /// simulation but the frame.
-    pub(crate) fn pose(
-        &mut self,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        camera: DVec3,
-    ) {
+    pub(crate) fn pose(&mut self, renderer: &Renderer, scene: &mut Scene, camera: DVec3) {
         for inst in self.hidden.drain(..) {
             renderer.set_params(scene, inst, &[], false, &[]);
         }

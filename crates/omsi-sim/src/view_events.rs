@@ -320,35 +320,32 @@ impl crate::people::PeopleSim {
         out.buses.clone_from(&self.last_buses);
         out.people.clear();
         // Keep the snapshot allocation-free apart from its reusable people buffer.
-        out.people
-            .extend(self.people.iter().map(|p| {
-                PersonFrame {
-                    id: p.id,
-                    ty: p.ty.clone(),
-                    position: p.position,
-                    heading: p.heading,
-                    lheading: p.lheading,
-                    place: p.place,
-                    vel: p.vel,
-                    anim: p.anim.clone(),
-                    tilt: p.tilt,
-                    interior: p.interior,
-                    puppet: p.puppet.is_some(),
-                    hidden: self.avatar_hidden.get(&p.id).copied(),
-                    facts: p.pose_facts(),
-                    state: p.state.name(),
-                    debug: debug.then(|| {
-                        let pax = match &p.state {
-                            crate::people::State::Pax(x) => format!(
-                                "pax_state {} speed {:.2} seat_h {:.2} room {:.2} st {}",
-                                x.pax_state, x.speed, x.seat_h, x.room, x.st
-                            ),
-                            _ => String::new(),
-                        };
-                        [format!("{} {}", p.label(), p.state_name()), pax]
-                    }),
-                }
-            }));
+        out.people.extend(self.people.iter().map(|p| PersonFrame {
+            id: p.id,
+            ty: p.ty.clone(),
+            position: p.position,
+            heading: p.heading,
+            lheading: p.lheading,
+            place: p.place,
+            vel: p.vel,
+            anim: p.anim.clone(),
+            tilt: p.tilt,
+            interior: p.interior,
+            puppet: p.puppet.is_some(),
+            hidden: self.avatar_hidden.get(&p.id).copied(),
+            facts: p.pose_facts(),
+            state: p.state.name(),
+            debug: debug.then(|| {
+                let pax = match &p.state {
+                    crate::people::State::Pax(x) => format!(
+                        "pax_state {} speed {:.2} seat_h {:.2} room {:.2} st {}",
+                        x.pax_state, x.speed, x.seat_h, x.room, x.st
+                    ),
+                    _ => String::new(),
+                };
+                [format!("{} {}", p.label(), p.state_name()), pax]
+            }),
+        }));
     }
 }
 

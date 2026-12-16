@@ -70,10 +70,7 @@ fn all_passenger_options_remain_independent_across_both_writers() {
             original.passenger_connections
         );
         assert_eq!(restored.passenger_transfer_percent, 35.0);
-        for key in [
-            "passenger_connections",
-            "passenger_transfer_percent",
-        ] {
+        for key in ["passenger_connections", "passenger_transfer_percent"] {
             assert_eq!(
                 text.lines()
                     .filter(|line| line.starts_with(&format!("{key}=")))
