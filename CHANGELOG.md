@@ -5,10 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
-### Fixes
+## 1.0.1 (1.0 beta 2)
 
-- **Walking through the bellows of an articulated bus sounds like the inside of the bus**, not the street:
-  standing in the joint between two parts, the outside sounds no longer took over. Bi-articulated buses too.
+The second beta of ClassicOMSI 1.0: OMSI 2's information bar with its three steps, weather that stays out of
+articulated buses, AMD FSR named by the version that really runs, an Alt menu closer to OMSI 2's, the game's menu
+translated in full, and only OMSI 2's own passenger animations.
 
 ### Changes
 
@@ -18,20 +19,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the pedals, the tiles loaded and the texture memory; the fourth hides it. A new session, the
   menu's switch and the touch button show it at the step it was left on.
   It is drawn as OMSI 2's red lines at the top left; Options → Information bar style offers the cards instead.
-
-### Removed
-
-- **The *Natural* passenger animations**, with *Passengers signal approaching buses* and *Passengers react to
-  full buses*, which only worked with them. The passengers move only as OMSI 2 animates them; the settings are
-  gone from the launcher, the game's menu and the Mac launcher, and so is the procedural pose engine behind them.
-
-## 1.0.1 (1.0 beta 2)
-
-The second beta of ClassicOMSI 1.0: weather that stays out of articulated buses, AMD FSR named by the version
-that really runs, an Alt menu closer to OMSI 2's, and the game's menu translated in full.
-
-### Changes
-
 - ***Reset vehicle* in the Alt menu is now *Teleport the vehicle***, as in OMSI 2: it opens a window with the map's
   start points, how far each one is and a search, and puts the bus on the one you choose. *Put back on its wheels*
   is still in the pause menu.
@@ -57,6 +44,8 @@ that really runs, an Alt menu closer to OMSI 2's, and the game's menu translated
 
 ### Fixes
 
+- **Walking through the bellows of an articulated bus sounds like the inside of the bus**, not the street:
+  standing in the joint between two parts, the outside sounds no longer took over. Bi-articulated buses too.
 - **It no longer rains or snows inside the bellows of an articulated bus**: the boxes that keep the weather out of each section now reach over the joint to the next one.
 - **Passengers riding in a bus no longer gather snow or rain**: in the back of an articulated bus they had snow on their heads, shoulders and shoes.
 - **The windows of an articulated bus are as clear behind each joint as in front of it in the rain**, in the third section of a bi-articulated bus as well: the rear sections wore the wet film meant for the windows of the traffic.
@@ -72,6 +61,9 @@ that really runs, an Alt menu closer to OMSI 2's, and the game's menu translated
 
 ### Removed
 
+- **The *Natural* passenger animations**, with *Passengers signal approaching buses* and *Passengers react to
+  full buses*, which only worked with them. The passengers move only as OMSI 2 animates them; the settings are
+  gone from the launcher, the game's menu and the Mac launcher, and so is the procedural pose engine behind them.
 - **The OMSI 2 from Steam card of the launcher's Setup page**, which signed in to Steam and downloaded OMSI 2.
   Install OMSI 2 with Steam itself: the launcher still finds it.
 - **The launcher's Add-ons page**, a list of links kept by openOMSI.
