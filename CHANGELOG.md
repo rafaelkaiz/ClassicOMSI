@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
+  switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
+  OMSI); in VR the pointer still turns them with the wheel.
+
 ### Fixes
 
 - **A bus standing braked on a grade no longer reports an acceleration to its scripts**:
