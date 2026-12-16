@@ -5,14 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
-### Changes
-
-- **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
-  switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
-  OMSI); in VR the pointer still turns them with the wheel.
-
 ### Fixes
 
+- **The missing road and bridge at Markfelderstraße (Ruhrgebiet, SB24) are back**: a map file
+  saved as big-endian UTF-16 is read, as OMSI reads it. Ruhrgebiet's `tile_-61_43.map` is one, and the
+  whole tile was read empty: no streets, no objects. Reported in openOMSI #2136.
 - **A bus standing braked on a grade no longer reports an acceleration to its scripts**:
   `A_Trans_*` is the change of the body's velocity over the frame, as in OMSI 2, so it reads 0
   standing still on a slope. It reported the grade's pull instead (−0.59 m/s² on 6 %): the stock
@@ -30,6 +27,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
+  switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
+  OMSI); in VR the pointer still turns them with the wheel.
 - **Cars, taxis and lorries drive past the bus bays** instead of swerving into every empty one the map
   leaves open to them: at a fork whose two ways meet again within 300 m, as a bay beside the road
   does, they keep to the shorter way. OMSI 2 sends them into the bays; buses, timetable routes and
