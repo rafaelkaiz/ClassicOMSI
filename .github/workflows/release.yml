@@ -473,7 +473,7 @@ jobs:
 
   release:
     # (the platforms not built again are skipped, not failed)
-    if: ${{ !cancelled() && !failure() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && !failure() && !contains(needs.*.result, 'cancelled') && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
     needs: [version, windows, windows-tests, macos, linux]
     runs-on: ubuntu-latest
     permissions:
