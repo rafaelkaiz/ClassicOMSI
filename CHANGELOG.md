@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+## 1.0.2 (1.0 beta 3)
+
+The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
+Gladbeck are back, St-Servan's street lamps no longer float in the night sky, the mouse wheel zooms in the cab as in
+OMSI, and the force feedback feels the front wheels.
+
 ### Fixes
 
 - **The missing road and bridge at Markfelderstraße (Ruhrgebiet, SB24) are back**: a map file
@@ -20,7 +26,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
   steering wheel at full strength while it was turned, and with the steering centred every bus's
   front bumps came through at 0.55. From openOMSI #4872.
-
 - **No more street lamps floating in the sky at St-Servan**: a `[light_enh_2]` whose factor is 0 stays
   dark, as OMSI shows it. The lamp posts of St-Servan and of the GPM LINEO objects declare such a
   lamp 8 m above the arm, and lit it hung in the night sky over every mast. From openOMSI #4884.
