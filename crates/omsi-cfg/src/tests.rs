@@ -324,6 +324,16 @@ fn utf16() {
     assert_eq!(f.lines, vec!["[name]", "Grundorf"]);
 }
 
+#[test]
+fn utf16_big_endian() {
+    let mut b = vec![0xFE, 0xFF];
+    for c in "[version]\r\n14".encode_utf16() {
+        b.extend_from_slice(&c.to_be_bytes());
+    }
+    let f = CfgFile::from_bytes("tile_-61_43.map", &b);
+    assert_eq!(f.lines, vec!["[version]", "14"]);
+}
+
 /// A pack dropped into `Mods/` is used where it lies, before the content folder's own tree
 /// (#2135): nothing is copied into the tree, the launcher's own folders are not mods, and a
 /// pack that kept its own folder inside is used from that folder.

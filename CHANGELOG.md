@@ -7,6 +7,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The missing road and bridge at Markfelderstraße (Ruhrgebiet, SB24) are back**: a map file
+  saved as big-endian UTF-16 is read, as OMSI reads it. Ruhrgebiet's `tile_-61_43.map` is one, and the
+  whole tile was read empty: no streets, no objects. Reported in openOMSI #2136.
+
+### Fixes
+
 - **Force feedback: the steering wheel feels the front wheels' bumps fully, the rear wheels'
   softer**: only the front axle counts as the one the steering turns. On a bus whose rear axle
   lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
