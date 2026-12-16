@@ -1,45 +1,5 @@
 use super::*;
 #[test]
-fn optional_passenger_preference_survives_launcher_saves() {
-    let key = "passenger_hailing";
-    assert_eq!(settings_from_text(None)[key], false);
-    assert_eq!(settings_from_text(Some("version=1\n"))[key], false);
-    for on in [false, true, false] {
-        let old = format!("{key}=0\n{key}=1\n");
-        let mut settings = settings_from_text(Some(&old));
-        settings[key] = json!(on);
-        let text = settings_to_text(&settings, Some(&old));
-        assert_eq!(
-            text.lines()
-                .filter(|line| line.starts_with(&format!("{key}=")))
-                .count(),
-            1
-        );
-        assert_eq!(settings_from_text(Some(&text))[key], on);
-    }
-}
-
-#[test]
-fn optional_full_bus_preference_survives_launcher_saves() {
-    let key = "passenger_full_bus_reaction";
-    assert_eq!(settings_from_text(None)[key], false);
-    assert_eq!(settings_from_text(Some("version=1\n"))[key], false);
-    for on in [false, true, false] {
-        let old = format!("{key}=0\n{key}=1\n");
-        let mut settings = settings_from_text(Some(&old));
-        settings[key] = json!(on);
-        let text = settings_to_text(&settings, Some(&old));
-        assert_eq!(
-            text.lines()
-                .filter(|line| line.starts_with(&format!("{key}=")))
-                .count(),
-            1
-        );
-        assert_eq!(settings_from_text(Some(&text))[key], on);
-    }
-}
-
-#[test]
 fn passenger_mass_preferences_survive_launcher_saves() {
     let fresh = settings_from_text(None);
     assert_eq!(fresh["passenger_mass"], true);

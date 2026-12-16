@@ -14,6 +14,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   menu's switch and the touch button show it at the step it was left on.
   It is drawn as OMSI 2's red lines at the top left; Options → Information bar style offers the cards instead.
 
+### Removed
+
+- **The *Natural* passenger animations**, with *Passengers signal approaching buses* and *Passengers react to
+  full buses*, which only worked with them. The passengers move only as OMSI 2 animates them; the settings are
+  gone from the launcher, the game's menu and the Mac launcher, and so is the procedural pose engine behind them.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: weather that stays out of articulated buses, AMD FSR named by the version

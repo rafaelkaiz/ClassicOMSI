@@ -159,6 +159,6 @@ pub(crate) fn sync(
         if let Some(bus) = bus {
             humans.sync_money(&mut view.people, world, renderer, scene, bus);
         }
-        humans.sync(&mut view.people, world, renderer, scene, camera);
+        humans.sync(&mut view.people, renderer, scene, camera);
     }
 }

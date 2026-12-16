@@ -55,11 +55,9 @@ fn both_settings_writers_preserve_optional_preference_and_chance() {
 
 #[test]
 fn all_passenger_options_remain_independent_across_both_writers() {
-    for bits in 0..8 {
+    for bits in 0..2 {
         let original = Settings {
-            passenger_hailing: bits & 1 != 0,
-            passenger_full_bus_reaction: bits & 2 != 0,
-            passenger_connections: bits & 4 != 0,
+            passenger_connections: bits & 1 != 0,
             passenger_transfer_percent: 35.0,
             ..Default::default()
         };
@@ -67,19 +65,12 @@ fn all_passenger_options_remain_independent_across_both_writers() {
         let launcher = omsi_launcher_lib::settings_from_text(Some(&native));
         let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
         let restored = Settings::from_text(&text);
-        assert_eq!(restored.passenger_hailing, original.passenger_hailing);
-        assert_eq!(
-            restored.passenger_full_bus_reaction,
-            original.passenger_full_bus_reaction
-        );
         assert_eq!(
             restored.passenger_connections,
             original.passenger_connections
         );
         assert_eq!(restored.passenger_transfer_percent, 35.0);
         for key in [
-            "passenger_hailing",
-            "passenger_full_bus_reaction",
             "passenger_connections",
             "passenger_transfer_percent",
         ] {

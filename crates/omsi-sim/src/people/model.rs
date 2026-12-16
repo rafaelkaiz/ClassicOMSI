@@ -452,10 +452,6 @@ pub struct PeopleSim {
     /// Percentage of eligible alighters allowed to continue as the same person.
     /// Defaults OFF; multiplayer owner transfer is not enabled yet.
     pub transfer_percent: f32,
-    /// Compute visual-only boarding signals when requested by this client.
-    pub visual_hailing: bool,
-    /// Optional visual-only response to an approaching full bus.
-    pub visual_full_bus_reaction: bool,
     pub bad_driving: bool,
     /// Which doors the passengers may get in through (#3124): as the vehicle says, the
     /// front one only, the first two, or the rear one. Set by the app from the settings.

@@ -69,15 +69,12 @@ impl Humans {
         map: Option<&omsi_map::GlobalCfg>,
     ) {
         use omsi_sim::people::{entry_doors::EntryDoors, free_drive::FreeDriveFill};
-        let enhanced = s.passenger_animation == "enhanced";
         self.exact_fare = s.exact_fare;
         self.transfer_percent = if transfers && s.passenger_connections {
             s.passenger_transfer_percent
         } else {
             0.0
         };
-        self.visual_hailing = s.passenger_hailing && enhanced;
-        self.visual_full_bus_reaction = s.passenger_full_bus_reaction && enhanced;
         self.bad_driving = s.pax_bad_driving;
         self.entry_doors = EntryDoors::from_setting(&s.pax_entry_doors);
         self.no_ticket = s.pax_no_ticket;

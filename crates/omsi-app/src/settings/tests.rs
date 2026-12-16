@@ -508,33 +508,6 @@ fn photo_mode_setting_round_trip() {
 }
 
 #[test]
-fn passenger_animation_setting_round_trip() {
-    assert_eq!(Settings::default().passenger_animation, "original");
-    assert_eq!(
-        Settings::from_text("version=2\npassenger_animation=original\n").passenger_animation,
-        "original"
-    );
-    assert_eq!(
-        Settings::from_text("version=2\npassenger_animation=enhanced\n").passenger_animation,
-        "enhanced"
-    );
-    assert_eq!(
-        Settings::from_text("version=3\npassenger_animation=enhanced\n").passenger_animation,
-        "original"
-    );
-    assert_eq!(
-        Settings::from_text("version=4\npassenger_animation=enhanced\n").passenger_animation,
-        "enhanced"
-    );
-    let s = Settings::from_text("version=4\npassenger_animation=enhanced\n");
-    assert_eq!(Settings::from_text(&s.to_text()), s);
-    assert_eq!(
-        Settings::from_text("version=4\npassenger_animation=invalid\n").passenger_animation,
-        "original"
-    );
-}
-
-#[test]
 fn graphics_modes() {
     assert_eq!(Settings::from_text("").graphics, "classic_plus");
     // a file of openOMSI: its Vanilla is Classic, every other mode Classic Plus
@@ -958,72 +931,13 @@ fn cab_wheel_sync_is_off_at_first_and_kept_by_both_writers() {
 }
 
 #[test]
-fn passenger_hailing_disabled_for_new_and_legacy_settings() {
-    assert!(!Settings::default().passenger_hailing);
-    assert!(!Settings::desktop().passenger_hailing);
-    assert!(!Settings::from_text("version=1\n").passenger_hailing);
-    assert!(Settings::from_text("passenger_hailing=1\n").passenger_hailing);
-    assert!(!Settings::from_text("passenger_hailing=0\n").passenger_hailing);
-}
-
-#[test]
-fn passenger_hailing_survives_both_settings_writers() {
-    let key = "passenger_hailing";
-    assert_eq!(omsi_launcher_lib::settings_from_text(None)[key], false);
-    for on in [false, true, false] {
-        let mut settings = Settings::default();
-        settings.passenger_hailing = on;
-        let native = settings.to_text();
-        let launcher = omsi_launcher_lib::settings_from_text(Some(&native));
-        assert_eq!(launcher[key], on);
-        let text = omsi_launcher_lib::settings_to_text(&launcher, Some(&native));
-        assert_eq!(Settings::from_text(&text).passenger_hailing, on);
-        assert_eq!(
-            text.lines()
-                .filter(|line| line.starts_with(&format!("{key}=")))
-                .count(),
-            1
-        );
-    }
-}
-
-#[test]
-fn full_bus_reaction_defaults_off_for_new_and_old_settings() {
-    assert!(!Settings::desktop().passenger_full_bus_reaction);
-    assert!(!Settings::from_text("version=1\n").passenger_full_bus_reaction);
-    assert!(Settings::from_text("passenger_full_bus_reaction=1\n").passenger_full_bus_reaction);
-    assert!(!Settings::from_text("passenger_full_bus_reaction=0\n").passenger_full_bus_reaction);
+fn short_rides_stand_defaults_off_and_round_trips() {
     assert!(!Settings::desktop().pax_short_rides_stand);
     assert!(Settings::from_text("pax_short_rides_stand=1\n").pax_short_rides_stand);
     let mut on = Settings::desktop();
     on.pax_short_rides_stand = true;
     assert!(Settings::from_text(&on.to_text()).pax_short_rides_stand);
 }
-#[test]
-fn full_bus_reaction_round_trips_through_both_settings_writers() {
-    let key = "passenger_full_bus_reaction";
-    for enabled in [false, true, false] {
-        let mut settings = Settings::default();
-        settings.passenger_full_bus_reaction = enabled;
-        let text = settings.to_text();
-        let mut ui = omsi_launcher_lib::settings_from_text(Some(&text));
-        assert_eq!(ui[key], enabled);
-        ui[key] = serde_json::json!(enabled);
-        let serialized = omsi_launcher_lib::settings_to_text(&ui, Some(&text));
-        assert_eq!(
-            Settings::from_text(&serialized).passenger_full_bus_reaction,
-            enabled
-        );
-        assert_eq!(
-            serialized
-                .lines()
-                .filter(|line| line.starts_with("passenger_full_bus_reaction="))
-                .count(),
-            1
-        );
-    }
-}
-
 #[test]
 fn graphics_brightness_defaults_clamp_and_roundtrip() {
     let defaults = Settings::from_text("");

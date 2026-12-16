@@ -20,78 +20,6 @@ pub(super) fn entry_on_platform(side: Option<f32>, door_side: f32) -> bool {
 }
 
 impl PeopleSim {
-    pub(crate) fn visual_hail_range(d: DVec3, forward: DVec2) -> bool {
-        d.is_finite()
-            && d.length_squared() <= 60.0 * 60.0
-            && d.truncate().dot(forward) <= 12.0
-            && (d.x * forward.y - d.y * forward.x).abs() <= 14.0
-            && d.z.abs() < 8.0
-    }
-}
-impl PeopleSim {
-    /// Cosmetic recognition before door/path availability. Does not reserve a place,
-    /// choose a task or change which bus anybody actually boards.
-    pub fn visual_hail_bus(&self, i: usize, buses: &[BusNow]) -> Option<(BusId, bool, DVec3)> {
-        let p = self.pax(i)?;
-        // Passengers waiting at the stop can signal. Once a bus has been chosen they may
-        // wait at the gather point or at a shut door with their feet still; those states
-        // must signal too. Turning a walking pose would slide the feet sideways, so a
-        // passenger on the way there (state 1) is left out (#4356).
-        if p.inside.is_some()
-            || !matches!(
-                p.task,
-                Task::WaitingForBus | Task::ToBus | Task::WalkingToBus
-            )
-            || (p.task != Task::WaitingForBus && !matches!(p.st, 2 | 3))
-        {
-            return None;
-        }
-        let committed = p.task != Task::WaitingForBus;
-        let stop = p.stop?;
-        let s = self.stops.get(&stop)?;
-        let heading = s.heading.to_radians();
-        let forward = DVec2::new(heading.sin(), heading.cos());
-        // A passenger still waiting matches by route; one committed to a bus hails that
-        // bus only, as before the foot-sliding fix (#4356).
-        let termini = if committed {
-            None
-        } else {
-            Some(&s.lines.get(p.line?)?.1)
-        };
-        buses
-            .iter()
-            .filter(|b| {
-                if matches!(b.takes, Takes::Nobody) {
-                    return false;
-                }
-                let d = b.pos - s.pos;
-                if !Self::visual_hail_range(d, forward)
-                    || (b.pos - self.people[i].position).length_squared() > 60.0 * 60.0
-                    || b.fwd().dot(forward) <= 0.0
-                    || b.served.is_some_and(|id| id != stop)
-                {
-                    return false;
-                }
-                if b.route.as_ref().is_some_and(|r| r.is_last_stop(s)) {
-                    return false;
-                }
-                match termini {
-                    Some(termini) => b.terminus.as_deref().is_some_and(|term| {
-                        fit(stop, s, p.dest.as_deref(), termini, term, &b.takes)
-                            .or_else(|| b.route.as_ref().and_then(|r| r.takes_waiting_for(termini)))
-                            .is_some()
-                    }),
-                    None => p.bus == Some(b.id),
-                }
-            })
-            .min_by(|a, b| {
-                (a.pos - self.people[i].position)
-                    .length_squared()
-                    .total_cmp(&(b.pos - self.people[i].position).length_squared())
-            })
-            .map(|b| (b.id, b.speed.abs() > 0.08, b.pos))
-    }
-
     /// Respect the map's side setting, as the vehicle's AI door scripts do.
     /// At two-sided stops, use this passenger's side rather than the stop box.
     pub(super) fn preferred_entry_side(
@@ -465,7 +393,3 @@ impl PeopleSim {
 #[cfg(test)]
 #[path = "brt_tests.rs"]
 pub(crate) mod brt_tests;
-
-#[cfg(test)]
-#[path = "visual_hail_tests.rs"]
-mod visual_hail_tests;

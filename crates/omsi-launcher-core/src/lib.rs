@@ -3441,8 +3441,6 @@ fn voice_defaults(v: &mut Value) {
 fn passenger_defaults(v: &mut Value) {
     v["passenger_connections"] = json!(false);
     v["passenger_transfer_percent"] = json!(20.0);
-    v["passenger_hailing"] = json!(false);
-    v["passenger_full_bus_reaction"] = json!(false);
     v["pax_short_rides_stand"] = json!(false);
     // (#4014: the riders' weight on the bus's physics, off by default)
     v["passenger_mass"] = json!(true);
@@ -3558,8 +3556,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     for key in ["info_size", "timetable_size", "perf_size"] {
         v[key] = json!(1.0);
     }
-    // Human posing; the original OMSI behavior remains the default.
-    v["passenger_animation"] = json!("original");
     // Which doors the passengers get in through (#3124): as the vehicle says
     v["pax_entry_doors"] = json!("as_bus");
     // A fare paid without a ticket (#2742); off, as OMSI has always sold tickets
@@ -4006,13 +4002,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                         .clamp(0.0, 100.0)
                 )
             }
-            "passenger_animation" => {
-                v[&k] = json!(if val.eq_ignore_ascii_case("enhanced") {
-                    "enhanced"
-                } else {
-                    "original"
-                })
-            }
             "pax_entry_doors" => v[&k] = json!(entry_doors_setting(Some(val))),
             "pax_free_drive" => {
                 v[&k] = json!(match val.trim().to_ascii_lowercase().as_str() {
@@ -4457,8 +4446,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "pax_board_when_stopped"
             | "pax_board_at_standstill"
             | "passenger_connections"
-            | "passenger_hailing"
-            | "passenger_full_bus_reaction"
             | "passenger_mass"
             | "passenger_weight_fixed"
             | "pax_short_rides_stand"
@@ -4518,9 +4505,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     // (passengers then waited at the cash desk for the driver): the game reads that as auto
     if version < 2 && v["boarding"] == "pay" {
         v["boarding"] = json!("auto");
-    }
-    if version == 3 && v["passenger_animation"] == "enhanced" {
-        v["passenger_animation"] = json!("original");
     }
     if version < 5 && v["graphics"] == "classic" && v["shadows"] == true {
         v["shadows"] = json!(false);
@@ -5287,14 +5271,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("passenger_transfer_percent", 20.0).clamp(0.0, 100.0)
     ));
     text.push_str(&format!(
-        "passenger_hailing={}\n",
-        b("passenger_hailing", false)
-    ));
-    text.push_str(&format!(
-        "passenger_full_bus_reaction={}\n",
-        b("passenger_full_bus_reaction", false)
-    ));
-    text.push_str(&format!(
         "passenger_mass={}\npassenger_weight_kg={}\npassenger_weight_fixed={}\npassenger_weight_spread={}\n",
         b("passenger_mass", true),
         f("passenger_weight_kg", 75.0).clamp(20.0, 200.0),
@@ -5324,14 +5300,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             "advanced"
         } else {
             "simple"
-        }
-    ));
-    text.push_str(&format!(
-        "passenger_animation={}\n",
-        if v.get("passenger_animation").and_then(|x| x.as_str()) == Some("enhanced") {
-            "enhanced"
-        } else {
-            "original"
         }
     ));
     write_display_settings(&mut text, v);
