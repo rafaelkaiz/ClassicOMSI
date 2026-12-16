@@ -7,6 +7,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **A bus standing braked on a grade no longer reports an acceleration to its scripts**:
+  `A_Trans_*` is the change of the body's velocity over the frame, as in OMSI 2, so it reads 0
+  standing still on a slope. It reported the grade's pull instead (−0.59 m/s² on 6 %): the stock
+  scripts that read it (the rattle and the swinging driver's door) saw a phantom acceleration.
+  From openOMSI #4845.
 - **Force feedback: the steering wheel feels the front wheels' bumps fully, the rear wheels'
   softer**: only the front axle counts as the one the steering turns. On a bus whose rear axle
   lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
