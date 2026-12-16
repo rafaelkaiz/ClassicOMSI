@@ -5,6 +5,14 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **Force feedback: the steering wheel feels the front wheels' bumps fully, the rear wheels'
+  softer**: only the front axle counts as the one the steering turns. On a bus whose rear axle
+  lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
+  steering wheel at full strength while it was turned, and with the steering centred every bus's
+  front bumps came through at 0.55. From openOMSI #4872.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: OMSI 2's information bar with its three steps, weather that stays out of
