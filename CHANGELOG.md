@@ -12,6 +12,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   standing still on a slope. It reported the grade's pull instead (−0.59 m/s² on 6 %): the stock
   scripts that read it (the rattle and the swinging driver's door) saw a phantom acceleration.
   From openOMSI #4845.
+- **Force feedback: the steering wheel feels the front wheels' bumps fully, the rear wheels'
+  softer**: only the front axle counts as the one the steering turns. On a bus whose rear axle
+  lies a few centimetres off its turning line (the NL202), the rear wheels' bumps reached the
+  steering wheel at full strength while it was turned, and with the steering centred every bus's
+  front bumps came through at 0.55. From openOMSI #4872.
 
 ## 1.0.1 (1.0 beta 2)
 
