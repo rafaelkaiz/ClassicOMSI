@@ -262,19 +262,9 @@ impl Rig {
         }
     }
 
-    /// The toe joint of a foot in the rest pose.
-    pub(super) fn ball_joint(&self, side: usize) -> Vec3 {
-        self.ankle[side] + Vec3::new(0.0, self.ball, self.ball_h - self.ankle_h)
-    }
-
     /// Hip joint height above the sole with the legs straight.
     pub fn leg(&self) -> f32 {
         self.hip[1].z - self.sole
-    }
-
-    /// Where a standing foot rests (the floor point under its ankle), in the model frame.
-    pub(super) fn rest_foot(&self, side: usize) -> Vec3 {
-        Vec3::new(self.ankle[side].x, self.ankle[side].y, self.sole)
     }
 
     /// How far in front of a seat's `[passpos]` (the hip) a person stands before sitting

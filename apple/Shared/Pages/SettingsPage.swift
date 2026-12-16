@@ -344,7 +344,6 @@ struct SettingsPage: View {
         Card("Passengers") {
             SettingSelect(label: "Boarding", key: "boarding", options: [("auto", "Pay and take the ticket"), ("pay", "The driver sells the ticket"), ("walk", "Just walk in")])
             SettingSelect(label: "Standing passengers", key: "standing_chance", options: [("0", "Never"), ("5", "5%"), ("10", "10%"), ("25", "25%"), ("50", "50%"), ("100", "Always")], fallback: "5")
-            SettingSelect(label: "Passenger animations", key: "passenger_animation", options: [("original", "Original OMSI"), ("enhanced", "Natural (procedural)")])
             SettingToggle(label: "Passengers pay the exact fare", key: "exact_fare", fallback: true)
             SettingToggle(label: "Passengers react to bad driving", key: "pax_bad_driving", fallback: true)
             SettingSlider(label: "How many passengers", key: "pax_density", range: 0 ... 2, step: 0.1, fallback: 1, round: 0.01) { pct($0) }

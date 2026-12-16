@@ -100,14 +100,14 @@ fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
 
 #[test]
 fn cancellation_restores_graphics_without_undoing_gameplay_settings() {
-    let old = json!({"graphics":"classic_plus", "msaa":2, "traffic_headlights":0.35, "language":"PTB", "passenger_hailing":false});
-    let mut edited = json!({"graphics":"classic", "msaa":8, "traffic_headlights":1.6, "language":"ENG", "passenger_hailing":true});
+    let old = json!({"graphics":"classic_plus", "msaa":2, "traffic_headlights":0.35, "language":"PTB", "passenger_connections":false});
+    let mut edited = json!({"graphics":"classic", "msaa":8, "traffic_headlights":1.6, "language":"ENG", "passenger_connections":true});
     overlay(&mut edited, &old);
     assert_eq!(edited["graphics"], "classic_plus");
     assert_eq!(edited["msaa"], 2);
     assert_eq!(edited["traffic_headlights"], 0.35);
     assert_eq!(edited["language"], "ENG");
-    assert_eq!(edited["passenger_hailing"], true);
+    assert_eq!(edited["passenger_connections"], true);
 }
 
 #[test]

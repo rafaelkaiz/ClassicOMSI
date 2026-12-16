@@ -3289,12 +3289,6 @@ _version: 2
   en: "Clear sky"
 "Photo saved":
   en: "Photo saved"
-"Passenger animations":
-  en: "Passenger animations"
-"Original OMSI":
-  en: "Original OMSI"
-"Natural (procedural)":
-  en: "Natural (procedural)"
 "Procedural (experimental)":
   en: "Procedural (experimental)"
 "Radio: small speaker":
@@ -8329,10 +8323,6 @@ _version: 2
   en: "Passenger connections between lines"
 "Probability for eligible transfers; default 20%":
   en: "Probability for eligible transfers; default 20%"
-"Optional visual hailing; only effective with supported natural animations":
-  en: "Optional visual hailing; only effective with supported natural animations"
-"Passengers signal approaching buses":
-  en: "Passengers signal approaching buses"
 "Passengers add weight to the bus":
   en: "Passengers add weight to the bus"
 "Each rider's weight, from their .hum file, is added to the bus where they sit or stand: a full bus pulls away, brakes and climbs as the heavier vehicle it is; off, the bus weighs what its file says":
@@ -8399,14 +8389,10 @@ _version: 2
   en: "The room's map could not be loaded:"
 "This room does not allow your current vehicle. Joining may disconnect you.":
   en: "This room does not allow your current vehicle. Joining may disconnect you."
-"Optional visual acknowledgement when an approaching compatible bus is at passenger capacity":
-  en: "Optional visual acknowledgement when an approaching compatible bus is at passenger capacity"
 "Short rides stand by a door":
   en: "Short rides stand by a door"
 "Passengers with no set stop who ride only a few kilometres take a free standing place near an exit rather than a seat":
   en: "Passengers with no set stop who ride only a few kilometres take a free standing place near an exit rather than a seat"
-"Passengers react to full buses":
-  en: "Passengers react to full buses"
 "Play mode":
   en: "Play mode"
 "Solo driving":

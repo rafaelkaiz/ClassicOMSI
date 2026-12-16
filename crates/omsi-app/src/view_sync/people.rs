@@ -28,7 +28,6 @@ use std::sync::Arc;
 /// The roof over a person riding in a bus, above their feet (m): the snow and the rain stay off them under it.
 const RIDER_ROOF: f32 = 2.4;
 
-mod animation;
 mod figures;
 
 /// About how long one person's pose and skinning takes (s), and the work worth a helper
@@ -60,8 +59,6 @@ pub(crate) struct PeopleView {
     /// Reusable scratch for the poses of visible people. Avoid a fresh allocation every frame.
     pose_states: Vec<PersonView>,
     pub(crate) sync_frame: u32,
-    /// Animation choice for this session.
-    pub(crate) enhanced_poses: bool,
     pub(crate) mirror_hz: Option<f32>,
     /// Simulation time of the last `sync`.
     pub(crate) last_sync: f64,
@@ -76,71 +73,6 @@ pub(crate) struct PeopleView {
     pub(crate) trace: Option<std::io::BufWriter<std::fs::File>>,
     /// The tear-off ticket blocks of the player's bus (`money::TicketBlocks`).
     pub(crate) ticket_blocks: Option<crate::money::TicketBlocks>,
-}
-
-/// Local visual-only treatment for a compatible bus, separate from actual boarding.
-/// A full bus ends the arm request but may keep the gaze for a short time.
-fn apply_optional_bus_visual(
-    p: &PersonFrame,
-    st: &mut PersonView,
-    ty: &HumanType,
-    bones: &mut [glam::Affine3A; omsi_sim::human::SLOTS],
-    enhanced: bool,
-    camera: DVec3,
-    dt: f32,
-) {
-    if p.hail_target.is_some() || st.hail_strength > 0.001 || st.full_look_strength > 0.001 {
-        let eligible = enhanced
-            && !p.puppet
-            && p.hidden.is_none()
-            && matches!(p.place, Place::Ground)
-            && p.hail_target.is_some()
-            && (p.position - camera).length_squared() < 300.0 * 300.0;
-        let (signal_requested, full_requested) = omsi_sim::human::visual_hail_action(
-            p.hail_signal_enabled,
-            p.hail_reaction_enabled,
-            p.hail_full,
-        );
-        // The arm stays up for a bus that has stopped at the stop; only the full-bus
-        // acknowledgement is for one still approaching (#4356).
-        let approaching = eligible && p.hail_moving;
-        // Keep this gate across temporary target loss; only actual room
-        // in the same bus permits a new full-bus acknowledgement.
-        let allowed = p.hail_bus.is_some_and(|id| {
-            st.full_gate
-                .allow(id, p.hail_full, approaching && full_requested, dt)
-        });
-        let signalling = eligible && signal_requested;
-        let reacting = approaching && full_requested && allowed;
-        st.hail_strength +=
-            ((signalling as u8 as f32) - st.hail_strength).clamp(-dt * 2.8, dt * 2.8);
-        st.full_look_strength +=
-            ((reacting as u8 as f32) - st.full_look_strength).clamp(-dt * 2.8, dt * 2.8);
-        if !enhanced {
-            st.hail_strength = 0.0;
-            st.full_look_strength = 0.0;
-        }
-        let wave = st.hail_wrist.advance(st.hail_strength > 0.001, dt, p.id);
-        let looking = st.hail_strength.max(st.full_look_strength);
-        if looking > 0.001 && enhanced && !p.puppet {
-            let target = p
-                .hail_target
-                .and_then(|bus| omsi_sim::human::hail_look_target(p.position, p.heading, bus));
-            let torso = omsi_sim::human::slot_of(omsi_sim::human::BONE_MAIN).unwrap();
-            let waiting_forward = bones[torso].transform_vector3(Vec3::Y);
-            st.hail_look.advance(&ty.rig, bones, target, looking, dt);
-            if st.hail_strength > 0.001 {
-                omsi_sim::human::accessory_hail_arm(
-                    &ty.rig,
-                    bones,
-                    1,
-                    waiting_forward,
-                    st.hail_strength,
-                    wave,
-                );
-            }
-        }
-    }
 }
 
 /// Diagnose visible T-poses only when the explicit diagnostic flag is enabled.
@@ -179,7 +111,6 @@ impl PeopleView {
             frame: PeopleFrame::default(),
             pose_states: Vec::new(),
             sync_frame: 0,
-            enhanced_poses: animation::enabled(),
             mirror_hz: None,
             last_sync: 0.0,
             pose_stats: (0, 0, 0.0, 0.0),
@@ -553,14 +484,13 @@ impl Humans {
     pub(super) fn sync(
         &mut self,
         view: &mut PeopleView,
-        world: &World,
         renderer: &Renderer,
         scene: &mut Scene,
         camera: DVec3,
     ) {
         self.catch_up_bodies(view, renderer, scene);
         self.sim.snapshot_into(&mut view.frame);
-        view.pose(world, renderer, scene, camera);
+        view.pose(renderer, scene, camera);
     }
 }
 
@@ -583,19 +513,11 @@ impl PeopleView {
             let Some((k, d)) = found.as_ref() else {
                 continue;
             };
-            // (where they are drawn: with what is left of a glide onto their seat, see
-            // `animation::bones`)
             let st = self.people.get(&p.id);
-            let (glide, glide_world) = st.map(|s| (s.glide, s.glide_world)).unwrap_or_default();
-            let (at, heading, tilt) = self.frame.buses[*k].follow(
-                d,
-                l + glide,
-                p.position + glide_world,
-                p.heading,
-                p.tilt,
-            );
+            let (at, heading, tilt) =
+                self.frame.buses[*k].follow(d, l, p.position, p.heading, p.tilt);
             if avatar == Some(p.id) {
-                moved = Some(at - p.position - glide_world);
+                moved = Some(at - p.position);
             }
             let Some(st) = st else { continue };
             let xf = tilt * Mat4::from_rotation_z((-heading).to_radians() as f32);
@@ -628,29 +550,12 @@ pub(crate) struct PersonView {
     /// Frames since the last pose and where the person stood then (the
     /// feet of a mesh posed a frame ago stay on the floor when it is drawn there).
     since_posed: u32,
-    since_posed_secs: f32,
     posed_at: (DVec3, f64),
     /// The interior light as drawn: it follows the bus's over a moment (stepping through
     /// the door, people lit up and went dark again from one frame to the next).
     lit: f32,
     /// Ankles of the last pose (model frame), for `OMSI_TRACE_PAX`.
     pub(super) ankles: [Vec3; 2],
-    /// The earlier IK/foot-planted animation, allocated only for the enhanced poses.
-    pub(super) procedural: Option<omsi_sim::human::Pose>,
-    /// Local-only cosmetic gesture; never changes bus stops or tasks.
-    hail_strength: f32,
-    /// Full-bus acknowledgement independent of the raised-arm hailing.
-    full_look_strength: f32,
-    full_gate: omsi_sim::human::FullBusHail<BusId>,
-    hail_wrist: omsi_sim::human::HailWrist,
-    hail_look: omsi_sim::human::HailLook,
-    /// A jump of the person's place within a bus (onto the seat, as Omsi.exe puts them
-    /// there) drawn as a glide instead: what is left of it in the bus's frame, the same in
-    /// the world for the drawing, and the place last frame (the bus, where).
-    pub(super) glide: glam::Vec3,
-    pub(super) glide_world: DVec3,
-    pub(super) last_place: Option<(u64, DVec3)>,
-    pub(super) last_world: DVec3,
 }
 
 /// How far behind a seated person's anchor (the hip) the back may reach: what the seats of
@@ -677,13 +582,7 @@ impl PeopleView {
     /// the renderer. Near people are posed every frame, far ones every few frames and people
     /// out of view rarely; the posing and skinning run in parallel. Reads nothing of the
     /// simulation but the frame.
-    pub(crate) fn pose(
-        &mut self,
-        world: &World,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        camera: DVec3,
-    ) {
+    pub(crate) fn pose(&mut self, renderer: &Renderer, scene: &mut Scene, camera: DVec3) {
         for inst in self.hidden.drain(..) {
             renderer.set_params(scene, inst, &[], false, &[]);
         }
@@ -714,7 +613,6 @@ impl PeopleView {
         };
         for (k, (p, st)) in frame.people.iter().zip(states.iter_mut()).enumerate() {
             st.since_posed = st.since_posed.saturating_add(1);
-            st.since_posed_secs += sdt;
             let d = p.position + DVec3::Z * 0.9 - from;
             let dist = d.length();
             let visible = match eye {
@@ -752,22 +650,9 @@ impl PeopleView {
             );
         }
         let n_due = due.iter().filter(|d| **d).count();
-        let enhanced = self.enhanced_poses;
-        let buses: HashMap<_, _> = if enhanced {
-            frame.buses.iter().map(|b| (b.id, b)).collect()
-        } else {
-            HashMap::new()
-        };
         let pose_one = |(p, st): &mut (&PersonFrame, &mut PersonView)| {
             let ty = &p.ty;
-            let dt = st.since_posed_secs.max(sdt).min(0.25);
-            // Preserve the OMSI-original pose unless the enhanced A/B mode is requested.
-            let mut bones = if enhanced && !p.puppet {
-                animation::bones(p, ty, st, dt, world, &buses)
-            } else {
-                omsi_sim::human::slots_from_omsi(&p.anim.bones(&ty.omsi))
-            };
-            apply_optional_bus_visual(p, st, ty, &mut bones, enhanced, camera, dt);
+            let bones = omsi_sim::human::slots_from_omsi(&p.anim.bones(&ty.omsi));
             let PersonView {
                 skins,
                 skin_bones,
@@ -831,15 +716,14 @@ impl PeopleView {
                 }
                 st.skinned = true;
                 st.since_posed = 0;
-                st.since_posed_secs = 0.0;
-                st.posed_at = (p.position + st.glide_world, p.heading);
+                st.posed_at = (p.position, p.heading);
             }
             // riders go with their bus; on the ground a mesh not posed this frame goes on
             // with the body too (left where it was posed, a far walker moved in jerks -
             // its feet slide a few centimetres instead, which nobody sees at that distance)
             let (mut at, heading) = match p.place {
                 Place::Ground if go => st.posed_at,
-                _ => (p.position + st.glide_world, p.heading),
+                _ => (p.position, p.heading),
             };
             // a seated person's back stays clear of the seat back: whoever sits deeper
             // than the seats were made for (a long robe, hair, a leaning trunk) is
@@ -928,7 +812,6 @@ impl PeopleView {
             }
         }
         check_tpose(&frame, &states);
-        drop(buses);
         for (p, st) in frame.people.iter().zip(states.drain(..)) {
             self.people.insert(p.id, st);
         }
