@@ -13,6 +13,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   steering wheel at full strength while it was turned, and with the steering centred every bus's
   front bumps came through at 0.55. From openOMSI #4872.
 
+- **No more street lamps floating in the sky at St-Servan**: a `[light_enh_2]` whose factor is 0 stays
+  dark, as OMSI shows it. The lamp posts of St-Servan and of the GPM LINEO objects declare such a
+  lamp 8 m above the arm, and lit it hung in the night sky over every mast. From openOMSI #4884.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: OMSI 2's information bar with its three steps, weather that stays out of
