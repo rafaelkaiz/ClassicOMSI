@@ -59,6 +59,13 @@ It loads the existing OMSI 2 maps, buses, scenery and mods as they are.
   DLLs on Windows. Plugins can be published in the
   [plugin catalog](https://github.com/openOMSI-org/openOMSI-Plugins).
 
+## Screenshots
+
+| | |
+|---|---|
+| ![The OMSI 2 information bar (Shift+Y) and the Alt menu in the cab](https://github.com/user-attachments/assets/23e61967-aca8-467b-be33-a8e8492a9c8e) | ![Teleport the vehicle, from the Alt menu](https://github.com/user-attachments/assets/9d158c01-18bf-4a4c-aacf-8e8c96dfa163) |
+| ![The launcher, ready to drive](https://github.com/user-attachments/assets/4e1d3dbd-ed10-45dc-be76-e84e05224087) | ![Loading a map](https://github.com/user-attachments/assets/15feefde-9140-4a06-a5a0-72eb79b94e00) |
+
 ## Download
 
 Builds are published on the [Releases](https://github.com/rafaelkaiz/ClassicOMSI/releases) page. ClassicOMSI 1.0 is
