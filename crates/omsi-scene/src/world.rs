@@ -525,8 +525,7 @@ fn model_lights_into(
             // the lamp has come on or gone out (`timeconst`)
             let b = match fades.get(first_li + k) {
                 Some(f) => *f,
-                None => (value_of(&l.variable) * if l.factor > 0.0 { l.factor } else { 1.0 })
-                    .clamp(0.0, 2.0),
+                None => (value_of(&l.variable) * l.factor).clamp(0.0, 2.0),
             };
             if !(b > 0.0) || !b.is_finite() {
                 continue;
