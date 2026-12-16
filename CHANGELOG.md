@@ -5,6 +5,14 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **A bus standing braked on a grade no longer reports an acceleration to its scripts**:
+  `A_Trans_*` is the change of the body's velocity over the frame, as in OMSI 2, so it reads 0
+  standing still on a slope. It reported the grade's pull instead (−0.59 m/s² on 6 %): the stock
+  scripts that read it (the rattle and the swinging driver's door) saw a phantom acceleration.
+  From openOMSI #4845.
+
 ## 1.0.1 (1.0 beta 2)
 
 The second beta of ClassicOMSI 1.0: OMSI 2's information bar with its three steps, weather that stays out of
