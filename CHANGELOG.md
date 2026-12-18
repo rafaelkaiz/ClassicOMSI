@@ -7,6 +7,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
+  no longer shows where the pane is fully transparent. The bus hides its rolled-up blinds behind such an invisible pane;
+  in the rain it showed as a wet strip over the roof, while OMSI 2 draws nothing there.
 - **The sun follows a map's `timezone.txt` as in OMSI 2**: a missing `[timezone]` means UTC+1 (it was UTC+0, an hour
   off), and a time zone without `[location]` keeps Spandau's place instead of a longitude made up from the zone. A map
   such as Caxias City (UTC−3, no `[location]`) is now dark in the late afternoon, as in OMSI 2.
