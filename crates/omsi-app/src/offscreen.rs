@@ -217,23 +217,16 @@ fn eye_camera(
     }
 }
 
-/// The player's view from `base` with the head turned as --look says (the outside view
-/// kept clear of the world).
+/// The player's view from `base` with the head turned as --look says.
 fn player_view(
     args: &Args,
     settings: &settings::Settings,
     p: &mut Player,
     base: &Camera,
-    world: &World,
 ) -> Camera {
     let look =
         crate::player::driver_head_look(look_of(args), &args.view, settings.seat_pitch_deg, false);
-    let cam = p.camera_look(&args.view, base, look, offscreen_orbit());
-    if args.view == "outside" {
-        p.camera_clipped(cam, world, offscreen_orbit(), 0.0)
-    } else {
-        cam
-    }
+    p.camera_look(&args.view, base, look, offscreen_orbit())
 }
 
 /// The player's bus and its driver into the scene, as a picture of them is taken.

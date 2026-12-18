@@ -637,7 +637,6 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "metar_sync" => s.metar_sync,
         "snow_cover" => app.session.weather.as_ref().is_some_and(|w| w.snow),
         "snow_road" => app.session.weather.as_ref().is_some_and(|w| w.snow_on_road),
-        "camcoll" => s.camera_collision,
         "steer_look" => s.steer_look,
         "ff" => s.ff_enabled,
         "brake_hold" => s.brake_hold,
@@ -983,10 +982,6 @@ fn toggle_set_environment_and_graphics(
         }
         k if k.starts_with("head_tracking_invert_") => {
             toggle_head_tracking_invert(app, id, on, bit)
-        }
-        "camcoll" => {
-            app.settings.camera_collision = on;
-            Some(("camera_collision", bit))
         }
         "steer_look" => {
             app.settings.steer_look = on;

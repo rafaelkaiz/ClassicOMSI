@@ -20,7 +20,7 @@ const groups = {
     ['view', "Driver's view", 'look_* right_stick_look alt_view mirror_hud precision_zoom zoom_* flashlight_cursor'],
     ['seat', 'Seat position', '#Seat_position seat_*'],
     ['movement', 'A head at rest', '#A_head_at_rest head_idle* steer_look* head_movement driverview_smooth'],
-    ['outside', 'Outside views', 'camera_collision driver'],
+    ['outside', 'Outside views', 'driver'],
     ['tracking', 'Head tracking', '#Head_tracking #Rotation #Position head_tracking* tobii_edges'],
     ['triple', 'Triple screen', '#Triple_screen triple_*'],
     ['vr', 'Virtual reality', '#Virtual_reality vr*'],

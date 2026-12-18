@@ -39,11 +39,10 @@ impl App {
                 cam.pitch = (cam.pitch - dy).clamp(-89.0, 89.0);
             }
         } else if self.view == "outside" {
-            // F3 chase orbit: full turn in yaw; pitch stops between near
-            // top-down and just below eye level so the camera never swings
-            // under the bus (see `chase_orbit_step` for the mouse gain).
+            // F3 chase orbit: full turn in yaw, and from straight above to straight
+            // below, through the ground as in Omsi.exe (see `chase_orbit_step`).
             self.cam.look.0 = (self.cam.look.0 + dx).rem_euclid(360.0);
-            self.cam.look.1 = (self.cam.look.1 - dy).clamp(-60.0, 25.0);
+            self.cam.look.1 = (self.cam.look.1 - dy).clamp(-70.0, 100.0);
         } else {
             self.cam.look.0 = cab_look_yaw(self.cam.look.0 + dx);
             self.cam.look.1 = (self.cam.look.1 - dy).clamp(-85.0, 85.0);
@@ -52,14 +51,14 @@ impl App {
 }
 
 /// F3 chase orbit step from raw drag pixels: full turn in yaw at 0.35
-/// deg/px (faster than the head's 0.15), pitch between -60 (near top-down)
-/// and +25 (just below eye level) around the -15 rest pose, so the camera
-/// never swings under the bus. Pure (tested below).
+/// deg/px (faster than the head's 0.15), pitch from -70 to +100 around
+/// the -15 rest pose: from straight above to straight below, through the
+/// ground as in Omsi.exe. Pure (tested below).
 pub(crate) fn chase_orbit_step(yaw: f32, pitch: f32, dx_px: f32, dy_px: f32) -> (f32, f32) {
     const GAIN: f32 = 0.35;
     (
         (yaw + dx_px * GAIN).rem_euclid(360.0),
-        (pitch - dy_px * GAIN).clamp(-60.0, 25.0),
+        (pitch - dy_px * GAIN).clamp(-70.0, 100.0),
     )
 }
 
@@ -105,8 +104,8 @@ mod look_tests {
         // yaw wraps the full circle.
         assert!((super::chase_orbit_step(350.0, 0.0, 100.0, 0.0).0 - 25.0).abs() < 1e-3);
         // pitch never leaves the stops, whichever way it is dragged.
-        assert_eq!(super::chase_orbit_step(0.0, 0.0, 0.0, -1000.0).1, 25.0);
-        assert_eq!(super::chase_orbit_step(0.0, 0.0, 0.0, 1000.0).1, -60.0);
+        assert_eq!(super::chase_orbit_step(0.0, 0.0, 0.0, -1000.0).1, 100.0);
+        assert_eq!(super::chase_orbit_step(0.0, 0.0, 0.0, 1000.0).1, -70.0);
     }
 
     #[test]

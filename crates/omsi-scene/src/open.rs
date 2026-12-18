@@ -607,7 +607,6 @@ impl World {
                 collision_materials,
                 paint,
                 // (worked out on first use)
-                camera: Default::default(),
                 collision_shape: Default::default(),
             }))
         })();

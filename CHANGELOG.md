@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
+
 ### Fixes
 
 - **No grass strip between the tram rails of GE-Buerer Straße (Ruhrgebiet)**: a spline profile that asks for a

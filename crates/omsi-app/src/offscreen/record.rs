@@ -91,7 +91,7 @@ impl Offscreen<'_> {
         if let Some(p) = self.player.as_mut() {
             pose_player(p, &self.renderer, &mut self.scene, args, &self.settings);
             if args.cam.is_none() && args.view != "free" && args.follow.is_none() {
-                cam = player_view(args, &self.settings, p, &self.camera, &self.world);
+                cam = player_view(args, &self.settings, p, &self.camera);
             }
             vehicle_camera(p, &mut cam);
         }

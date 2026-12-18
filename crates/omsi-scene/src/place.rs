@@ -508,16 +508,6 @@ impl World {
                         .push(omsi_sim::collision::Obb::from_box(bb, pos, heading));
                 }
             }
-            // what the outside camera cannot pass through: houses, walls, shelters, canopies
-            // (surface objects too - a petrol station is a drivable [surface] with a roof)
-            if let Some(shape) = ot.camera_shape() {
-                state.blockers.push(crate::camera_arm::Blocker {
-                    ty: Arc::downgrade(&ot),
-                    pos,
-                    xf,
-                    radius: shape.radius(),
-                });
-            }
             let lamp = object_lamp(&ot, o, pos, &index);
             // lights of the placed object
             object_lights(&mut state, &ot, pos, xf, lamp, &self.publisher_texture_dirs);
@@ -1384,7 +1374,6 @@ mod map_light_tests {
             collision: None,
             collision_materials: Vec::new(),
             paint: false,
-            camera: Default::default(),
             collision_shape: Default::default(),
         }
     }
@@ -1484,7 +1473,6 @@ mod hidden_script_tests {
             collision: None,
             collision_materials: Vec::new(),
             paint: false,
-            camera: Default::default(),
             collision_shape: Default::default(),
         })
     }
@@ -1594,7 +1582,6 @@ mod script_lamp_tests {
             collision: None,
             collision_materials: Vec::new(),
             paint: false,
-            camera: Default::default(),
             collision_shape: Default::default(),
         }
     }
