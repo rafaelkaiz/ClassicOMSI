@@ -7,6 +7,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **`$StrToFloat` reads `"200E"` as 200, as Omsi.exe does**: a trailing `e` or `E` without exponent digits counts as
+  exponent 0, so scripts that turn a line such as `200E` or `85E` into a number (the BKK FUTÁR units of Dél-Pest) get
+  the line instead of -1. From openOMSI #4906.
 - **The platform of GE-Buerer Straße (Ruhrgebiet) keeps its light slabs seen from above**: a road is still drawn over
   the flush ground beside it, but seen from higher than a driver's eye it no longer comes through a surface lying a
   centimetre over it (from the free camera, the platform's cobbles under the slabs showed through).
