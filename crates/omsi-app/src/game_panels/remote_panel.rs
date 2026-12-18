@@ -92,7 +92,7 @@ impl RemotePanel {
                         Weight::Bold,
                     ),
                 ];
-                match omsi_remote::firewall::state() {
+                match omsi_remote::firewall::COCKPIT.state() {
                     omsi_remote::firewall::FirewallState::Blocked => {
                         c.push(Element { color: Some(theme_color(pal.danger)), ..text(&tr("The Windows firewall keeps phones and tablets out."), 13.0, Weight::Medium) });
                         c.push(grow_row(vec![button("firewall", &tr("Allow in the Windows firewall"), Some("lock"))]));
@@ -189,7 +189,8 @@ impl RemotePanel {
 
 pub(crate) fn open(app: &mut crate::App) {
     app.close_game_menu();
-    omsi_remote::firewall::check(&crate::remote::lan_ip(), app.settings.remote_cockpit_port);
+    omsi_remote::firewall::COCKPIT
+        .check(&crate::remote::lan_ip(), app.settings.remote_cockpit_port);
     app.menus.game_panels.remote = Some(RemotePanel::default());
 }
 
@@ -219,9 +220,8 @@ pub(crate) fn click(app: &mut crate::App, id: &str) {
                 ));
             }
         }
-        "firewall" => {
-            omsi_remote::firewall::allow(&crate::remote::lan_ip(), app.settings.remote_cockpit_port)
-        }
+        "firewall" => omsi_remote::firewall::COCKPIT
+            .allow(&crate::remote::lan_ip(), app.settings.remote_cockpit_port),
         "close" => app.menus.game_panels.remote = None,
         _ => {}
     }

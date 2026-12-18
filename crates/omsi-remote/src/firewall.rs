@@ -7,68 +7,176 @@ pub enum FirewallState {
     Blocked,
     Asking,
     Setting,
+    MacBlocked,
+    Firewalld,
+    Ufw,
 }
 
-static STATE: AtomicU8 = AtomicU8::new(FirewallState::Unknown as u8);
+pub struct Opening {
+    what: &'static str,
+    rule: &'static str,
+    protocol: &'static str,
+    remote: &'static str,
+    range: Option<(u16, u16)>,
+    state: AtomicU8,
+}
 
-pub fn state() -> FirewallState {
-    match STATE.load(Ordering::Relaxed) {
-        1 => FirewallState::Open,
-        2 => FirewallState::Blocked,
-        3 => FirewallState::Asking,
-        4 => FirewallState::Setting,
-        _ => FirewallState::Unknown,
+pub static COCKPIT: Opening = Opening::new(
+    "remote cockpit",
+    "ClassicOMSI, allowed from the game",
+    "TCP",
+    "LocalSubnet",
+    None,
+);
+
+impl Opening {
+    pub const fn new(
+        what: &'static str,
+        rule: &'static str,
+        protocol: &'static str,
+        remote: &'static str,
+        range: Option<(u16, u16)>,
+    ) -> Opening {
+        Opening {
+            what,
+            rule,
+            protocol,
+            remote,
+            range,
+            state: AtomicU8::new(FirewallState::Unknown as u8),
+        }
     }
-}
 
-pub fn check(ip: &str, port: u16) {
-    if STATE
-        .try_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
-            (s != FirewallState::Asking as u8).then_some(FirewallState::Unknown as u8)
-        })
-        .is_ok()
-    {
-        spawn(false, ip, port);
+    pub fn ports(&self, port: u16) -> (u16, u16) {
+        self.range.unwrap_or((port, port))
     }
-}
 
-pub fn allow(ip: &str, port: u16) {
-    if STATE.swap(FirewallState::Asking as u8, Ordering::Relaxed) != FirewallState::Asking as u8 {
-        spawn(true, ip, port);
+    pub fn state(&self) -> FirewallState {
+        match self.state.load(Ordering::Relaxed) {
+            1 => FirewallState::Open,
+            2 => FirewallState::Blocked,
+            3 => FirewallState::Asking,
+            4 => FirewallState::Setting,
+            5 => FirewallState::MacBlocked,
+            6 => FirewallState::Firewalld,
+            7 => FirewallState::Ufw,
+            _ => FirewallState::Unknown,
+        }
     }
-}
 
-fn spawn(allow: bool, ip: &str, port: u16) {
-    let exe = match std::env::current_exe() {
-        Ok(exe) if cfg!(windows) => exe,
-        _ => return STATE.store(FirewallState::Unknown as u8, Ordering::Relaxed),
-    };
-    let ip = ip
-        .parse::<std::net::IpAddr>()
-        .ok()
-        .filter(|a| !a.is_loopback())
-        .map(|a| a.to_string())
-        .unwrap_or_default();
-    let started = std::thread::Builder::new()
-        .name("firewall".into())
-        .spawn(move || {
-            let exe = exe.to_string_lossy();
-            if allow && run(&allow_script(&exe, port)) != Some(0) {
-                log::info!("remote cockpit: the firewall rule was not added");
-            }
-            let now = match run(&check_script(&exe, &ip, port)) {
-                Some(0) => FirewallState::Open,
-                Some(3) => FirewallState::Blocked,
-                Some(4) => FirewallState::Setting,
-                _ => FirewallState::Unknown,
-            };
-            let _ = STATE.try_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
-                (allow || s != FirewallState::Asking as u8).then_some(now as u8)
+    pub fn check(&'static self, ip: &str, port: u16) {
+        if self
+            .state
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
+                (s != FirewallState::Asking as u8).then_some(FirewallState::Unknown as u8)
+            })
+            .is_ok()
+        {
+            self.spawn(false, ip, port);
+        }
+    }
+
+    pub fn allow(&'static self, ip: &str, port: u16) {
+        if self
+            .state
+            .swap(FirewallState::Asking as u8, Ordering::Relaxed)
+            != FirewallState::Asking as u8
+        {
+            self.spawn(true, ip, port);
+        }
+    }
+
+    fn spawn(&'static self, allow: bool, ip: &str, port: u16) {
+        let Ok(exe) = std::env::current_exe() else {
+            return self
+                .state
+                .store(FirewallState::Unknown as u8, Ordering::Relaxed);
+        };
+        let ip = ip
+            .parse::<std::net::IpAddr>()
+            .ok()
+            .filter(|a| !a.is_loopback())
+            .map(|a| a.to_string())
+            .unwrap_or_default();
+        let started = std::thread::Builder::new()
+            .name("firewall".into())
+            .spawn(move || {
+                let exe = exe.to_string_lossy();
+                if !cfg!(windows) {
+                    let now = unix_state(self, &exe, port);
+                    self.state.store(now as u8, Ordering::Relaxed);
+                    return;
+                }
+                if allow && run(&allow_script(self, &exe, port)) != Some(0) {
+                    log::info!("{}: the firewall rule was not added", self.what);
+                }
+                let now = match run(&check_script(self, &exe, &ip, port)) {
+                    Some(0) => FirewallState::Open,
+                    Some(3) => FirewallState::Blocked,
+                    Some(4) => FirewallState::Setting,
+                    _ => FirewallState::Unknown,
+                };
+                let _ = self
+                    .state
+                    .try_update(Ordering::Relaxed, Ordering::Relaxed, |s| {
+                        (allow || s != FirewallState::Asking as u8).then_some(now as u8)
+                    });
             });
-        });
-    if started.is_err() {
-        STATE.store(FirewallState::Unknown as u8, Ordering::Relaxed);
+        if started.is_err() {
+            self.state
+                .store(FirewallState::Unknown as u8, Ordering::Relaxed);
+        }
     }
+}
+
+fn output(program: &str, args: &[&str]) -> Option<(i32, String)> {
+    let out = std::process::Command::new(program)
+        .args(args)
+        .output()
+        .ok()?;
+    Some((
+        out.status.code()?,
+        String::from_utf8_lossy(&out.stdout).to_lowercase(),
+    ))
+}
+
+pub(crate) fn mac_state(global: &str, block_all: &str, app: &str) -> FirewallState {
+    if !global.contains("enabled") {
+        FirewallState::Open
+    } else if block_all.contains("enabled") || app.contains("is blocked") {
+        FirewallState::MacBlocked
+    } else {
+        FirewallState::Unknown
+    }
+}
+
+fn unix_state(o: &Opening, exe: &str, port: u16) -> FirewallState {
+    if cfg!(target_os = "macos") {
+        let fw = "/usr/libexec/ApplicationFirewall/socketfilterfw";
+        let get = |arg: &[&str]| output(fw, arg).map(|(_, s)| s).unwrap_or_default();
+        let global = get(&["--getglobalstate"]);
+        if global.is_empty() {
+            return FirewallState::Unknown;
+        }
+        return mac_state(
+            &global,
+            &get(&["--getblockall"]),
+            &get(&["--getappblocked", exe]),
+        );
+    }
+    if output("firewall-cmd", &["--state"]).is_some_and(|(code, _)| code == 0) {
+        let query = format!("--query-port={port}/{}", o.protocol.to_lowercase());
+        return match output("firewall-cmd", &[&query]) {
+            Some((0, _)) => FirewallState::Open,
+            Some((1, _)) => FirewallState::Firewalld,
+            _ => FirewallState::Unknown,
+        };
+    }
+    let ufw = std::fs::read_to_string("/etc/ufw/ufw.conf").unwrap_or_default();
+    if ufw.lines().any(|l| l.trim() == "ENABLED=yes") {
+        return FirewallState::Ufw;
+    }
+    FirewallState::Unknown
 }
 
 fn path_literal(exe: &str) -> String {
@@ -78,9 +186,13 @@ fn path_literal(exe: &str) -> String {
     )
 }
 
-const RULE: &str = "ClassicOMSI, allowed from the game";
-
-pub(crate) fn check_script(exe: &str, ip: &str, port: u16) -> String {
+pub(crate) fn check_script(o: &Opening, exe: &str, ip: &str, port: u16) -> String {
+    let proto = o.protocol;
+    let remotes = if o.remote == "Any" {
+        "'Any'"
+    } else {
+        "'Any', 'LocalSubnet', 'LocalSubnet4'"
+    };
     format!(
         "{}; $port = {port}; $ip = '{ip}'; \
          function ipb($s) {{ ([Net.IPAddress]::Parse($s)).GetAddressBytes() }}; \
@@ -95,22 +207,23 @@ pub(crate) fn check_script(exe: &str, ip: &str, port: u16) -> String {
          if ($c.Count -eq 0) {{ $c = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue) }}; \
          $active = 0; foreach ($x in $c) {{ $active = $active -bor $keys[[string]$x.NetworkCategory] }}; if ($active -eq 0) {{ exit 5 }}; \
          $need = 0; $on = 0; foreach ($f in @(Get-NetFirewallProfile -PolicyStore ActiveStore -ErrorAction Stop)) {{ $b = $keys[[string]$f.Name]; if (($active -band $b) -and [string]$f.Enabled -ne 'False') {{ if ([string]$f.AllowInboundRules -eq 'False' -or [string]$f.AllowLocalFirewallRules -eq 'False') {{ exit 4 }}; $on = $on -bor $b; if ([string]$f.DefaultInboundAction -ne 'Allow') {{ $need = $need -bor $b }} }} }}; if ($on -eq 0) {{ exit 0 }}; \
-         $app = @{{}}; Get-NetFirewallApplicationFilter -PolicyStore ActiveStore | ForEach-Object {{ if (-not $_.Package) {{ $app[$_.InstanceID] = $_.Program }} }}; \
-         $sf = @{{}}; Get-NetFirewallServiceFilter -PolicyStore ActiveStore | ForEach-Object {{ $sf[$_.InstanceID] = [string]$_.Service }}; \
-         $pf = @{{}}; Get-NetFirewallPortFilter -PolicyStore ActiveStore | ForEach-Object {{ $pf[$_.InstanceID] = $_ }}; \
-         $af = @{{}}; Get-NetFirewallAddressFilter -PolicyStore ActiveStore | ForEach-Object {{ $af[$_.InstanceID] = $_ }}; \
-         $r = @(Get-NetFirewallRule -PolicyStore ActiveStore -Direction Inbound -Enabled True | Where-Object {{ $p = $pf[$_.InstanceID]; -not $_.Owner -and $sf[$_.InstanceID] -eq 'Any' -and ($app[$_.InstanceID] -eq $e -or $app[$_.InstanceID] -eq 'Any') -and ([string]$p.Protocol -eq 'Any' -or [string]$p.Protocol -eq 'TCP') -and @($p.LocalPort | Where-Object {{ $_ -eq 'Any' -or $_ -eq [string]$port -or ($_ -match '^(\\d+)-(\\d+)$' -and [int]$Matches[1] -le $port -and $port -le [int]$Matches[2]) }}).Count -gt 0 -and ([string]$_.Action -eq 'Block' -or (@($af[$_.InstanceID].RemoteAddress | Where-Object {{ $_ -in 'Any', 'LocalSubnet', 'LocalSubnet4' }}).Count -gt 0 -and (covers $af[$_.InstanceID].LocalAddress))) }} | ForEach-Object {{ $m = [int]$_.Profile; if ($m -eq 0) {{ $m = 7 }}; [pscustomobject]@{{ Name = $_.Name; Action = [string]$_.Action; Profile = $m -band $on }} }} | Where-Object {{ $_.Profile -ne 0 }}); \
+         $r = @(Get-NetFirewallApplicationFilter -PolicyStore ActiveStore | Where-Object {{ -not $_.Package -and ($_.Program -eq $e -or $_.Program -eq 'Any') }} | Get-NetFirewallRule -ErrorAction SilentlyContinue | Where-Object {{ [string]$_.Direction -eq 'Inbound' -and [string]$_.Enabled -eq 'True' -and -not $_.Owner }} | Where-Object {{ $p = $_ | Get-NetFirewallPortFilter; $a = $_ | Get-NetFirewallAddressFilter; [string]($_ | Get-NetFirewallServiceFilter).Service -eq 'Any' -and ([string]$p.Protocol -eq 'Any' -or [string]$p.Protocol -eq '{proto}') -and @($p.LocalPort | Where-Object {{ $_ -eq 'Any' -or $_ -eq [string]$port -or ($_ -match '^(\\d+)-(\\d+)$' -and [int]$Matches[1] -le $port -and $port -le [int]$Matches[2]) }}).Count -gt 0 -and ([string]$_.Action -eq 'Block' -or (@($a.RemoteAddress | Where-Object {{ $_ -in {remotes} }}).Count -gt 0 -and (covers $a.LocalAddress))) }} | ForEach-Object {{ $m = [int]$_.Profile; if ($m -eq 0) {{ $m = 7 }}; [pscustomobject]@{{ Name = $_.Name; Action = [string]$_.Action; Profile = $m -band $on }} }} | Where-Object {{ $_.Profile -ne 0 }}); \
          $blocks = @($r | Where-Object {{ $_.Action -eq 'Block' }}); \
-         if (@($blocks | Where-Object {{ $_.Name -notlike 'TCP Query User{{*' }}).Count -gt 0) {{ exit 4 }}; if ($blocks.Count -gt 0) {{ exit 3 }}; \
+         if (@($blocks | Where-Object {{ $_.Name -notlike '{proto} Query User{{*' }}).Count -gt 0) {{ exit 4 }}; if ($blocks.Count -gt 0) {{ exit 3 }}; \
          foreach ($x in $r) {{ if ($x.Action -eq 'Allow') {{ $need = $need -band -bnot $x.Profile }} }}; if ($need -eq 0) {{ exit 0 }}; exit 3",
         path_literal(exe)
     )
 }
 
-pub(crate) fn allow_script(exe: &str, port: u16) -> String {
+pub(crate) fn allow_script(o: &Opening, exe: &str, port: u16) -> String {
+    let (proto, rule, remote) = (o.protocol, o.rule, o.remote);
+    let ports = match o.ports(port) {
+        (lo, hi) if lo == hi => lo.to_string(),
+        (lo, hi) => format!("{lo}-{hi}"),
+    };
     let elevated = format!(
-        "{}; Get-NetFirewallApplicationFilter | Where-Object {{ $_.Program -eq $e }} | Get-NetFirewallRule | Where-Object {{ [string]$_.Direction -eq 'Inbound' -and (([string]$_.Action -eq 'Block' -and $_.Name -like 'TCP Query User{{*') -or $_.DisplayName -eq '{RULE}') }} | Remove-NetFirewallRule -ErrorAction SilentlyContinue; \
-         New-NetFirewallRule -DisplayName '{RULE}' -Direction Inbound -Action Allow -Program $e -Protocol TCP -LocalPort {port} -RemoteAddress LocalSubnet -Profile Any -ErrorAction Stop | Out-Null",
+        "{}; Get-NetFirewallApplicationFilter | Where-Object {{ $_.Program -eq $e }} | Get-NetFirewallRule | Where-Object {{ [string]$_.Direction -eq 'Inbound' -and (([string]$_.Action -eq 'Block' -and $_.Name -like '{proto} Query User{{*') -or $_.DisplayName -eq '{rule}') }} | Remove-NetFirewallRule -ErrorAction SilentlyContinue; \
+         New-NetFirewallRule -DisplayName '{rule}' -Direction Inbound -Action Allow -Program $e -Protocol {proto} -LocalPort {ports} -RemoteAddress {remote} -Profile Any -ErrorAction Stop | Out-Null",
         path_literal(exe)
     );
     format!(

@@ -4713,6 +4713,20 @@ _version: 2
   en: "The Windows firewall keeps phones and tablets out."
 "Allow in the Windows firewall":
   en: "Allow in the Windows firewall"
+"The Windows firewall keeps other players out: allow ClassicOMSI in Esc, Multiplayer.":
+  en: "The Windows firewall keeps other players out: allow ClassicOMSI in Esc, Multiplayer."
+"A rule or setting of the Windows firewall keeps other players out. Change it in the Windows firewall settings.":
+  en: "A rule or setting of the Windows firewall keeps other players out. Change it in the Windows firewall settings."
+"The macOS firewall keeps other players out: allow ClassicOMSI in System Settings, Network, Firewall, Options.":
+  en: "The macOS firewall keeps other players out: allow ClassicOMSI in System Settings, Network, Firewall, Options."
+"The firewall keeps other players out. Open the game's ports with: sudo firewall-cmd --permanent --add-port=27015-27024/udp && sudo firewall-cmd --reload":
+  en: "The firewall keeps other players out. Open the game's ports with: sudo firewall-cmd --permanent --add-port=27015-27024/udp && sudo firewall-cmd --reload"
+"The ufw firewall is on. If nobody can join, open the game's ports with: sudo ufw allow 27015:27024/udp":
+  en: "The ufw firewall is on. If nobody can join, open the game's ports with: sudo ufw allow 27015:27024/udp"
+"The Windows firewall keeps other players out.":
+  en: "The Windows firewall keeps other players out."
+"Answer Windows' question to let other players in.":
+  en: "Answer Windows' question to let other players in."
 "Answer Windows' question to let phones and tablets in.":
   en: "Answer Windows' question to let phones and tablets in."
 "A rule or setting of the Windows firewall keeps phones and tablets out. Change it in the Windows firewall settings.":

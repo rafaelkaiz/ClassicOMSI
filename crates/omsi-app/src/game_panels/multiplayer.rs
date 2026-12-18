@@ -109,6 +109,7 @@ impl Multiplayer {
                         &tr("Leaving closes your hosted room for all other players."),
                         pal,
                     ));
+                    firewall_rows(&mut children, pal);
                 }
                 let mut actions = Vec::new();
                 if role == Some(omsi_net::Role::Client) {
@@ -157,6 +158,34 @@ impl Multiplayer {
         panel.gap = 14.0;
         panel.radius = 18.0;
         panel
+    }
+}
+
+fn firewall_rows(children: &mut Vec<Element>, pal: Palette) {
+    use omsi_remote::firewall::FirewallState;
+    let tr = omsi_ui::tr;
+    let state = crate::online_firewall::ONLINE.state();
+    let said = match state {
+        FirewallState::Blocked => Some("The Windows firewall keeps other players out."),
+        other => crate::online_firewall::warning(other),
+    };
+    if let Some(said) = said {
+        children.push(Element {
+            color: Some(theme_color(pal.danger)),
+            ..text(&tr(said), 13.0, Weight::Medium)
+        });
+    }
+    match state {
+        FirewallState::Blocked => children.push(grow_row(vec![button(
+            "firewall",
+            &tr("Allow in the Windows firewall"),
+            Some("lock"),
+        )])),
+        FirewallState::Asking => children.push(note(
+            &tr("Answer Windows' question to let other players in."),
+            pal,
+        )),
+        _ => {}
     }
 }
 
@@ -234,6 +263,16 @@ pub(super) fn click(app: &mut crate::App, id: &str) {
         "back" => app.net.room.cancel(),
         "reconnect" => app.reconnect_room(),
         "offline" => app.net.room.leave = true,
+        "firewall" => {
+            if let Some(port) = app
+                .net
+                .lan
+                .as_ref()
+                .and_then(crate::online_firewall::hosted_port)
+            {
+                crate::online_firewall::ONLINE.allow("", port);
+            }
+        }
         _ => {}
     }
 }
