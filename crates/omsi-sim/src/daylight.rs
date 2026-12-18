@@ -112,10 +112,8 @@ pub struct SunPlace {
 impl SunPlace {
     pub fn locate(&mut self, timezone: f64, lat_lon: Option<(f64, f64)>) {
         self.timezone = timezone;
-        match lat_lon {
-            Some((lat, lon)) => (self.lat_deg, self.lon_deg) = (lat, lon),
-            None if timezone != SunPlace::default().timezone => self.lon_deg = timezone * 15.0,
-            None => {}
+        if let Some((lat, lon)) = lat_lon {
+            (self.lat_deg, self.lon_deg) = (lat, lon);
         }
     }
 }
@@ -757,7 +755,7 @@ mod tests {
     }
 
     #[test]
-    fn a_zone_without_a_location_keeps_its_afternoon_light() {
+    fn a_zone_without_a_location_keeps_spandau_as_omsi_does() {
         let c = SimClock {
             day_of_year: 69,
             time: 16.25 * 3600.0,
@@ -765,18 +763,11 @@ mod tests {
         };
         let mut caxias = SunPlace::default();
         caxias.locate(-3.0, None);
-        assert!(sun_position(&c, &caxias).0 > 10.0);
         assert_eq!(
-            caxias.lat_deg,
-            SunPlace::default().lat_deg,
-            "the climate keeps its latitude"
+            (caxias.lat_deg, caxias.lon_deg),
+            (SunPlace::default().lat_deg, SunPlace::default().lon_deg)
         );
-        let mut moscow = SunPlace::default();
-        moscow.locate(3.0, None);
-        assert_eq!(
-            (moscow.lat_deg, moscow.lon_deg),
-            (SunPlace::default().lat_deg, 45.0)
-        );
+        assert!(sun_position(&c, &caxias).0 < 0.0);
         let mut berlin = SunPlace::default();
         berlin.locate(-3.0, Some((52.505, 13.2782)));
         assert!(sun_position(&c, &berlin).0 < 0.0);

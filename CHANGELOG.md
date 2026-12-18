@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **The sun follows a map's `timezone.txt` as in OMSI 2**: a missing `[timezone]` means UTC+1 (it was UTC+0, an hour
+  off), and a time zone without `[location]` keeps Spandau's place instead of a longitude made up from the zone. A map
+  such as Caxias City (UTC−3, no `[location]`) is now dark in the late afternoon, as in OMSI 2.
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
