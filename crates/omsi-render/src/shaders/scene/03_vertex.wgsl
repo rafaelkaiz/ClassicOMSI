@@ -265,7 +265,7 @@ fn scene_clip(e: u32, wp: vec4<f32>, nw: vec3<f32>) -> vec4<f32> {
         // gone, and back as the bus came on (#3085). (Half a metre of it, at 170 m and
         // beyond: millimetres of height from a driver's eye.)
         let flat = abs(safe_normal(nw).z) > 0.5;
-        let pull = min(min(share * d, select(0.05, 0.5, flat)) + fixed, d * 0.3);
+        let pull = min(min(share * d * min(1.0, 2.5 / max(abs(to.z), 1e-3)), select(0.05, 0.5, flat)) + fixed, d * 0.3);
         cp = wp.xyz - to / max(d, 1e-3) * pull;
     }
     // Omsi.exe draws a model mesh by mesh and subset by subset with LESSEQUAL into a 24-bit
