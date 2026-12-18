@@ -11,6 +11,7 @@
 mod admin;
 mod admin_panel;
 mod auto_announce;
+mod online_firewall;
 mod player_list;
 mod voice_chat;
 use omsi_platform::discord;

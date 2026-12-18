@@ -10,9 +10,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The player's bus asks a traffic light from its middle, as in OMSI 2**: it asked as soon as its front was within
   the light's approach distance, so standing at a stop a few metres before a light it turned the light early. Its front
   still asks when it waits at the stop line. An articulated bus asks from its front section's middle.
-
-### Fixes
-
+- **The drops on the rear windows of an articulated bus run with the airstream**: the rain on the panes of the second
+  and third car moves back with the bus's speed as on the front car, instead of only sliding down by its weight.
 - **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
   is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
 - **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
@@ -58,6 +57,19 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **Hosting warns when a firewall keeps the other players out**: on Windows the Multiplayer panel (Esc) says so and
+  offers "Allow in the Windows firewall", which adds the rule for the game's ports after Windows asks for an
+  administrator's consent - Windows asks about the firewall only once, and a question closed or cancelled then
+  blocks the game without a word. On macOS the warning names where to allow ClassicOMSI; on Linux, with firewalld or
+  ufw on, it gives the command that opens the ports. The warning shows in the game and in the launcher's session. The
+  firewall check of the remote cockpit no longer takes a rule that lets it in for a block on a computer where Windows
+  does not list every rule to a user without administrator rights.
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
 - **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
   the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
   it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.

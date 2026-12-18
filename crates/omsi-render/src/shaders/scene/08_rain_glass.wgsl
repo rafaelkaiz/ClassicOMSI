@@ -386,7 +386,7 @@ fn glass_drops(a: ptr<function, DropAcc>, b: PaneBase, p: PaneProj, w: f32, wet:
     // air take them together; the drops that sit hold on.
     var flow = vec2<f32>(0.0, 1.0);
     var blow = 0.0;
-    if (camera.wind.w > 0.5 && near_player_vehicle(world) > 0.5) {
+    if (camera.wind.w > 0.5 && (near_player_vehicle(world) > 0.5 || near_player_rear(world))) {
         let air = -camera.wind.xyz;
         var aw = vec2<f32>(dot(air, p.side_w), dot(air, p.down_w));
         aw.y = aw.y - abs(dot(air, b.out)) * 0.6;
