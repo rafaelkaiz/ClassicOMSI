@@ -5,6 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **The drops on the rear windows of an articulated bus run with the airstream**: the rain on the panes of the second
+  and third car moves back with the bus's speed as on the front car, instead of only sliding down by its weight.
+
 ### Changes
 
 - **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
