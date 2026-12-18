@@ -951,8 +951,7 @@ fn firewall_scripts_carry_the_path_only_as_hex() {
     }
     let check = crate::firewall::check_script(&crate::firewall::COCKPIT, exe, "192.168.1.20", 8642);
     assert!(
-        check.contains("$ip = '192.168.1.20'")
-            && check.contains("(covers $a.LocalAddress)"),
+        check.contains("$ip = '192.168.1.20'") && check.contains("(covers $a.LocalAddress)"),
         "{check}"
     );
     let allow = crate::firewall::allow_script(&crate::firewall::COCKPIT, exe, 8642);
