@@ -9,15 +9,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The drops on the rear windows of an articulated bus run with the airstream**: the rain on the panes of the second
   and third car moves back with the bus's speed as on the front car, instead of only sliding down by its weight.
-
-### Changes
-
-- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
-  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
-  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
-
-### Fixes
-
+- **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
+  is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
 - **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
   no longer shows where the pane is fully transparent. The bus hides its rolled-up blinds behind such an invisible pane;
   in the rain it showed as a wet strip over the roof, while OMSI 2 draws nothing there.
@@ -61,6 +54,12 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
 - **Faster with AI traffic**: the redrawn displays of vehicles out of sight are uploaded right away instead of the
   game searching the whole scene every frame for whether they can wait (0.7 ms a frame in openOMSI's measurement).
   From openOMSI #4937.

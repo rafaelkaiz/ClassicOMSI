@@ -651,7 +651,8 @@ fn aligned_overhead_only_spline_keeps_saved_ground() {
         staged.base_terrain, saved,
         "use the authored, non-flat terrain"
     );
-    let expected = build_terrain_mesh(&saved);
+    let mut expected = build_terrain_mesh(&saved);
+    omsi_geometry::terrain_one_sided(&mut expected);
     let actual = prepared[0].terrain.as_ref().unwrap();
     assert_eq!(actual.positions, expected.positions);
     assert_eq!(actual.indices, expected.indices);
