@@ -7,6 +7,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The drops on the rear windows of an articulated bus run with the airstream**: the rain on the panes of the second
+  and third car moves back with the bus's speed as on the front car, instead of only sliding down by its weight.
 - **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
   is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
 - **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
@@ -59,6 +61,9 @@ OMSI, and the force feedback feels the front wheels.
   ufw on, it gives the command that opens the ports. The warning shows in the game and in the launcher's session. The
   firewall check of the remote cockpit no longer takes a rule that lets it in for a block on a computer where Windows
   does not list every rule to a user without administrator rights.
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
 - **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
   the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
   it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
