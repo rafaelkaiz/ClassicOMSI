@@ -7,6 +7,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
+  is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
+
+### Fixes
+
 - **The platform of GE-Buerer Straße (Ruhrgebiet) keeps its light slabs seen from above**: a road is still drawn over
   the flush ground beside it, but seen from higher than a driver's eye it no longer comes through a surface lying a
   centimetre over it (from the free camera, the platform's cobbles under the slabs showed through).
