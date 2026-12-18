@@ -441,7 +441,8 @@ impl TrafficSim {
                     let Some(ctl) = self.lights.get_mut(ci) else {
                         continue;
                     };
-                    if still_on && d < range && ctl.is_asked_by(li, d - half_len, speed, rail) {
+                    if still_on && d < range && ctl.is_asked_by_player(li, d, half_len, speed, rail)
+                    {
                         if let Some(q) = ctl.request.get_mut(li) {
                             *q = true;
                         }
@@ -525,10 +526,11 @@ impl TrafficSim {
             {
                 if let Some((ci, li)) = self.net.lanes[l].traffic_light {
                     // (`d` from the vehicle's middle; standing at the line it asks)
-                    if self.lights.get(ci).is_some_and(|ctl| {
-                        d <= ctl.approach_dist(li)
-                            || ctl.is_asked_by(li, d - half_len, speed, false)
-                    }) {
+                    if self
+                        .lights
+                        .get(ci)
+                        .is_some_and(|ctl| ctl.is_asked_by_player(li, d, half_len, speed, false))
+                    {
                         near.push((ci, li, self.net.lanes[l].turn, d));
                     }
                 }

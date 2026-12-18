@@ -289,6 +289,18 @@ impl TrafficLightController {
         rail || gap < self.approach_dist(i)
     }
 
+    pub fn is_asked_by_player(
+        &self,
+        i: usize,
+        middle: f32,
+        half_len: f32,
+        speed: f32,
+        rail: bool,
+    ) -> bool {
+        rail || middle <= self.approach_dist(i)
+            || (speed.abs() < 0.5 && middle - half_len <= WAITING_AT_LINE)
+    }
+
     /// Whether a stop or jump point's condition holds for this frame's requests.
     fn stop_active(&self, p: &LightStop) -> bool {
         let asked = if p.if_request {

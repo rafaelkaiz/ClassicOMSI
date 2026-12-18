@@ -7,6 +7,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The player's bus asks a traffic light from its middle, as in OMSI 2**: it asked as soon as its front was within
+  the light's approach distance, so standing at a stop a few metres before a light it turned the light early. Its front
+  still asks when it waits at the stop line. An articulated bus asks from its front section's middle.
+
+### Fixes
+
 - **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
   is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
 - **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
