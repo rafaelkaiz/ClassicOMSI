@@ -761,11 +761,6 @@ impl World {
         self.data.peek().wet_road_at(x, y, wetness)
     }
 
-    /// The ground under a point of the outside camera's arm (see `WorldData::camera_ground`).
-    pub fn camera_ground(&self, x: f64, y: f64, top: f64) -> Option<f64> {
-        self.data.peek().camera_ground(x, y, top)
-    }
-
     /// Local visible road plane under a vehicle (see `WorldData::puddle_surface`).
     pub fn puddle_surface(&self, position: DVec3) -> Option<(f64, glam::Vec3)> {
         self.data.peek().puddle_surface(position)

@@ -234,7 +234,6 @@ pub(super) fn view_keys(mut cx: ViewKeysCx, dt: f32) {
                 .any(|b| Some(b.scan_code) == crate::keys::dik_code(KeyCode::Home))
         {
             cx.view.cam.look = (0.0, 0.0);
-            cx.view.cam.orbit = ORBIT_DEFAULT;
             cx.view.cam.view_zoom.remove(cx.view.view.as_str());
             cx.view.cam.f1_reset = None;
         }

@@ -272,7 +272,6 @@ const camera = {
     {
       title: 'Outside views',
       rows: [
-        { type: 'toggle', key: 'camera_collision', label: 'Camera collisions (outside view)' },
         { type: 'toggle', key: 'driver', label: 'Driver at the wheel (outside views)' },
         { type: 'section', title: 'Head tracking' },
         { type: 'toggle', key: 'head_tracking', label: 'Head tracking (native TrackIR / OpenTrack)' },

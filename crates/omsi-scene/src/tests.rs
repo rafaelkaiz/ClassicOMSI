@@ -2013,7 +2013,6 @@ fn scenery_mouseevent_hit_and_trigger() {
         collision: None,
         collision_materials: Vec::new(),
         paint: false,
-        camera: Default::default(),
         collision_shape: Default::default(),
     });
 
@@ -2108,7 +2107,6 @@ fn every_object_a_scenery_step_shows_finds_its_view_behind_a_silenced_one() {
         collision: None,
         collision_materials: Vec::new(),
         paint: false,
-        camera: Default::default(),
         collision_shape: Default::default(),
     });
     let mut set = ScriptedSet::default();

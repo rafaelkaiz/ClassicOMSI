@@ -1107,10 +1107,6 @@ _version: 2
   en: "Busses"
 "Buttons":
   en: "Buttons"
-"Camera collisions":
-  en: "Camera collisions"
-"Camera collisions (outside view)":
-  en: "Camera collisions (outside view)"
 "Choose a mod archive (.zip)":
   en: "Choose a mod archive (.zip)"
 "Choose the OMSI 2 folder":
@@ -2125,8 +2121,6 @@ _version: 2
   en: "Smooth viewpoint changes"
 "Enables a smooth transition between camera perspectives":
   en: "Enables a smooth transition between camera perspectives"
-"The outside camera cannot pass through objects":
-  en: "The outside camera cannot pass through objects"
 "View turns with steering":
   en: "View turns with steering"
 "Camera turns with the steering wheel (cockpit only)":

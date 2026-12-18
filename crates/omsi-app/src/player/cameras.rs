@@ -165,45 +165,6 @@ impl Player {
         self.camera_look(view, fallback, (0.0, 0.0), ORBIT_DEFAULT)
     }
 
-    /// The outside camera must not go through walls or under the road: it stands short of
-    /// the first building, wall or canopy between it and the point it orbits, and above the
-    /// ground (see `camera_arm`). `dt` 0 is a single picture: the arm is where it would
-    /// settle, without easing.
-    pub(crate) fn camera_clipped(
-        &mut self,
-        mut cam: Camera,
-        world: &scene::World,
-        dist: f32,
-        dt: f32,
-    ) -> Camera {
-        let (at, heading, c) = self.vehicle.orbit_target();
-        let centre = camera_arm::lift_pivot(world, orbit_pivot(at, heading, c));
-        let want = dist.clamp(ORBIT_MIN, ORBIT_MAX);
-        let back = -cam.forward().as_dvec3().normalize_or_zero();
-        if back.length_squared() < 0.5 {
-            return cam;
-        }
-        let right = cam.right().as_dvec3().normalize_or_zero();
-        let up = back.cross(right).normalize_or_zero();
-        let t0 = Instant::now();
-        let free = camera_arm::free_length(world, centre, back, right, up, want as f64) as f32;
-        let len = if dt <= 0.0 {
-            self.arm.reset();
-            free
-        } else {
-            self.arm.update(want, free, centre, dt)
-        };
-        if camera_arm::debug_level() >= 2 {
-            log::info!(
-                "camera arm: yaw {:.1} want {want:.2} free {free:.2} arm {len:.2} ({:.3} ms)",
-                cam.yaw,
-                t0.elapsed().as_secs_f64() * 1000.0
-            );
-        }
-        cam.position = centre + back * len as f64;
-        cam
-    }
-
     /// How many passenger cameras the bus has, its coupled parts' included.
     pub(crate) fn pax_camera_count(&self) -> usize {
         self.vehicle.ty.def.cameras_pax.len()

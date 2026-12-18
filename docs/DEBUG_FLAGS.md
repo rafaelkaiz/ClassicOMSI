@@ -207,7 +207,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_ANIM` | text | Log the animations of the meshes whose file name contains this text. |
 | `OMSI_DEBUG_BOARDS` | flag | Log boarding at bus stops. |
 | `OMSI_DEBUG_CABLES` | flag | Log every control cable value a train car reads when it changes. |
-| `OMSI_DEBUG_CAMERA` | number; default `1` | Camera arm log: 1 the types and what stops the arm, 2 also every frame. |
 | `OMSI_DEBUG_CAR` | number | Log the state of the AI car with this id every step. |
 | `OMSI_DEBUG_CAREER` | flag | Log the jolts the career scoring counts. |
 | `OMSI_DEBUG_CAR_VARS` | text | Log each change, per car of a train, of the script variables and strings whose name contains one of these comma-separated texts. |

@@ -831,7 +831,6 @@ fn new_player(
         ibis_holds: Default::default(),
         html_next_stop: None,
         ibis_background: false,
-        arm: Default::default(),
         blinker_key_state: 0,
         blinker_cancel: crate::settings::Settings::load().blinker_cancel,
         trolley_view: None,
