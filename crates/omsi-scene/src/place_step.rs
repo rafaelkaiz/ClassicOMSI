@@ -571,10 +571,14 @@ impl World {
         let rest = (!terrain.is_empty()).then(|| terrain_rest(mesh, &terrain));
         let src = rest.as_ref().unwrap_or(mesh);
         let textured = (!st.def.textures.is_empty()
-            && src.ranges.iter().any(|r| r.2 as usize >= st.def.textures.len()))
+            && src
+                .ranges
+                .iter()
+                .any(|r| r.2 as usize >= st.def.textures.len()))
         .then(|| {
             let mut kept = src.clone();
-            kept.ranges.retain(|r| (r.2 as usize) < st.def.textures.len());
+            kept.ranges
+                .retain(|r| (r.2 as usize) < st.def.textures.len());
             kept
         });
         let src = textured.as_ref().unwrap_or(src);
