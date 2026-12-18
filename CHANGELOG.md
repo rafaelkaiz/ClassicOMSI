@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **The platform of GE-Buerer Straße (Ruhrgebiet) keeps its light slabs seen from above**: a road is still drawn over
+  the flush ground beside it, but seen from higher than a driver's eye it no longer comes through a surface lying a
+  centimetre over it (from the free camera, the platform's cobbles under the slabs showed through).
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
