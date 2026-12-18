@@ -7,6 +7,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The sun follows a map's `timezone.txt` as in OMSI 2**: a missing `[timezone]` means UTC+1 (it was UTC+0, an hour
+  off), and a time zone without `[location]` keeps Spandau's place instead of a longitude made up from the zone. A map
+  such as Caxias City (UTC−3, no `[location]`) is now dark in the late afternoon, as in OMSI 2.
 - **AI trolleybuses throw the wire switches ahead to the way they drive**: a switch the car's lanes pass is set to the
   wire that follows them and held for 3 s, so the poles stay on the wire the bus drives under instead of a random
   branch. Switches with `mode fixed` are never touched. Not yet tried on a map with trolleybuses. From openOMSI #4894.
