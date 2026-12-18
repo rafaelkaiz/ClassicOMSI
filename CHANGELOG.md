@@ -54,6 +54,16 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **Hosting warns when a firewall keeps the other players out**: on Windows the Multiplayer panel (Esc) says so and
+  offers "Allow in the Windows firewall", which adds the rule for the game's ports after Windows asks for an
+  administrator's consent - Windows asks about the firewall only once, and a question closed or cancelled then
+  blocks the game without a word. On macOS the warning names where to allow ClassicOMSI; on Linux, with firewalld or
+  ufw on, it gives the command that opens the ports. The warning shows in the game and in the launcher's session. The
+  firewall check of the remote cockpit no longer takes a rule that lets it in for a block on a computer where Windows
+  does not list every rule to a user without administrator rights.
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
 - **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
   the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
   it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.

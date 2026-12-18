@@ -92,6 +92,6 @@ function Lobby({ lan }) {
       <div class="section-title">${t('CHAT  (in the game: the chat key, see Controls)')}</div>
       ${chat.map((c) => html`<div class="small selectable">${c}</div>`)}
     </div>`}
-    ${(lan.warnings || []).map((w) => html`<${Notice} kind="warn">${w}</${Notice}>`)}
+    ${(lan.warnings || []).map((w) => html`<${Notice} kind="warn">${t(w)}</${Notice}>`)}
   </div>`;
 }
