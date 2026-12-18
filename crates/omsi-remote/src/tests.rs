@@ -940,8 +940,8 @@ fn firewall_scripts_carry_the_path_only_as_hex() {
     let exe = "C:\\Users\\Jean\u{2019}s O'Neil\\classicomsi.exe";
     let hex: String = exe.encode_utf16().map(|u| format!("{u:04x}")).collect();
     for script in [
-        crate::firewall::check_script(exe, "192.168.1.20", 8642),
-        crate::firewall::allow_script(exe, 8642),
+        crate::firewall::check_script(&crate::firewall::COCKPIT, exe, "192.168.1.20", 8642),
+        crate::firewall::allow_script(&crate::firewall::COCKPIT, exe, 8642),
     ] {
         assert!(script.contains(&hex), "{script}");
         assert!(
@@ -949,16 +949,58 @@ fn firewall_scripts_carry_the_path_only_as_hex() {
             "{script}"
         );
     }
-    let check = crate::firewall::check_script(exe, "192.168.1.20", 8642);
+    let check = crate::firewall::check_script(&crate::firewall::COCKPIT, exe, "192.168.1.20", 8642);
     assert!(
         check.contains("$ip = '192.168.1.20'")
-            && check.contains("(covers $af[$_.InstanceID].LocalAddress)"),
+            && check.contains("(covers $a.LocalAddress)"),
         "{check}"
     );
-    let allow = crate::firewall::allow_script(exe, 8642);
+    let allow = crate::firewall::allow_script(&crate::firewall::COCKPIT, exe, 8642);
     assert!(
         allow.contains("-Protocol TCP -LocalPort 8642 -RemoteAddress LocalSubnet")
             && allow.contains("TCP Query User{*"),
         "{allow}"
     );
+}
+
+#[test]
+fn firewall_scripts_open_the_online_ports_to_everyone() {
+    static ONLINE: crate::firewall::Opening = crate::firewall::Opening::new(
+        "online play",
+        "ClassicOMSI online play, allowed from the game",
+        "UDP",
+        "Any",
+        Some((27015, 27024)),
+    );
+    let exe = "C:\\Games\\ClassicOMSI\\classicomsi.exe";
+    let allow = crate::firewall::allow_script(&ONLINE, exe, 27015);
+    assert!(
+        allow.contains("-Protocol UDP -LocalPort 27015-27024 -RemoteAddress Any")
+            && allow.contains("UDP Query User{*")
+            && allow.contains("ClassicOMSI online play, allowed from the game"),
+        "{allow}"
+    );
+    let check = crate::firewall::check_script(&ONLINE, exe, "", 27017);
+    assert!(
+        check.contains("$port = 27017")
+            && check.contains("[string]$p.Protocol -eq 'UDP'")
+            && check.contains("$_ -in 'Any' }")
+            && check.contains("'UDP Query User{*'"),
+        "{check}"
+    );
+}
+
+#[test]
+fn a_mac_firewall_blocks_only_when_it_is_on() {
+    use crate::firewall::{FirewallState, mac_state};
+    let on = "firewall is enabled. (state = 1)";
+    let off = "firewall is disabled. (state = 0)";
+    let no_block = "firewall has block all state set to disabled.";
+    let block = "firewall has block all state set to enabled.";
+    let permitted = "the application /a/classicomsi is permitted";
+    let blocked = "the application /a/classicomsi is blocked";
+    assert_eq!(mac_state(off, block, blocked), FirewallState::Open);
+    assert_eq!(mac_state(on, no_block, permitted), FirewallState::Unknown);
+    assert_eq!(mac_state(on, block, permitted), FirewallState::MacBlocked);
+    assert_eq!(mac_state(on, no_block, blocked), FirewallState::MacBlocked);
 }

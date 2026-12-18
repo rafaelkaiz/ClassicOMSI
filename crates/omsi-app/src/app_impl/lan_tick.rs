@@ -31,6 +31,7 @@ impl App {
             }
             return;
         };
+        crate::online_firewall::watch(lan, &mut self.net.firewall_checked);
         if lan.role == omsi_net::Role::Client {
             lan.set_parked_drawn(crate::on_foot::parked_drawn(
                 self.settings.parked_buses_drawn,
