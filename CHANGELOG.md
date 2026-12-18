@@ -7,6 +7,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The player's bus asks a traffic light from its middle, as in OMSI 2**: it asked as soon as its front was within
+  the light's approach distance, so standing at a stop a few metres before a light it turned the light early. Its front
+  still asks when it waits at the stop line. An articulated bus asks from its front section's middle.
 - **The drops on the rear windows of an articulated bus run with the airstream**: the rain on the panes of the second
   and third car moves back with the bus's speed as on the front car, instead of only sliding down by its weight.
 - **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain

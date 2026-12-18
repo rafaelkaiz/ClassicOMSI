@@ -417,3 +417,22 @@ fn an_ai_cars_rear_on_the_path_keeps_the_light_asked() {
     assert!(on, "the car's rear was still on the light's path");
     assert!(!run(rear + 3.0).0, "the whole car has left the path");
 }
+
+/// The player's bus asks a light once its middle is within the light's approach distance, as
+/// Omsi.exe's path search measures from the vehicle's position: standing at a stop with its
+/// front 8 m before a light of the default 10 m, a 12 m bus does not ask yet.
+#[test]
+fn the_players_bus_asks_from_its_middle() {
+    let f = Fixture::new();
+    let run = |middle: f64, speed: f32| {
+        let mut t = traffic(&f, road_to_light(120.0));
+        t.lights = vec![program(None)];
+        let p = DVec3::new(0.0, -middle, 0.0);
+        t.tick(0.02, Some((p, 0.0, 6.0, 1.25, speed)));
+        t.lights[0].request[0]
+    };
+    assert!(!run(14.0, 0.0), "standing at a stop, its front 8 m off");
+    assert!(!run(14.0, 8.0), "driving up, its front 8 m off");
+    assert!(run(8.0, 8.0), "its middle 8 m off");
+    assert!(run(6.5, 0.0), "waiting at the line");
+}
