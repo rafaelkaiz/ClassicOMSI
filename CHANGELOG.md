@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **No grass strip between the tram rails of GE-Buerer Straße (Ruhrgebiet)**: a spline profile that asks for a
+  texture the spline does not have is no longer drawn with the ground's grass; Omsi.exe leaves it out. 335 splines of
+  a full install have such a profile, among them every `Meterspur_*` track of Düsseldorf, Wuppertal and the Ruhr.
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
