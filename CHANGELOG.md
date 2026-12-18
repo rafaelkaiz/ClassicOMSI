@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **Faster with AI traffic**: the redrawn displays of vehicles out of sight are uploaded right away instead of the
+  game searching the whole scene every frame for whether they can wait (0.7 ms a frame in openOMSI's measurement).
+  From openOMSI #4937.
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
