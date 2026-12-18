@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **AI trolleybuses throw the wire switches ahead to the way they drive**: a switch the car's lanes pass is set to the
+  wire that follows them and held for 3 s, so the poles stay on the wire the bus drives under instead of a random
+  branch. Switches with `mode fixed` are never touched. Not yet tried on a map with trolleybuses. From openOMSI #4894.
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
