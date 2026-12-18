@@ -268,7 +268,6 @@ struct SettingsPage: View {
 
     private var outside: some View {
         Card("Outside views") {
-            SettingToggle(label: "Camera collisions (outside view)", key: "camera_collision", fallback: true)
             SettingToggle(label: "Driver at the wheel (outside views)", key: "driver", fallback: true)
             SectionTitle("Head tracking").padding(.top, 8)
             SettingToggle(label: "Head tracking (native TrackIR / OpenTrack)", key: "head_tracking")
