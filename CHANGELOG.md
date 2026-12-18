@@ -5,6 +5,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Fixes
+
+- **`$StrToFloat` reads `"200E"` as 200, as Omsi.exe does**: a trailing `e` or `E` without exponent digits counts as
+  exponent 0, so scripts that turn a line such as `200E` or `85E` into a number (the BKK FUTÁR units of Dél-Pest) get
+  the line instead of -1. From openOMSI #4906.
+
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
