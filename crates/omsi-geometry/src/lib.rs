@@ -1109,6 +1109,18 @@ pub fn build_terrain_mesh(t: &Terrain) -> MeshData {
     mesh
 }
 
+/// The ground drawn from above only, as Omsi.exe draws it: every triangle turned to face up
+/// and wound to the content meshes' clockwise front.
+pub fn terrain_one_sided(mesh: &mut MeshData) {
+    for t in mesh.indices.chunks_exact_mut(3) {
+        let [a, b, c] = [t[0], t[1], t[2]].map(|i| mesh.positions[i as usize]);
+        if (b - a).cross(c - a).z > 0.0 {
+            t.swap(1, 2);
+        }
+    }
+    mesh.one_sided = true;
+}
+
 /// Height of the terrain *as drawn* at tile-local metres: the two triangles of each cell
 /// that [`build_terrain_mesh`] makes (diagonal from the cell's (i, j) corner to its
 /// (i+1, j+1) corner, as OMSI splits it), not the bilinear patch `Terrain::sample`
