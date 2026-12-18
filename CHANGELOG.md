@@ -41,6 +41,9 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **Faster with AI traffic**: the redrawn displays of vehicles out of sight are uploaded right away instead of the
+  game searching the whole scene every frame for whether they can wait (0.7 ms a frame in openOMSI's measurement).
+  From openOMSI #4937.
 - **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
   switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
   OMSI); in VR the pointer still turns them with the wheel.
