@@ -570,6 +570,18 @@ impl World {
         }
         let rest = (!terrain.is_empty()).then(|| terrain_rest(mesh, &terrain));
         let src = rest.as_ref().unwrap_or(mesh);
+        let textured = (!st.def.textures.is_empty()
+            && src
+                .ranges
+                .iter()
+                .any(|r| r.2 as usize >= st.def.textures.len()))
+        .then(|| {
+            let mut kept = src.clone();
+            kept.ranges
+                .retain(|r| (r.2 as usize) < st.def.textures.len());
+            kept
+        });
+        let src = textured.as_ref().unwrap_or(src);
         let (road, paint) = split_spline_paint(src, &st.def);
         // Drawn where the map puts it and drawn over the ground by the surfaces'
         // depth bias, as a road wins over flush ground in Omsi.exe. Lifted 8 cm

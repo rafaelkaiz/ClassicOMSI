@@ -10,15 +10,21 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **AI trolleybuses throw the wire switches ahead to the way they drive**: a switch the car's lanes pass is set to the
   wire that follows them and held for 3 s, so the poles stay on the wire the bus drives under instead of a random
   branch. Switches with `mode fixed` are never touched. Not yet tried on a map with trolleybuses. From openOMSI #4894.
+- **`$StrToFloat` reads `"200E"` as 200, as Omsi.exe does**: a trailing `e` or `E` without exponent digits counts as
+  exponent 0, so scripts that turn a line such as `200E` or `85E` into a number (the BKK FUTÁR units of Dél-Pest) get
+  the line instead of -1. From openOMSI #4906.
+- **The platform of GE-Buerer Straße (Ruhrgebiet) keeps its light slabs seen from above**: a road is still drawn over
+  the flush ground beside it, but seen from higher than a driver's eye it no longer comes through a surface lying a
+  centimetre over it (from the free camera, the platform's cobbles under the slabs showed through).
+- **No grass strip between the tram rails of GE-Buerer Straße (Ruhrgebiet)**: a spline profile that asks for a
+  texture the spline does not have is no longer drawn with the ground's grass; Omsi.exe leaves it out. 335 splines of
+  a full install have such a profile, among them every `Meterspur_*` track of Düsseldorf, Wuppertal and the Ruhr.
 
 ## 1.0.2 (1.0 beta 3)
 
 The third beta of ClassicOMSI 1.0: the road and bridge at Markfelderstraße (Ruhrgebiet) and two missing tiles of
 Gladbeck are back, St-Servan's street lamps no longer float in the night sky, the mouse wheel zooms in the cab as in
 OMSI, and the force feedback feels the front wheels.
-
-### Fixes
-
 - **The missing road and bridge at Markfelderstraße (Ruhrgebiet, SB24) are back**: a map file
   saved as big-endian UTF-16 is read, as OMSI reads it. Ruhrgebiet's `tile_-61_43.map` is one, and the
   whole tile was read empty: no streets, no objects. Reported in openOMSI #2136.
@@ -38,6 +44,9 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **Faster with AI traffic**: the redrawn displays of vehicles out of sight are uploaded right away instead of the
+  game searching the whole scene every frame for whether they can wait (0.7 ms a frame in openOMSI's measurement).
+  From openOMSI #4937.
 - **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
   switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
   OMSI); in VR the pointer still turns them with the wheel.
