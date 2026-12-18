@@ -260,16 +260,9 @@ impl App {
                 // taken in the bus's own frame each frame, as in Omsi.exe (`cam_approach`); the bus's
                 // motion and the head go on top afterwards, so nothing of the last frame's picture is
                 // needed.
-                let mut cam = self.blend_cab_camera(cam, prev_cam, head_look, zoom, &finish, dt);
-                let Some(p) = self.player.as_mut() else {
+                let cam = self.blend_cab_camera(cam, prev_cam, head_look, zoom, &finish, dt);
+                if self.player.is_none() {
                     return;
-                };
-                if self.view == "outside" && self.settings.camera_collision {
-                    if let Some(w) = self.world.as_ref() {
-                        cam = p.camera_clipped(cam, w, self.cam.orbit, dt);
-                    }
-                } else {
-                    p.arm.reset();
                 }
                 self.camera = Some(cam);
             }

@@ -531,50 +531,6 @@ impl World {
             .retain(|_, t| t.as_ref().map(|t| Arc::strong_count(t) > 1).unwrap_or(true));
     }
 
-    /// The placed objects that stop the outside camera and may reach into the rectangle
-    /// `lo`..`hi` of the ground plane (with their types, which are alive while a tile uses
-    /// them).
-    pub fn camera_blockers(
-        &self,
-        lo: DVec2,
-        hi: DVec2,
-    ) -> Vec<(Arc<ObjectType>, crate::camera_arm::Blocker)> {
-        let ts = tile_size();
-        // an object is kept with the tile its origin stands in, but a big one (a school, a
-        // supermarket) reaches well into the next: the tiles around are looked at as well
-        let (x0, x1) = (
-            ((lo.x - ts) / ts).floor() as i32,
-            ((hi.x + ts) / ts).floor() as i32,
-        );
-        let (y0, y1) = (
-            ((lo.y - ts) / ts).floor() as i32,
-            ((hi.y + ts) / ts).floor() as i32,
-        );
-        let states = self.tile_state.lock();
-        let mut out = Vec::new();
-        for ty in y0..=y1 {
-            for tx in x0..=x1 {
-                let Some(s) = states.get(&(tx, ty)) else {
-                    continue;
-                };
-                for b in &s.blockers {
-                    let r = b.radius;
-                    if b.pos.x + r < lo.x
-                        || b.pos.x - r > hi.x
-                        || b.pos.y + r < lo.y
-                        || b.pos.y - r > hi.y
-                    {
-                        continue;
-                    }
-                    if let Some(t) = b.ty.upgrade() {
-                        out.push((t, b.clone()));
-                    }
-                }
-            }
-        }
-        out
-    }
-
     /// Rebuild the world's lists (stops, obstacles, lights, lamps) from the loaded tiles.
     pub fn refresh_tile_lists(&self) {
         let t0 = std::time::Instant::now();

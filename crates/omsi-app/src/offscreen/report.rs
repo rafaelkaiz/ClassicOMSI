@@ -168,8 +168,7 @@ impl Offscreen<'_> {
                 self.click_test(&mut player, spec);
             }
             if args.cam.is_none() && args.view != "free" && args.follow.is_none() {
-                self.camera =
-                    player_view(args, &self.settings, &mut player, &self.camera, &self.world);
+                self.camera = player_view(args, &self.settings, &mut player, &self.camera);
             }
             vehicle_camera(&player, &mut self.camera);
             // the driver at the wheel, as the window has him every frame (not posed, he was

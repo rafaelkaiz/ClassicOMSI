@@ -484,7 +484,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     if (mode > 1.5 && min(material.emissive.r, min(material.emissive.g, material.emissive.b)) > 0.99 && material.emissive.w < 1.5) {
         a = encoded_blend_alpha(rgb, a, light);
     }
-    if (RICH && material.emissive.w > 0.5 && material.emissive.w < 1.5) {
+    if (RICH && material.emissive.w > 0.5 && material.emissive.w < 1.5 && a > 0.5 / 255.0) {
         // a pane in the rain without a film of its own (`pane_rain`): the traffic's windows
         let g = pane_rain(in.world, in.local, in.normal);
         if (g.cover > 0.001 || g.veil > 0.001 || g.mist > 0.001) {

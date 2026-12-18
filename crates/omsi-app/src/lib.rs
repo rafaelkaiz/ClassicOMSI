@@ -42,7 +42,6 @@ use omsi_soundscape::ambience;
 mod soundscape;
 use omsi_career::career;
 use omsi_input::describe;
-use omsi_scene::camera_arm;
 pub(crate) use omsi_scene::editor;
 use omsi_scene::wheel_surface;
 #[rustfmt::skip]

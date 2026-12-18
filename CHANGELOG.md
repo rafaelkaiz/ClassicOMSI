@@ -9,9 +9,18 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The ground is no longer drawn from below**: seen from under the map, as the outside camera now can be, the terrain
   is not drawn, as in OMSI 2 - the sky, the buildings and the bus show instead of the underside of the grass.
-
-### Fixes
-
+- **No wet pane over the roof of the MZKP SOR NBG 12 in the rain**: the rain laid on a pane without a rain layer of its own
+  no longer shows where the pane is fully transparent. The bus hides its rolled-up blinds behind such an invisible pane;
+  in the rain it showed as a wet strip over the roof, while OMSI 2 draws nothing there.
+- **The sun follows a map's `timezone.txt` as in OMSI 2**: a missing `[timezone]` means UTC+1 (it was UTC+0, an hour
+  off), and a time zone without `[location]` keeps Spandau's place instead of a longitude made up from the zone. A map
+  such as Caxias City (UTC−3, no `[location]`) is now dark in the late afternoon, as in OMSI 2.
+- **AI trolleybuses throw the wire switches ahead to the way they drive**: a switch the car's lanes pass is set to the
+  wire that follows them and held for 3 s, so the poles stay on the wire the bus drives under instead of a random
+  branch. Switches with `mode fixed` are never touched. Not yet tried on a map with trolleybuses. From openOMSI #4894.
+- **`$StrToFloat` reads `"200E"` as 200, as Omsi.exe does**: a trailing `e` or `E` without exponent digits counts as
+  exponent 0, so scripts that turn a line such as `200E` or `85E` into a number (the BKK FUTÁR units of Dél-Pest) get
+  the line instead of -1. From openOMSI #4906.
 - **The platform of GE-Buerer Straße (Ruhrgebiet) keeps its light slabs seen from above**: a road is still drawn over
   the flush ground beside it, but seen from higher than a driver's eye it no longer comes through a surface lying a
   centimetre over it (from the free camera, the platform's cobbles under the slabs showed through).
@@ -43,6 +52,12 @@ OMSI, and the force feedback feels the front wheels.
 
 ### Changes
 
+- **The outside camera (F3) moves as in OMSI 2**: it turns all the way round the bus, under it as well, and goes through
+  the ground, buildings and objects instead of pulling in towards the bus. The "Camera collisions" option is gone with
+  it. Space (centre all views) and Home turn it straight again but keep how far out it was zoomed, as OMSI 2 does.
+- **Faster with AI traffic**: the redrawn displays of vehicles out of sight are uploaded right away instead of the
+  game searching the whole scene every frame for whether they can wait (0.7 ms a frame in openOMSI's measurement).
+  From openOMSI #4937.
 - **The mouse wheel always zooms in the cab, as in OMSI**: also with the cursor over a switch or a
   switch held down. It no longer turns the switch under the cursor (they turn by dragging, as in
   OMSI); in VR the pointer still turns them with the wheel.

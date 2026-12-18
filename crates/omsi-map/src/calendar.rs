@@ -108,7 +108,10 @@ impl TimeZone {
         Ok(Self::parse(&f))
     }
     pub fn parse(f: &CfgFile) -> TimeZone {
-        let mut t = TimeZone::default();
+        let mut t = TimeZone {
+            offset_hours: 1.0,
+            ..TimeZone::default()
+        };
         let mut r = f.reader();
         while let Some(k) = r.next_keyword() {
             match k.as_str() {
@@ -145,6 +148,15 @@ mod tests {
         ));
         assert_eq!(tz.offset_hours, -3.0);
         assert_eq!(tz.lat_lon(), Some((-12.91, -38.33)));
+    }
+
+    #[test]
+    fn a_file_without_timezone_keeps_utc_plus_one() {
+        let tz = TimeZone::parse(&CfgFile::from_str(
+            "timezone.txt",
+            "[location]\n39.9\n116.4\n",
+        ));
+        assert_eq!(tz.offset_hours, 1.0);
     }
 
     #[test]
