@@ -163,7 +163,6 @@ impl SceneBase {
         bias: i32,
         alpha_to_coverage: bool,
         pbr: bool,
-        dirt: bool,
         samples: u32,
         film: bool,
     ) -> wgpu::RenderPipeline {
@@ -180,7 +179,6 @@ impl SceneBase {
         // only when off (they default to on): wgpu's GL program cache keys on the constants in
         // HashMap order, so each extra one made ANGLE recompile identical programs (#4580)
         .chain((!pbr).then_some(("RICH", 0.0)))
-        .chain((!dirt).then_some(("DIRT", 0.0)))
         .chain(film.then_some(("FILM", 1.0)))
         .collect();
         if crate::gl_backend() {
@@ -253,24 +251,22 @@ impl SceneBase {
         )
     }
 
-    pub(crate) const PIPELINES: usize = PIPE_KINDS as usize * 16;
+    pub(crate) const PIPELINES: usize = PIPE_KINDS as usize * PIPE_VARIANTS as usize;
 
     /// Whether the pipeline at `index` is compiled with its own shader: the one with the PBR
-    /// code and the road dirt always; those without the PBR code (see `pipe_code`), with and
-    /// without the road dirt, only where `plain` (not on GL, see `plain_variants`) and the
+    /// code always; those without it (see `pipe_code`) only where `plain` (not on GL, see `plain_variants`) and the
     /// kind shades (not the depth-only surface kind). The other slots share
     /// their `twin_of`.
     pub(crate) fn compiled_at(index: usize, plain: bool) -> bool {
         let pipe = index as u8;
-        let bits = pipe & (PIPE_PLAIN | PIPE_DIRT);
-        bits == PIPE_DIRT || (plain && pipe_kind(pipe) != PIPE_SURFACE_DEPTH && bits != 0)
+        pipe & PIPE_PLAIN == 0 || (plain && pipe_kind(pipe) != PIPE_SURFACE_DEPTH)
     }
 
     pub(crate) fn twin_of(index: usize) -> usize {
-        index & !(PIPE_PLAIN as usize) | PIPE_DIRT as usize
+        index & !(PIPE_PLAIN as usize)
     }
 
-    /// The pipeline at `index` of the ones per `pipe_code` (kind, then road dirt, plain, culled,
+    /// The pipeline at `index` of the ones per `pipe_code` (kind, then plain, culled,
     /// then surface bias): the kind decides blending and the depth write.
     pub(crate) fn pipeline_at_for(
         &self,
@@ -282,9 +278,8 @@ impl SceneBase {
         film: bool,
     ) -> wgpu::RenderPipeline {
         let kind = pipe_kind(index as u8);
-        let (no_pbr, dirt, cull, surface) = (
+        let (no_pbr, cull, surface) = (
             index & PIPE_PLAIN as usize != 0,
-            index & PIPE_DIRT as usize != 0,
             index & 2 != 0,
             index & 1 != 0,
         );
@@ -305,7 +300,6 @@ impl SceneBase {
             if surface { self.bias } else { 0 },
             kind == PIPE_ALPHA_TEST,
             !no_pbr,
-            dirt,
             samples,
             film,
         )

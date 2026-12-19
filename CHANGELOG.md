@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No frost on the windows**: the "Frosted windows" setting, off by default, is gone; OMSI 2 has none.
 - **The view no longer sways by itself at a standstill**: the "Head sway at a standstill" and "Sway pace" settings, off
   by default, are gone.
+- **The vehicles show their own dirt as in OMSI 2**: the "Road dirt on the vehicles" setting is gone, with its `.bus` and
+  model keywords (`[procedural_dirt_*]`, `[matl_nodirt]`), which are skipped now.
 
 ## 1.0.3 (1.0 beta 4)
 

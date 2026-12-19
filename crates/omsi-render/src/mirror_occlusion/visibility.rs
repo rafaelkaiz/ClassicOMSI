@@ -556,14 +556,14 @@ mod tests {
 
     #[test]
     fn translucent_depth_is_not_a_visibility_proof() {
-        assert!(uncertain_depth(PIPE_BLEND * 16));
-        assert!(uncertain_depth(PIPE_SURFACE_DEPTH * 16));
-        assert!(!uncertain_depth(PIPE_OPAQUE * 16));
-        assert!(!uncertain_depth(PIPE_ALPHA_TEST * 16));
-        assert!(!uncertain_depth(PIPE_BLEND_NO_WRITE * 16));
-        assert!(opaque_unbiased(PIPE_OPAQUE * 16 + PIPE_PLAIN));
-        assert!(!opaque_unbiased(PIPE_OPAQUE * 16 + 1));
-        assert!(!opaque_unbiased(PIPE_ALPHA_TEST * 16));
+        assert!(uncertain_depth(PIPE_BLEND * PIPE_VARIANTS));
+        assert!(uncertain_depth(PIPE_SURFACE_DEPTH * PIPE_VARIANTS));
+        assert!(!uncertain_depth(PIPE_OPAQUE * PIPE_VARIANTS));
+        assert!(!uncertain_depth(PIPE_ALPHA_TEST * PIPE_VARIANTS));
+        assert!(!uncertain_depth(PIPE_BLEND_NO_WRITE * PIPE_VARIANTS));
+        assert!(opaque_unbiased(PIPE_OPAQUE * PIPE_VARIANTS + PIPE_PLAIN));
+        assert!(!opaque_unbiased(PIPE_OPAQUE * PIPE_VARIANTS + 1));
+        assert!(!opaque_unbiased(PIPE_ALPHA_TEST * PIPE_VARIANTS));
     }
     #[test]
     fn depth_visibility_changes_reject_the_previous_context() {

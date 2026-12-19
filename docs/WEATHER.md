@@ -89,8 +89,8 @@ warm, dry air, in sunshine and in wind, slower under cloud, at night and in damp
 day (15 °C, 60 % humidity, a light wind, some sun) dries a soaked road in about twenty minutes; a
 summer noon in under ten; a damp, cloudy night takes hours. At 0 °C and below the water stays and
 freezes (black ice). Melting snow leaves the road wet. Drying follows the game's clock: it stops
-while paused and speeds up with the time speed. The puddles, the tyres' spray, the road dirt on
-the vehicles, the grip and the tyre sounds all follow how wet the road is.
+while paused and speeds up with the time speed. The puddles, the tyres' spray, the
+grip and the tyre sounds all follow how wet the road is.
 
 With `OMSI_DEBUG_RAIN=1` the log shows the road's wetness every ten seconds of game time, and how
 long the weather of the moment takes to dry it.

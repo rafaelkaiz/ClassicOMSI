@@ -356,9 +356,6 @@ pub struct MaterialExtra {
     /// `[matl_emissive]` (ClassicOMSI, see `EmissionLight`); None: the slot gives off no light
     /// of its own beyond OMSI's.
     pub emission: Option<EmissionLight>,
-    /// `[matl_nodirt]` (ClassicOMSI): the slot takes none of the road dirt (`params2.w` bit 32,
-    /// see 11_vehicle_dirt.wgsl).
-    pub no_dirt: bool,
 }
 
 /// The textures a material's bind group samples.
@@ -972,12 +969,10 @@ impl Renderer {
                 moisture,
                 // bit 1: a [matl_envmap_mask]; bit 2: a [matl_transmap]; bit 4: a vehicle's
                 // part that may be metal; bit 8: a body, never foliage; bit 16: the active
-                // night texture supplies a clear vehicle material's coverage; bit 32: no road
-                // dirt (`[matl_nodirt]`)
+                // night texture supplies a clear vehicle material's coverage
                 (if env_mask.is_some() { 1.0 } else { 0.0 })
                     + (extra.transmap_declared || transmap.is_some()) as u32 as f32 * 2.0
                     + (extra.metal_ok as u32 * 4 + extra.solid as u32 * 8) as f32
-                    + if extra.no_dirt { 32.0 } else { 0.0 }
                     + if extra.night_alpha
                         && alpha == AlphaMode::Blend
                         && nightmap.is_some()

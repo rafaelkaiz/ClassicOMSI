@@ -122,7 +122,7 @@ mod tests {
             batch(0, 2),
             batch(0, 3),
             batch(0, 4),
-            batch(PIPE_ALPHA_TEST * 16, 5),
+            batch(PIPE_ALPHA_TEST * PIPE_VARIANTS, 5),
         ];
         bands.reorder(&[0, 1, 2, 3, 4, 5], &mut batches, false);
         assert_eq!(batches.map(|b| b.mesh), [1, 0, 2, 4, 3, 5]);

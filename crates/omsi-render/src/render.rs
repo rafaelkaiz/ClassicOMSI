@@ -1169,12 +1169,9 @@ impl Renderer {
     }
 }
 
-/// The presenting passes' sampler, the vehicles' road dirt and the storm's lightning.
+/// The presenting passes' sampler and the storm's lightning.
 pub(crate) struct ToneMapping {
     pub(crate) post_sampler: wgpu::Sampler,
-
-    /// The vehicles' road dirt (`write_vehicle_dirt`).
-    pub(crate) dirt_buf: wgpu::Buffer,
 
     /// The thunderstorm's flashes (`Lightning`) and the strikes the sound has not yet taken.
     pub(crate) lightning: crate::lighting::Lightning,

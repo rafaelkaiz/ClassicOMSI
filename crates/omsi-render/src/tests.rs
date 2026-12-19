@@ -577,10 +577,10 @@ fn terrain_paint_fast_path_preserves_composition() {
                 .unwrap();
             let pp = &mut renderer.pass;
             let mut saved = Vec::new();
-            for (no_pbr, dirt) in [(false, true), (true, false), (true, true)] {
+            for no_pbr in [false, true] {
                 for (cull, surface) in [(false, false), (false, true), (true, false), (true, true)]
                 {
-                    let slot = |kind| pipe_code(kind, no_pbr, dirt, cull, surface) as usize;
+                    let slot = |kind| pipe_code(kind, no_pbr, cull, surface) as usize;
                     let original = pp.pipelines[slot(PIPE_BLEND_NO_WRITE)].clone();
                     let paint = slot(PIPE_TERRAIN_PAINT);
                     saved.push((paint, std::mem::replace(&mut pp.pipelines[paint], original)));
