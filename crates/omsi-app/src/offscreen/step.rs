@@ -1234,7 +1234,6 @@ impl Offscreen<'_> {
             ref mut spray,
             ref mut cabin_air,
             ref mut wetness,
-            ref renderer,
             ref traffic,
             ref player,
             ref camera,
@@ -1312,23 +1311,6 @@ impl Offscreen<'_> {
             *wetness,
             &air,
             0.0,
-        );
-        let (v, eye) = (
-            omsi_scene::road_snow::vehicles(
-                player.as_ref().map(|p| &p.vehicle),
-                traffic.as_deref(),
-            ),
-            player
-                .as_ref()
-                .map_or(camera.position, |p| p.vehicle.position),
-        );
-        omsi_scene::road_snow::frame(
-            renderer,
-            dt,
-            Some(weather),
-            eye,
-            traffic.as_ref().map(|t| &t.net),
-            &v,
         );
     }
 

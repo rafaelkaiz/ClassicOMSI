@@ -25,7 +25,6 @@ pub enum ProfKey {
     LightsAtlas,
     LightsCollect,
     LightsRain,
-    LightsSnow,
     LightsSoundscape,
     LightsSpray,
     Limiter,
@@ -73,7 +72,7 @@ pub enum ProfKey {
 
 impl ProfKey {
     /// Every key, in the order of their names.
-    pub const ALL: [ProfKey; 61] = {
+    pub const ALL: [ProfKey; 60] = {
         use ProfKey::*;
         [
             Acquire,
@@ -93,7 +92,6 @@ impl ProfKey {
             LightsAtlas,
             LightsCollect,
             LightsRain,
-            LightsSnow,
             LightsSoundscape,
             LightsSpray,
             Limiter,
@@ -161,7 +159,6 @@ impl ProfKey {
             LightsAtlas => "lights.atlas",
             LightsCollect => "lights.collect",
             LightsRain => "lights.rain",
-            LightsSnow => "lights.snow",
             LightsSoundscape => "lights.soundscape",
             LightsSpray => "lights.spray",
             Limiter => "limiter",

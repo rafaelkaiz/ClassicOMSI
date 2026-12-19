@@ -44,7 +44,6 @@ file 1563 crates/omsi-o3d/src/xfile.rs
 file 1615 crates/omsi-render/src/resources/textures.rs
 file 2097 crates/omsi-render/src/tests.rs
 file 1876 crates/omsi-scene/src/props.rs
-file 1540 crates/omsi-scene/src/road_snow.rs
 file 2075 crates/omsi-scene/src/tests.rs
 file 1534 crates/omsi-scene/src/window_wipers.rs
 file 1625 crates/omsi-sim/src/ai_traffic/junctions.rs

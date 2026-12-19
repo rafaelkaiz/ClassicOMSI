@@ -226,24 +226,6 @@ fn the_reflections_are_a_strength_and_older_files_read_as_on_or_off() {
     );
 }
 
-/// Accumulated snow should be opt-in in a new install,
-/// without overriding existing player selections or switching on with a quality preset.
-#[test]
-fn expensive_effects_default_off_and_manual_choices_survive() {
-    let defaults = settings_from_text(None);
-    assert_eq!(defaults["road_snow"], false);
-    for (name, preset) in graphics_presets() {
-        assert!(
-            preset.get("road_snow").is_none(),
-            "{name}: changing presets must not re-enable snow"
-        );
-    }
-    let enabled = settings_from_text(Some("road_snow=1\n"));
-    let saved = settings_to_text(&enabled, None);
-    let restored = settings_from_text(Some(&saved));
-    assert_eq!(restored["road_snow"], true);
-}
-
 #[test]
 fn traffic_brightness_survives_launcher_roundtrip_and_profiles() {
     let mut settings = settings_from_text(Some("traffic_headlights=1.6\n"));

@@ -717,7 +717,6 @@ pub(crate) fn picture_lighting(
         .unwrap_or_default()
         - weather.map(crate::rain::weather_wind).unwrap_or_default();
     lighting.animation_time = Some(animation_time);
-    omsi_scene::road_snow::light(&mut lighting, settings.road_snow);
     lighting
 }
 
