@@ -314,15 +314,24 @@ impl WindowWipers {
                     .and_then(|data| film_points_in_cab(&data, p.slot, None))
             })
             .collect();
-        let layers: Vec<(usize, &[Vec3], [f32; 4])> = films
+        let outward = |mesh: usize, slot: usize| {
+            let data = vehicle.ty.mesh_data(mesh)?;
+            film_faces_out(&data, slot, vehicle.mesh_transforms[mesh])
+        };
+        let layers: Vec<Layer> = films
             .iter()
-            .map(|f| (f.mesh, f.points.as_slice(), f.bounds))
-            .chain(
-                snow_panes
-                    .iter()
-                    .zip(&pane_points)
-                    .filter_map(|(p, pts)| pts.as_ref().map(|(v, b)| (p.mesh, v.as_slice(), *b))),
-            )
+            .map(|f| {
+                (
+                    f.mesh,
+                    f.points.as_slice(),
+                    f.bounds,
+                    outward(f.mesh, f.slot),
+                )
+            })
+            .chain(snow_panes.iter().zip(&pane_points).filter_map(|(p, pts)| {
+                let (points, bounds) = pts.as_ref()?;
+                Some((p.mesh, points.as_slice(), *bounds, outward(p.mesh, p.slot)))
+            }))
             .collect();
         let mut under = under_layers(&layers, &vehicle.mesh_transforms).into_iter();
         for film in &mut films {
@@ -841,6 +850,31 @@ fn film_points(data: &MeshData, slot: usize) -> Option<(Vec<Vec3>, [f32; 4])> {
     film_points_in_cab(data, slot, None)
 }
 
+/// A film's mesh, its points on the pane's grid, their bounds (`film_points_in_cab`) and whether
+/// it faces out of the vehicle (`film_faces_out`).
+type Layer<'a> = (usize, &'a [Vec3], [f32; 4], Option<bool>);
+
+/// Whether the slot's glass faces away from the vehicle's middle; none if it shows from both sides.
+fn film_faces_out(data: &MeshData, slot: usize, to_vehicle: glam::Mat4) -> Option<bool> {
+    if !data.one_sided {
+        return None;
+    }
+    let out: f32 = data
+        .ranges
+        .iter()
+        .filter(|r| r.2 as usize == slot)
+        .flat_map(|&(start, count, _)| {
+            data.indices[start as usize..(start + count) as usize].chunks_exact(3)
+        })
+        .map(|i| {
+            let [a, b, c] =
+                [i[0], i[1], i[2]].map(|v| to_vehicle.transform_point3(data.positions[v as usize]));
+            (b - a).cross(c - a).truncate().dot((a + b + c).truncate())
+        })
+        .sum();
+    Some(out > 0.0)
+}
+
 /// Which of the rain films' layers lie under another one. A bus's glass is often two meshes,
 /// its outer face and its inner one, each with its films, and the two split the glass into
 /// their slots each their own way (the EN92's windscreen: the wipers' fields on the outer
@@ -849,10 +883,9 @@ fn film_points(data: &MeshData, slot: usize) -> Option<(Vec<Vec3>, [f32; 4])> {
 /// every edge where they split the glass differently - straight seams over the windscreen.
 /// The snow lies once, on the outer face. A layer is under when most of its glass has
 /// another layer's within five centimetres in front of it (further from the vehicle's
-/// middle along the pane's depth), or at the same depth on a layer listed before it.
-/// `layers`: each one's mesh, its points on the pane's grid and their bounds
-/// (`film_points_in_cab`).
-fn under_layers(layers: &[(usize, &[Vec3], [f32; 4])], transforms: &[glam::Mat4]) -> Vec<bool> {
+/// middle along the pane's depth), or at the same depth on a layer listed before it, and is
+/// seen from the same side: of two one-sided faces back to back each shows on its own.
+fn under_layers(layers: &[Layer], transforms: &[glam::Mat4]) -> Vec<bool> {
     let world = |mesh: usize| {
         transforms
             .get(mesh)
@@ -862,13 +895,17 @@ fn under_layers(layers: &[(usize, &[Vec3], [f32; 4])], transforms: &[glam::Mat4]
     layers
         .iter()
         .enumerate()
-        .map(|(i, &(mi, pi, bi))| {
+        .map(|(i, &(mi, pi, bi, fi))| {
             let to_vehicle = world(mi);
             let others: Vec<(usize, glam::Mat4, glam::Mat4, &[Vec3], [f32; 4])> = layers
                 .iter()
                 .enumerate()
-                .filter(|&(j, &(_, _, bj))| j != i && (bj[2] < 0.0) == (bi[2] < 0.0))
-                .map(|(j, &(mj, pj, bj))| (j, world(mj).inverse() * to_vehicle, world(mj), pj, bj))
+                .filter(|&(j, &(_, _, bj, fj))| {
+                    j != i && (bj[2] < 0.0) == (bi[2] < 0.0) && (fj.is_none() || fj == fi)
+                })
+                .map(|(j, &(mj, pj, bj, _))| {
+                    (j, world(mj).inverse() * to_vehicle, world(mj), pj, bj)
+                })
                 .collect();
             if others.is_empty() {
                 return false;

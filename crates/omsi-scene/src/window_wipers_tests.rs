@@ -366,3 +366,35 @@ fn manual_snow_removal_clears_snow_pane_cover() {
     wipers.clear_snow();
     assert_eq!(wipers.snow_pane_cover, 0.0);
 }
+
+#[test]
+fn glass_seen_from_one_side_is_under_only_a_layer_seen_from_that_side() {
+    let pane = |indices: Vec<u32>, one_sided: bool| MeshData {
+        positions: [Vec3::ZERO, Vec3::X, Vec3::Z, Vec3::X + Vec3::Z]
+            .map(|p| p + Vec3::Y * 5.0)
+            .to_vec(),
+        indices,
+        ranges: vec![(0, 6, 0)],
+        one_sided,
+        ..Default::default()
+    };
+    let (one, other) = (vec![0, 1, 2, 1, 3, 2], vec![0, 2, 1, 1, 2, 3]);
+    let under = |panes: [MeshData; 2]| {
+        let films: Vec<_> = panes.iter().map(|d| film_points(d, 0).unwrap()).collect();
+        let layers: Vec<Layer> = panes
+            .iter()
+            .zip(&films)
+            .enumerate()
+            .map(|(i, (d, (p, b)))| {
+                let out = film_faces_out(d, 0, glam::Mat4::IDENTITY);
+                (i, p.as_slice(), *b, out)
+            })
+            .collect();
+        under_layers(&layers, &[glam::Mat4::IDENTITY; 2])
+    };
+    let (a, b) = (one.clone(), other.clone());
+    assert_eq!(under([pane(a, true), pane(b, true)]), [false, false]);
+    let (a, b) = (one.clone(), one.clone());
+    assert_eq!(under([pane(a, true), pane(b, true)]), [false, true]);
+    assert_eq!(under([pane(one, false), pane(other, false)]), [false, true]);
+}
