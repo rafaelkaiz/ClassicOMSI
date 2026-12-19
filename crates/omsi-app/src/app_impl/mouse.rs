@@ -732,7 +732,6 @@ impl App {
             }
             return;
         }
-        let precise_release = self.vr_active() && matches!(self.view.as_str(), "driver" | "pax");
         let ray = self
             .camera
             .as_ref()
@@ -823,12 +822,7 @@ impl App {
                     self.input.dragging = false;
                     return;
                 }
-                self.input.dragging = if precise_release {
-                    p.click_precise(o, d, spread)
-                } else {
-                    p.click(o, d, spread)
-                }
-                .is_some();
+                self.input.dragging = p.click(o, d, spread).is_some();
             } else {
                 if let Some((page, u, v)) = self.input.html_pressed.take() {
                     let (u, v) = p
@@ -853,8 +847,6 @@ impl App {
                 }
                 if self.input.dragging && self.input.buttons_held.1 {
                     p.release_keeping();
-                } else if precise_release {
-                    p.release_precise();
                 } else {
                     p.release();
                 }

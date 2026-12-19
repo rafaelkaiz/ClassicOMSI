@@ -774,7 +774,6 @@ fn new_player(
         sounds: None,
         pressed_mesh: None,
         press_info: (true, 0.0),
-        auto_drag: None,
         pressed_trailer_mesh: None,
         unframed_click: None,
         occlude_controls: false,

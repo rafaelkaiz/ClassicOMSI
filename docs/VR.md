@@ -163,7 +163,7 @@ See [Environment variables](DEBUG_FLAGS.md) for the rest.
 - The VR pointer keeps a mouse offset within the headset image. Drawing and picking use the same cropped eye ray, including pending mouse input. Surface hits supply depth only.
 - Head movement does not turn a held dial or reset the mouse idle time. Cursor-warp events add no movement.
 - The pointer hides after ten idle seconds and returns with mouse movement or a menu transition.
-- A VR interruption releases held controls at their current values and stops automatic motion with its authored stop event. Desktop release, Escape, missed clicks and wheel notches keep the existing automatic endpoint behaviour.
+- A VR interruption releases held controls at their current values.
 - VR hover refresh also follows head motion; it may refresh the cabin surface ray every six frames.
 - The line-and-tour menu's details pane uses the same 760-pixel width threshold as on the desktop.
 

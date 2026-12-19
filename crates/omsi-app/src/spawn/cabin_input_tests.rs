@@ -61,32 +61,30 @@ fn player() -> Player {
 }
 
 #[test]
-fn precise_release_retains_short_drag_and_fires_button_off_once() {
+fn release_retains_short_drag_and_fires_button_off_once() {
     let mut player = player();
     player.drag(0.0, 0.5);
-    player.release_precise();
+    player.release();
     assert!((player.vehicle.var("value").unwrap() - 0.405).abs() < 1e-6);
     assert_eq!(player.vehicle.var("releases"), Some(1.0));
-    assert!(player.auto_drag.is_none());
     assert!(player.pressed_mesh.is_none());
-    player.release_precise();
+    player.release();
     assert_eq!(player.vehicle.var("releases"), Some(1.0));
 }
 
 #[test]
-fn desktop_click_keeps_endpoint_fallback_and_precise_cancel_stops_it() {
+fn a_click_on_a_drag_control_leaves_it_where_it_is() {
     let mut player = player();
     player.release();
-    assert!(player.auto_drag.is_some());
-    player.vehicle.host.mouse = (0.0, 5.0);
-    player.release_precise();
-    assert!(player.auto_drag.is_none());
-    assert_eq!(player.vehicle.host.mouse, (0.0, 0.0));
-    assert_eq!(player.vehicle.var("releases"), Some(2.0));
+    for _ in 0..50 {
+        player.vehicle.update_scripts_only(0.02);
+    }
+    assert_eq!(player.vehicle.var("value"), Some(0.4));
+    assert_eq!(player.vehicle.var("releases"), Some(1.0));
 }
 
 #[test]
-fn desktop_escape_finishes_pending_drag_and_keeps_endpoint_fallback() {
+fn escape_finishes_a_pending_drag() {
     use clap::Parser;
     let mut app = crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
     app.player = Some(player());
@@ -96,7 +94,6 @@ fn desktop_escape_finishes_pending_drag_and_keeps_endpoint_fallback() {
     app.open_game_menu();
     let player = app.player.as_ref().unwrap();
     assert!(player.pressed_mesh.is_none());
-    assert!(player.auto_drag.is_some());
     assert!((player.vehicle.var("value").unwrap() - 0.405).abs() < 1e-6);
     assert_eq!(player.vehicle.var("releases"), Some(1.0));
     assert!(!app.input.dragging);
@@ -104,75 +101,6 @@ fn desktop_escape_finishes_pending_drag_and_keeps_endpoint_fallback() {
     assert_eq!(app.input.buttons_held, (false, false));
     app.close_game_menu();
     assert!(!app.input.dragging);
-}
-
-fn automatically_moving_control() -> Player {
-    let mut p = player();
-    p.release();
-    assert!(p.auto_drag.is_some());
-    p
-}
-
-#[test]
-fn desktop_escape_preserves_an_auto_drag_until_it_finishes() {
-    use clap::Parser;
-    let mut app = crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
-    app.player = Some(automatically_moving_control());
-    app.open_game_menu();
-    assert!(app.player.as_ref().unwrap().auto_drag.is_some());
-    app.close_game_menu();
-    let p = app.player.as_mut().unwrap();
-    for _ in 0..250 {
-        p.tick_auto_drag(0.01);
-    }
-    assert!(p.auto_drag.is_none());
-    assert!(p.vehicle.var("value").unwrap() > 0.95);
-}
-
-#[test]
-fn a_missed_desktop_click_keeps_auto_drag_but_a_vr_click_stops_it() {
-    let mut p = automatically_moving_control();
-    let origin = p.vehicle.position;
-    assert!(p.click(origin, Vec3::Z, 0.0).is_none());
-    assert!(p.auto_drag.is_some());
-    assert!(p.click_precise(origin, Vec3::Z, 0.0).is_none());
-    assert!(p.auto_drag.is_none());
-    assert_eq!(p.vehicle.var("releases"), Some(2.0));
-}
-
-#[test]
-fn wheel_over_another_switch_preserves_desktop_auto_drag_and_cancels_it_in_vr() {
-    let mut p = automatically_moving_control();
-    let ty = Arc::make_mut(&mut p.vehicle.ty);
-    ty.model.meshes[0].mouse_event = Some("other_switch".into());
-    ty.meshes[0].data.positions = vec![
-        Vec3::new(-0.5, 1.0, -0.5),
-        Vec3::new(0.5, 1.0, -0.5),
-        Vec3::new(0.0, 1.0, 0.5),
-    ];
-    ty.meshes[0].data.indices = vec![0, 1, 2];
-    ty.meshes[0].data.ranges = vec![(0, 3, 0)];
-    let origin = p.vehicle.position;
-    let direction = p.vehicle.body_rotation().transform_vector3(Vec3::Y);
-    assert_eq!(p.pick(origin, direction, 0.0), Some(0));
-    p.wheel(origin, direction, 0.0, 40.0);
-    assert!(p.auto_drag.is_some());
-    p.wheel_precise(origin, direction, 0.0, 40.0);
-    assert!(p.auto_drag.is_none());
-}
-
-#[test]
-fn vr_menu_release_keeps_a_short_drag_and_stops_automatic_motion() {
-    let mut p = player();
-    p.drag(0.0, 0.5);
-    p.release_for_menu(true);
-    assert!((p.vehicle.var("value").unwrap() - 0.405).abs() < 1e-6);
-    assert!(p.auto_drag.is_none());
-    assert!(p.pressed_mesh.is_none());
-    let mut moving = automatically_moving_control();
-    moving.release_for_menu(true);
-    assert!(moving.auto_drag.is_none());
-    assert_eq!(moving.vehicle.var("releases"), Some(2.0));
 }
 
 #[test]
@@ -266,16 +194,6 @@ fn clicking_control_shared_by_two_meshes_toggles_both_model_only_variables_both_
     assert_eq!(player.vehicle.var("sched"), Some(0.0));
     assert_eq!(player.vehicle.var("sched1"), Some(0.0));
     assert_eq!(player.vehicle.var("script_var"), Some(0.42));
-
-    for target in [1.0, 0.0] {
-        player.pressed_mesh = Some(0);
-        player.press_info = (false, 0.0);
-        player.release_precise();
-        assert_eq!(player.vehicle.var("sched"), Some(target));
-        assert_eq!(player.vehicle.var("sched1"), Some(target));
-        assert_eq!(player.vehicle.var("script_var"), Some(0.42));
-        assert!(player.auto_drag.is_none());
-    }
 }
 
 #[test]

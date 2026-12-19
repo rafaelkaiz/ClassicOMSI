@@ -1,5 +1,4 @@
-//! The mouse in the cab: the switch under the cursor, its click, drag and wheel, and the
-//! drag-only controls (sun blinds) driven on by themselves.
+//! The mouse in the cab: the switch under the cursor, its click, drag and wheel.
 
 use super::*;
 
@@ -368,7 +367,7 @@ impl Player {
             None => {
                 // (a click on nothing lets the button go)
                 match self.unframed_click.as_mut() {
-                    Some(click) => click.let_go(true),
+                    Some(click) => click.let_go(),
                     None => self.release(),
                 }
                 None
@@ -381,7 +380,7 @@ impl Player {
     pub(crate) fn click_target(&mut self, target: ClickTarget) -> usize {
         let i = target.mesh();
         if let Some(click) = self.unframed_click.as_mut() {
-            click.let_go(true);
+            click.let_go();
             click.queue(target);
             return i;
         }
@@ -409,7 +408,6 @@ impl Player {
                 let plain = self.fire_cab_control(&ev);
                 self.pressed_mesh = Some(i);
                 self.press_info = (plain, 0.0);
-                self.auto_drag = None;
             }
             ClickTarget::Trailer(ti, i) => {
                 let ev = self.vehicle.trailers[ti].ty.model.meshes
@@ -444,8 +442,8 @@ impl Player {
             return;
         };
         self.clear_momentary_mouse_flag(&click.ev);
-        if let Some(allow_auto_drag) = click.release {
-            self.release_mouse(allow_auto_drag);
+        if click.release {
+            self.release();
         }
         let mut waiting = std::mem::take(&mut click.waiting);
         if let Some(next) = waiting.pop_front() {
@@ -481,13 +479,13 @@ impl Player {
         if let Some(click) = self.unframed_click.as_mut() {
             match click.waiting.back_mut() {
                 Some(w) => {
-                    if w.release.is_none() {
+                    if !w.release {
                         w.motion.0 += dx;
                         w.motion.1 += dy;
                     }
                     return;
                 }
-                None if click.release.is_some() => return,
+                None if click.release => return,
                 None => {}
             }
         }
@@ -556,44 +554,8 @@ impl Player {
     }
 
     pub(crate) fn release(&mut self) {
-        self.release_mouse(true);
-    }
-
-    /// Precise headset manipulation must stop at the current value, including a
-    /// tiny drag or no movement. Ordinary press/release button triggers still run.
-    pub(crate) fn release_precise(&mut self) {
-        self.release_mouse(false);
-        self.cancel_auto_drag();
-    }
-
-    pub(crate) fn click_precise(&mut self, origin: DVec3, dir: Vec3, spread: f32) -> Option<usize> {
-        self.release_precise();
-        self.click(origin, dir, spread)
-    }
-
-    pub(crate) fn wheel_precise(&mut self, origin: DVec3, dir: Vec3, spread: f32, amount: f32) {
-        self.cancel_auto_drag();
-        self.wheel(origin, dir, spread, amount);
-    }
-
-    pub(crate) fn release_for_menu(&mut self, vr_active: bool) {
-        if vr_active {
-            self.release_precise();
-        } else {
-            self.release();
-        }
-    }
-
-    fn cancel_auto_drag(&mut self) {
-        if let Some(drag) = self.auto_drag.take() {
-            self.vehicle.host.mouse = (0.0, 0.0);
-            self.vehicle.trigger(&format!("{}_off", drag.ev));
-        }
-    }
-
-    fn release_mouse(&mut self, allow_auto_drag: bool) {
         if let Some(click) = self.unframed_click.as_mut() {
-            click.let_go(allow_auto_drag);
+            click.let_go();
             return;
         }
         if let Some(i) = self.pressed_mesh.take() {
@@ -601,45 +563,9 @@ impl Player {
             let def = &ty.model.meshes[ty.meshes[i].def_index];
             if let Some(ev) = def.mouse_event.clone() {
                 self.vehicle.trigger(&format!("{ev}_off"));
-                // a plain click on a control the scripts only know as a drag: dragged to its
-                // other end (a click opened the NL/NG driver's door by the mouse's jitter
-                // and a second click never shut it again)
-                if auto_drag_click(&ev, self.press_info.0, self.press_info.1) {
+                if toggle_click(&ev, self.press_info.0, self.press_info.1) {
                     let has_drag = self.vehicle.has_trigger(&format!("{ev}_drag"));
-                    if has_drag && allow_auto_drag {
-                        let anim = def
-                            .animations
-                            .first()
-                            .map(|a| a.variable.clone())
-                            .filter(|v| !v.trim().is_empty() && v.trim().parse::<f32>().is_err())
-                            .or_else(|| {
-                                ty.model
-                                    .meshes
-                                    .iter()
-                                    .filter(|m| m.mouse_event.as_deref() == Some(ev.as_str()))
-                                    .flat_map(|m| m.animations.first().map(|a| a.variable.clone()))
-                                    .find(|v| {
-                                        !v.trim().is_empty() && v.trim().parse::<f32>().is_err()
-                                    })
-                            });
-                        if let Some(var) = anim {
-                            let now = self.vehicle.var(&var).unwrap_or(0.0);
-                            let target = if now > 0.5 { 0.0 } else { 1.0 };
-                            log::info!(
-                                "mouse event {ev}: a click on a drag control, {var} {now:.2} -> {target}"
-                            );
-                            self.auto_drag = Some(AutoDrag {
-                                ev,
-                                var,
-                                target,
-                                axis: 0,
-                                sign: if target > now { -1.0 } else { 1.0 },
-                                last: now,
-                                stalled: 0,
-                                t: 0.0,
-                            });
-                        }
-                    } else if !has_drag {
+                    if !has_drag {
                         // (a variable of the scripts is theirs to move; only one that the model
                         // alone names is flipped here, #3887)
                         let is_model_only = |v: &str| {
@@ -700,10 +626,9 @@ impl Player {
 /// generator's, #3800).
 pub(crate) struct UnframedClick {
     ev: String,
-    /// The button was let go before that frame (whether a drag control may be dragged
-    /// over, see `release_mouse`): its `_off` waits for the frame, so that a quick tap
-    /// still reaches the scripts' frame.
-    release: Option<bool>,
+    /// The button was let go before that frame: its `_off` waits for the frame, so that a
+    /// quick tap still reaches the scripts' frame.
+    release: bool,
     /// Clicks that came before that frame, pressed one a frame after it: a second tap on the
     /// ticket printer's keys before the frame that read the first would otherwise have
     /// cleared the first key's flag unread.
@@ -714,7 +639,7 @@ impl UnframedClick {
     fn new(ev: &str) -> Self {
         Self {
             ev: ev.to_string(),
-            release: None,
+            release: false,
             waiting: Default::default(),
         }
     }
@@ -722,24 +647,23 @@ impl UnframedClick {
     fn queue(&mut self, target: ClickTarget) {
         self.waiting.push_back(WaitingClick {
             target,
-            release: None,
+            release: false,
             motion: (0.0, 0.0),
         });
     }
 
     /// The button is let go: the last click pressed or waiting is the one let go.
-    fn let_go(&mut self, allow_auto_drag: bool) {
-        let release = match self.waiting.back_mut() {
-            Some(w) => &mut w.release,
-            None => &mut self.release,
-        };
-        release.get_or_insert(allow_auto_drag);
+    fn let_go(&mut self) {
+        match self.waiting.back_mut() {
+            Some(w) => w.release = true,
+            None => self.release = true,
+        }
     }
 }
 
 struct WaitingClick {
     target: ClickTarget,
-    release: Option<bool>,
+    release: bool,
     /// The mouse's movement while it waited, dragged after its press.
     motion: (f32, f32),
 }
@@ -787,9 +711,8 @@ fn is_momentary_flag_key(vehicle: &omsi_sim::VehicleInstance, ev: &str) -> bool 
     low.contains("taste") || low.contains("ibox") || low.contains("ticket")
 }
 
-/// A sun blind can be left at any position, including after a very short drag. Treating
-/// its drag-only click spot as a toggle turned a small adjustment into full travel.
-fn auto_drag_click(event: &str, plain: bool, movement: f32) -> bool {
+/// Whether a click let go flips a control the scripts do not know (a sun blind never).
+fn toggle_click(event: &str, plain: bool, movement: f32) -> bool {
     let event = event.to_ascii_lowercase().replace(['_', '-'], "");
     !plain
         && movement < 4.0
@@ -801,7 +724,7 @@ fn auto_drag_click(event: &str, plain: bool, movement: f32) -> bool {
 #[cfg(test)]
 mod roller_blind_tests {
     include!("../../../../tools/test-support/original_root.rs");
-    use super::auto_drag_click;
+    use super::toggle_click;
     use crate::schedule::tests::script_test_vehicle;
 
     /// A blind as the stock cab scripts build it: the drag moves it while the hand holds
@@ -860,7 +783,7 @@ mod roller_blind_tests {
     }
 
     #[test]
-    fn a_short_blind_gesture_does_not_become_full_travel() {
+    fn a_click_on_a_blind_does_not_flip_it() {
         for event in [
             "cp_rollo",
             "cp_rollo1",
@@ -869,13 +792,13 @@ mod roller_blind_tests {
             "cp_Sun-Blind1-1",
             "C2_CP_Sonnenblende_Seite",
         ] {
-            assert!(!auto_drag_click(event, false, 0.0));
-            assert!(!auto_drag_click(event, false, 3.9));
+            assert!(!toggle_click(event, false, 0.0));
+            assert!(!toggle_click(event, false, 3.9));
         }
-        assert!(auto_drag_click("cp_Fahrertuer", false, 0.0));
-        assert!(!auto_drag_click("cp_Fahrertuer", false, 4.0));
-        assert!(!auto_drag_click("cp_Fahrertuer", true, 0.0));
-        assert!(auto_drag_click("C2_CP_Stop_Blind", false, 0.0));
+        assert!(toggle_click("cp_Fahrertuer", false, 0.0));
+        assert!(!toggle_click("cp_Fahrertuer", false, 4.0));
+        assert!(!toggle_click("cp_Fahrertuer", true, 0.0));
+        assert!(toggle_click("C2_CP_Stop_Blind", false, 0.0));
     }
 
     #[test]
@@ -937,69 +860,6 @@ mod roller_blind_tests {
                     "{path}: {blind}"
                 );
             }
-        }
-    }
-}
-
-/// See `Player::auto_drag`.
-#[derive(Debug, Clone)]
-pub(crate) struct AutoDrag {
-    ev: String,
-    var: String,
-    target: f32,
-    /// The mouse axis (0 x, 1 y) and direction that move it towards the target.
-    axis: usize,
-    sign: f32,
-    last: f32,
-    stalled: u32,
-    t: f32,
-}
-
-impl Player {
-    /// Drag a clicked drag-only control (see `auto_drag`) a step towards its other end.
-    pub(crate) fn tick_auto_drag(&mut self, dt: f32) {
-        let Some(mut a) = self.auto_drag.take() else {
-            return;
-        };
-        let now = self.vehicle.var(&a.var).unwrap_or(a.last);
-        a.t += dt;
-        if (now - a.target).abs() < 0.03 || a.t > 2.5 {
-            self.vehicle.trigger(&format!("{}_off", a.ev));
-            return;
-        }
-        // moved away from the target, or not at all: another direction, then the other axis
-        let towards = (a.target - a.last).signum();
-        let moved = now - a.last;
-        if a.t > 0.05 {
-            if moved * towards < -1e-4 {
-                a.sign = -a.sign;
-            } else if moved.abs() < 1e-4 {
-                a.stalled += 1;
-                if a.stalled == 3 {
-                    a.sign = -a.sign;
-                } else if a.stalled == 6 {
-                    a.axis = 1 - a.axis;
-                } else if a.stalled == 9 {
-                    a.sign = -a.sign;
-                } else if a.stalled > 12 {
-                    self.vehicle.trigger(&format!("{}_off", a.ev));
-                    return;
-                }
-            } else {
-                a.stalled = 0;
-            }
-        }
-        a.last = now;
-        let step = 900.0 * dt.min(0.05) * a.sign;
-        self.vehicle.host.mouse = if a.axis == 0 {
-            (step, 0.0)
-        } else {
-            (0.0, step)
-        };
-        let exists = self.vehicle.trigger(&format!("{}_drag", a.ev));
-        self.vehicle.host.mouse = (0.0, 0.0);
-        if exists {
-            self.auto_drag = Some(a);
         }
     }
 }

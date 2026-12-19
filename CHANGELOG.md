@@ -21,6 +21,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Drops run over the windscreen and the cab windows**: the drops the game already worked out - growing in the rain,
   sliding down by their weight, driven along by the airstream at speed and leaving a clear track - are now drawn;
   almost every drop on the glass sat still before, at any speed.
+- **The driver's window and door are moved by hand, as in OMSI 2**: a click on a control that is dragged no longer runs
+  it all the way to its other end; hold the left button and move it, and it stays where it is let go.
 
 ### Fixes
 
