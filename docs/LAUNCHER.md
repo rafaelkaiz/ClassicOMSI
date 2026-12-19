@@ -656,7 +656,6 @@ menus.
 | Key | What it does | Default |
 | --- | --- | --- |
 | `post_aa` | edge smoothing where MSAA is off: `fxaa` or `off` | `fxaa` |
-| `rain_lights` | in a downpour some house windows light up by day | on |
 | `units` | units of the game's texts: `metric`, `uk`, `us` | `metric` |
 | `info_bar` | OMSI's information bar (`Shift+Y`), as last left | off |
 | `mouse_steering` | mouse steering as last left (`O`) | off |

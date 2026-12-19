@@ -767,9 +767,6 @@ pub(crate) fn dress_lighting(
     omsi_render::reach_joints(&mut lighting.inside, &mut lighting.puddle_parts);
     lighting.detail = settings.detail_textures;
     lighting.windy_trees = settings.windy_trees();
-    if !settings.rain_lights {
-        lighting.rain_lights = 0.0;
-    }
     lighting.reflection_strength = settings.reflections;
     lighting.puddles = match settings.puddles.as_str() {
         "off" => 0,

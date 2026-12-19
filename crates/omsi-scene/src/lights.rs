@@ -143,9 +143,6 @@ pub fn apply_weather(
     l.rain = rain;
     l.snowfall = if precip_kind == 2 { rain } else { 0.0 };
     l.night = l.night.max(gloom_darkness(overcast, rain));
-    // (by day in a downpour some of the houses' windows light up: the setting `rain_lights`,
-    // the shader picks which, `rain_lit_windows`)
-    l.rain_lights = ((rain - 0.35) / 0.45).clamp(0.0, 1.0);
     // (night maps on with the street lamps, or where the weather makes it that dark: a
     // clear dusk showed the lit windows and signs at a fraction, a rainy one at nearly
     // full, #276)

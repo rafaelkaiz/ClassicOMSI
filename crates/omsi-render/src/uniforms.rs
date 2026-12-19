@@ -44,9 +44,8 @@ pub(crate) struct CameraUniform {
     pub(crate) flags: [f32; 4],
     /// The close shadow cascade (right half of the near map).
     pub(crate) light_view_proj_close: [[f32; 4]; 4],
-    /// The player's vehicle's velocity (m/s, world) and 1 plus the share of the houses' windows
-    /// lit in a downpour (`Lighting::rain_lights`): the airstream the rain on its glass meets
-    /// (see `Lighting::glass_wind`).
+    /// The player's vehicle's velocity (m/s, world) and 1: the airstream the rain
+    /// on its glass meets (see `Lighting::glass_wind`).
     pub(crate) wind: [f32; 4],
     /// Windy trees: xy the weather's wind (m/s, world; 0 with the setting off), zw how far
     /// the air has carried the gusts since the start (m, modulo the shaders' PATTERN_PERIOD).
