@@ -15,7 +15,6 @@ fn graphics_rows_follow_the_sessions_mode() {
         "reflections",
         "traffic_headlights",
         "msaa",
-        "road_snow",
     ];
     let shown = |mode: &str| {
         keys.iter()

@@ -72,7 +72,6 @@ Values for looking at and comparing pictures. The defaults are what the game use
 | `OMSI_SURFACE_BIAS` | number; default `-24` | Depth bias of road surfaces. |
 | `OMSI_SURFACE_FLUSH` | number; default `0.12` | Height in metres under which a surface counts as flush with the road. |
 | `OMSI_WINDY_TREES` | `0` or `1`; default: the setting | Trees moving in the wind off or on. |
-| `OMSI_ROAD_SNOW` | `off` or a number 0..1; default: the setting | Built-up snow on roads and roofs, over the `road_snow` setting. `off` uses the weather's plain on/off snow on the road; a number is the cover to start with. |
 | `OMSI_TEXTURE_RAIN` | flag | OMSI 2's own texture rain on the glass instead of the drops. |
 
 ## Performance
@@ -365,8 +364,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_CONDENSATION` | text | Offscreen: minutes,people[,engine] - the cabin air and condensation on the glass after that long. |
 | `OMSI_GLASS_WIND` | number | Offscreen: the rain on the glass as met at this speed in m/s. |
 | `OMSI_WETNESS` | number; default: weather | Ground wetness the picture is drawn with. |
-| `OMSI_ROAD_SNOW_GRID` | flag | With the roads' snow: a 4 m grid in the track field instead of the lanes' ruts (to see it lie on the world). |
-| `OMSI_ROAD_SNOW_LOG` | flag | With the roads' snow: log its cover, the snow fallen, the weather and what it costs a frame (mean, worst, rut texels drawn) every ten seconds. |
 
 ### Navigator
 

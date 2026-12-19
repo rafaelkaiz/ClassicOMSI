@@ -29,7 +29,6 @@ impl Renderer {
             corona_buf: None,
             corona_count: 0,
             corona_sent: Vec::new(),
-            snow_track_seen: 0,
             smoke: Vec::new(),
             smoke_buf: None,
             smoke_count: 0,
@@ -180,7 +179,6 @@ impl Renderer {
             casts_shadow: true,
             shadow_owner: None,
             roof: None,
-            roof_snow: None,
             shelter: None,
         });
         let idx = scene.instances.len() - 1;
@@ -257,7 +255,6 @@ impl Renderer {
             casts_shadow: false,
             shadow_owner: None,
             roof: None,
-            roof_snow: None,
             shelter: None,
         });
         let idx = scene.instances.len() - 1;
@@ -410,16 +407,6 @@ impl Renderer {
         }
         if changed {
             Self::mark_changed(scene, instance);
-        }
-    }
-
-    /// How much snow lies on the roof of an instance's vehicle (see [`Instance::roof_snow`]).
-    pub fn set_roof_snow(&self, scene: &mut Scene, instance: usize, snow: Option<f32>) {
-        if let Some(i) = scene.instances.get_mut(instance) {
-            if i.roof_snow != snow {
-                i.roof_snow = snow;
-                Self::mark_changed(scene, instance);
-            }
         }
     }
 

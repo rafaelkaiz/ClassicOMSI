@@ -372,13 +372,7 @@ mod tests {
                 .into_iter()
                 .chain(visible)
                 .chain(["clouds"])
-                .chain([
-                    "rain_quality",
-                    "vehicle_smoke",
-                    "puddles",
-                    "windy_trees",
-                    "road_snow",
-                ])
+                .chain(["rain_quality", "vehicle_smoke", "puddles", "windy_trees"])
                 .map(|key| (key.to_string(), key.to_string()))
                 .collect();
             let grouped = sectioned_rows(actions.clone(), first, starts, "##adjust");

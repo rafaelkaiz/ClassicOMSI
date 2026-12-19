@@ -16,6 +16,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   by default, are gone.
 - **The vehicles show their own dirt as in OMSI 2**: the "Road dirt on the vehicles" setting is gone, with its `.bus` and
   model keywords (`[procedural_dirt_*]`, `[matl_nodirt]`), which are skipped now.
+- **Snow on the roads as in OMSI 2**: the "Built-up snow on roads and roofs" setting, off by default, is gone; the
+  weather's "snow on road" shows the snowy road textures.
 
 ## 1.0.3 (1.0 beta 4)
 

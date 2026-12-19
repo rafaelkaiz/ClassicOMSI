@@ -103,12 +103,6 @@ Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sk
 *Off*. It hides the vehicles' non-glowing smoke particles only. Scenery smoke, glowing effects
 and spray keep their own settings. It works at once.
 
-### Snow
-
-**Built-up snow on roads and roofs** (`road_snow`, off by default, not in Classic): while it
-snows, snow builds up on roads and roofs, with ruts and tyre tracks, and thaws again. Off, the
-weather's own road snow of OMSI 2 is used.
-
 ### Trees
 
 **Windy trees** makes foliage sway in the weather's wind.

@@ -3565,7 +3565,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     v["time_format"] = json!("24h");
     // the trees' foliage bends and sways in the weather's wind
     v["windy_trees"] = json!(true);
-    v["road_snow"] = json!(false); // opt-in; off preserves the weather's classic snow on roads
     v["sim_thread"] = json!(false); // (switched in the game's Display menu, saved through this writer)
     v["mirror_hud_blinkers"] = json!(false);
     v["mirror_hud_every_frame"] = json!(false);
@@ -4406,7 +4405,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "mirror_hud" => v[&k] = json!(val.trim().parse::<u8>().map(|x| x.min(7)).unwrap_or(0)),
             "windy_trees"
             | "texture_vram_saver"
-            | "road_snow"
             | "mirror_hud_every_frame"
             | "mirror_hud_blinkers"
             | "mirror_shadows"
@@ -5161,7 +5159,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("perf_size", 1.0).clamp(0.6, 2.0)
     ));
     text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
-    text.push_str(&format!("road_snow={}\n", b("road_snow", false)));
     text.push_str(&format!(
         "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\ntexture_vram_saver={}\n",
         b("realistic_damage", true),

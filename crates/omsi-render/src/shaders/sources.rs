@@ -338,15 +338,6 @@ fn scene_shader_forms_with_scene(
     let src = [
         crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
         scene,
-        if road_snow_supported_on(
-            gl,
-            omsi_cfg::flags::OMSI_GL_TEXTURE_UNITS.is_set(),
-            array_path(),
-        ) {
-            crate::shaders::hot_wgsl(include_str!("../road_snow.wgsl"), "road_snow.wgsl")
-        } else {
-            crate::shaders::hot_wgsl(include_str!("../road_snow_off.wgsl"), "road_snow_off.wgsl")
-        },
     ]
     .join("\n");
     let src = if basic_pipelines() {

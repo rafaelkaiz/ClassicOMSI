@@ -816,9 +816,8 @@ impl Default for SessionSettings {
 impl SessionSettings {
     /// A game session's: the settings and the switches.
     pub(crate) fn for_session(settings: &crate::settings::Settings) -> SessionSettings {
-        omsi_scene::road_snow::choose(settings.road_snow);
         SessionSettings {
-            classic: omsi_scene::road_snow::picture_classic(settings.classic()),
+            classic: settings.classic(),
             clouds: SessionSettings::clouds_of(settings),
             sound_scenery: settings.vol_scenery,
             mirror_size: settings.mirror_size,
