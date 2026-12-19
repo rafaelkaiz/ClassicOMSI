@@ -465,12 +465,7 @@ impl World {
                     // (the scheme's picture lies in the scheme's folder, as for the buses;
                     // taken as a bare name it was looked for among the model's textures, not
                     // found, and the parked car stood there white)
-                    let in_scheme = omsi_cfg::resolve_path(&ps.dir, file);
-                    let file = if omsi_cfg::vfs::is_file(&in_scheme) {
-                        in_scheme.to_string_lossy().into_owned()
-                    } else {
-                        file.clone()
-                    };
+                    let file = scheme_texture(&ps.dir, file);
                     for (name, default) in &model.ctc_textures {
                         if name.eq_ignore_ascii_case(ctc_name) {
                             map.insert(default.to_ascii_lowercase(), file.clone());
@@ -1310,5 +1305,32 @@ fn object_program(
         )))
     } else {
         None
+    }
+}
+
+/// The picture a paint scheme names, in full when its folder has it (a `.dds` standing in for
+/// another format, as for any texture).
+fn scheme_texture(dir: &Path, file: &str) -> String {
+    omsi_texture::find_texture(file, &[dir]).map_or_else(
+        || file.to_string(),
+        |found| found.to_string_lossy().into_owned(),
+    )
+}
+
+#[cfg(test)]
+mod scheme_texture_tests {
+    #[test]
+    fn a_parked_cars_paint_shipped_as_dds_is_found() {
+        let dir =
+            std::env::temp_dir().join(format!("classicomsi-parked-paint-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("red.dds"), b"DDS ").unwrap();
+        std::fs::write(dir.join("blue.tga"), b"tga").unwrap();
+        let full = |name: &str| dir.join(name).to_string_lossy().into_owned();
+        assert_eq!(super::scheme_texture(&dir, "red.tga"), full("red.dds"));
+        assert_eq!(super::scheme_texture(&dir, "blue.tga"), full("blue.tga"));
+        assert_eq!(super::scheme_texture(&dir, "green.tga"), "green.tga");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
