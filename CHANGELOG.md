@@ -18,6 +18,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   model keywords (`[procedural_dirt_*]`, `[matl_nodirt]`), which are skipped now.
 - **Snow on the roads as in OMSI 2**: the "Built-up snow on roads and roofs" setting, off by default, is gone; the
   weather's "snow on road" shows the snowy road textures.
+- **Drops run over the windscreen and the cab windows**: the drops the game already worked out - growing in the rain,
+  sliding down by their weight, driven along by the airstream at speed and leaving a clear track - are now drawn;
+  almost every drop on the glass sat still before, at any speed.
 
 ## 1.0.3 (1.0 beta 4)
 

@@ -342,7 +342,7 @@ fn glass_runners(a: ptr<function, DropAcc>, qr: vec2<f32>, mr: mat2x2<f32>, seed
             continue;
         }
         // (a downpour's runners are heavier; a drop gathers before it goes)
-        let rh = size * (0.0012 + 0.0008 * h1.y) * (1.0 + 0.3 * heavy) * mix(0.6, 1.0, smoothstep(0.0, sit, tau));
+        let rh = size * (0.002 + 0.0012 * h1.y) * (1.0 + 0.3 * heavy) * mix(0.6, 1.0, smoothstep(0.0, sit, tau));
         var head_d = mr * vec2<f32>(qr.x - (x0 + glass_meander(travel, wseed, amp)), qr.y - (y0 + travel));
         // (drawn out a little behind, full in front)
         head_d.y = head_d.y * select(0.8, 1.0, head_d.y > 0.0);
@@ -362,8 +362,8 @@ fn glass_runners(a: ptr<function, DropAcc>, qr: vec2<f32>, mr: mat2x2<f32>, seed
             // the thin wet trail it draws, draining within a second: a faint lens, no strip
             let tw = rh * 0.45 * exp(-age * 2.0);
             let trail = glass_dome(vec2<f32>(dx, 0.0), max(tw, 1e-5), px);
-            let trail_cover = trail.z * 0.35 * (1.0 - smoothstep(0.2, 1.0, age)) * vis;
-            drop_take(a, vec4<f32>(trail.xy * 0.4, trail_cover, trail.w), tw, px);
+            let trail_cover = trail.z * 0.55 * (1.0 - smoothstep(0.2, 1.0, age)) * vis;
+            drop_take(a, vec4<f32>(trail.xy * 0.8, trail_cover, trail.w), tw, px);
             // ... and a few beads, left behind where the trail broke
             let bc = floor(along / 0.009);
             let bh = rain_hash(vec2<f32>(lane * 3.1 + bc, seg * 1.9 + 41.0 + seed * 7.0));
@@ -456,10 +456,40 @@ fn roof_hatch() -> bool {
     return material.sway.x < 0.5 && material.sway.w < -0.5;
 }
 
+const RUNNING_DROP_RADIUS: f32 = 0.004;
+
+// The simulated drops running over a pane with a wiper mask (`omsi_weather::window_drops`):
+// xy how far out on the drop or its trail, z the cleared track, w the water's cover.
+fn running_drops(in: FsIn) -> vec4<f32> {
+    if (material.wipe_bounds.z == 0.0 || any(in.wipe_uv.xy < vec2<f32>(0.0)) || any(in.wipe_uv.xy > vec2<f32>(1.0))) {
+        return vec4<f32>(0.0);
+    }
+    let at = min(vec2<i32>(in.wipe_uv.xy * f32(WIPE_MASK_SIZE)), vec2<i32>(WIPE_MASK_SIZE - 1));
+    let depth = dot(textureLoad(t_trans, at, 0).rg, vec2<f32>(256.0, 1.0)) * (64.0 / 257.0) - 32.0;
+    if (abs(depth - in.wipe_uv.z) > 0.1) {
+        return vec4<f32>(0.0);
+    }
+    let drops = textureSampleLevel(t_bump, s_diffuse, in.wipe_uv.xy, 0.0);
+    if (max(drops.a, drops.b) < 0.01) {
+        return vec4<f32>(0.0);
+    }
+    let texel = 1.0 / vec2<f32>(textureDimensions(t_bump));
+    let side = vec2<f32>(
+        textureSampleLevel(t_bump, s_diffuse, in.wipe_uv.xy - vec2<f32>(texel.x, 0.0), 0.0).b
+            - textureSampleLevel(t_bump, s_diffuse, in.wipe_uv.xy + vec2<f32>(texel.x, 0.0), 0.0).b,
+        textureSampleLevel(t_bump, s_diffuse, in.wipe_uv.xy - vec2<f32>(0.0, texel.y), 0.0).b
+            - textureSampleLevel(t_bump, s_diffuse, in.wipe_uv.xy + vec2<f32>(0.0, texel.y), 0.0).b,
+    );
+    let head = smoothstep(0.1, 0.5, drops.a);
+    let off = (drops.rg * 255.0 - 128.5) / 63.5 / max(drops.a, 0.1);
+    let trail = smoothstep(0.05, 0.5, drops.b) * 0.6;
+    return vec4<f32>(mix(side, off, head), max(head, smoothstep(0.02, 0.3, drops.b)), max(head, trail));
+}
+
 // The rain on a pane at a pixel (see the head of this file). `water` is the pane's
 // wetness (0..1; below 0 a blade has just wiped it, above 1 the bank a blade pushed),
 // `t` the animation clock, `outside_in` true for the eye in the bus.
-fn glass_water(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>, water: f32, t: f32, outside_in: bool, hatch: bool) -> GlassWater {
+fn glass_water(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>, water: f32, t: f32, outside_in: bool, hatch: bool, running: vec4<f32>) -> GlassWater {
     let b = pane_base(world, local, n, outside_in);
     let wdx = dpdx(water);
     let wdy = dpdy(water);
@@ -523,6 +553,14 @@ fn glass_water(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>, water: f32, t: 
         acc.slope = clamp(-0.00005 * grad, vec2<f32>(-0.15), vec2<f32>(0.15)) * bank;
         acc.size_px = 8.0;
     }
+    if (running.w > 0.01) {
+        let rp = pane_proj(b, select(0, 1, material.wipe_bounds.z < 0.0));
+        let d = rp.mx * running.x - rp.my * running.y;
+        let rr = min(length(d), 1.0);
+        let dome = d / max(length(d), 1.0) * 0.55 * (0.6 + 0.4 * rr * rr);
+        drop_take(&acc, vec4<f32>(dome, running.w, rr), RUNNING_DROP_RADIUS, b.px_area);
+    }
+    acc.track = running.z;
     let w_main = select(select(1.0 - w_front, w_front, main_axis == 0), 1.0, roof);
     glass_drops(&acc, b, p, w_main, wet, heavy, bank, size, world, t, hatch);
     var side_w = p.side_w;
@@ -707,7 +745,7 @@ fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {
     let own = near_player_vehicle(world) > 0.5 || near_player_rear(world);
     let far = distance(world, camera.cam_pos.xyz) > 80.0;
     let w = select(wet, 0.0, own || far);
-    return glass_water(world, local, n, w, camera.post.y, false, false);
+    return glass_water(world, local, n, w, camera.post.y, false, false, vec4<f32>(0.0));
 }
 
 // The pane's colour `rgb` and cover `a` under that rain (`vn` towards the eye): the drops,
