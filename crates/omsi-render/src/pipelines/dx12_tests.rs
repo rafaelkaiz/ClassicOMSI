@@ -9,14 +9,13 @@ mod dirt;
 #[test]
 #[ignore = "requires a DX12 adapter and the Windows FXC compiler"]
 fn vanilla_scene_compiles_with_optimized_fxc() {
-    for bits in 0..32u32 {
+    for bits in 0..16u32 {
         let flag = |b: u32| if bits & (1 << b) != 0 { 1.0 } else { 0.0 };
         let constants = [
             ("ALPHA_TEST", flag(0)),
             ("ALPHA_TO_COVERAGE", flag(1)),
-            ("DETAILED_TREES", flag(2)),
-            ("RICH", flag(3)),
-            ("DIRT", flag(4)),
+            ("RICH", flag(2)),
+            ("DIRT", flag(3)),
         ];
         eprintln!("fs_main {constants:?}");
         compile_scene_with_optimized_fxc("fs_main", &constants);

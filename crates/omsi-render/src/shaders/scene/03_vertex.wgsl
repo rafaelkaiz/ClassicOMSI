@@ -321,40 +321,6 @@ fn scene_clip(e: u32, wp: vec4<f32>, nw: vec3<f32>) -> vec4<f32> {
     return vec4<f32>(clip.xy, depth, clip.w);
 }
 
-fn is_tree_card() -> bool {
-    return material.params.y > 0.1 && material.params.y < 0.2;
-}
-
-fn detailed_trees() -> bool {
-    return DETAILED_TREES;
-}
-
-fn tree_crown_normal(local: vec3<f32>, m: mat4x4<f32>, up: vec3<f32>) -> vec3<f32> {
-    let pivot = select(0.28, material.sway.y, material.sway.x > 0.5);
-    let centre = mix(pivot, select(1.0, material.sway.z, material.sway.x > 0.5), 0.45);
-    let out = (m * vec4<f32>(local.x, local.y, local.z - centre, 0.0)).xyz;
-    let crown = smoothstep(pivot * 0.5, pivot + 0.1, local.z);
-    return safe_normal(mix(up, safe_normal(out), 0.65 * crown));
-}
-
-fn tree_card_fade(world: vec3<f32>) -> f32 {
-    // Shrubs and hedges bend from the ground (up to 3 m in foliage_sway).
-    // Keep their long side visible between the short crosswise cards.
-    let crown_mesh = material.sway.x > 0.5 && material.sway.z - material.sway.y > 3.0;
-    if (!detailed_trees() || (!is_tree_card() && !crown_mesh)) {
-        return 1.0;
-    }
-    let c = cross(dpdx(world), dpdy(world));
-    let v = (camera.cam_pos.xyz - world).xy;
-    if (dot(c, c) < 1e-20 || dot(v, v) < 1e-6) {
-        return 1.0;
-    }
-    let n = normalize(c);
-    let upright = smoothstep(0.6, 0.9, length(n.xy));
-    let facing = abs(dot(normalize(n.xy + vec2<f32>(1e-6, 0.0)), normalize(v)));
-    return mix(1.0, smoothstep(0.3, 0.62, facing), upright);
-}
-
 fn scene_vertex(in: VsIn) -> FsIn {
     let e = draw_list[in.inst];
     let pr = inst_params[e * 2u];
@@ -371,9 +337,6 @@ fn scene_vertex(in: VsIn) -> FsIn {
     out.world = wp.xyz;
     out.local = in.pos;
     out.normal = safe_normal(nw);
-    if (detailed_trees() && (is_tree_card() || (material.sway.x > 0.5 && material.sway.z - material.sway.y > 2.5))) {
-        out.normal = tree_crown_normal(in.pos, m, out.normal);
-    }
     let params2 = inst_params[e * 2u + 1u];
     let sp = vertex_specular(wp.xyz, out.normal);
     out.spec_sun = sp[0];

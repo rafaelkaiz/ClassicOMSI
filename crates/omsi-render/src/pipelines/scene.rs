@@ -22,7 +22,6 @@ pub(crate) struct SceneBase {
     /// The mip bias a road surface samples its texture with, from the player's anisotropic
     /// setting (`road_mip_bias`).
     road_mip_bias: f64,
-    pub(crate) trees: &'static [(&'static str, f64)],
 }
 
 /// The mip bias a road surface samples its texture with, from the player's anisotropic
@@ -149,13 +148,6 @@ impl SceneBase {
             vertex_layout,
             bias,
             road_mip_bias: road_mip_bias(options.anisotropy),
-            trees: if options.detailed_trees
-                && !GL_BACKEND.load(std::sync::atomic::Ordering::Relaxed)
-            {
-                &[("DETAILED_TREES", 1.0)]
-            } else {
-                &[]
-            },
         }
     }
 
@@ -190,7 +182,6 @@ impl SceneBase {
         .chain((!pbr).then_some(("RICH", 0.0)))
         .chain((!dirt).then_some(("DIRT", 0.0)))
         .chain(film.then_some(("FILM", 1.0)))
-        .chain(self.trees.iter().copied())
         .collect();
         if crate::gl_backend() {
             compact_gl_constants(&mut constants);
@@ -208,14 +199,7 @@ impl SceneBase {
                         "vs_main"
                     }),
                     buffers: &[self.vertex_layout.clone()],
-                    compilation_options: wgpu::PipelineCompilationOptions {
-                        constants: if fs == "fs_surface_depth" {
-                            &[]
-                        } else {
-                            self.trees
-                        },
-                        ..Default::default()
-                    },
+                    compilation_options: Default::default(),
                 },
                 primitive: one_sided_primitive(cull),
                 // Reversed Z: the near plane is 1 and the far plane 0, so nearer means
@@ -409,10 +393,7 @@ fn depth_pipeline(
                 module: &scene.shader,
                 entry_point: Some(fragment),
                 targets: &[],
-                compilation_options: wgpu::PipelineCompilationOptions {
-                    constants: scene.trees,
-                    ..Default::default()
-                },
+                compilation_options: Default::default(),
             }),
             multiview_mask: None,
             cache: crate::pipeline_cache::get(device).as_ref(),
