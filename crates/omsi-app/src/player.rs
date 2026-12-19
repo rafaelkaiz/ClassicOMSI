@@ -19,7 +19,6 @@ mod rp_speed_limit;
 
 pub(crate) use cameras::*;
 pub(crate) use doors::*;
-pub(crate) use mouse::AutoDrag;
 pub(crate) use picking::*;
 
 fn indicator_toggle_action(state: &mut u8, lever: Option<u8>, want: u8) -> &'static str {
@@ -195,9 +194,6 @@ pub(crate) struct Player {
     /// The press on `pressed_mesh`: whether the script has a trigger for the click itself,
     /// and how far the mouse has been dragged since (px).
     pub(crate) press_info: (bool, f32),
-    /// A control worked only by dragging (the NL/NG driver's door: `cp_Fahrertuer_drag`
-    /// and no click trigger) that was clicked: it is dragged over to its other end.
-    pub(crate) auto_drag: Option<AutoDrag>,
     /// Running auto-start (Shift+U).
     pub(crate) startup: Option<omsi_sim::startup::StartUp>,
     /// Cruise control, while it is on (Num0, #3976).
@@ -1329,7 +1325,6 @@ impl Player {
         allow_physical_wheel: bool,
     ) {
         self.tick_startup(dt);
-        self.tick_auto_drag(dt);
         // (the script's trigger only, as Omsi.exe calls it: no alias, no log line a frame)
         for name in self.held_repeat.due() {
             if self.vehicle.ty.program.trigger(&name).is_some() {

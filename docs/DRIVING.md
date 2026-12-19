@@ -264,7 +264,8 @@ there too (see [Launcher and settings](LAUNCHER.md#game-controllers)).
 
 - **Left-click** a cockpit switch to work it. The name of the switch under the cursor shows in
   the HUD.
-- **Hold the left button and move** to turn a knob, as in OMSI.
+- **Hold the left button and move** to turn a knob or to open the driver's window or door, as in OMSI:
+  they stay where you let go.
 - **Right-drag** (or drag with the wheel pressed) looks round in any view: the head turns inside,
   the camera swings round the bus outside. **Shift+right-drag** zooms.
 - The **mouse wheel** zooms, also over a switch or with one held: outside the camera comes closer,

@@ -1710,13 +1710,8 @@ impl App {
         self.input.input_away = true;
         self.release_vehicle_keys();
         self.input.keys.clear();
-        let precise_release = self.vr_active();
         if let Some(p) = self.player.as_mut() {
-            if precise_release {
-                p.release_precise();
-            } else {
-                p.release();
-            }
+            p.release();
         }
         self.input.dragging = false;
         self.input.drag_delta = (0.0, 0.0);

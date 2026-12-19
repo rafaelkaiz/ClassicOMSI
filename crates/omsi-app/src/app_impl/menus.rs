@@ -13,14 +13,13 @@ impl App {
         // menu closed (a throttle key went on accelerating, a door button stayed pressed)
         self.release_vehicle_keys();
         // Mouse releases are consumed by the menu too. Finish any pending physical
-        // drag before letting go. VR stops precisely; desktop keeps its endpoint fallback.
+        // drag before letting go.
         let (dx, dy) = std::mem::take(&mut self.input.drag_delta);
-        let vr_active = self.vr_active();
         if let Some(player) = self.player.as_mut() {
             if self.input.dragging && (dx != 0.0 || dy != 0.0) {
                 player.drag(dx, dy);
             }
-            player.release_for_menu(vr_active);
+            player.release();
         }
         self.input.dragging = false;
         self.input.buttons_held = (false, false);
