@@ -53,7 +53,7 @@ fn one(made: &mut impl Iterator<Item = Made>) -> wgpu::RenderPipeline {
 /// GL compiles one pipeline at a time (ANGLE on WARP took 14 min instead of 2): the plain
 /// variants would nearly triple its startup, so there every slot takes the full shader.
 /// The DX12 A/B can request the same sharing for its FXC/WARP pixel readback. The isolated
-/// native FXC tests still compile the rich, plain and no-dirt sources independently; avoiding
+/// native FXC tests still compile the rich and plain sources independently; avoiding
 /// their Cartesian product here keeps the renderer gate about pixels rather than WARP speed.
 fn plain_variants() -> bool {
     #[cfg(test)]

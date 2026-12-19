@@ -110,7 +110,6 @@ fn surface_depth_items(
                 pipe: pipe_code(
                     PIPE_SURFACE_DEPTH,
                     false,
-                    true,
                     culls_back_faces(scene, inst),
                     instance_depth_bias(inst, mat),
                 ),
@@ -130,7 +129,6 @@ fn opaque_items(
     scene: &Scene,
     visible: &[(usize, f32, bool)],
     exclude_texture: Option<TextureId>,
-    dirt_on: bool,
     classic: bool,
     items: &mut Vec<DrawItem>,
     blended: &mut Vec<usize>,
@@ -160,13 +158,7 @@ fn opaque_items(
             }
             let plain = plain_material(kind, mat, classic);
             items.push(DrawItem {
-                pipe: pipe_code(
-                    kind,
-                    plain,
-                    dirt_draw(plain, inst.vehicle_part(), dirt_on),
-                    cull,
-                    instance_depth_bias(inst, mat),
-                ),
+                pipe: pipe_code(kind, plain, cull, instance_depth_bias(inst, mat)),
                 mesh: inst.mesh as u32,
                 range: ri as u32,
                 material: mat_id as u32,
@@ -186,7 +178,6 @@ fn opaque_items_parts(
     scene: &Scene,
     visible: &[(usize, f32, bool)],
     exclude_texture: Option<TextureId>,
-    dirt_on: bool,
     classic: bool,
     items: &mut Vec<DrawItem>,
     blended: &mut Vec<usize>,
@@ -196,15 +187,7 @@ fn opaque_items_parts(
         _ => 1,
     };
     if parts <= 1 {
-        return opaque_items(
-            scene,
-            visible,
-            exclude_texture,
-            dirt_on,
-            classic,
-            items,
-            blended,
-        );
+        return opaque_items(scene, visible, exclude_texture, classic, items, blended);
     }
     let chunk = visible.len().div_ceil(parts);
     for (i, b) in run_parts(pool, parts, |k| {
@@ -213,7 +196,6 @@ fn opaque_items_parts(
             scene,
             &visible[(k * chunk).min(visible.len())..((k + 1) * chunk).min(visible.len())],
             exclude_texture,
-            dirt_on,
             classic,
             &mut i,
             &mut b,
@@ -231,7 +213,6 @@ fn blended_items(
     scene: &Scene,
     keyed: Vec<(u8, f32, usize)>,
     exclude_texture: Option<TextureId>,
-    dirt_on: bool,
     classic: bool,
     items: &mut Vec<DrawItem>,
     cab_items: &mut Vec<DrawItem>,
@@ -239,7 +220,6 @@ fn blended_items(
     for (rank, _, i) in keyed {
         let inst = &scene.instances[i];
         let cull = culls_back_faces(scene, inst);
-        let vehicle = inst.vehicle_part();
         let surface_no_write = world_surface_phase(inst.render_phase) && !inst.presurface;
         let target = if rank == 2 {
             &mut *cab_items
@@ -304,13 +284,7 @@ fn blended_items(
             };
             let plain = plain_material(kind, mat, classic);
             let item = DrawItem {
-                pipe: pipe_code(
-                    kind,
-                    plain,
-                    dirt_draw(plain, vehicle, dirt_on),
-                    cull,
-                    instance_depth_bias(inst, mat),
-                ),
+                pipe: pipe_code(kind, plain, cull, instance_depth_bias(inst, mat)),
                 mesh: inst.mesh as u32,
                 range: ri as u32,
                 material: mat_id as u32,
@@ -335,9 +309,6 @@ impl Renderer {
         let (exclude_texture, prepass_on) = (f.exclude_texture, f.prepass_on);
         // Match the camera uniform's Classic flag, including fallback rendering.
         let classic = f.lighting.classic;
-        // (the rain's drops on the bodies ride in the same pipelines as the dirt)
-        let dirt_on =
-            self.vehicle_dirt.list.borrow().iter().any(|v| v.any()) || f.lighting.wetness > 0.0;
 
         let mut items: Vec<DrawItem> = Vec::new();
         let has_presurface = visible
@@ -428,7 +399,6 @@ impl Renderer {
                     scene,
                     visible,
                     exclude_texture,
-                    dirt_on,
                     classic,
                     &mut items,
                     &mut blended,
@@ -467,7 +437,6 @@ impl Renderer {
                     scene,
                     keyed,
                     exclude_texture,
-                    dirt_on,
                     classic,
                     &mut items,
                     &mut cab_items,
@@ -1052,7 +1021,6 @@ mod tests {
             &[(inst, 10.0, false)],
             None,
             false,
-            false,
             &mut items,
             &mut blended,
         );
@@ -1250,17 +1218,8 @@ mod tests {
             .unwrap();
         let key = |d: &super::DrawItem| (d.pipe, d.mesh, d.range, d.material, d.look, d.entry);
         let (mut a, mut ab, mut b, mut bb) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        super::opaque_items(&scene, &visible, None, false, false, &mut a, &mut ab);
-        super::opaque_items_parts(
-            Some(&pool),
-            &scene,
-            &visible,
-            None,
-            false,
-            false,
-            &mut b,
-            &mut bb,
-        );
+        super::opaque_items(&scene, &visible, None, false, &mut a, &mut ab);
+        super::opaque_items_parts(Some(&pool), &scene, &visible, None, false, &mut b, &mut bb);
         assert_eq!(
             (a.iter().map(key).collect::<Vec<_>>(), ab),
             (b.iter().map(key).collect::<Vec<_>>(), bb)

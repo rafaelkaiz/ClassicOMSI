@@ -68,8 +68,6 @@ Values for looking at and comparing pictures. The defaults are what the game use
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_ROAD_DIRT_RATE` | number; default `1` | How many times faster the vehicles gather road dirt: `60` lays an hour's dirt in a minute of driving. |
-| `OMSI_ROAD_DIRT` | `spray,film,dust,wet[,slush,mud]` | The procedural road dirt (`procedural_dirt`) every vehicle carries, 0..1 each, whatever it gathered. |
 | `OMSI_PUDDLE_THICKNESS` | number; default `0.12` | Puddle water film thickness. |
 | `OMSI_SURFACE_BIAS` | number; default `-24` | Depth bias of road surfaces. |
 | `OMSI_SURFACE_FLUSH` | number; default `0.12` | Height in metres under which a surface counts as flush with the road. |

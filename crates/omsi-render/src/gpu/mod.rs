@@ -368,17 +368,6 @@ pub(crate) fn camera_layout_entries(path: ArrayPath) -> Vec<wgpu::BindGroupLayou
             count: None,
         },
         array_layout_entry_on(path, 10, wgpu::ShaderStages::VERTEX, false),
-        // the road dirt on the vehicles
-        wgpu::BindGroupLayoutEntry {
-            binding: 11,
-            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-            ty: wgpu::BindingType::Buffer {
-                ty: wgpu::BufferBindingType::Uniform,
-                has_dynamic_offset: false,
-                min_binding_size: None,
-            },
-            count: None,
-        },
         // the tile light maps around the camera, and where they lie
         wgpu::BindGroupLayoutEntry {
             binding: 18,

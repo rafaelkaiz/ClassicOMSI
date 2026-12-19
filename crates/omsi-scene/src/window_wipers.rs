@@ -137,8 +137,7 @@ impl WindowWipers {
         render: &crate::VehicleRender,
     ) -> Self {
         let instances = &render.instances;
-        // (the blades are found once per type: `omsi_sim::vehicle::wiper_blades`, which the
-        // road dirt's wiper fields use too)
+        // (the blades are found once per type: `omsi_sim::vehicle::wiper_blades`)
         let blades: Vec<Blade> = omsi_sim::vehicle::wiper_blades::blades(&vehicle.ty)
             .iter()
             .map(|b| {

@@ -34,10 +34,6 @@ mod contact;
 mod coupling;
 mod drive;
 mod emission;
-pub mod road_dirt;
-pub use road_dirt::{DirtWeather, RoadDirt};
-pub mod wiper_blades;
-pub use wiper_blades::WiperSweep;
 mod instance;
 mod light_emitters;
 mod load;
@@ -56,6 +52,7 @@ mod update;
 mod vars;
 mod visuals;
 pub(crate) mod weather;
+pub mod wiper_blades;
 
 pub use car_run::CarRun;
 pub use contact::*;
@@ -210,17 +207,6 @@ pub struct VehicleInstance {
     /// How dirty the body is (0..1). OMSI reports it to the model as `Dirt_Norm`, where
     /// it scales the alpha of the dirt overlay; the bus wash clears it.
     pub dirt: f32,
-    /// The road dirt on the body by where it lands (ClassicOMSI, #1386; see `RoadDirt`): the
-    /// `procedural_dirt` setting. The bus wash clears it with `dirt`.
-    pub road_dirt: RoadDirt,
-    /// Whether the picture lays the road dirt on this vehicle now (set each frame by
-    /// `omsi_scene::road_dirt`): then its own dirt overlays are hidden, one of the two showing.
-    /// A vehicle past the picture's limit keeps its overlays.
-    pub road_dirt_drawn: std::sync::atomic::AtomicBool,
-    /// The fields its wiper blades have swept, one per blade (`wiper_blades::blades`): the
-    /// road dirt is wiped off the glass there (`WiperSweep`). Empty until the picture draws
-    /// its road dirt.
-    pub wiper_sweeps: Vec<WiperSweep>,
     /// Rigid-body dynamics (player vehicles); None = simple kinematic model.
     pub rigid: Option<crate::rigid::RigidBody>,
     /// The tyre meshes that are seated on their physical hub (see `seat_wheels`): mesh,

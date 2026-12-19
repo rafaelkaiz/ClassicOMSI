@@ -25,11 +25,10 @@ pub(crate) const SCENE: &str = concat!(
     include_str!("shaders/scene/08_rain_glass.wgsl"),
     include_str!("shaders/scene/09_vanilla.wgsl"),
     include_str!("shaders/scene/10_pbr.wgsl"),
-    include_str!("shaders/scene/11_vehicle_dirt.wgsl"),
     include_str!("shaders/scene/12_puddle_vehicle.wgsl"),
 );
 
-const SCENE_PARTS: [&str; 12] = [
+const SCENE_PARTS: [&str; 11] = [
     "shaders/scene/01_camera.wgsl",
     "shaders/scene/02_bindings.wgsl",
     "shaders/scene/03_vertex.wgsl",
@@ -40,7 +39,6 @@ const SCENE_PARTS: [&str; 12] = [
     "shaders/scene/08_rain_glass.wgsl",
     "shaders/scene/09_vanilla.wgsl",
     "shaders/scene/10_pbr.wgsl",
-    "shaders/scene/11_vehicle_dirt.wgsl",
     "shaders/scene/12_puddle_vehicle.wgsl",
 ];
 
@@ -230,6 +228,6 @@ mod tests {
     #[test]
     fn the_assembled_scene_shader_is_the_recorded_one() {
         let scene = super::SCENE.replace("\r\n", "\n");
-        assert_eq!((scene.len(), fnv1a(&scene)), (190518, 7193341017187441891));
+        assert_eq!((scene.len(), fnv1a(&scene)), (173452, 12561371220670412380));
     }
 }

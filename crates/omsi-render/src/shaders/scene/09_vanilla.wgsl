@@ -156,20 +156,6 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         let nz = detail_noise(world_pattern_xy(in.world), k);
         albedo = albedo * (1.0 + (nz - 0.5) * 0.42 * k);
     }
-    // the road dirt on a vehicle's outside (#1386, the `procedural_dirt` setting,
-    // 11_vehicle_dirt.wgsl, the nearest `DIRT_CLASSIC` bodies): laid over
-    // the texture before the light; it takes the shine off what
-    // it covers unless it is wet, and a pane dirtied loses its view through it (not on a
-    // `[matl_nodirt]` slot: bit 32)
-    var dirt = vec4<f32>(0.0);
-    let dirt_pane = mode > 1.5 && material.emissive.w > 0.5 && material.flags.x < 0.5;
-    dirt_wet = 0.0;
-    if (DIRT && veh.dirt_n.x > 0.5 && in.params2.w < -500.0 && material.extra.x < 0.5 && (u32(material.params2.w + 0.5) & 32u) == 0u) {
-        dirt = road_dirt_of(in.world, n, dirt_pane, DIRT_CLASSIC);
-        albedo = mix(albedo, dirt.rgb, dirt.a);
-    }
-    // (how much of the surface's own highlight and reflection is left)
-    let dirt_shine = 1.0 - dirt.a * (1.0 - 0.6 * dirt_wet);
     // The PBR surface (a roughness or metalness map or factor): metal has no diffuse colour,
     // its reflection takes the texture's; what the specular lobe reflects is not left for the
     // diffuse part (`spec_ms`), so nothing sends out more light than falls on it.
@@ -267,7 +253,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // [matl_allcolor]), lit at the vertices (see `vertex_specular`) and added after the
     // texture as D3D's specular is; the sun's not in its shadow
     // (a PBR surface has its own highlights, below, in place of the vertex specular)
-    let specular = select(in.spec_sun * shadow + in.spec_sky, vec3<f32>(0.0), pbr_lit) * dirt_shine;
+    let specular = select(in.spec_sun * shadow + in.spec_sky, vec3<f32>(0.0), pbr_lit);
     if (classic) {
         // D3D adds its vertex specular after the encoded texture stages. Adding
         // it in linear light encoded it again at the target and washed out dusk.
@@ -309,8 +295,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // [matl_envmap] sphere map), added in linear light: GGX
         // (`plain_pbr_specular`). It takes the place of the D3D highlight and the environment
         // stage below.
-        // (the road dirt takes the shine off it as off the D3D highlight: `dirt_shine`)
-        lit = lit + plain_pbr_specular(in, n, geo_n, v_eye, f0, pbr_rough, pbr_nv, shadow, ao, map_lamps) * dirt_shine;
+        lit = lit + plain_pbr_specular(in, n, geo_n, v_eye, f0, pbr_rough, pbr_nv, shadow, ao, map_lamps);
     }
     if (material.params2.y > 0.0 && !pbr_lit) {
         // [matl_envmap]: sphere map reflection, masked by the diffuse alpha like the original
@@ -374,16 +359,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // more by that light, as a photograph lit by the night, the reflection went twice
         // and the paint and the windows lost their shine at dusk and by night, which they
         // keep in OMSI (#2284).
-        lit = srgb_decode(mix(srgb_encode(lit), srgb_encode(env.rgb), kk * camera.cam_pos.w * dirt_shine));
-    }
-    if (dirt.a > 0.0 && dirt_wet > 0.0 && !dirt_pane) {
-        // wet dirt: a faint sheen of the sky at grazing angles, as on the wet paint
-        let vdir = normalize(in.world - eye);
-        let facing = clamp(abs(dot(vdir, n)), 0.0, 1.0);
-        let env_night = select(1.0 - 0.85 * clamp(camera.sun_color.w, 0.0, 1.0), 1.0, classic);
-        let env_light = clamp(camera.sun_color.r * camera.sun_dir.w + camera.sky_color.r + camera.ambient.r, 0.05, 1.0) * env_night;
-        let sheen = dirt.a * dirt_wet * (0.03 + 0.25 * pow(1.0 - facing, 5.0)) * smoothstep(-0.35, 0.25, n.z);
-        lit = mix(lit, camera.sky_color.rgb * env_light, sheen);
+        lit = srgb_decode(mix(srgb_encode(lit), srgb_encode(env.rgb), kk * camera.cam_pos.w));
     }
     // wet road: a surface whose texture carries [moisture] darkens under rain and starts
     // to mirror the sky, strongest where you look along it (the Fresnel sheen that makes a
@@ -474,9 +450,6 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     var a = tex.a * material.color.a;
     if (mode < 0.5) {
         a = 1.0;
-    }
-    if (dirt_pane) {
-        a = mix(a, 1.0, dirt.a * 0.85);
     }
     if (!RICH || !is_snow_pane()) {
         a = a * clamp(film_water, 0.0, 1.0);

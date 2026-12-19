@@ -1,21 +1,18 @@
 //! Exercise FXC's optimizer, which WGSL validation and HLSL generation cannot test.
 use crate::*;
 
-mod dirt;
-
 /// The scene's fragment shader, with every pipeline constant `SceneBase::pipeline`
 /// sets: FXC's optimizer overflowed its 32 MB stack on one of them (the game died at start
 /// on DX12 without DXC, `renderer pipelines N has overflowed its stack`).
 #[test]
 #[ignore = "requires a DX12 adapter and the Windows FXC compiler"]
 fn vanilla_scene_compiles_with_optimized_fxc() {
-    for bits in 0..16u32 {
+    for bits in 0..8u32 {
         let flag = |b: u32| if bits & (1 << b) != 0 { 1.0 } else { 0.0 };
         let constants = [
             ("ALPHA_TEST", flag(0)),
             ("ALPHA_TO_COVERAGE", flag(1)),
             ("RICH", flag(2)),
-            ("DIRT", flag(3)),
         ];
         eprintln!("fs_main {constants:?}");
         compile_scene_with_optimized_fxc("fs_main", &constants);

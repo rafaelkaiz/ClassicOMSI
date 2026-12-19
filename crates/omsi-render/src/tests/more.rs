@@ -728,7 +728,6 @@ fn shaders_validate_and_match_the_uniforms() {
         ),
     ];
     let sizes: &[(&str, usize)] = &[
-        ("VehicleDirt", std::mem::size_of::<VehicleDirtUniform>()),
         ("SnowParams", std::mem::size_of::<SnowUniform>()),
         ("RainParams", std::mem::size_of::<RainUniform>()),
         ("PuddleParams", std::mem::size_of::<puddles::Uniform>()),

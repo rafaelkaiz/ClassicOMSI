@@ -83,23 +83,6 @@ pub(crate) struct CameraUniform {
 /// taken modulo this for them, which keeps centimetres of precision in 32 bits.
 pub(crate) const CLOUD_ORIGIN_PERIOD: f64 = 70000.0;
 
-/// The vehicles' road dirt and the glass their wipers have swept (`VehicleDirt` in
-/// shaders/scene/11_vehicle_dirt.wgsl).
-#[repr(C)]
-#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-pub(crate) struct VehicleDirtUniform {
-    /// `vehicle_dirt::pack_all`: x how many, then their rows.
-    pub(crate) dirt_n: [f32; 4],
-    pub(crate) dirt:
-        [[f32; 4]; crate::vehicle_dirt::DIRT_VEHICLES * crate::vehicle_dirt::DIRT_ROWS],
-    /// The glass the vehicles' wipers have swept (`vehicle_dirt::pack_all`).
-    pub(crate) wipe: [[f32; 4]; crate::vehicle_dirt::WIPE_FIELDS * crate::vehicle_dirt::WIPE_ROWS],
-    /// Which bodies reach each cell of a grid over them (`vehicle_dirt::DirtGrid`).
-    pub(crate) dirt_grid: [f32; 4],
-    pub(crate) dirt_cells:
-        [[u32; 4]; crate::vehicle_dirt::GRID_CELLS * crate::vehicle_dirt::GRID_CELLS / 2],
-}
-
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 pub(crate) struct SsaoUniform {

@@ -3566,7 +3566,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     // the trees' foliage bends and sways in the weather's wind
     v["windy_trees"] = json!(true);
     v["road_snow"] = json!(false); // opt-in; off preserves the weather's classic snow on roads
-    v["procedural_dirt"] = json!(true); // road dirt where it lands, in place of the buses' own (#1386)
     v["sim_thread"] = json!(false); // (switched in the game's Display menu, saved through this writer)
     v["mirror_hud_blinkers"] = json!(false);
     v["mirror_hud_every_frame"] = json!(false);
@@ -4408,7 +4407,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "windy_trees"
             | "texture_vram_saver"
             | "road_snow"
-            | "procedural_dirt"
             | "mirror_hud_every_frame"
             | "mirror_hud_blinkers"
             | "mirror_shadows"
@@ -5164,7 +5162,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     ));
     text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
     text.push_str(&format!("road_snow={}\n", b("road_snow", false)));
-    text.push_str(&format!("procedural_dirt={}\n", b("procedural_dirt", true)));
     text.push_str(&format!(
         "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\ntexture_vram_saver={}\n",
         b("realistic_damage", true),

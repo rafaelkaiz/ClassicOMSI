@@ -414,10 +414,6 @@ impl Renderer {
                 resource: draw_buf.binding(),
             },
             wgpu::BindGroupEntry {
-                binding: 11,
-                resource: self.tone.dirt_buf.as_entire_binding(),
-            },
-            wgpu::BindGroupEntry {
                 binding: 18,
                 resource: wgpu::BindingResource::TextureView(&self.lights.lm_atlas_view),
             },

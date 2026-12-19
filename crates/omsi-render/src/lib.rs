@@ -27,10 +27,6 @@ mod passes;
 use gpu_memory::adapter_vram_mb;
 use passes::{Encoders, FrameArgs, FrameEnv, PassTimers, StageClock};
 mod frame_plan;
-mod vehicle_dirt;
-pub use vehicle_dirt::{
-    DIRT_VEHICLES, DIRT_VEHICLES_CLASSIC, VehicleDirt, WIPER_PLACES, WIPERS_PER_BODY, WiperField,
-};
 mod gpu;
 mod lighting;
 pub mod pipeline_cache;
@@ -192,8 +188,6 @@ pub struct Renderer {
     mirror_sampler: wgpu::Sampler,
     /// The addressing of the next material's textures (`[matl_texadress_*]`).
     pub address_next: std::cell::Cell<TexAddressing>,
-    /// The vehicles' road dirt the picture lays over them (`set_vehicle_dirt`).
-    pub(crate) vehicle_dirt: vehicle_dirt::DirtState,
     /// The next material is lit at night by the tile light maps (`[LightMapMapping]`, the
     /// splines) instead of the map's lamps.
     pub light_map_next: std::cell::Cell<bool>,
@@ -251,7 +245,7 @@ pub struct Renderer {
     sky: SkyRes,
     /// The lights' resources beside the scene's grid: coronas, smoke, snowfall, cookies, the tile light maps and the lamps in the fog.
     lights: LightRes,
-    /// The presenting passes' sampler, the vehicles' road dirt and the storm's lightning.
+    /// The presenting passes' sampler and the storm's lightning.
     tone: ToneMapping,
     /// The sun's and the lamps' shadow maps, their pipelines, and the cascades as last drawn.
     shadows: ShadowRes,
