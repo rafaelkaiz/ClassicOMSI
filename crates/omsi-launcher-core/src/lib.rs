@@ -4426,7 +4426,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "sim_thread" => v[&k] = json!(b(val)),
             "mirror_hud" => v[&k] = json!(val.trim().parse::<u8>().map(|x| x.min(7)).unwrap_or(0)),
             "windy_trees"
-            | "rain_lights"
             | "window_frost"
             | "texture_vram_saver"
             | "road_snow"
@@ -5185,7 +5184,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("perf_size", 1.0).clamp(0.6, 2.0)
     ));
     text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
-    text.push_str(&format!("rain_lights={}\n", b("rain_lights", true)));
     text.push_str(&format!("window_frost={}\n", b("window_frost", false)));
     text.push_str(&format!("road_snow={}\n", b("road_snow", false)));
     text.push_str(&format!("procedural_dirt={}\n", b("procedural_dirt", true)));

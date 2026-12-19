@@ -563,7 +563,7 @@ impl Renderer {
                 lighting.glass_wind.x,
                 lighting.glass_wind.y,
                 lighting.glass_wind.z,
-                1.0 + lighting.rain_lights.clamp(0.0, 1.0),
+                1.0,
             ],
             tree_wind: {
                 // the gusts drift with the wind: summed over the frames (the wind changes
