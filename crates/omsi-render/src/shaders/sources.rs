@@ -46,19 +46,6 @@ pub(crate) fn scene_shader_for(gl: bool, path: ArrayPath) -> String {
     }
 }
 
-fn without_tree_fade(src: &str) -> String {
-    let src = stub_fn(src, "fn tree_card_fade(world: vec3<f32>) -> f32 {", "1.0");
-    stub_fn(
-        &src,
-        "fn tree_crown_normal(local: vec3<f32>, m: mat4x4<f32>, up: vec3<f32>) -> vec3<f32> {",
-        "up",
-    )
-}
-
-fn stub_fn(src: &str, head: &str, value: &str) -> String {
-    stub_body(src, head, &format!("return {value};"))
-}
-
 /// `head`'s function with `body` for all it does.
 fn stub_body(src: &str, head: &str, body: &str) -> String {
     let start = src
@@ -381,7 +368,7 @@ fn scene_shader_forms_with_scene(
     // out of the module. With it in the scene fragment shader, the
     // D3D compiler under ANGLE (fxc) recursed without end in CProgram::CheckAssertion_Group
     // and the game closed before its first frame (#197).
-    let out = without_tree_fade(&src)
+    let out = src
         .replace(
             "textureSampleBias(t_trans, s_tile, uv, bias)",
             &clamped("t_trans", "bias"),
@@ -507,7 +494,7 @@ pub(crate) fn corona_shader_source() -> String {
 }
 
 #[cfg(test)]
-mod tree_detail_tests {
+mod unpacked_interface_tests {
     #[test]
     fn the_unpacked_interface_validates_and_changes_nothing_else() {
         let source = super::scene_shader_for(false, crate::ArrayPath::Storage);
@@ -524,23 +511,5 @@ mod tree_detail_tests {
         )
         .validate(&module)
         .expect("unpacked classic shader must validate");
-    }
-
-    #[test]
-    fn opengl_leaves_the_tree_detail_out_with_either_line_end() {
-        for src in [
-            super::shaders::SCENE.to_string(),
-            super::shaders::SCENE.replace('\n', "\r\n"),
-        ] {
-            let out = super::without_tree_fade(&src);
-            assert!(
-                !out.contains("cross(dpdx(world), dpdy(world))") && !out.contains("0.65 * crown")
-            );
-            assert!(
-                out.contains("fn tree_card_fade(world: vec3<f32>) -> f32 {\n    return 1.0;\n}")
-            );
-            assert!(out.contains("-> vec3<f32> {\n    return up;\n}"));
-            assert_eq!(out.matches("fn ").count(), src.matches("fn ").count());
-        }
     }
 }

@@ -666,7 +666,6 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "clouds" => s.clouds,
         "windy_trees" => s.windy_trees,
         "rain_lights" => s.rain_lights,
-        "detailed_trees" => s.detailed_trees,
         "road_snow" => s.road_snow,
         "procedural_dirt" => s.procedural_dirt,
         "mirror_hud_every_frame" => s.mirror_hud_every_frame,
@@ -1084,10 +1083,6 @@ fn toggle_set_graphics_and_controls(
         "rain_lights" => {
             app.settings.rain_lights = on;
             Some(("rain_lights", bit))
-        }
-        "detailed_trees" => {
-            app.settings.detailed_trees = on;
-            Some(("detailed_trees", bit))
         }
         // (the next picture tells the road snow, see `picture_lighting`)
         "procedural_dirt" => {

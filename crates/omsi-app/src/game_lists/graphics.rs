@@ -349,7 +349,6 @@ fn restore_runtime_graphics(
     target.windy_trees = source.windy_trees.clone();
     target.rain_lights = source.rain_lights;
     target.window_frost = source.window_frost;
-    target.detailed_trees = source.detailed_trees;
     target.road_snow = source.road_snow.clone();
     target.procedural_dirt = source.procedural_dirt;
     target.vsync = source.vsync.clone();

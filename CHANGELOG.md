@@ -5,6 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## Unreleased
 
+### Changes
+
+- **Trees are drawn as in OMSI 2**: the "Detailed trees" setting is gone. It hid the leaf pictures seen from the side, so
+  parts of a tree vanished as the view moved, and its shading of the crowns left dark bands with straight edges.
+
 ## 1.0.3 (1.0 beta 4)
 
 The fourth beta of ClassicOMSI 1.0: the outside camera turns all the way round the bus and goes through everything as

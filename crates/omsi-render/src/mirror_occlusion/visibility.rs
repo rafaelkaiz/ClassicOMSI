@@ -7,7 +7,6 @@ use std::hash::{Hash, Hasher};
 pub(crate) struct Visibility {
     shader: wgpu::ShaderModule,
     vertex: wgpu::VertexBufferLayout<'static>,
-    trees: &'static [(&'static str, f64)],
     pipeline: Option<(u32, wgpu::RenderPipeline)>,
     readback: Option<MirrorOcclusion>,
     active: bool,
@@ -38,7 +37,6 @@ impl Visibility {
         Self {
             shader: scene.shader.clone(),
             vertex: scene.vertex_layout.clone(),
-            trees: scene.trees,
             pipeline: None,
             readback: None,
             active: false,
@@ -444,10 +442,7 @@ impl Renderer {
                         module: &v.shader,
                         entry_point: Some("vs_main"),
                         buffers: &[v.vertex.clone()],
-                        compilation_options: wgpu::PipelineCompilationOptions {
-                            constants: v.trees,
-                            ..Default::default()
-                        },
+                        compilation_options: Default::default(),
                     },
                     primitive: wgpu::PrimitiveState {
                         cull_mode: None,

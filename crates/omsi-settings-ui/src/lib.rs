@@ -378,7 +378,6 @@ mod tests {
                     "puddles",
                     "windy_trees",
                     "rain_lights",
-                    "detailed_trees",
                     "road_snow",
                 ])
                 .map(|key| (key.to_string(), key.to_string()))
