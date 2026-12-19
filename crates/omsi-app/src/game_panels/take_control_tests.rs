@@ -16,6 +16,30 @@ fn the_question_goes_when_its_bus_leaves_the_traffic_before_the_answer() {
 }
 
 #[test]
+fn the_map_cameras_questions_are_translated() {
+    crate::with_test_language("ZHT", || {
+        let pal = omsi_ui::theme::Palette::CLASSICOMSI;
+        let take = format!("{:?}", super::panel("SD200", pal));
+        let here = format!(
+            "{:?}",
+            super::super::move_here::panel(DVec3::new(1.0, 2.0, 0.0), pal)
+        );
+        for (panel, text) in [
+            (&take, "Take control of this bus?"),
+            (&take, "Yes"),
+            (&take, "Cancel"),
+            (&here, "Move the vehicle here?"),
+            (&here, "Move here"),
+            (&here, "Cancel"),
+        ] {
+            let translated = omsi_ui::tr(text);
+            assert_ne!(translated, text);
+            assert!(panel.contains(translated.as_ref()), "{text}");
+        }
+    });
+}
+
+#[test]
 fn the_map_cameras_ray_meets_a_turned_bus_box() {
     let b = omsi_sim::collision::Obb::from_box(
         [2.5, 12.0, 3.0, 0.0, 0.0, 1.5],

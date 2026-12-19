@@ -26,6 +26,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
+  and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`
   of which only the `.dds` is there finds it, as the moving cars already did (the VW of BeijingCity).
 - **The view turns while a switch is held, as in OMSI 2**: with a switch or button of the bus held with the left mouse
