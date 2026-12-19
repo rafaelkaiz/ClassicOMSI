@@ -74,11 +74,6 @@ impl App {
         if pressed && self.input.buttons_held.0 && !self.input.dragging && self.start_both_drag() {
             return;
         }
-        // (a switch held with the left button keeps the mouse: looking round
-        // took the cursor's movement away from it, and the drag stopped)
-        if pressed && self.input.dragging {
-            return;
-        }
         if !pressed {
             self.input.both_drag = None;
         }
@@ -153,6 +148,10 @@ impl App {
         let fov = self.camera.as_ref().map(|c| c.fov_deg).unwrap_or(60.0);
         let k = look_deg_per_px(fov) * self.settings.look_sens;
         self.look_by(dx * k, dy * k);
+        if self.input.dragging {
+            self.input.drag_delta.0 += dx;
+            self.input.drag_delta.1 += dy;
+        }
         true
     }
 
@@ -388,6 +387,10 @@ impl App {
             return false;
         }
         if let Some((y0, v0)) = self.input.both_drag {
+            self.accumulate_cockpit_drag(
+                self.input.cursor.0 - last.0,
+                self.input.cursor.1 - last.1,
+            );
             // a hand on the zoom cancels an eased Space return.
             self.cam.f1_reset = None;
             // (0x82c5f8: outside, the distance at the press times 1 + the way up over 500
@@ -1223,6 +1226,29 @@ impl App {
             }
         }
         true
+    }
+}
+
+#[cfg(test)]
+mod held_switch_look_tests {
+    use clap::Parser;
+
+    #[test]
+    fn the_right_button_looks_round_while_a_switch_is_held() {
+        let mut app =
+            crate::assemble_app(crate::Args::parse_from(["classicomsi"]), Default::default());
+        app.settings.alt_view = true;
+        app.input.buttons_held.0 = true;
+        app.input.dragging = true;
+        app.input.cursor = (400.0, 300.0);
+        app.on_right(true);
+        assert!(app.input.mouse_look);
+        assert!(app.input.dragging);
+        app.cursor_moved_to(410.0, 295.0);
+        assert_eq!(app.input.drag_delta, (10.0, -5.0));
+        app.on_right(false);
+        assert!(!app.input.mouse_look);
+        assert!(app.input.dragging);
     }
 }
 
