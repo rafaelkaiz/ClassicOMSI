@@ -22,6 +22,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   sliding down by their weight, driven along by the airstream at speed and leaving a clear track - are now drawn;
   almost every drop on the glass sat still before, at any speed.
 
+### Fixes
+
+- **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`
+  of which only the `.dds` is there finds it, as the moving cars already did (the VW of BeijingCity).
+
 ## 1.0.3 (1.0 beta 4)
 
 The fourth beta of ClassicOMSI 1.0: the outside camera turns all the way round the bus and goes through everything as
