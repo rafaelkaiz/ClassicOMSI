@@ -15,9 +15,9 @@ pub(crate) fn panel(at: glam::DVec3, pal: Palette) -> Panel {
         236,
         pal,
         vec![
-            title("Move the vehicle here?"),
+            title(&omsi_ui::tr("Move the vehicle here?")),
             note(&format!("x {:.0}  y {:.0}", at.x, at.y), pal),
-            grow_row(vec![button("yes", "Move here", Some("near_me")), button("no", "Cancel", Some("close"))]),
+            grow_row(vec![button("yes", &omsi_ui::tr("Move here"), Some("near_me")), button("no", &omsi_ui::tr("Cancel"), Some("close"))]),
         ],
     )
 }

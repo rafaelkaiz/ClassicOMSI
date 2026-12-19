@@ -49,17 +49,17 @@ impl ViewEditor {
         let cm = |v: f32| format!("{:+.0} cm", v * 100.0);
         let deg = |v: f32| format!("{v:+.1}°");
         let mut c = vec![
-            title("View editor"),
-            note("The driver's view of this vehicle; the cab behind shows each change.", pal),
-            slider_row("seat0", "Eye left / right", &cm(v.seat[0]), v.seat[0], SEAT, 0.01),
-            slider_row("seat1", "Eye forward / back", &cm(v.seat[1]), v.seat[1], SEAT, 0.01),
-            slider_row("seat2", "Eye up / down", &cm(v.seat[2]), v.seat[2], SEAT, 0.01),
-            slider_row("yaw", "Look left / right", &deg(v.yaw), v.yaw, TURN, 0.5),
-            slider_row("pitch", "Look up / down", &deg(v.pitch), v.pitch, TILT, 0.5),
+            title(&omsi_ui::tr("View editor")),
+            note(&omsi_ui::tr("The driver's view of this vehicle; the cab behind shows each change."), pal),
+            slider_row("seat0", &omsi_ui::tr("Eye left / right"), &cm(v.seat[0]), v.seat[0], SEAT, 0.01),
+            slider_row("seat1", &omsi_ui::tr("Eye forward / back"), &cm(v.seat[1]), v.seat[1], SEAT, 0.01),
+            slider_row("seat2", &omsi_ui::tr("Eye up / down"), &cm(v.seat[2]), v.seat[2], SEAT, 0.01),
+            slider_row("yaw", &omsi_ui::tr("Look left / right"), &deg(v.yaw), v.yaw, TURN, 0.5),
+            slider_row("pitch", &omsi_ui::tr("Look up / down"), &deg(v.pitch), v.pitch, TILT, 0.5),
         ];
         let fov = v.fov.unwrap_or(0.0);
         let fov_text = if fov < 20.0 { omsi_ui::tr("The vehicle's").into_owned() } else { format!("{fov:.0}°") };
-        c.push(slider_row("fov", "Field of view", &fov_text, fov, FOV, 1.0));
+        c.push(slider_row("fov", &omsi_ui::tr("Field of view"), &fov_text, fov, FOV, 1.0));
         if !v.mirrors.is_empty() {
             c.push(divider());
         }
@@ -67,7 +67,7 @@ impl ViewEditor {
             c.push(slider_row(&format!("m{i}x"), &format!("{} {} ↔", omsi_ui::tr("Mirror"), i + 1), &deg(o[0]), o[0], MIRROR_ACROSS, 0.5));
             c.push(slider_row(&format!("m{i}y"), &format!("{} {} ↕", omsi_ui::tr("Mirror"), i + 1), &deg(o[1]), o[1], MIRROR_UP, 0.5));
         }
-        c.push(grow_row(vec![button("save", "Save for this vehicle", Some("save")), button("reset", "Reset", Some("restart_alt")), button("close", "Close", Some("close"))]));
+        c.push(grow_row(vec![button("save", &omsi_ui::tr("Save for this vehicle"), Some("save")), button("reset", &omsi_ui::tr("Reset"), Some("restart_alt")), button("close", &omsi_ui::tr("Close"), Some("close"))]));
         if let Some(said) = &self.said {
             c.push(note(said, pal));
         }
