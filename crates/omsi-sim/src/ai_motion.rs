@@ -165,6 +165,9 @@ struct Wheel {
     /// Spring (N/m) and damper (Ns/m) of this wheel.
     k: f32,
     c: f32,
+    /// How far (m) the ground can press the spring past its standing load: from there
+    /// `achse_maxforce` caps the force (Omsi.exe 0x7e4b71).
+    press: f64,
 }
 
 /// How far over an AI car's wheel its ground is looked for (m): Omsi.exe casts the ray of its
@@ -242,6 +245,31 @@ pub struct AiBody {
     contact_z: Vec<f64>,
 }
 
+/// The least-squares plane through wheel contacts (lat, long, height): its height at the
+/// origin, its pitch (nose up) and its bank (right side down, rad). The wheels sit
+/// symmetrically, so the two slopes separate.
+fn ground_plane(contacts: &[(f32, f32, f64)]) -> (f64, f32, f32) {
+    let n = contacts.len().max(1) as f64;
+    let (ml, mt, mh) = contacts.iter().fold((0.0, 0.0, 0.0), |acc, c| {
+        (
+            acc.0 + c.1 as f64 / n,
+            acc.1 + c.0 as f64 / n,
+            acc.2 + c.2 / n,
+        )
+    });
+    let (mut sll, mut slh, mut stt, mut sth) = (0.0, 0.0, 0.0, 0.0);
+    for c in contacts {
+        let (dl, dt, dh) = (c.1 as f64 - ml, c.0 as f64 - mt, c.2 - mh);
+        sll += dl * dl;
+        slh += dl * dh;
+        stt += dt * dt;
+        sth += dt * dh;
+    }
+    let b = if sll > 1e-6 { slh / sll } else { 0.0 };
+    let c = if stt > 1e-6 { sth / stt } else { 0.0 };
+    (mh - b * ml - c * mt, b.atan() as f32, (-c).atan() as f32)
+}
+
 impl AiBody {
     pub fn new(def: &Vehicle, kind: MotionKind) -> AiBody {
         let (rot_long, wheelbase) = rotation_point(def);
@@ -278,6 +306,7 @@ impl AiBody {
                     long: a.long,
                     k: a.spring.max(0.0) * 1000.0,
                     c: a.damper.max(0.0) * 1000.0,
+                    press: f64::INFINITY,
                 });
             }
         }
@@ -289,6 +318,12 @@ impl AiBody {
             for w in wheels.iter_mut() {
                 w.k = k_total / n;
                 w.c = c_total / n;
+            }
+        }
+        for w in wheels.iter_mut() {
+            let spare = def.axles[w.axle].max_force * 1000.0 - mass * 9.81 / n;
+            if spare > 0.0 {
+                w.press = (spare / w.k) as f64;
             }
         }
         let mut spring = [0.0f32; 3];
@@ -694,32 +729,23 @@ impl AiBody {
         for (k, c) in contacts.iter().enumerate() {
             self.contact_z[k] = c.2;
         }
-        // least-squares plane h = a + b·long + c·lat (the wheels sit symmetrically, so the
-        // two slopes separate)
-        let n = contacts.len().max(1) as f64;
-        let (ml, mt, mh) = contacts.iter().fold((0.0, 0.0, 0.0), |acc, c| {
-            (
-                acc.0 + c.1 as f64 / n,
-                acc.1 + c.0 as f64 / n,
-                acc.2 + c.2 / n,
-            )
-        });
-        let (mut sll, mut slh, mut stt, mut sth) = (0.0, 0.0, 0.0, 0.0);
-        for c in &contacts {
-            let (dl, dt_, dh) = (c.1 as f64 - ml, c.0 as f64 - mt, c.2 - mh);
-            sll += dl * dl;
-            slh += dl * dh;
-            stt += dt_ * dt_;
-            sth += dt_ * dh;
-        }
-        let b = if sll > 1e-6 { slh / sll } else { 0.0 };
-        let c = if stt > 1e-6 { sth / stt } else { 0.0 };
-        let zg = mh - b * ml - c * mt;
-        // pitch up for a road rising ahead; bank positive = right side down (c < 0)
-        let pg = b.atan() as f32;
-        let rg = (-c).atan() as f32;
+        let standing = ground_plane(&contacts);
+        // What the springs feel of it: no wheel pushes the body harder than its
+        // `achse_maxforce`, so a fence a wheel crosses in a frame only nudges the body.
+        let (tp, tr) = (self.pitch.tan(), self.roll.tan());
+        let pressed: Vec<(f32, f32, f64)> = contacts
+            .iter()
+            .zip(&self.wheels)
+            .map(|(c, w)| {
+                let body = self.z + (w.long * tp - w.lat * tr) as f64;
+                (c.0, c.1, c.2.min(body + w.press))
+            })
+            .collect();
+        let (zg, pg, rg) = ground_plane(&pressed);
+        let seated =
+            !matches!(self.ground, Some(_) if (standing.0 - self.z).abs() < 1.0 && dt > 0.0);
         match self.ground {
-            Some((z0, p0, r0)) if (zg - self.z).abs() < 1.0 && dt > 0.0 => {
+            Some((z0, p0, r0)) if (standing.0 - self.z).abs() < 1.0 && dt > 0.0 => {
                 let k = (dt / 0.1).min(1.0);
                 let rates = [
                     ((zg - z0) / dt as f64) as f32,
@@ -729,6 +755,7 @@ impl AiBody {
                 for (r, new) in self.ground_rate.iter_mut().zip(rates) {
                     *r += (new.clamp(-5.0, 5.0) - *r) * k;
                 }
+                let (z_was, pitch_was, roll_was) = (self.z, self.pitch, self.roll);
                 let steps = 4;
                 let h = dt / steps as f32;
                 for _ in 0..steps {
@@ -750,9 +777,15 @@ impl AiBody {
                     self.pitch += self.vpitch * h;
                     self.roll += self.vroll * h;
                 }
-                self.z = self.z.clamp(zg - 0.15, zg + 0.15);
-                self.pitch = self.pitch.clamp(pg - 0.07, pg + 0.07);
-                self.roll = self.roll.clamp(rg - 0.09, rg + 0.09);
+                // (a body the ground has just left outside these bounds is brought back by its
+                // springs, not put there at once)
+                self.z = self.z.clamp(z_was.min(zg - 0.15), z_was.max(zg + 0.15));
+                self.pitch = self
+                    .pitch
+                    .clamp(pitch_was.min(pg - 0.07), pitch_was.max(pg + 0.07));
+                self.roll = self
+                    .roll
+                    .clamp(roll_was.min(rg - 0.09), roll_was.max(rg + 0.09));
                 // (should the springs still run away, the car stands on the ground again -
                 // the clamps above hid an inf velocity until it came out as NaN)
                 if !([self.vz, self.vpitch, self.vroll, self.pitch, self.roll]
@@ -772,16 +805,14 @@ impl AiBody {
             }
             _ => {
                 // first frame, or the ground under the car changed completely
-                self.z = zg;
-                self.pitch = pg;
-                self.roll = rg;
+                (self.z, self.pitch, self.roll) = standing;
                 self.vz = 0.0;
                 self.vpitch = 0.0;
                 self.vroll = 0.0;
                 self.ground_rate = [0.0; 3];
             }
         }
-        self.ground = Some((zg, pg, rg));
+        self.ground = Some(if seated { standing } else { (zg, pg, rg) });
         self.position.z = self.z;
         self.pitch_deg = self.pitch.to_degrees();
         self.bank_deg = self.roll.to_degrees();
@@ -1411,6 +1442,45 @@ mod tests {
                 "camber {camber}: bank {} against {lean}",
                 body.bank_deg
             );
+        }
+    }
+
+    /// A fence top counted as ground under one wheel for a step or two (BeijingCity) nudges
+    /// the body, as `achse_maxforce` lets it in OMSI 2; a kerb the car stays on lifts it.
+    #[test]
+    fn a_fence_under_one_wheel_does_not_throw_the_body() {
+        let def = lorry();
+        for (from, to, height, least, most) in [
+            (20.0f64, 20.25f64, 0.8f64, 0.0f32, 2.0f32),
+            (20.0, 60.0, 0.15, 3.0, 8.0),
+        ] {
+            let ground = move |x: f64, y: f64, top: f64| {
+                let z = if x > 0.5 && y > from && y < to {
+                    10.0 + height
+                } else {
+                    10.0
+                };
+                crate::rigid::GroundProbe {
+                    below: Some(if z <= top { z } else { 10.0 }),
+                    above: None,
+                }
+            };
+            let way = |d: f32| DVec3::new(0.0, d as f64, 10.0);
+            let mut body = AiBody::new(&def, MotionKind::Road);
+            body.place(&way, None, Some(&ground), 0.0);
+            let (mut x, mut lean, mut step) = (0.0f32, 0.0f32, 0.0f32);
+            for _ in 0..250 {
+                x += 0.15;
+                let (at, was) = (x, body.bank_deg);
+                body.step(0.02, 7.5, &|d| way(at + d), None, Some(&ground));
+                lean = lean.max(body.bank_deg.abs());
+                step = step.max((body.bank_deg - was).abs());
+            }
+            assert!(
+                lean >= least && lean <= most,
+                "{height} m from {from} to {to}: leans {lean:.2} deg"
+            );
+            assert!(step < 1.6, "{height} m: {step:.2} deg in a step");
         }
     }
 
