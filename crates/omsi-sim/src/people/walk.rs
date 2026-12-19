@@ -10,6 +10,17 @@ const GONE_AFTER_S: f32 = 10.0;
 /// How long a pedestrian may walk in place before deletion (#3790).
 pub(crate) const STUCK_GONE_S: f32 = 120.0;
 
+const PATH_OVER_FLOOR: f64 = 0.3;
+const ON_PATH: f64 = 1.5;
+
+fn path_height(state: &State, net: &Network, at: DVec2) -> Option<f64> {
+    let State::Strolling(walk) = state else {
+        return None;
+    };
+    let (on_path, _) = walk.legs.get(walk.leg)?.at(net, walk.s);
+    ((on_path.truncate() - at).length() < ON_PATH).then_some(on_path.z)
+}
+
 /// Continue from a stop in the middle or at either end of a pavement lane.
 /// A zero-length first leg at the start of a lane must not turn into another
 /// zero-length leg: the passenger would stand motionless after disembarking.
@@ -725,7 +736,16 @@ impl PeopleSim {
             Place::Ground => {
                 p.position.x = w.pos.x;
                 p.position.y = w.pos.y;
-                if let Some(z) = world.walk_height_near(p.position.x, p.position.y, p.position.z) {
+                let floor = world.walk_height_near(p.position.x, p.position.y, p.position.z);
+                let path = net.and_then(|net| path_height(&p.state, net, w.pos));
+                let floor = match path {
+                    Some(path) if floor.is_none_or(|z| path - z > PATH_OVER_FLOOR) => world
+                        .walk_height_near(p.position.x, p.position.y, path)
+                        .filter(|z| path - z <= PATH_OVER_FLOOR)
+                        .or(Some(path)),
+                    _ => floor,
+                };
+                if let Some(z) = floor {
                     // up a kerb quickly, down it smoothly (the feet find the kerb themselves);
                     // more than a kerb below the surface is no step but a wrong height (the
                     // pavement's tile came after them): straight onto it

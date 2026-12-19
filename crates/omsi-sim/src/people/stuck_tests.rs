@@ -7,7 +7,7 @@ use std::path::Path;
 
 /// An empty world: the fixture adds the wall and the two thin parked boxes.
 #[derive(Default)]
-struct Bare {
+pub(super) struct Bare {
     collision: Arc<crate::collision::CollisionWorld>,
     parked: Arc<Vec<crate::collision::Obb>>,
     objects: crate::world_data::ObjectPlaces,
@@ -82,56 +82,60 @@ struct Stuck {
     wall_y: Option<f64>,
 }
 
+pub(super) fn walker_on(net: Network, world: &Bare) -> (PeopleSim, crate::ai_traffic::TrafficSim) {
+    let mut sim = PeopleSim::new(Path::new("/nonexistent"), 40);
+    sim.players_only = true;
+    sim.lan_centers.push(DVec3::new(0.0, 2.0, 0.0));
+    sim.max_people = 1;
+    // one figure to put on the pavement (the map's own `.hum`s are not here)
+    // (a folder of its own: the tests of this file run side by side)
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("omsi-stuck-{}-{stamp}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("person.hum"), "[model]\nmodel.cfg\n").unwrap();
+    std::fs::write(dir.join("model.cfg"), "").unwrap();
+    sim.types
+        .push(Arc::new(HumanType::load(&dir.join("person.hum")).unwrap()));
+    let leg = Leg {
+        lane: 0,
+        a: 0.0,
+        b: net.lanes[0].length(),
+    };
+    sim.spawn(
+        world,
+        DVec3::new(0.0, 2.0, 0.0),
+        0.0,
+        State::Strolling(PedWalk::new(vec![leg], true, 0.0)),
+    )
+    .expect("a person to walk");
+    let random = crate::ai_traffic::setup::RandomTypes {
+        types: Vec::new(),
+        groups: Vec::new(),
+        group_curves: false,
+        group_uvg: Vec::new(),
+        uvg_defaults: Vec::new(),
+    };
+    let traffic = crate::ai_traffic::TrafficSim::assemble(
+        Path::new("/nonexistent"),
+        net,
+        random,
+        Vec::new(),
+        HashMap::new(),
+        (Vec::new(), Vec::new()),
+        Vec::new(),
+        (1.0, 0),
+        0,
+    );
+    (sim, traffic)
+}
+
 impl Stuck {
     fn new() -> Stuck {
         let world = Bare::default();
-        let net = pavement();
-        let mut sim = PeopleSim::new(Path::new("/nonexistent"), 40);
-        sim.players_only = true;
-        sim.lan_centers.push(DVec3::new(0.0, 2.0, 0.0));
-        sim.max_people = 1;
-        // one figure to put on the pavement (the map's own `.hum`s are not here)
-        // (a folder of its own: the tests of this file run side by side)
-        let stamp = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let dir = std::env::temp_dir().join(format!("omsi-stuck-{}-{stamp}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("person.hum"), "[model]\nmodel.cfg\n").unwrap();
-        std::fs::write(dir.join("model.cfg"), "").unwrap();
-        sim.types
-            .push(Arc::new(HumanType::load(&dir.join("person.hum")).unwrap()));
-        let leg = Leg {
-            lane: 0,
-            a: 0.0,
-            b: 2000.0,
-        };
-        sim.spawn(
-            &world,
-            DVec3::new(0.0, 2.0, 0.0),
-            0.0,
-            State::Strolling(PedWalk::new(vec![leg], true, 0.0)),
-        )
-        .expect("a person to walk");
-        let random = crate::ai_traffic::setup::RandomTypes {
-            types: Vec::new(),
-            groups: Vec::new(),
-            group_curves: false,
-            group_uvg: Vec::new(),
-            uvg_defaults: Vec::new(),
-        };
-        let traffic = crate::ai_traffic::TrafficSim::assemble(
-            Path::new("/nonexistent"),
-            net,
-            random,
-            Vec::new(),
-            HashMap::new(),
-            (Vec::new(), Vec::new()),
-            Vec::new(),
-            (1.0, 0),
-            0,
-        );
+        let (sim, traffic) = walker_on(pavement(), &world);
         let mut s = Stuck {
             sim,
             world,
