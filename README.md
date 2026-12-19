@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://discord.gg/G3Jufrn8Nd"><img alt="Join us on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
+  <a href="https://discord.gg/e45bqfCNen"><img alt="Join us on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
 </p>
 
 <p align="center">
@@ -222,7 +222,7 @@ run, reviewed and released is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Help and community
 
-**[Join the ClassicOMSI Discord](https://discord.gg/G3Jufrn8Nd)** for news, help, screenshots and people to play with. Bugs
+**[Join the ClassicOMSI Discord](https://discord.gg/e45bqfCNen)** for news, help, screenshots and people to play with. Bugs
 and ideas can also go to the [Issues of ClassicOMSI](https://github.com/rafaelkaiz/ClassicOMSI/issues).
 English and Spanish are welcome in both.
 
