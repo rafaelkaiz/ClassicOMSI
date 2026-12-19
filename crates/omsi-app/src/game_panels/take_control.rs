@@ -79,7 +79,7 @@ pub(crate) fn ask(app: &mut crate::App, id: u64) -> bool {
     {
         return false;
     }
-    if app.session.duty.is_some() {
+    if app.player.is_some() && app.session.duty.is_some() {
         app.service_msg = Some((
             omsi_ui::tr("The bus cannot be changed while a timetable is active").into_owned(),
             4.0,
