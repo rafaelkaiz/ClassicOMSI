@@ -274,6 +274,8 @@ there too (see [Launcher and settings](LAUNCHER.md#game-controllers)).
 With **Settings → Camera → Right mouse button turns the view** off, the right button zooms as in
 OMSI and only the wheel button turns the view. Each view keeps its own direction.
 
+Both work while the left button holds a switch or button of the bus, which goes on being held.
+
 ### Mouse steering
 
 **O** switches mouse steering on and off, as in OMSI.
