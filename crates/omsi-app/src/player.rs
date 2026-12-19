@@ -248,10 +248,6 @@ pub(crate) struct Player {
     /// Its speed (m/s) and the body's turning rates of the frame before (see `move_head`).
     pub(crate) head_vel: Vec3,
     pub(crate) head_omega: Vec3,
-    /// What a head does when nothing moves it: the slow sway of a standing body, kept apart
-    /// from `head` so the bus's own head movement is never fed it (Settings -> idle head sway;
-    /// read through `head_offset`).
-    pub(crate) head_idle: crate::head_idle::HeadIdle,
     /// How far the driver's view is turned into the steering (degrees of yaw; see `move_head`).
     pub(crate) steer_look: f32,
     /// The driver's seat moved (Settings → seat position; bus frame, m).
@@ -1242,21 +1238,11 @@ impl Player {
         }
     }
 
-    /// The head of someone who is doing nothing at all: a standing body breathes and shifts
-    /// its weight, so the view is never quite still while the bus waits at a stop (Settings ->
-    /// idle head sway, off by default). `strength` is how much of the sway is asked for and
-    /// `pace` how fast it is to move, against the pace it is designed at.
-    /// Nothing of it is written into `head`: the springs above stay the bus's business alone.
-    pub(crate) fn move_head_idle(&mut self, dt: f32, strength: f32, pace: f32) {
-        self.head_idle.step(dt, strength, pace);
-    }
-
     /// Where the driver's eye is in the bus's frame: the head OMSI's head movement throws
-    /// about, with the sway of a head at rest on top of it (`head` and `head_idle`, added
-    /// nowhere else - `driver_world`, `camera_look` and the mirrors' `driver_eye` all ask
-    /// here, so they cannot disagree).
+    /// about (`driver_world`, `camera_look` and the mirrors' `driver_eye` all ask here, so they
+    /// cannot disagree).
     pub(crate) fn head_offset(&self) -> Vec3 {
-        self.head + self.head_idle.offset
+        self.head
     }
 
     /// The automatic clutch of the settings for a gear lever whose scripts do not read

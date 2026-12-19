@@ -12,6 +12,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No lit windows by day in a downpour**: the "Lights on in a downpour" setting is gone; OMSI 2 lights the houses'
   windows with the night alone.
 - **No frost on the windows**: the "Frosted windows" setting, off by default, is gone; OMSI 2 has none.
+- **The view no longer sways by itself at a standstill**: the "Head sway at a standstill" and "Sway pace" settings, off
+  by default, are gone.
 
 ## 1.0.3 (1.0 beta 4)
 

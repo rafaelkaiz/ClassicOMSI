@@ -241,9 +241,7 @@ struct SettingsPage: View {
             SettingSlider(label: "Mouse look sensitivity", key: "look_sens", range: 0.1 ... 2, step: 0.05, fallback: 1, round: 0.01) { omsiPct($0) }
             SettingToggle(label: "Right stick turns the view", key: "right_stick_look", fallback: true)
             SettingSlider(label: "Smooth the mouse look", key: "look_smoothing_ms", range: 0 ... 200, step: 10, fallback: 0, round: 1) { offMs($0) }
-            SectionTitle("A head at rest").padding(.top, 8)
-            SettingSlider(label: "Head sway at a standstill", key: "head_idle", range: 0 ... 1, step: 0.05, fallback: 0, round: 0.01) { $0 <= 0 ? off : pct($0) }
-            SettingSlider(label: "Sway pace", key: "head_idle_pace", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pct($0) }
+            SectionTitle("Head movement").padding(.top, 8)
             SettingToggle(label: "Driver's view turns with the steering", key: "steer_look")
             SettingSlider(label: "Steering view angle", key: "steer_look_angle", range: 0 ... 60, step: 1, fallback: 30) { deg($0) }
             SettingSlider(label: "Steering view response", key: "steer_look_response", range: 0.05 ... 1, step: 0.05, fallback: 0.25) { String(format: "%.0f ms", $0 * 1000) }

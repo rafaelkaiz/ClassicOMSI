@@ -421,8 +421,6 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 | Mouse look sensitivity (`look_sens`) | 10–200 % | 100 % |
 | Right stick turns the view (`right_stick_look`) | off: the gamepad's right stick leaves the camera alone | on |
 | Smooth the mouse look (`look_smoothing_ms`) | Off to 200 ms | Off |
-| Head sway at a standstill (`head_idle`) | a head at rest breathes and shifts, Off to 100 % | Off |
-| Sway pace (`head_idle_pace`) | 50–200 % | 100 % |
 | Driver's view turns with the steering (`steer_look`) | the view turns into the curve | off |
 | Steering view angle (`steer_look_angle`) | at full lock, 0–60° | 30° |
 | Steering view response (`steer_look_response`) | smoothing, 50–1000 ms | 250 ms |
