@@ -119,8 +119,6 @@ pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
         }
         "steer_look_angle" => s.steer_look_angle,
         "steer_look_response" => s.steer_look_response,
-        "head_idle" => s.head_idle,
-        "head_idle_pace" => s.head_idle_pace,
         "head_tracking_yaw_sens" => s.head_tracking_yaw_sens,
         "head_tracking_pitch_sens" => s.head_tracking_pitch_sens,
         "head_tracking_roll_sens" => s.head_tracking_roll_sens,
@@ -409,14 +407,6 @@ pub(super) fn option_set(
                 "steer_look_response",
                 app.settings.steer_look_response.to_string(),
             ))
-        }
-        "head_idle" => {
-            app.settings.head_idle = (v * 100.0).round() / 100.0;
-            Some(("head_idle", app.settings.head_idle.to_string()))
-        }
-        "head_idle_pace" => {
-            app.settings.head_idle_pace = (v * 100.0).round() / 100.0;
-            Some(("head_idle_pace", app.settings.head_idle_pace.to_string()))
         }
         // the seat: kept for this bus (`bus_seats`), not for every bus (#1355)
         "head_tracking_yaw_sens" => {

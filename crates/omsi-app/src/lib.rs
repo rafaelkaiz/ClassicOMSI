@@ -19,7 +19,6 @@ use omsi_scene::check;
 #[cfg(steam)]
 mod steam;
 use omsi_input::{head_filter, headtrack, tobii};
-pub(crate) use omsi_scene::head_idle;
 #[cfg(windows)]
 use omsi_xr::openxr;
 #[cfg(target_os = "macos")]
@@ -883,7 +882,6 @@ fn assemble_app(args: Args, settings: settings::Settings) -> App {
             f1_reset: None,
             view_yaw: 0.0,
             view_fov: None,
-            head_idle_hold: Default::default(),
             ego: false,
             flashlight: false,
             flashlight_aim: None,

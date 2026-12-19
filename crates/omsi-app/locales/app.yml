@@ -73,12 +73,6 @@ _version: 2
   en: "Right stick turns the view"
 "Smooth the mouse look":
   en: "Smooth the mouse look"
-"A head at rest":
-  en: "A head at rest"
-"Head sway at a standstill":
-  en: "Head sway at a standstill"
-"Sway pace":
-  en: "Sway pace"
 "Precision mouse zoom (FOV curve instead of the linear way)":
   en: "Precision mouse zoom (FOV curve instead of the linear way)"
 "Zoom on a key":
@@ -2885,10 +2879,6 @@ _version: 2
   en: "The vehicles gather road dirt where it lands - spray behind the wheels and on the lower sides on wet roads, film on the back, dust when dry, slush in winter - and the rain washes it; off: the bus's own dirt, as in OMSI 2"
 "While it snows, snow builds up on the roads and on the vehicles' roofs, with ruts and tyre tracks, and thaws again; off: the weather's own snow on road, as in OMSI 2":
   en: "While it snows, snow builds up on the roads and on the vehicles' roofs, with ruts and tyre tracks, and thaws again; off: the weather's own snow on road, as in OMSI 2"
-"How much the view sways on its own when nothing is done to it - a head at rest is never quite still, most of it seen while the bus waits at a stop":
-  en: "How much the view sways on its own when nothing is done to it - a head at rest is never quite still, most of it seen while the bus waits at a stop"
-"How fast that sway moves (100% is the pace it is designed at)":
-  en: "How fast that sway moves (100% is the pace it is designed at)"
 "How long the view takes to come round to where the mouse or the stick turned it (off: at once, as OMSI)":
   en: "How long the view takes to come round to where the mouse or the stick turned it (off: at once, as OMSI)"
 "The mouse zoom follows the FOV curve instead of OMSI's linear way":

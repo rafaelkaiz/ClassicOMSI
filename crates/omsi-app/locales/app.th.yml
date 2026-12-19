@@ -296,6 +296,7 @@
 "Keep today's year, even outside the map's years": "คงปีปัจจุบันไว้ แม้อยู่นอกช่วงปีของแผนที่"
 "Collisions with vehicles": "การชนกับยานพาหนะ"
 "Collisions with people": "การชนกับคน"
+"Head movement": "การเคลื่อนไหวของศีรษะ"
 "Head moves with the bus": "ศีรษะขยับตามรถ"
 "Camera glides between viewpoints": "กล้องเปลี่ยนมุมมองอย่างนุ่มนวล"
 "Throttle": "คันเร่ง"
