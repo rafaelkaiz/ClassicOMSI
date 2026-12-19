@@ -1,0 +1,41 @@
+//! A pedestrian keeps to the height of the path they walk, as Omsi.exe has them: up the
+//! stairs of a footbridge and over it, not along the road below.
+
+use super::stuck_tests::{Bare, walker_on};
+use super::*;
+
+#[test]
+fn a_pedestrian_climbs_the_footbridge_their_path_leads_over() {
+    let mut net = Network::default();
+    net.lanes.push(crate::traffic::LaneBuilder::polyline(
+        vec![
+            DVec3::new(0.0, 0.0, 0.1),
+            DVec3::new(0.0, 10.0, 0.1),
+            DVec3::new(0.0, 22.0, 6.0),
+            DVec3::new(0.0, 80.0, 6.0),
+        ],
+        LaneKind::Sidewalk,
+        2.5,
+    ));
+    net.link(1.5);
+    let world = Bare::default();
+    let (mut sim, traffic) = walker_on(net, &world);
+    let mut z = sim.people[0].position.z;
+    for _ in 0..15 * 60 {
+        sim.tick_inner(1.0 / 15.0, &world, None, Some(&traffic));
+        let p = sim.people[0].position;
+        assert!(
+            (p.z - z).abs() < 0.4,
+            "from {z:.2} to {:.2} at y {:.1}",
+            p.z,
+            p.y
+        );
+        z = p.z;
+        if p.y > 40.0 {
+            break;
+        }
+    }
+    let p = sim.people[0].position;
+    assert!(p.y > 40.0, "still at y {:.1}", p.y);
+    assert!((p.z - 6.0).abs() < 0.05, "at height {:.2}", p.z);
+}
