@@ -177,9 +177,6 @@ pub struct Instance {
     /// it. (Only the vehicle the camera is in was spared, by its box; every other bus showed
     /// its saloon under snow through the windows.)
     pub roof: Option<f32>,
-    /// How much snow lies on the vehicle's roof (0..1, see road_snow.wgsl `vehicle_snow`),
-    /// where the roads' built-up snow keeps it; None shows the weather's snow on it.
-    pub roof_snow: Option<f32>,
     /// The roof over a person riding in a vehicle (m above the instance's origin): what is
     /// under it stays dry, as under a vehicle part's `roof`.
     pub shelter: Option<f32>,
@@ -273,8 +270,6 @@ pub struct Scene {
     /// Last uploaded draw indices, including mirror and other auxiliary views.
     pub(crate) draw_sent: Vec<u32>,
     pub(crate) camera_bind_group: Option<wgpu::BindGroup>,
-    /// Which snow track field `camera_bind_group` binds (see `LightRes::snow_track_made`).
-    pub(crate) snow_track_seen: u32,
 
     pub(crate) shadow_bind_group: Option<wgpu::BindGroup>,
     /// As `shadow_bind_group`, with the precipitation roof map's camera.

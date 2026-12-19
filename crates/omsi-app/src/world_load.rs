@@ -38,7 +38,12 @@ pub(crate) fn season_folder_on(
     }
     let mut folder = omsi_map::global::Season::folder(kind).map(|f| f.to_string());
     if snow {
-        folder = Some(omsi_scene::road_snow::snow_folder(snow_on_road).to_string());
+        let name = if snow_on_road {
+            "WinterSnowfall"
+        } else {
+            "WinterSnow"
+        };
+        folder = Some(name.to_string());
     }
     (kind, folder)
 }

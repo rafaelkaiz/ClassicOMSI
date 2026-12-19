@@ -313,7 +313,6 @@ The tables below give each setting's name in the file in brackets.
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
-| Built-up snow on roads and roofs (`road_snow`) | snow builds up, with ruts and tracks | off |
 
 ### Display
 

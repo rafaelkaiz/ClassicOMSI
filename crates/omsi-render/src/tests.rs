@@ -1456,7 +1456,6 @@ mod prepass_reach;
 mod rain_on_rear_section;
 mod rain_over_screens;
 mod rebuild;
-mod snow_track_field;
 mod transparency;
 mod vanilla_lighting;
 
