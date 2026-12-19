@@ -185,27 +185,6 @@ pub(super) fn player_step(cx: PlayerStepCx, dt: f32) {
         #[cfg(not(windows))]
         let vr_on = false;
         p.move_head(dt, cx.common.settings.head_movement && !vr_on);
-        // (a head that is doing nothing still breathes and shifts its weight:
-        // the sway goes on the head and the view while the bus waits, never
-        // into the springs above. Nothing of it while a headset or a real
-        // head tracker moves the head - that head is not a still one)
-        let idle = if vr_on || (cx.common.settings.head_tracking && cx.input.headtrack.is_some()) {
-            0.0
-        } else {
-            cx.common.settings.head_idle
-        };
-        // (at a standstill, as the setting says: it fades out over the first
-        // few km/h as the bus pulls away and comes back when it stands - it
-        // swayed on the road as well, #1325)
-        let idle = idle * crate::head_idle::standstill(p.vehicle.physics.velocity_kmh().abs());
-        // (a switch under the cursor is a hand reaching for it, and a view that
-        // goes on sliding under the pointer is a view that misses what it was
-        // reaching for. Held, not reset: the camera stays where it is, which is
-        // where any camera is while the player is busy with something)
-        let reaching = idle > 0.0 && (cx.menus.menus.hover.is_some() || cx.menus.menus.hover_hand);
-        if !cx.view.cam.head_idle_hold.step(dt, reaching) {
-            p.move_head_idle(dt, idle, cx.common.settings.head_idle_pace);
-        }
         if let Some(w) = cx.world.world.as_ref() {
             crate::rail_drive::frame(
                 p,

@@ -230,21 +230,11 @@ impl App {
                     self.cam.view_zoom.get(&self.view).copied(),
                     self.cam.zoom_hold.factor,
                 );
-                // The sway's own turn of the view: the driver's view only, for it is
-                // his head (and nothing at all while the sway is off or driven by a
-                // head tracker - `head_idle` is still then).
-                let idle_rot = (self.view == "driver" && !p.head_idle.is_still())
-                    .then(|| [p.head_idle.yaw, p.head_idle.pitch, p.head_idle.roll]);
                 let finish = move |c: &mut omsi_render::Camera| {
                     if let Some(r) = tracked_rot {
                         c.yaw += r[0].clamp(-170.0, 170.0);
                         c.pitch = (c.pitch + r[1].clamp(-80.0, 80.0)).clamp(-89.0, 89.0);
                         c.roll += r[2].clamp(-60.0, 60.0);
-                    }
-                    if let Some(r) = idle_rot {
-                        c.yaw += r[0];
-                        c.pitch = (c.pitch + r[1]).clamp(-89.0, 89.0);
-                        c.roll += r[2];
                     }
                     // Settings → Field of view (0: the bus's own cameras); the view editor's for
                     // this bus before it

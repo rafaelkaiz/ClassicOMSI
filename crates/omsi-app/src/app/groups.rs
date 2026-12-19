@@ -291,9 +291,6 @@ pub(crate) struct ViewState {
     /// The map is open but the first area is still loading: the view to start with.
     pub(crate) starting: Option<Camera>,
     pub(crate) speed: f32,
-    /// The idle head sway waiting where it is while the cursor is on a control
-    /// (see `head_idle::Hold`).
-    pub(crate) head_idle_hold: crate::head_idle::Hold,
     /// OMSI's pedestrian ("ego") view: the free camera walking at eye height on whatever
     /// people stand on (`view_set_ego`, F11).
     pub(crate) ego: bool,

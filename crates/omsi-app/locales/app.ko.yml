@@ -296,6 +296,7 @@
 "Keep today's year, even outside the map's years": "맵의 연도 범위를 벗어나도 올해를 유지"
 "Collisions with vehicles": "차량 충돌"
 "Collisions with people": "보행자 충돌"
+"Head movement": "머리 움직임"
 "Head moves with the bus": "버스 움직임에 따른 머리 흔들림"
 "Camera glides between viewpoints": "카메라 시점 부드러운 전환"
 "Throttle": "가속 페달"
