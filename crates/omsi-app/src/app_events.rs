@@ -788,7 +788,7 @@ impl App {
                     // a notch is worth a good push of the mouse: the scripts divide
                     // the movement by 10 (the ignition key), 200 (the parking brake)
                     // or 500 (the driver's window), so a few pixels would do nothing
-                    p.wheel_precise(o, d, spread, -amount * 40.0);
+                    p.wheel(o, d, spread, -amount * 40.0);
                     return;
                 }
             }
