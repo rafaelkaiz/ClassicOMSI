@@ -137,7 +137,6 @@ struct SettingsPage: View {
             if (store.setting("reflections")?.double ?? 0.55) > 0.005 {
                 SettingSelect(label: "Puddles", key: "puddles", options: [("high", "High"), ("low", "Low"), ("off", "Off")])
             }
-            SettingToggle(label: "Frosted windows", key: "window_frost", fallback: false, help: "In freezing weather the bus's panes grow a white film where the rain drops would be; a warm cabin and the defroster clear it again")
             SettingToggle(label: "Windy trees", key: "windy_trees", fallback: true)
             if !classic {
                 SettingToggle(label: "Built-up snow on roads and roofs", key: "road_snow", fallback: false, help: "While it snows, snow builds up on the roads and on the vehicles' roofs, with ruts and tyre tracks, and thaws again; off: the weather's own snow on road, as in OMSI 2")

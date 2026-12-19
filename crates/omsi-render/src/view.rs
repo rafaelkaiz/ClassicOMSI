@@ -171,12 +171,6 @@ pub struct Lighting {
     /// The weather's wind (m/s, world): the snowfall drifts with it.
     pub wind: Vec3,
 
-    /// Frost on the player's bus's panes in freezing weather (0..1): the same film slots the
-    /// rain drops use, cleared as the cabin warms and the defroster blows.
-    pub glass_frost: f32,
-    /// How far the defroster has cleared the windscreen (0..1), for the frost's clear patch.
-    pub glass_defrost: f32,
-
     pub reflection_strength: f32,
 
     /// The wet roads' reflections (`puddles`): 0 none, 1 low (a quarter of the rays, within
@@ -232,9 +226,6 @@ impl Default for Lighting {
             shadows: true,
             snowfall: 0.0,
             wind: Vec3::ZERO,
-
-            glass_frost: 0.0,
-            glass_defrost: 0.0,
 
             wetness: 0.0,
             air_temp: 12.0,

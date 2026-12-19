@@ -207,9 +207,10 @@ impl Renderer {
         // graphics need a sampleable scene target too, even without puddles or scaling.
 
         // The films look through a copy of the clean picture, in dry weather too (#4222).
-        let glass_film = scene.has_film() || lighting.glass_frost > 0.001;
-        let glass_on =
-            with_overlays && scene.glass_slot.is_some() && glass_film && !env.no_glass_picture;
+        let glass_on = with_overlays
+            && scene.glass_slot.is_some()
+            && scene.has_film()
+            && !env.no_glass_picture;
         // The headset's eyes are the real picture as much as the window is; the first eye is
         // the one that moves the frame clock on, as the window does without VR.
         let xr_view = projection.is_some();
@@ -593,7 +594,6 @@ impl Renderer {
                 0.0,
                 lighting.air_temp.clamp(-40.0, 45.0),
             ],
-            glass: glass_uniform(lighting),
             spot: classic_spot(&scene.lights, ro),
         };
         self.queue
@@ -629,17 +629,6 @@ fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3, inside: bool) -> [
         }
         None => [[0.0; 4], [1.0, 0.0, 0.0, 0.0], [0.0; 4]],
     }
-}
-
-/// The camera uniform's `glass`: how much frost the cabin's air has grown on the player's
-/// panes, and how far its defroster has cleared the windscreen.
-fn glass_uniform(lighting: &crate::Lighting) -> [f32; 4] {
-    [
-        lighting.glass_frost.clamp(0.0, 1.0),
-        lighting.glass_defrost.clamp(0.0, 1.0),
-        0.0,
-        0.0,
-    ]
 }
 
 /// The camera uniform's `spot`: the player's `[spotlight]`, the one classic player spot

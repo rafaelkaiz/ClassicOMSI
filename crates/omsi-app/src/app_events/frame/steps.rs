@@ -672,7 +672,7 @@ pub(crate) fn light_vehicles<'a>(
 
 /// The lighting a picture is drawn with: the weather's (`cloud_drift`, the roads' `wetness`;
 /// `OMSI_WETNESS` in its place), dressed for the bus the camera may be in (`inside`) and the
-/// player's (`driven`: the wind on its glass, `cabin_air`'s condensation and frost on it).
+/// player's (`driven`: the wind on its glass).
 /// `animation_time` is the simulation's seconds the renderer animates the scene by (the rain
 /// on the glass).
 #[allow(clippy::too_many_arguments)]
@@ -685,7 +685,6 @@ pub(crate) fn picture_lighting(
     world: Option<&World>,
     inside: Option<&omsi_sim::VehicleInstance>,
     driven: Option<&omsi_sim::VehicleInstance>,
-    cabin_air: &omsi_weather::condensation::CabinAir,
     settings: &crate::settings::Settings,
     animation_time: f32,
     sky: &crate::weather_setup::SkyState,
@@ -718,15 +717,6 @@ pub(crate) fn picture_lighting(
         .unwrap_or_default()
         - weather.map(crate::rain::weather_wind).unwrap_or_default();
     lighting.animation_time = Some(animation_time);
-    // (the cabin's air against the street's cold decides how much ice grows on the panes;
-    // the defroster's reach is how far up the windscreen it has cleared)
-    let outside = weather.map_or(cabin_air.temp, |w| w.temp.0);
-    lighting.glass_frost = if settings.window_frost {
-        omsi_weather::condensation::frost(cabin_air, outside)
-    } else {
-        0.0
-    };
-    lighting.glass_defrost = omsi_weather::condensation::defrost(cabin_air);
     omsi_scene::road_snow::light(&mut lighting, settings.road_snow);
     lighting
 }

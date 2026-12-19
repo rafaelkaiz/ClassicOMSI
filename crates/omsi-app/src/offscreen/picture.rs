@@ -84,7 +84,6 @@ impl Offscreen<'_> {
             ref settings,
             ref player_ref,
             ref player,
-            ref cabin_air,
             wetness,
             ref mut sky,
             ..
@@ -111,7 +110,6 @@ impl Offscreen<'_> {
             Some(world),
             driven,
             driven,
-            cabin_air,
             settings,
             args.drive.unwrap_or(0.0) + service_seconds as f32,
             sky,
