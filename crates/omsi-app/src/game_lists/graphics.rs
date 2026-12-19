@@ -348,7 +348,6 @@ fn restore_runtime_graphics(
     target.puddles = source.puddles.clone();
     target.windy_trees = source.windy_trees.clone();
     target.road_snow = source.road_snow.clone();
-    target.procedural_dirt = source.procedural_dirt;
     target.vsync = source.vsync.clone();
     target.max_fps = source.max_fps.clone();
     target.max_obj_dist = source.max_obj_dist.clone();

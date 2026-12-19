@@ -314,7 +314,6 @@ The tables below give each setting's name in the file in brackets.
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
 | Built-up snow on roads and roofs (`road_snow`) | snow builds up, with ruts and tracks | off |
-| Road dirt on the vehicles (`procedural_dirt`) | road dirt where it lands, washed by rain; off: the bus's own dirt as in OMSI 2 | on |
 
 ### Display
 

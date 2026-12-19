@@ -7,8 +7,6 @@
 override ALPHA_TEST: bool = true;
 // false: a material without PBR data or glass, shaded without those paths' registers.
 override RICH: bool = true;
-// false: no road dirt and no rain drops on vehicle parts (the draw has none to show).
-override DIRT: bool = true;
 // true: the rain films' pipelines, whose every draw is a film - nothing but its code compiled.
 override FILM: bool = false;
 // Multisampled cutout pipelines can turn filtered alpha directly into sample coverage.

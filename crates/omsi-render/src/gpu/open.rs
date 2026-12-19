@@ -904,11 +904,6 @@ impl Renderer {
             pipelines::temporal::build(&device, &scene, options.temporal.map(|t| t.upscaler));
         let mip = mip::build(&device);
         let linear = pipelines::common::clamped_linear_sampler(&device);
-        let dirt_buf = pipelines::common::uniform_buffer(
-            &device,
-            "vehicle dirt and wipers",
-            std::mem::size_of::<VehicleDirtUniform>() as u64,
-        );
         report(3);
         let (overlay_pipeline_1x, xr_ui_pipeline) = overlays.single_sampled(&device, format);
         let upscale = upscale::build(&device, format, options.fsr1 || crate::fsr1_enabled());
@@ -989,8 +984,6 @@ impl Renderer {
             tone: ToneMapping {
                 post_sampler: linear.clone(),
 
-                dirt_buf,
-
                 lightning: crate::lighting::Lightning::new(7),
             },
             shadows: shadow_resources(shadows, precip, scene.shadow_layout),
@@ -1004,7 +997,6 @@ impl Renderer {
             clamp_sampler: defaults.clamp_sampler,
             mirror_sampler: defaults.mirror_sampler,
             address_next: std::cell::Cell::new(TexAddressing::Wrap),
-            vehicle_dirt: Default::default(),
             light_map_next: std::cell::Cell::new(false),
             puddles,
             texture_aspect: None,

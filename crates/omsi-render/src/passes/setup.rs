@@ -610,7 +610,6 @@ impl Renderer {
                 .clamp(0.0, 1.0);
             self.tone.lightning.step(storm, f.dt);
         }
-        self.write_vehicle_dirt(lighting, ro);
         (vp_mat, cu)
     }
 }

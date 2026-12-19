@@ -158,7 +158,6 @@ impl VehicleInstance {
         }
         crate::anim::apply_parents(&self.animators, &mut self.mesh_transforms);
         self.seat_wheels();
-        self.track_wipers(dt);
         if let Some(want) = omsi_cfg::flags::OMSI_DEBUG_ANIM.var() {
             for (i, m) in self.ty.meshes.iter().enumerate() {
                 let file = &self.ty.model.meshes[m.def_index].file;
@@ -202,11 +201,6 @@ impl VehicleInstance {
         // opaque full-body decal. Resolve these values explicitly for every vehicle.
         // (the overlays and their slots are found once, in the plan: every material of every
         // mesh was compared by name each frame of every AI vehicle)
-        let procedural = super::road_dirt::procedural_for(
-            &self.ty.def,
-            self.road_dirt_drawn
-                .load(std::sync::atomic::Ordering::Relaxed),
-        );
         for &(i, slot, wiped) in &self.props_plan.dirt {
             let own = if wiped {
                 PropSource::value(
@@ -221,7 +215,7 @@ impl VehicleInstance {
                 self.dirt
             };
             if let Some(alpha) = self.mesh_props[i].slot_alpha.get_mut(slot) {
-                *alpha = super::road_dirt::own_overlay(procedural, own);
+                *alpha = own.clamp(0.0, 1.0);
             }
         }
         // the lamps come on and go out with their `timeconst`
