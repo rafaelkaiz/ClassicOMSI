@@ -117,7 +117,6 @@ impl Offscreen<'_> {
             Some(&self.world),
             driven,
             driven,
-            &self.cabin_air,
             &self.settings,
             self.run_clock.run_time as f32,
             &self.sky,
