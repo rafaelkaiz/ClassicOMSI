@@ -29,6 +29,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The view turns while a switch is held, as in OMSI 2**: with a switch or button of the bus held with the left mouse
   button, the right button did nothing; it now looks round (or zooms, with "Right mouse button turns the view" off) and
   the switch stays held.
+- **Snow on both faces of the bus's windows**: on a bus whose glass is two meshes, one seen from outside and one from
+  inside (the MAN NL202), the flakes showed on one of them only - none on the windscreen from outside, none on the
+  driver's window from inside.
 
 ## 1.0.3 (1.0 beta 4)
 
