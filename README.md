@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/G3Jufrn8Nd"><img alt="Join us on Discord" src="https://img.shields.io/badge/Join%20us%20on%20Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" height="48"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases"><img alt="Latest version" src="https://img.shields.io/github/v/release/rafaelkaiz/ClassicOMSI?include_prereleases&style=for-the-badge&label=version&color=35b960"></a>
   <a href="docs"><img alt="Docs" src="https://img.shields.io/badge/docs-in%20this%20repository-2d3138?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2d3138?style=for-the-badge"></a>
@@ -218,8 +222,9 @@ run, reviewed and released is in [GOVERNANCE.md](GOVERNANCE.md).
 
 ## Help and community
 
-Questions, bugs and ideas go to the
-[Issues of ClassicOMSI](https://github.com/rafaelkaiz/ClassicOMSI/issues), in English or Spanish.
+**[Join the ClassicOMSI Discord](https://discord.gg/G3Jufrn8Nd)** for news, help, screenshots and people to play with. Bugs
+and ideas can also go to the [Issues of ClassicOMSI](https://github.com/rafaelkaiz/ClassicOMSI/issues).
+English and Spanish are welcome in both.
 
 ## Acknowledgements
 
