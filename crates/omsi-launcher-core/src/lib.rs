@@ -3248,7 +3248,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
         let low = i == 0;
         let mut preset = json!({
             "graphics": if low { "classic" } else { "classic_plus" }, "msaa": msaa[i], "anisotropy": anisotropy[i],
-            "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low, "detailed_trees": !low,
+            "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low,
             "view_distance": view[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
@@ -3565,7 +3565,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     v["time_format"] = json!("24h");
     // the trees' foliage bends and sways in the weather's wind
     v["windy_trees"] = json!(true);
-    v["detailed_trees"] = json!(true);
     v["road_snow"] = json!(false); // opt-in; off preserves the weather's classic snow on roads
     v["procedural_dirt"] = json!(true); // road dirt where it lands, in place of the buses' own (#1386)
     v["sim_thread"] = json!(false); // (switched in the game's Display menu, saved through this writer)
@@ -4430,7 +4429,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "rain_lights"
             | "window_frost"
             | "texture_vram_saver"
-            | "detailed_trees"
             | "road_snow"
             | "procedural_dirt"
             | "mirror_hud_every_frame"
@@ -5189,7 +5187,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
     text.push_str(&format!("rain_lights={}\n", b("rain_lights", true)));
     text.push_str(&format!("window_frost={}\n", b("window_frost", false)));
-    text.push_str(&format!("detailed_trees={}\n", b("detailed_trees", true)));
     text.push_str(&format!("road_snow={}\n", b("road_snow", false)));
     text.push_str(&format!("procedural_dirt={}\n", b("procedural_dirt", true)));
     text.push_str(&format!(

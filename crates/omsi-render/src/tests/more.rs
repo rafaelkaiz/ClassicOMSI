@@ -759,9 +759,6 @@ fn shaders_validate_and_match_the_uniforms() {
         if *name == "scene film" {
             constants.insert("FILM".into(), 1.0);
         }
-        if name.starts_with("scene ") || *name == "temporal motion" {
-            constants.insert("DETAILED_TREES".into(), 1.0);
-        }
         let (module, info) =
             naga::back::pipeline_constants::process_overrides(&module, &info, None, &constants)
                 .unwrap_or_else(|e| panic!("{name}: overrides: {e:?}"));

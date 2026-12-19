@@ -348,7 +348,6 @@ pub struct RenderOptions {
 
     pub puddle_reflections: bool,
     pub max_scene: Option<(u32, u32)>,
-    pub detailed_trees: bool,
 }
 
 impl Default for RenderOptions {
@@ -383,7 +382,6 @@ impl Default for RenderOptions {
 
             puddle_reflections: true,
             max_scene: None,
-            detailed_trees: false,
         }
     }
 }

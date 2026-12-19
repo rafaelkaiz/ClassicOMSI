@@ -89,7 +89,7 @@ fn fs_puddle_glass_depth(in: DepthIn) {
 // (the shadow and rain maps, drawn at their own size: their textures' mips as they are)
 @fragment
 fn fs_shadow_test(in: ShadowIn) {
-    cutout_coverage(in.uv, vec4<f32>(0.0, 0.0, in.uv_shift), 0.0, 1.0);
+    cutout_coverage(in.uv, vec4<f32>(0.0, 0.0, in.uv_shift), 0.0);
 }
 
 // the depth-only passes' (`vs_depth`) fragment shaders: plain, cut out, a transmap's
@@ -103,7 +103,7 @@ fn fs_depth(in: DepthIn) {
 // where the colour then discarded, and the sky showed through)
 @fragment
 fn fs_depth_test(in: DepthIn) {
-    cutout_coverage(in.uv, in.params, camera.lod.x, tree_card_fade(in.world));
+    cutout_coverage(in.uv, in.params, camera.lod.x);
 }
 
 // (a transmap's opaque part, see `transmap_coverage`)
@@ -128,7 +128,7 @@ fn fs_depth_solid(in: DepthIn) {
 
 // A cut-out's texel: kept where its alpha reaches the cutoff (`bias`: the mip bias its
 // pass reads the textures with, the colour pass's for the picture's depth).
-fn cutout_coverage(uv: vec2<f32>, params: vec4<f32>, bias: f32, fade: f32) {
+fn cutout_coverage(uv: vec2<f32>, params: vec4<f32>, bias: f32) {
     // Use the light-pass footprint for cutout coverage. Forcing mip 0 here aliases dense
     // foliage and alpha layers into a checkerboard when the light projection moves by a
     // texel; the mip-aware sample keeps the caster coverage coherent with its resolution.
@@ -149,7 +149,7 @@ fn cutout_coverage(uv: vec2<f32>, params: vec4<f32>, bias: f32, fade: f32) {
         }
         a = diffuse_border(textureSampleBias(t_diffuse, s_diffuse, duv, bias), duv).a;
     }
-    if (a * fade < ALPHA_REF) {
+    if (a < ALPHA_REF) {
         discard;
     }
 }
