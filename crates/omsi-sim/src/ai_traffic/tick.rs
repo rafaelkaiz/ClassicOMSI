@@ -661,7 +661,7 @@ impl TrafficSim {
         let (lead, parked_ahead, parked_box, kerb_swerve) =
             self.kerb_and_squeeze(i, lead, &ts.by_lane);
         let (standing, obstacle_len, at_stop, keep_back) =
-            self.keep_back(i, lead, parked_ahead, player, player_standing);
+            self.keep_back(i, lead, parked_ahead, player, player_standing, &ts.others);
         // where it goes across the road: decided in one place (`lateral`)
         let scene = SideScene {
             lead,
@@ -934,12 +934,13 @@ impl TrafficSim {
         parked_ahead: bool,
         player: Option<PlayerBox>,
         player_standing: f32,
+        others: &[(u32, PlayerBox)],
     ) -> (bool, f32, bool, Option<f32>) {
         let standing = self.standing_obstacle(i, lead, parked_ahead, player_standing);
         // (a queue at a stop is passed as a whole)
         let (obstacle_len, at_stop) = match lead.and_then(|l| l.1) {
             Some(usize::MAX) => (
-                player.map(|p| p.2 * 2.0).unwrap_or(12.0),
+                player.map(|p| train_length(&p, others)).unwrap_or(12.0),
                 player_standing > 10.0,
             ),
             Some(j) if j < self.cars.len() => {
@@ -2027,5 +2028,45 @@ impl TrafficSim {
                 );
             }
         }
+    }
+}
+
+/// The length of the player's vehicle `front` with the sections that hang on behind it
+/// (`others`: an articulated bus's rear sections, a trailer), front to last rear (m).
+fn train_length(front: &PlayerBox, others: &[(u32, PlayerBox)]) -> f32 {
+    let h = front.1.to_radians();
+    let fwd = DVec2::new(h.sin(), h.cos());
+    let right = DVec2::new(h.cos(), -h.sin());
+    let along = |b: &PlayerBox| (b.0 - front.0).truncate().dot(fwd) as f32;
+    let mut rear = -front.2;
+    let mut more = true;
+    while more {
+        more = false;
+        for (_, b) in others {
+            let (at, side) = (along(b), (b.0 - front.0).truncate().dot(right).abs() as f32);
+            if side < front.3 + b.3 && at < rear && at + b.2 > rear - 1.5 && at - b.2 < rear - 0.1 {
+                rear = at - b.2;
+                more = true;
+            }
+        }
+    }
+    front.2 - rear
+}
+
+#[cfg(test)]
+mod train_tests {
+    use super::*;
+
+    #[test]
+    fn an_articulated_bus_is_as_long_as_all_its_sections() {
+        let front: PlayerBox = (DVec3::new(0.0, 100.0, 0.0), 0.0, 6.0, 1.25, 0.0);
+        let rear: PlayerBox = (DVec3::new(0.0, 89.0, 0.0), 0.0, 5.0, 1.25, 0.0);
+        let car: PlayerBox = (DVec3::new(0.0, 70.0, 0.0), 0.0, 2.2, 0.9, 0.0);
+        let beside: PlayerBox = (DVec3::new(6.0, 89.0, 0.0), 0.0, 5.0, 1.25, 0.0);
+        assert_eq!(train_length(&front, &[]), 12.0);
+        assert_eq!(
+            train_length(&front, &[(1, rear), (2, car), (3, beside)]),
+            22.0
+        );
     }
 }
