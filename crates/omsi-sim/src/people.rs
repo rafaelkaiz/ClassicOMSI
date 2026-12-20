@@ -151,6 +151,8 @@ mod one_way_tests;
 #[cfg(test)]
 mod spread_tests;
 #[cfg(test)]
+mod standing_car_tests;
+#[cfg(test)]
 mod stuck_tests;
 #[cfg(test)]
 #[rustfmt::skip]
@@ -196,6 +198,10 @@ const OMSI_PAX_DOORS: usize = 8;
 /// radius people on the pavement came within 0.46 m, and two walking past each other or a
 /// group crossing the road merged into one another in the picture.
 const BODY_OUTSIDE: f64 = 0.28;
+/// Seconds behind a standing vehicle before somebody on foot goes round it...
+const CAR_WAIT_S: f32 = 8.0;
+/// ...and before they walk on through it.
+const CAR_ROUND_S: f32 = 12.0;
 /// Stops within this distance of the player have their people (Omsi.exe: the stop's tile
 /// and the eight round the camera's, sub_61bf94).
 const STOP_RANGE: f64 = 450.0;

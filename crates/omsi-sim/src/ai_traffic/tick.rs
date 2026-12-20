@@ -546,8 +546,10 @@ impl TrafficSim {
     /// The pedestrians by lane, and the push buttons of the pedestrian lights they come to.
     fn walker_requests(&mut self) -> HashMap<usize, Vec<f32>> {
         let mut walkers: HashMap<usize, Vec<f32>> = HashMap::new();
-        for &(l, s) in &self.walkers {
-            walkers.entry(l).or_default().push(s);
+        for &(l, s, waits) in &self.walkers {
+            if !waits {
+                walkers.entry(l).or_default().push(s);
+            }
             let Some(lane) = self.net.lanes.get(l) else {
                 continue;
             };

@@ -1153,7 +1153,7 @@ fn somebody_on_the_crossing_holds_the_car() {
         t.net.walks[4].iter().any(|w| w.0 == walk),
         "the footpath crosses the path"
     );
-    t.walkers = vec![(walk, 11.75)];
+    t.walkers = vec![(walk, 11.75, false)];
     let me = car(&mut t, &f, 0, 100.0, 0xd1, 8.0);
     ticks(&mut t, 15.0);
     let c = get(&t, me);
@@ -1164,7 +1164,7 @@ fn somebody_on_the_crossing_holds_the_car() {
         c.state.lane,
         c.state.s
     );
-    t.walkers.clear();
+    t.walkers = vec![(walk, 11.75, true)];
     ticks(&mut t, 10.0);
     assert!(
         t.cars

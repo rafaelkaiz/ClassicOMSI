@@ -283,6 +283,7 @@ mod tests {
             space: 0,
             fixed: false,
             ghost: false,
+            through: false,
             corridor: None,
         }
     }

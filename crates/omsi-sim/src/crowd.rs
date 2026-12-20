@@ -34,6 +34,8 @@ pub struct Walker {
     /// Passes through other walkers for a moment: the way out of a deadlock in a doorway
     /// or a narrow aisle (two people who have pushed against each other for seconds).
     pub ghost: bool,
+    /// Passes through vehicles that stand.
+    pub through: bool,
     /// Keeps to within `.2` of the segment `.0`-`.1` (an aisle): avoidance may move a walker
     /// sideways, never into the seats.
     pub corridor: Option<(DVec2, DVec2, f64)>,
@@ -51,8 +53,13 @@ impl Walker {
             space,
             fixed: false,
             ghost: false,
+            through: false,
             corridor: None,
         }
+    }
+
+    fn passes(&self, b: &Block) -> bool {
+        self.through && b.vel.length() < 0.5
     }
 }
 
@@ -246,7 +253,7 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
         }
         if me.space == 0 {
             for b in blocks {
-                if !same_level(me.level, b.level) || !b.near(me.pos, params.sense) {
+                if !same_level(me.level, b.level) || !b.near(me.pos, params.sense) || me.passes(b) {
                     continue;
                 }
                 let (q, inside) = b.closest(me.pos);
@@ -334,7 +341,7 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
                 continue;
             }
             for b in blocks {
-                if !same_level(w.level, b.level) || !b.near(w.pos, w.radius + 0.1) {
+                if !same_level(w.level, b.level) || !b.near(w.pos, w.radius + 0.1) || w.passes(b) {
                     continue;
                 }
                 let (q, inside) = b.closest(w.pos);
@@ -724,6 +731,7 @@ mod tests {
             space: 0,
             fixed: false,
             ghost: false,
+            through: false,
             corridor: None,
         }
     }

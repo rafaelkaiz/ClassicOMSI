@@ -665,19 +665,23 @@ impl PeopleSim {
         } else {
             ped.crossings(net, next.lane).to_vec()
         };
+        let level = next.at(net, 0.0).0.z;
         for x in crossings {
+            if self.vehicle_stands_at(x, level) {
+                return Err("a vehicle stands on the crossing");
+            }
             for (p, v, half) in cars {
                 let rel = x - *p;
                 let dist = rel.length();
                 if dist > 90.0 {
                     continue;
                 }
-                if dist < half + 1.5 {
-                    return Err("a vehicle stands on the crossing");
-                }
                 let speed = v.length();
                 if speed < 0.5 {
                     continue;
+                }
+                if dist < half + 1.5 {
+                    return Err("waits for a car to pass");
                 }
                 let dir = *v / speed;
                 let along = rel.dot(dir);
@@ -688,6 +692,15 @@ impl PeopleSim {
             }
         }
         Ok(())
+    }
+
+    fn vehicle_stands_at(&self, at: DVec2, level: f64) -> bool {
+        self.scratch.blocks_at(at).iter().any(|&k| {
+            let b = &self.scratch.blocks[k as usize];
+            b.vel.length() < 0.5
+                && crowd::same_level(level, b.level)
+                && b.near(at, BODY_OUTSIDE + 0.15)
+        })
     }
 
     /// Take over where the crowd moved person `i`.
