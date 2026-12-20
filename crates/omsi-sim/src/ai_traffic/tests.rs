@@ -300,19 +300,6 @@ mod mirror_light_tests {
 }
 
 #[cfg(test)]
-mod road_scale_tests {
-    use crate::ai_traffic::density::road_scale;
-
-    #[test]
-    fn path_density_scales_the_street_target() {
-        assert!((road_scale(&[1.0; 100]) - 1.0).abs() < 1e-6);
-        assert!((road_scale(&[0.2; 100]) - 0.2).abs() < 1e-6);
-        assert_eq!(road_scale(&[0.0; 100]), 0.0);
-        assert!((road_scale(&[1.0; 500]) - 2.0).abs() < 1e-6);
-    }
-}
-
-#[cfg(test)]
 mod junction_arrival_tests {
     use super::{crossing_arrival, queued_exit_vehicle};
     use crate::traffic::AiState;

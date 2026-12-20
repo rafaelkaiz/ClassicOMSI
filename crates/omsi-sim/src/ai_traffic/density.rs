@@ -150,6 +150,53 @@ impl TrafficSim {
         }
     }
 
+    /// The groups with street vehicles, each with its density now.
+    pub fn street_groups(&self) -> Vec<(usize, f32)> {
+        if !self.group_curves && !self.has_extended() {
+            return Vec::new();
+        }
+        (0..self.groups.len())
+            .filter(|&g| {
+                self.types
+                    .iter()
+                    .any(|t| t.3 == g && t.2 == LaneKind::Street)
+            })
+            .map(|g| (g, self.group_density(g)))
+            .collect()
+    }
+
+    /// How many random cars `lane` carries now, as Omsi.exe counts them (0x6fd240: the
+    /// path's `[rule] trafficdensity` times each group's density; 0x6fd59c: none on a path
+    /// that others cross). `groups`: `street_groups`.
+    pub fn lane_cars(&self, lane: usize, groups: &[(usize, f32)]) -> f32 {
+        let l = &self.net.lanes[lane];
+        let crossed = self.net.conflicts.get(lane).is_some_and(|c| !c.is_empty());
+        if l.kind != LaneKind::Street || l.no_cars || l.density <= 0.0 || crossed {
+            return 0.0;
+        }
+        let cars = if !self.group_curves && !self.has_extended() {
+            l.density * self.map_curve()
+        } else {
+            groups
+                .iter()
+                .map(|&(g, now)| {
+                    let here = if l.group_density.is_empty() {
+                        l.density
+                    } else {
+                        self.lane_group_density(l, g)
+                    };
+                    here * now
+                })
+                .sum()
+        };
+        let ways = l
+            .key
+            .as_ref()
+            .and_then(|k| self.net.by_key.get(k))
+            .map_or(1, |t| t.len().max(1));
+        cars * self.unsched_factor / ways as f32
+    }
+
     /// How much random traffic a street lane brings (`Lane::density`) where its paths set
     /// densities per group: each group's density there (its `[rule] trafficdensity`, or what
     /// it inherits) times how much traffic the map makes of that group relative to its
@@ -274,14 +321,5 @@ impl TrafficSim {
 /// The least `spawn_density` of a lane open to some random traffic.
 pub const SPAWN_DENSITY_FLOOR: f32 = 0.05;
 
-/// How many times the base street target the neighbourhood asks for, from the trafficdensity
-/// of each street lane starting near the player (0 for a no_cars lane): the count of lanes
-/// per about 250 (1 to 4) times their mean density (0 to 2).
-pub fn road_scale(near_density: &[f32]) -> f32 {
-    let road = (near_density.len() as f32 / 250.0).clamp(1.0, 4.0);
-    if near_density.is_empty() {
-        return road;
-    }
-    let mean = near_density.iter().sum::<f32>() / near_density.len() as f32;
-    road * mean.clamp(0.0, 2.0)
-}
+/// The "Cars around" that makes the map's own amount of random traffic.
+pub const NORMAL_TARGET: f32 = 30.0;

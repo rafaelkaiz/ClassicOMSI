@@ -613,7 +613,13 @@ pub fn chrono_deactivated_lines(chrono_dirs: &[PathBuf]) -> Vec<(String, PathBuf
 /// 29 May 1994. On top: the player's edits of the map (every date), then those of each
 /// active scenario (#3523: a `USER_LISTS_FILE` in the chrono folder, only while it runs).
 pub fn ailists_with_chrono(map_dir: &Path, chrono_dirs: &[PathBuf]) -> AiLists {
-    let mut ailists = ailists_with_chrono_base(map_dir, chrono_dirs);
+    ailists_with_chrono_of(map_dir, chrono_dirs, false)
+}
+
+/// [`ailists_with_chrono`], with the `reduced` lists where a folder has them (`ailists_#low.cfg`,
+/// `[useLowAIList]`).
+pub fn ailists_with_chrono_of(map_dir: &Path, chrono_dirs: &[PathBuf], reduced: bool) -> AiLists {
+    let mut ailists = base_lists(map_dir, chrono_dirs, reduced);
     ailists.update(AiLists::user_edits(map_dir));
     for d in chrono_dirs {
         ailists.update(AiLists::user_edits(d));
@@ -624,6 +630,27 @@ pub fn ailists_with_chrono(map_dir: &Path, chrono_dirs: &[PathBuf]) -> AiLists {
 /// [`ailists_with_chrono`] without the player's own edits: what the map and its scenarios
 /// give, the "defaults" the launcher's AI Lists page resets to.
 pub fn ailists_with_chrono_base(map_dir: &Path, chrono_dirs: &[PathBuf]) -> AiLists {
+    base_lists(map_dir, chrono_dirs, false)
+}
+
+/// A folder's AI list and whether it is a whole one, in Omsi.exe's order (0x78a3d2).
+fn list_of(dir: &Path, reduced: bool) -> Option<(PathBuf, bool)> {
+    let mut names = [
+        ("ailists.cfg", true),
+        ("ailists_#upd.cfg", false),
+        ("ailists_#low.cfg", true),
+        ("ailists_#low_#upd.cfg", false),
+    ];
+    if reduced {
+        names.rotate_left(2);
+    }
+    names
+        .into_iter()
+        .map(|(name, whole)| (omsi_cfg::resolve_path(dir, name), whole))
+        .find(|(path, _)| omsi_cfg::vfs::is_file(path))
+}
+
+fn base_lists(map_dir: &Path, chrono_dirs: &[PathBuf], reduced: bool) -> AiLists {
     let mut files = Vec::new();
     for dir in chrono_dirs
         .iter()
@@ -631,14 +658,11 @@ pub fn ailists_with_chrono_base(map_dir: &Path, chrono_dirs: &[PathBuf]) -> AiLi
         .map(|d| d.as_path())
         .chain(std::iter::once(map_dir))
     {
-        let full = omsi_cfg::resolve_path(dir, "ailists.cfg");
-        if omsi_cfg::vfs::is_file(&full) {
-            files.push(full);
-            break;
-        }
-        let update = omsi_cfg::resolve_path(dir, "ailists_#upd.cfg");
-        if omsi_cfg::vfs::is_file(&update) {
-            files.push(update);
+        if let Some((file, whole)) = list_of(dir, reduced) {
+            files.push(file);
+            if whole {
+                break;
+            }
         }
     }
     let mut files = files.into_iter().rev();
@@ -1096,6 +1120,32 @@ mod chrono_list_tests {
         // only the update: the map's list with the update's group added
         let b = ailists_with_chrono(&map, &[later]);
         assert_eq!(b.groups.len(), 4);
+        let _ = std::fs::remove_dir_all(&map);
+    }
+
+    #[test]
+    fn the_reduced_list_is_read_where_the_map_has_one() {
+        let map = dir("reduced");
+        let cars = |reduced: bool, dirs: &[PathBuf]| {
+            ailists_with_chrono_of(&map, dirs, reduced)
+                .groups
+                .iter()
+                .map(|g| g.name.clone())
+                .collect::<Vec<_>>()
+        };
+        let list = |name: &str| format!("[aigroup_2]\n{name}\n\ncars\\a.bus\n[end]\n");
+        std::fs::write(map.join("ailists.cfg"), list("All")).unwrap();
+        assert_eq!(cars(true, &[]), ["All"]);
+        std::fs::write(map.join("ailists_#low.cfg"), list("Few")).unwrap();
+        assert_eq!(cars(true, &[]), ["Few"]);
+        assert_eq!(cars(false, &[]), ["All"]);
+        let later = map.join("Chrono").join("20050101");
+        std::fs::create_dir_all(&later).unwrap();
+        std::fs::write(later.join("ailists_#low_#upd.cfg"), list("New")).unwrap();
+        assert_eq!(cars(true, &[later.clone()]), ["Few", "New"]);
+        assert_eq!(cars(false, &[later]), ["All", "New"]);
+        std::fs::remove_file(map.join("ailists.cfg")).unwrap();
+        assert_eq!(cars(false, &[]), ["Few"]);
         let _ = std::fs::remove_dir_all(&map);
     }
 }

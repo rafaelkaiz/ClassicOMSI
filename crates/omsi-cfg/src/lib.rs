@@ -60,6 +60,16 @@ pub use vfs::{add_content_zip, mount_zip};
 use walk::{pop_within, resolve_existing};
 
 /// Decode raw file bytes with OMSI's encoding rules.
+/// The percentage of the parking spaces an `ai_max_parked` of a `settings.cfg` before 1.0.4
+/// stands for: -1 was none, 0 all the map fills, and OMSI 2's percentage was taken as a count.
+pub fn parked_percent_of_count(count: f32) -> f32 {
+    match count {
+        c if c < 0.0 => 0.0,
+        c if c > 0.0 && c <= 100.0 => c,
+        _ => 75.0,
+    }
+}
+
 pub fn decode_text(bytes: &[u8]) -> String {
     if bytes.len() >= 2 && bytes[0] == 0xFF && bytes[1] == 0xFE {
         let (s, _) = encoding_rs::UTF_16LE.decode_without_bom_handling(&bytes[2..]);
