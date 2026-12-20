@@ -26,6 +26,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
+  people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
+  takes as many as that and the hour give, and nobody appears on a crossing.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`

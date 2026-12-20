@@ -435,8 +435,6 @@ pub struct PeopleSim {
     /// Buses whose validator somebody used since the app last looked (`take_stamped`), with
     /// the index of that `[stamper]` in the bus's cabin.
     pub stamped: Vec<(BusId, Option<usize>)>,
-    /// Pedestrians to keep strolling near the player (scaled by `density`).
-    pub pedestrians: usize,
     /// Omsi.exe's people (`[AIMaxCountRandom]`'s second line, the `ai_max_humans` setting):
     /// it makes that many at the start (0x709274) and draws everybody waiting at a stop,
     /// walking the pavements or riding from them - never more; at most half of them walk

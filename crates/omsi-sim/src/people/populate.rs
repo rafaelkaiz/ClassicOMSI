@@ -483,20 +483,23 @@ impl PeopleSim {
 
     /// Keep strollers on the pavements near the player, and people walking up to the stops.
     pub fn populate_on_foot(&mut self, world: &dyn World, net: &Network, dt: f32) {
-        let Some(ped) = self.ped.take() else { return };
-        self.populate_on_foot_with(&ped, world, net, dt);
+        let Some(mut ped) = self.ped.take() else { return };
+        self.populate_on_foot_with(&mut ped, world, net, dt);
         self.ped = Some(ped);
     }
 
     pub fn populate_on_foot_with(
         &mut self,
-        ped: &PedNet,
+        ped: &mut PedNet,
         world: &dyn World,
         net: &Network,
         _dt: f32,
     ) {
         let center = self.center;
-        // strollers: as many as the pavement around carries
+        let near = |p: DVec3| {
+            let d = p - center;
+            d.x.abs().max(d.y.abs()) < STROLL_AREA
+        };
         let lanes: Vec<usize> = ped
             .ends
             .keys()
@@ -506,62 +509,78 @@ impl PeopleSim {
                 // on pedestrian paths (e.g. map 400's traffic islands). Keep the path
                 // in PedNet so passengers and people already walking can still use it.
                 net.lanes[l].density > 0.0
-                    && (net.lanes[l].start() - center).truncate().length() < STROLL_RADIUS * 0.9
+                    && near(net.lanes[l].start())
                     && net.lanes[l].length() > 4.0
             })
             .collect();
-        let crowd = (lanes.len() as f32 / 120.0).clamp(0.6, 3.0);
+        let mut walking: Vec<usize> = Vec::new();
+        let (mut have, mut strollers) = (0, 0);
+        for p in &self.people {
+            if let State::Strolling(w) = &p.state {
+                strollers += 1;
+                if near(p.position) {
+                    have += 1;
+                }
+                walking.extend(w.legs.get(w.leg).map(|l| l.lane));
+            }
+        }
+        // (0x6246ec: fewer than half the pool walk the pavements, never past the pool)
         let target =
-            (self.pedestrians as f32 * crowd * self.density.clamp(0.0, 3.0)).round() as usize;
-        // (0x62463c: walking the pavements only while fewer than half the pool do, and never
-        // past the pool)
-        let target = target.min(self.max_people / 2).min(
-            (self.max_people
-                + self
-                    .people
-                    .iter()
-                    .filter(|p| matches!(p.state, State::Strolling(_)))
-                    .count())
-            .saturating_sub(self.pool_used()),
-        );
-        let have = self
-            .people
+            (self.max_people / 2).min((self.max_people + strollers).saturating_sub(self.pool_used()));
+        let loading = self.time < 2.0;
+        let (mut tries, mut room) = if loading {
+            (target * 6, target)
+        } else {
+            (24, 4)
+        };
+        room = room.min(target.saturating_sub(have));
+        let mut sum = 0.0f32;
+        let weights: Vec<f32> = lanes
             .iter()
-            .filter(|p| matches!(p.state, State::Strolling(_)))
-            // (around this player only, when a LAN host keeps people around several)
-            .filter(|p| {
-                self.lan_centers.is_empty() || (p.position - center).length() < STROLL_RADIUS
+            .map(|&l| {
+                sum += net.lanes[l].density;
+                sum
             })
-            .count();
-        if have < target && !lanes.is_empty() {
-            for _ in 0..(target - have).min(4) {
-                let lane = lanes[(self.rand() as usize) % lanes.len()];
-                let len = net.lanes[lane].length();
-                let s = (self.rand_f() as f32 * (len - 1.0)).max(0.5);
-                let (p, h) = net.lanes[lane].at(s);
-                if self.seen(p)
-                    || (p - center).length() < 20.0
-                    || (p - center).length() > STROLL_RADIUS * 0.9
-                    || !world.has_ground(p.x, p.y)
-                {
-                    continue;
-                }
-                let fwd = self.rand_f() < 0.5;
-                let leg = if fwd {
-                    Leg { lane, a: s, b: len }
-                } else {
-                    Leg { lane, a: s, b: 0.0 }
-                };
-                let side = 0.3 + self.rand_f() as f32 * 0.4;
-                let heading = if fwd { h as f64 } else { h as f64 + 180.0 };
-                if let Some(i) = self.spawn(
-                    world,
-                    p,
-                    heading,
-                    State::Strolling(PedWalk::new(vec![leg], true, side)),
-                ) {
-                    self.people[i].activity = Activity::Walk;
-                }
+            .collect();
+        // (0x71dd78: a path drawn by its density, taken while its chain has fewer people than
+        // the hour's density times its own, and none that crosses a carriageway)
+        while room > 0 && tries > 0 && !lanes.is_empty() {
+            tries -= 1;
+            let x = self.rand_f() as f32 * sum;
+            let lane = lanes[weights.partition_point(|&w| w <= x).min(lanes.len() - 1)];
+            let len = net.lanes[lane].length();
+            let s = (self.rand_f() as f32 * (len - 1.0)).max(0.5);
+            let (p, h) = net.lanes[lane].at(s);
+            if (!loading && (self.seen(p) || (p - center).length() < 20.0))
+                || !near(p)
+                || !world.has_ground(p.x, p.y)
+            {
+                continue;
+            }
+            let chain = net.chain_of(lane);
+            let there = walking.iter().filter(|l| chain.contains(l)).count();
+            if there as f32 >= self.density * net.lanes[lane].density
+                || !ped.crossings(net, lane).is_empty()
+            {
+                continue;
+            }
+            let fwd = self.rand_f() < 0.5;
+            let leg = if fwd {
+                Leg { lane, a: s, b: len }
+            } else {
+                Leg { lane, a: s, b: 0.0 }
+            };
+            let side = 0.3 + self.rand_f() as f32 * 0.4;
+            let heading = if fwd { h as f64 } else { h as f64 + 180.0 };
+            if let Some(i) = self.spawn(
+                world,
+                p,
+                heading,
+                State::Strolling(PedWalk::new(vec![leg], true, side)),
+            ) {
+                self.people[i].activity = Activity::Walk;
+                walking.push(lane);
+                room -= 1;
             }
         }
         // OMSI_PAX_CROSS=x,y: a few pedestrians sent across the signalised crossing nearest that point
