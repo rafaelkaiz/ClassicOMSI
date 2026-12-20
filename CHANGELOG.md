@@ -9,6 +9,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **Trees are drawn as in OMSI 2**: the "Detailed trees" setting is gone. It hid the leaf pictures seen from the side, so
   parts of a tree vanished as the view moved, and its shading of the crowns left dark bands with straight edges.
+- **Traffic settings start nearer OMSI 2**: half the parking spaces get a car (OMSI 2's 50 %, was 75 %), 250 people
+  (was 200), and at most 500 random cars and 500 timetable vehicles at once (was no limit). Settings already saved stay as
+  they are.
 - **No lit windows by day in a downpour**: the "Lights on in a downpour" setting is gone; OMSI 2 lights the houses'
   windows with the night alone.
 - **No frost on the windows**: the "Frosted windows" setting, off by default, is gone; OMSI 2 has none.
