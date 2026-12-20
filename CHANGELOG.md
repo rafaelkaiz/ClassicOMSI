@@ -35,6 +35,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Parked cars are a percentage, as in OMSI 2**: OMSI 2's option was taken for a number of cars - its 35 %, taken over
   by the launcher, left 35 parked cars on the whole map. Each parking space now gets its car with that chance (0 to
   100 %). Settings saved before are carried over; a map filled as before stands at 75 %.
+- **As many random cars as the map gives each street, as in OMSI 2**: the traffic was a fixed number of cars scaled by
+  how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
+  are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as
+  "Random cars" and is taken over from its options; it was ignored.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`

@@ -147,6 +147,7 @@ These override the machine's `settings.cfg` for this server. Empty: `settings.cf
 | Key | Range | What it sets |
 |---|---|---|
 | `ai_unsched_factor` | 0 to 300 | Random traffic, percent of the map's density (100 = as the map says). |
+| `ai_max_random` | -1 to 4096 | Random cars around the player at once. `0`: no limit. `-1`: none. |
 | `ai_max_scheduled` | 0 to 4096 | Timetable vehicles on the road at once. `0`: no limit. |
 | `ai_priority_scheduled` | 1 to 4 | The timetable lines the AI drives: those whose `[priority]` is not above it. `1`: the main lines only. `4`: all. |
 | `ai_parked_percent` | 0 to 100 | The share of the parking spaces that get a parked car, percent. `0`: none. |

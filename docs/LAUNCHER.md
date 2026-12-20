@@ -519,6 +519,7 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Random traffic (`ai_unsched_factor`) | 25–200 % | 100 % |
 | AI reaction time (`ai_reaction`) | 25–200 % | 100 % |
 | AI horn patience (`ai_honk_factor`) | 25–400 % | 100 % |
+| Random cars (`ai_max_random`) | All the map asks for around you, None, or at most 25, 50, 100, 250 | All |
 | Timetable vehicles (`ai_max_scheduled`) | All, or at most 10, 25, 50 | All |
 | Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |
 | Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 75 % |

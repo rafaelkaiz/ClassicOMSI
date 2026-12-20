@@ -345,6 +345,7 @@ struct SettingsPage: View {
             SettingToggle(label: "Trip summary", key: "trip_summary", fallback: true)
             SectionTitle("Traffic").padding(.top, 8)
             SettingSelect(label: "Random traffic", key: "ai_unsched_factor", options: [("25", "25%"), ("50", "50%"), ("75", "75%"), ("100", "100%"), ("150", "150%"), ("200", "200%")], fallback: "100")
+            SettingSelect(label: "Random cars", key: "ai_max_random", options: [("0", "All"), ("-1", "None"), ("25", "At most 25"), ("50", "At most 50"), ("100", "At most 100"), ("250", "At most 250")])
             SettingSelect(label: "Timetable vehicles", key: "ai_max_scheduled", options: [("0", "All"), ("10", "At most 10"), ("25", "At most 25"), ("50", "At most 50")])
             SettingSelect(label: "Schedule priority", key: "ai_priority_scheduled", options: [("1", "1 (main lines only)"), ("2", "2"), ("3", "3"), ("4", "4 (all lines)")], fallback: "4")
             SettingSelect(label: "Parked cars", key: "ai_parked_percent", options: [("0", "0%"), ("10", "10%"), ("25", "25%"), ("35", "35%"), ("50", "50%"), ("75", "75%"), ("100", "100%")], fallback: "75")
