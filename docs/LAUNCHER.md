@@ -519,11 +519,11 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Amount of traffic (`ai_unsched_factor`) | 0–300 % of what the map asks for | 100 % |
 | AI reaction time (`ai_reaction`) | 25–200 % | 100 % |
 | AI horn patience (`ai_honk_factor`) | 25–400 % | 100 % |
-| Maximum cars (`ai_max_random`) | 0 to 999 random cars around you at once, the far end is no limit | All |
-| Timetable vehicles (`ai_max_scheduled`) | 1 to 999 at once, the far end is no limit | All |
+| Maximum cars (`ai_max_random`) | 0 to 999 random cars around you at once, the far end is no limit | 500 |
+| Timetable vehicles (`ai_max_scheduled`) | 1 to 999 at once, the far end is no limit | 500 |
 | Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |
-| Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 75 % |
-| People at once (`ai_max_humans`) | 1 to 1000 | 200 |
+| Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 50 % |
+| People at once (`ai_max_humans`) | 1 to 1000 | 250 |
 | Reduced AI list (`ai_reduced_list`) | OMSI 2's option: the shorter list of AI vehicles of the maps that have one (`ailists_#low.cfg`) | off |
 
 With this setting on, an early timetable bus waits only at its first and last stop, railway

@@ -85,7 +85,7 @@ const vibration = (v) => (v < 0.01 ? t('Off') : Math.abs(v - 1) < 0.01 ? t('Norm
 const headTrackingKeys = ['head_tracking_yaw_sens', 'head_tracking_pitch_sens', 'head_tracking_roll_sens', 'head_tracking_x_sens', 'head_tracking_y_sens', 'head_tracking_z_sens'];
 const headTrackingInverts = ['head_tracking_invert_yaw', 'head_tracking_invert_pitch', 'head_tracking_invert_roll', 'head_tracking_invert_x', 'head_tracking_invert_y', 'head_tracking_invert_z'];
 /** OMSI's counts of the traffic, 0 to 1000; the far end is no limit (kept as 0), the near one none (-1). */
-const most = (key, label, none) => ({ type: 'slider', key, label, min: none ? 0 : 1, max: 1000, step: 1, def: 1000, show: (v) => (v === 0 ? 1000 : Math.max(0, v)), store: (v) => (v >= 1000 ? 0 : v < 1 ? -1 : Math.round(v)), format: (v) => (v >= 1000 ? t('All') : String(Math.round(v))) });
+const most = (key, label, none) => ({ type: 'slider', key, label, min: none ? 0 : 1, max: 1000, step: 1, def: 500, show: (v) => (v === 0 ? 1000 : Math.max(0, v)), store: (v) => (v >= 1000 ? 0 : v < 1 ? -1 : Math.round(v)), format: (v) => (v >= 1000 ? t('All') : String(Math.round(v))) });
 const PRIORITY = { 1: '1 (main lines only)', 4: '4 (all lines)' };
 
 const trackSlider = (key, label) => ({ type: 'slider', key, label, min: 0, max: 100, step: 1, def: 100, format: offPct100, store: (v) => Math.min(100, Math.max(0, Math.round(v))) });
@@ -402,9 +402,9 @@ const gameplay = {
         most('ai_max_random', 'Maximum cars', true),
         most('ai_max_scheduled', 'Timetable vehicles', false),
         { type: 'slider', key: 'ai_priority_scheduled', label: 'Schedule priority', min: 1, max: 4, step: 1, def: 4, format: (v) => (PRIORITY[v] ? t(PRIORITY[v]) : String(v)), store: round },
-        { type: 'slider', key: 'ai_parked_percent', label: 'Parked cars', min: 0, max: 100, step: 1, def: 75, format: (v) => `${Math.round(v)}%`, store: round },
+        { type: 'slider', key: 'ai_parked_percent', label: 'Parked cars', min: 0, max: 100, step: 1, def: 50, format: (v) => `${Math.round(v)}%`, store: round },
         // (OMSI's AIMaxHumans, #2087)
-        { type: 'slider', key: 'ai_max_humans', label: 'People at once', min: 1, max: 1000, step: 1, def: 200, format: (v) => String(Math.round(v)), store: round },
+        { type: 'slider', key: 'ai_max_humans', label: 'People at once', min: 1, max: 1000, step: 1, def: 250, format: (v) => String(Math.round(v)), store: round },
         { type: 'toggle', key: 'ai_reduced_list', label: 'Reduced AI list' },
       ],
     },
