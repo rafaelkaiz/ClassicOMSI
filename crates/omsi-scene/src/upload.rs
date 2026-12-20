@@ -1,6 +1,11 @@
 //! Textures, object types and the ground on the GPU; the tile upload pipeline.
 use super::*;
 
+/// How much of the reflection the map's water shows, and how far its waves move it, as
+/// Omsi.exe sets them (0x78a9b2, 0x78aa54).
+const WATER_REFLECTION: f32 = 0.5;
+const WATER_WAVES: f32 = 0.3;
+
 impl World {
     /// Texture names (with their search folders) a prepared tile will ask for that are not
     /// on the GPU yet.
@@ -232,8 +237,8 @@ impl World {
         );
         // Water: the map carries its own colour in `texture/water.tga` (the stock maps use
         // an 8x8 swatch of 47, 74, 83 at three quarters opacity, so the riverbed shows
-        // through) and its own sphere map in `texture/water_envmap.bmp`. A map or mod that
-        // ships different ones gets its own water.
+        // through), the picture it reflects in `texture/water_envmap.bmp` and its waves in
+        // `texture/water_bump.bmp`. A map or mod that ships different ones gets its own water.
         let water_mat = {
             let wdir = omsi_cfg::resolve_path(&self.map_dir, "texture");
             let dirs: Vec<&Path> = vec![wdir.as_path(), self.root.as_path()];
@@ -262,6 +267,10 @@ impl World {
                     )
                 })
                 .map(|i| renderer.add_texture(scene, &i, true));
+            let waves = self
+                .textures
+                .get("water_bump.bmp", &dirs)
+                .map(|i| renderer.add_texture(scene, &i.bump_height_map(), true));
             renderer.add_material_extra(
                 scene,
                 Some(tex),
@@ -271,10 +280,11 @@ impl World {
                 None,
                 None,
                 None,
-                env.map(|e| (e, 0.45)),
+                env.map(|e| (e, WATER_REFLECTION)),
                 [0.0; 3],
                 omsi_render::MaterialExtra {
                     water: true,
+                    bump: waves.map(|w| (w, WATER_WAVES)),
                     ..Default::default()
                 },
             )
