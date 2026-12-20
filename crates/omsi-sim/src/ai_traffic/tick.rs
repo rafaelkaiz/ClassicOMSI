@@ -119,6 +119,8 @@ pub struct TickScene {
     pub others: Vec<(u32, PlayerBox)>,
     pub feet: super::foot_grid::Feet,
     pub by_lane: ByLane,
+    /// Timetable vehicles waiting to move over, by the lane they wait for.
+    pub joining: Vec<(usize, usize)>,
     /// Cars coming to a junction lane: (car, distance from its origin to the lane start).
     pub coming: Coming,
     /// Pedestrians on the footpaths by lane (distance along it).
@@ -172,6 +174,7 @@ impl TrafficSim {
         self.resolve_waits();
         self.collect_change_claims();
         let ts = TickScene {
+            joining: self.joining(),
             dt,
             debug,
             player,
@@ -758,6 +761,11 @@ impl TrafficSim {
                         l.gap
                     );
                 }
+                lead = Some((l, Some(j)));
+            }
+        }
+        if let Some((l, j)) = self.lets_join(i, &ts.joining) {
+            if lead.map(|x| l.gap < x.0.gap).unwrap_or(true) {
                 lead = Some((l, Some(j)));
             }
         }

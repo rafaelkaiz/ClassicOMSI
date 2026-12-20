@@ -43,6 +43,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   takes as many as that and the hour give, and nobody appears on a crossing.
 - **The AI's buses pull right up to the kerb, as in OMSI 2**: they never left their lane at a stop, so where the stop has
   a bay beside it (the Altstädter Ring at Rathaus Spandau) they stood metres away and the passengers boarded from the road.
+- **The AI's buses get into the lane their route needs, as in OMSI 2**: a bus that had to move over beside a queue waited
+  for a gap nobody left it and held up its own lane (Spandau, Klosterstraße). The cars behind it in that lane now keep
+  behind it and let it in, and it no longer stands behind cars that are in fact behind it.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
 - **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
