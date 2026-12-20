@@ -613,6 +613,34 @@ impl MeshObstacle {
         }
     }
 
+    /// A part whose face the segment `p0`-`p1` passes through (`piece`: its plan-view box).
+    fn part_crossed(&self, p0: DVec3, p1: DVec3, piece: &Obb) -> Option<Obb> {
+        let (s, c) = self.heading.sin_cos();
+        let world = |l: DVec3| {
+            DVec3::new(
+                self.pos.x + l.x * c + l.y * s,
+                self.pos.y - l.x * s + l.y * c,
+                self.pos.z + l.z,
+            )
+        };
+        let (z0, z1) = (piece.z0 - self.pos.z, piece.z1 - self.pos.z);
+        let list = if self.bounds.overlaps_plan(piece) {
+            self.shape.near(self.to_local(piece.center), piece.radius())
+        } else {
+            Vec::new()
+        };
+        list.into_iter()
+            .filter(|&i| {
+                let p = &self.shape.parts[i as usize];
+                p.z1 > z0 && p.z0 < z1
+            })
+            .find(|&i| {
+                let face: Vec<DVec3> = self.shape.face(i as usize).into_iter().map(world).collect();
+                segment_meets_face(p0, p1, &face)
+            })
+            .map(|i| self.to_world(&self.shape.parts[i as usize]))
+    }
+
     /// World point → object frame (plan view).
     fn to_local(&self, p: DVec2) -> DVec2 {
         let (s, c) = self.heading.sin_cos();
@@ -845,10 +873,7 @@ impl CollisionWorld {
                     z1: p0.z.max(p1.z),
                     ..span
                 };
-                if let Some(p) = m
-                    .parts_near(&piece, None)
-                    .find(|p| segment_through(p0, p1, p))
-                {
+                if let Some(p) = m.part_crossed(p0, p1, &piece) {
                     return Some(p);
                 }
             }
@@ -889,33 +914,29 @@ impl CollisionWorld {
     }
 }
 
-/// Does the segment `a`-`b` pass through the box (in plan view within its footprint, and
-/// within its heights there)?
-fn segment_through(a: DVec3, b: DVec3, o: &Obb) -> bool {
-    let [r, f] = o.axes();
-    let local = |p: DVec3| {
-        let rel = p.truncate() - o.center;
-        DVec2::new(rel.dot(r), rel.dot(f))
-    };
-    let (la, lb) = (local(a), local(b));
-    let (mut t0, mut t1) = (0.0f64, 1.0f64);
-    let dl = lb - la;
-    for (p, dd, h) in [(la.x, dl.x, o.half.x), (la.y, dl.y, o.half.y)] {
-        if dd.abs() < 1e-9 {
-            if p.abs() > h {
-                return false;
-            }
-        } else {
-            let (u0, u1) = ((-h - p) / dd, (h - p) / dd);
-            t0 = t0.max(u0.min(u1));
-            t1 = t1.min(u0.max(u1));
-            if t0 > t1 {
-                return false;
-            }
-        }
+/// Does the segment `a`-`b` pass through the convex polygon `face`?
+fn segment_meets_face(a: DVec3, b: DVec3, face: &[DVec3]) -> bool {
+    if face.len() < 3 {
+        return false;
     }
-    let (za, zb) = (a.z + (b.z - a.z) * t0, a.z + (b.z - a.z) * t1);
-    za.min(zb) < o.z1 && za.max(zb) > o.z0
+    let o = face[0];
+    let pts: Vec<DVec3> = face.iter().map(|p| *p - o).collect();
+    let n = (1..pts.len() - 1)
+        .map(|k| pts[k].cross(pts[k + 1]))
+        .fold(DVec3::ZERO, |s, x| s + x);
+    if n.length_squared() < 1e-12 {
+        return false;
+    }
+    let (da, db) = ((a - o).dot(n), (b - o).dot(n));
+    if (da > 0.0 && db > 0.0) || (da < 0.0 && db < 0.0) || (da - db).abs() < 1e-12 {
+        return false;
+    }
+    let x = (a - o) + (b - a) * (da / (da - db));
+    let k = pts.len();
+    (0..k).all(|j| {
+        let (p, q) = (pts[j], pts[(j + 1) % k]);
+        (q - p).cross(x - p).dot(n) >= -1e-6 * n.length()
+    })
 }
 
 #[cfg(test)]
@@ -1211,6 +1232,30 @@ mod mesh_tests {
             0.0,
         );
         assert!(w.hit(&b).is_none());
+    }
+
+    /// The side of a bridge drawn as one triangle from the road up to the deck: its box
+    /// fills the opening, the face only half of it.
+    #[test]
+    fn camera_ray_passes_beside_a_slanted_face() {
+        let tris = vec![[
+            DVec3::new(0.0, -20.0, 8.0),
+            DVec3::new(0.0, 20.0, 8.0),
+            DVec3::new(0.0, 20.0, 0.0),
+        ]];
+        let shape = Arc::new(MeshShape::from_triangles(tris.into_iter(), 0.3));
+        let mut w = CollisionWorld::default();
+        w.add_mesh(MeshObstacle::new(
+            shape,
+            DVec3::new(100.0, 0.0, 0.0),
+            0.0,
+            1,
+        ));
+        let ray = |y: f64, z: f64| {
+            w.ray_blocked(DVec3::new(50.0, y, z), DVec3::new(150.0, y, z), 2.5, 3.0)
+        };
+        assert!(!ray(-15.0, 2.0), "under the face");
+        assert!(ray(15.0, 2.0), "through the face");
     }
 
     #[test]

@@ -44,6 +44,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Waves on the water, as in OMSI 2**: the water of every map was a flat, see-through sheet whose reflection stretched
   and slid about as the camera turned. It now has the map's waves (`water_bump.bmp`), which move, and reflects the sky
   the way OMSI 2 does.
+- **AI vehicles no longer vanish in plain view behind a bridge**: the traffic took the space under a bridge for a wall
+  and removed the cars it thought nobody could see beyond it (Spandau, by the Rathaus).
 - **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
   people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
   takes as many as that and the hour give, and nobody appears on a crossing.
