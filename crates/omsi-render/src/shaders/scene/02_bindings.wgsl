@@ -270,6 +270,19 @@ fn omsi_texture_factor(factor: f32, light: vec3<f32>) -> vec3<f32> {
     return vec3<f32>(f32((packed >> 16u) & 0xffu), f32((packed >> 8u) & 0xffu), f32(packed & 0xffu)) / 255.0;
 }
 
+// The map's water (`MaterialExtra::water`).
+fn is_water() -> bool {
+    return material.ambient.w > 1.5;
+}
+
+// The waves of the water (texture/water_bump.bmp): how far they move the look-up of its
+// reflection. Omsi.exe loads the picture as a V8U8 map, its grey less the middle grey, and
+// swings the bump matrix with the seconds (0x7ff505).
+fn water_waves(uv: vec2<f32>, seconds: f32) -> vec2<f32> {
+    let h = (textureSampleBias(t_bump, s_diffuse, uv, camera.lod.x).a * 255.0 - 128.0) / 127.0;
+    return h * material.bump.x * (1.0 + 0.4 * vec2<f32>(sin(seconds), cos(seconds)));
+}
+
 // [matl_bumpmap]: Direct3D's bump-mapped environment stage moves the sphere-map lookup by
 // a du/dv map times the factor. Every bump map in the stock and mod content is a grey
 // height map, so the du/dv map has to be its slope; it is taken here as the forward
