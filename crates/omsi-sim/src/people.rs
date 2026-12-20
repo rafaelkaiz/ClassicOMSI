@@ -147,6 +147,8 @@ mod late_tolerance_tests;
 #[cfg(test)]
 mod footbridge_tests;
 #[cfg(test)]
+mod one_way_tests;
+#[cfg(test)]
 mod spread_tests;
 #[cfg(test)]
 mod stuck_tests;

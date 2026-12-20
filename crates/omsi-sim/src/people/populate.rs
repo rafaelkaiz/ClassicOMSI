@@ -566,7 +566,7 @@ impl PeopleSim {
             {
                 continue;
             }
-            let fwd = self.rand_f() < 0.5;
+            let fwd = self.rand_f() < 0.5 || one_way(net, lane);
             let leg = if fwd {
                 Leg { lane, a: s, b: len }
             } else {
