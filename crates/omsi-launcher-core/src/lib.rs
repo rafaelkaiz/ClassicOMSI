@@ -3585,7 +3585,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     v["mirror_hud"] = json!(0);
     // an early timetable bus waits only at the stops the timetable times (off: at every
     // stop, as in OMSI; #1773)
-    v["ai_wait_timed_stops_only"] = json!(false);
     v["ai_reduced_list"] = json!(false);
     v["ibis_auto_stop"] = json!(false);
     v["pax_bad_driving"] = json!(true);
@@ -4440,7 +4439,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "mirror_hud_blinkers"
             | "mirror_shadows"
             | "mirror_particles"
-            | "ai_wait_timed_stops_only"
             | "ai_reduced_list"
             | "ibis_auto_stop"
             | "pax_bad_driving"
@@ -5226,8 +5224,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("radio_dropouts", 0.0).clamp(0.0, 1.0)
     ));
     text.push_str(&format!(
-        "ai_wait_timed_stops_only={}\nai_reduced_list={}\n",
-        b("ai_wait_timed_stops_only", false),
+        "ai_reduced_list={}\n",
         b("ai_reduced_list", false)
     ));
     text.push_str(&format!(

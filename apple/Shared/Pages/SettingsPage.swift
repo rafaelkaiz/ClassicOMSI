@@ -351,7 +351,6 @@ struct SettingsPage: View {
             SettingSlider(label: "Parked cars", key: "ai_parked_percent", range: 0 ... 100, step: 1, fallback: 75) { "\(Int($0))%" }
             SettingSlider(label: "People at once", key: "ai_max_humans", range: 1 ... 1000, step: 1, fallback: 200) { String(Int($0)) }
             SettingToggle(label: "Reduced AI list", key: "ai_reduced_list")
-            SettingToggle(label: "Timetable buses ahead of time wait only at timed stops", key: "ai_wait_timed_stops_only")
         }
     }
 

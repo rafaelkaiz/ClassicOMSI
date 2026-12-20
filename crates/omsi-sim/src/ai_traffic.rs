@@ -230,12 +230,6 @@ pub struct TrafficSim {
     pub max_random: Option<u32>,
     /// The options' `[AIMaxCountScheduled]` (0 = no limit).
     pub max_scheduled: u32,
-    /// The `ai_wait_timed_stops_only` setting (off by default): an early timetable bus waits
-    /// for its departure only at the stops the timetable times itself
-    /// (`bus_service::BusService::waits_here`). Off, it waits at every stop it serves, as in
-    /// Omsi.exe, where the 20 s check (0x7d9bdc) runs against every station's time, the ones
-    /// shared out by distance too (0x616afc -> 0x73b474).
-    pub timed_waits_only: bool,
     /// The `ai_reaction` setting: a factor on every AI driver's reaction time (1.0: as
     /// `model::personality` draws it, about 0.8 s). Below 1.0 a queue pulls away closer
     /// together; `model::scale_reaction` keeps it from going under `PULL_OUT_WAIT`.

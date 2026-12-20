@@ -191,7 +191,6 @@ impl TrafficSim {
             unsched_factor,
             max_scheduled,
             max_random: None,
-            timed_waits_only: false,
             reaction_factor: 1.0,
             honk_factor: 1.0,
             no_timetable_buses: false,

@@ -406,8 +406,6 @@ const gameplay = {
         // (OMSI's AIMaxHumans, #2087)
         { type: 'slider', key: 'ai_max_humans', label: 'People at once', min: 1, max: 1000, step: 1, def: 200, format: (v) => String(Math.round(v)), store: round },
         { type: 'toggle', key: 'ai_reduced_list', label: 'Reduced AI list' },
-        // (off: an early bus waits at every stop, as in OMSI)
-        { type: 'toggle', key: 'ai_wait_timed_stops_only', label: 'Timetable buses ahead of time wait only at timed stops' },
       ],
     },
     {

@@ -796,6 +796,53 @@ pub(crate) mod tests {
         );
     }
 
+    #[test]
+    fn a_bus_waits_at_the_stops_set_to_it_and_at_the_end_its_next_trip_begins_at() {
+        let mut sim = schedule();
+        night_tour(&mut sim);
+        let trip = |stations: Vec<i64>| omsi_timetable::Trip {
+            stations,
+            ..Default::default()
+        };
+        sim.data.trips = vec![trip(vec![1, 2, 3, 4]), trip(vec![4, 1]), trip(vec![5, 1])];
+        let times = |kinds: Vec<u8>| {
+            vec![TripTimes {
+                kinds,
+                ..Default::default()
+            }]
+        };
+        sim.times = vec![
+            times(vec![0, 3, 4, 0]),
+            times(vec![0, 0]),
+            times(vec![0, 0]),
+        ];
+        sim.departures[2].trip = 1;
+        assert_eq!(sim.special_stops(1).2, [2, 3, 4]);
+        sim.departures[2].trip = 2;
+        assert_eq!(
+            sim.special_stops(1).2,
+            [2, 3],
+            "the next trip begins elsewhere"
+        );
+        assert!(sim.special_stops(2).2.is_empty(), "the tour's last trip");
+        sim.data.trips[0].display_name = "out".into();
+        sim.data.trips[2].display_name = "back".into();
+        let track = |name: &str, entry: f64| omsi_timetable::Track {
+            path: format!("{name}.ttr").into(),
+            entries: vec![omsi_timetable::TrackEntry {
+                values: vec![entry, 0.0, 0.0],
+            }],
+        };
+        sim.data.tracks = vec![track("out", 9.0), track("back", 9.0)];
+        assert_eq!(
+            sim.special_stops(1).2,
+            [2, 3, 4],
+            "by the track they run on"
+        );
+        sim.data.tracks[1] = track("back", 8.0);
+        assert_eq!(sim.special_stops(1).2, [2, 3]);
+    }
+
     fn no_traffic() -> crate::ai_traffic::TrafficSim {
         crate::ai_traffic::TrafficSim::assemble(
             Path::new(""),

@@ -628,8 +628,8 @@ impl ScheduleSim {
 
     /// When departure `i`'s bus is at its trip's stations.
     /// The stations departure `i` serves whoever wants them or not (`[profile_otherstopping]`
-    /// 1 or 4), those it serves when it would be early (3), and the ones whose time the map
-    /// wrote itself (the bus waits there for its departure), by object id.
+    /// 1 or 4), those it serves when it would be early (3), and those it waits at for its
+    /// departure (3 and 4, and the trip's last where the tour's next trip begins), by object id.
     pub fn special_stops(&self, i: usize) -> (Vec<i64>, Vec<i64>, Vec<i64>) {
         let stations = trip_stations(&self.data.trips[self.departures[i].trip]);
         let times = self.times_of(i);
@@ -642,13 +642,40 @@ impl ScheduleSim {
                 .map(|(id, _)| *id)
                 .collect()
         };
-        let holds: Vec<i64> = stations
-            .iter()
-            .zip(&times.holds)
-            .filter(|(_, h)| **h)
-            .map(|(id, _)| *id)
-            .collect();
+        let mut holds = of(&[3, 4]);
+        if self.runs_into_next(i) {
+            holds.extend(stations.last());
+        }
         (of(&[1, 4]), of(&[3]), holds)
+    }
+
+    /// Whether the next trip of departure `i`'s tour begins where this one ends: at the same
+    /// station, or for trips on a track at the same track entry.
+    fn runs_into_next(&self, i: usize) -> bool {
+        let Some(next) = self.tour_next.get(i).copied().flatten() else {
+            return false;
+        };
+        let this = &self.data.trips[self.departures[i].trip];
+        let next = &self.data.trips[self.departures[next].trip];
+        match (self.track_of(this), self.track_of(next)) {
+            (Some(a), Some(b)) => match (a.entries.last(), b.entries.first()) {
+                (Some(a), Some(b)) => a.values.get(..2) == b.values.get(..2),
+                _ => false,
+            },
+            (None, None) => {
+                let (a, b) = (trip_stations(this), trip_stations(next));
+                a.len() >= 2 && b.len() >= 2 && a.last() == b.first()
+            }
+            _ => false,
+        }
+    }
+
+    fn track_of(&self, trip: &omsi_timetable::Trip) -> Option<&omsi_timetable::Track> {
+        self.data.tracks.iter().find(|t| {
+            t.path
+                .file_stem()
+                .is_some_and(|s| s.to_string_lossy().eq_ignore_ascii_case(&trip.display_name))
+        })
     }
 
     pub(super) fn times_of(&self, i: usize) -> &TripTimes {
