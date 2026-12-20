@@ -868,7 +868,13 @@ impl SessionSettings {
 /// settings file at that moment.
 #[rustfmt::skip]
 pub(crate) fn install_scene_settings() {
-    crate::scene::host::install_open_settings(|| crate::scene::host::OpenSettings { parked_percent: crate::settings::Settings::load().ai_parked_percent as f64 });
+    crate::scene::host::install_open_settings(|| {
+        let s = crate::settings::Settings::load();
+        crate::scene::host::OpenSettings {
+            parked_percent: s.ai_parked_percent as f64,
+            reduced_ai_list: s.ai_reduced_list,
+        }
+    });
 }
 
 /// macOS's allocator keeps freed large blocks for reuse, and they count as the game's

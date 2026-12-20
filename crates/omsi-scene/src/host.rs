@@ -99,6 +99,8 @@ impl SceneSettings {
 /// The settings a world reads when it opens.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OpenSettings {
+    /// `[useLowAIList]`: the maps' `ailists_#low.cfg`.
+    pub reduced_ai_list: bool,
     /// The share of the parking spaces with a car, percent (`ai_parked_percent`).
     pub parked_percent: f64,
 }

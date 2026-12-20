@@ -270,6 +270,9 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     if let Some(x) = num("aimaxcountscheduled") {
         v["ai_max_scheduled"] = json!((x as i64).max(0));
     }
+    if let Some(x) = num("aipriorityscheduled") {
+        v["ai_priority_scheduled"] = json!((x as i64).clamp(1, 4));
+    }
     // (the second line of [AIMaxCountRandom]: the people Omsi.exe makes)
     if let Some(x) = o
         .values
@@ -288,6 +291,7 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     // flags: present or not
     v["head_movement"] = json!(o.flag("driverview_moving"));
     v["driverview_smooth"] = json!(o.flag("driverview_smooth"));
+    v["ai_reduced_list"] = json!(o.flag("uselowailist"));
     v["collision_vehicles"] = json!(!o.flag("no_collision_vehtoveh"));
     v["collision_objects"] = json!(!o.flag("no_collision"));
     v["driver"] = json!(o.flag("see_own_driver"));
@@ -3579,6 +3583,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     // an early timetable bus waits only at the stops the timetable times (off: at every
     // stop, as in OMSI; #1773)
     v["ai_wait_timed_stops_only"] = json!(false);
+    v["ai_reduced_list"] = json!(false);
     v["ibis_auto_stop"] = json!(false);
     v["pax_bad_driving"] = json!(true);
     v["pax_late_tolerance_min"] = json!(5.0);
@@ -3597,6 +3602,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
         ("ai_honk_factor", json!(100)),
         ("standing_chance", json!(5)),
         ("ai_max_scheduled", json!(0)),
+        ("ai_priority_scheduled", json!(4)),
         ("ai_parked_percent", json!(75)),
         ("ai_max_humans", json!(200)),
         ("parked_buses_drawn", json!(-1)),
@@ -3971,6 +3977,9 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                     val.parse::<f32>()
                         .map_or(75.0, omsi_cfg::parked_percent_of_count) as i64
                 )
+            }
+            "ai_priority_scheduled" => {
+                v[&k] = json!(val.parse::<i64>().map(|x| x.clamp(1, 4)).unwrap_or(4))
             }
             "ai_max_humans" => {
                 v[&k] = json!(val.parse::<f64>().map(|x| x.max(1.0) as i64).unwrap_or(200))
@@ -4425,6 +4434,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "mirror_shadows"
             | "mirror_particles"
             | "ai_wait_timed_stops_only"
+            | "ai_reduced_list"
             | "ibis_auto_stop"
             | "pax_bad_driving"
             | "pax_no_ticket"
@@ -4814,12 +4824,13 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and
     // the share of random traffic, the real clock and calendar, collisions, head movement
     let text = format!(
-        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
+        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
         n("maintenance", 0).clamp(0, 4),
         n("ai_unsched_factor", 100).clamp(0, 300),
         n("ai_reaction", 100).clamp(25, 200),
         n("ai_honk_factor", 100).clamp(25, 400),
         n("ai_max_scheduled", 0).max(0),
+        n("ai_priority_scheduled", 4).clamp(1, 4),
         n("ai_parked_percent", 75).clamp(0, 100),
         n("ai_max_humans", 200).max(1),
         n("parked_buses_drawn", -1).max(-1),
@@ -5207,8 +5218,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("radio_dropouts", 0.0).clamp(0.0, 1.0)
     ));
     text.push_str(&format!(
-        "ai_wait_timed_stops_only={}\n",
-        b("ai_wait_timed_stops_only", false)
+        "ai_wait_timed_stops_only={}\nai_reduced_list={}\n",
+        b("ai_wait_timed_stops_only", false),
+        b("ai_reduced_list", false)
     ));
     text.push_str(&format!(
         "trip_summary={}\nfull_tank={}\n",

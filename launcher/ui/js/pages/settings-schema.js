@@ -396,9 +396,11 @@ const gameplay = {
         { type: 'slider', key: 'ai_reaction', label: 'AI reaction time', min: 25, max: 200, step: 5, def: 100, format: offPct100, store: snap(5) },
         { type: 'slider', key: 'ai_honk_factor', label: 'AI horn patience', min: 25, max: 400, step: 5, def: 100, format: offPct100, store: snap(5), help: 'How long AI drivers wait before honking at a vehicle that just stands in front of them, and between later honks; 100% is the original timing' },
         { type: 'select', key: 'ai_max_scheduled', label: 'Timetable vehicles', options: [['0', 'All'], ['10', 'At most 10'], ['25', 'At most 25'], ['50', 'At most 50']] },
+        { type: 'select', key: 'ai_priority_scheduled', label: 'Schedule priority', options: [['1', '1 (main lines only)'], ['2', '2'], ['3', '3'], ['4', '4 (all lines)']] },
         { type: 'select', key: 'ai_parked_percent', label: 'Parked cars', options: [['0', '0%'], ['10', '10%'], ['25', '25%'], ['35', '35%'], ['50', '50%'], ['75', '75%'], ['100', '100%']] },
         // (OMSI's AIMaxHumans, #2087)
         { type: 'select', key: 'ai_max_humans', label: 'People at once', options: [['50', '50'], ['100', '100'], ['200', '200'], ['400', '400'], ['720', '720'], ['1000', '1000']] },
+        { type: 'toggle', key: 'ai_reduced_list', label: 'Reduced AI list' },
         // (off: an early bus waits at every stop, as in OMSI)
         { type: 'toggle', key: 'ai_wait_timed_stops_only', label: 'Timetable buses ahead of time wait only at timed stops' },
       ],
