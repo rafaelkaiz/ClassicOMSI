@@ -52,6 +52,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The AI's buses get into the lane their route needs, as in OMSI 2**: a bus that had to move over beside a queue waited
   for a gap nobody left it and held up its own lane (Spandau, Klosterstraße). The cars behind it in that lane now keep
   behind it and let it in, and it no longer stands behind cars that are in fact behind it.
+- **Emergency vehicles as in OMSI 2**: nobody pulls over for one and no junction is kept for it any more, which held up whole
+  streets when it stood in a queue (Spandau). The cars ahead of it hurry on instead, over red lights and the speed limit;
+  at junctions the rest of the traffic lets them all go first. They still stop for people and for whoever is in their way.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
 - **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
