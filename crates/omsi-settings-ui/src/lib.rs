@@ -93,7 +93,7 @@ pub fn option_sections(
             &[
                 ("get_up", "Driving and collisions"),
                 ("timetable_win", "Journey and information"),
-                ("exact_fare", "Passengers and fares"),
+                ("pax", "Passengers and fares"),
                 ("maintenance", "Traffic and people"),
             ],
         ),
@@ -332,6 +332,7 @@ mod tests {
         let rows: Vec<(String, String)> = [
             ("Navigator", "navigator"),
             ("Get up", "get_up"),
+            ("How many passengers", "pax##adjust"),
             ("Exact fares", "exact_fare"),
             ("Passenger connections", "passenger_connections"),
             ("Maintenance", "sel maintenance"),
