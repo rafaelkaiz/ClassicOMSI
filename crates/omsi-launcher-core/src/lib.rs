@@ -3171,7 +3171,12 @@ const SETTING_ALIASES: &[(&str, &str)] = &[
 /// OMSI's `texmemlimit=`, its alias) was the textures' budget, which `video_memory=` - all
 /// the game holds on the card - replaced; kept, a 401 or a 1000 meant for the textures would
 /// be taken for something else by whoever reads it next.
-const RETIRED_SETTINGS: &[&str] = &["texture_memory", "nav_light", "mx_graphics", "ai_max_parked"];
+const RETIRED_SETTINGS: &[&str] = &[
+    "texture_memory",
+    "nav_light",
+    "mx_graphics",
+    "ai_max_parked",
+];
 
 /// A window size as the settings keep it: "WxH" in pixels (each 320..16384), else "auto".
 pub fn resolution_text(v: &str) -> String {
