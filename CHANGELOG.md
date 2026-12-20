@@ -86,6 +86,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the scenery without a bus of the player's as well.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
+- **The video memory warning is written once**: with more video memory set than the graphics card holds, the game
+  wrote so into its log at every look at the budget, tens of thousands of lines in a few minutes. It says so once now.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`
   of which only the `.dds` is there finds it, as the moving cars already did (the VW of BeijingCity).
 - **No white veil over the distance in Classic Plus**: the fog's colour was taken for brighter than it is, so far houses
