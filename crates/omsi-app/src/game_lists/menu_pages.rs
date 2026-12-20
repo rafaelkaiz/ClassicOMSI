@@ -67,6 +67,13 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
     let pct = |v: f32| format!("{:.0} %", v * 100.0);
     let cm = |v: f32| format!("{:+.0} cm", v * 100.0);
     let later = "Takes effect when the game starts the next time";
+    let most = |v: f32| {
+        if v >= 1000.0 {
+            omsi_ui::tr("All").into_owned()
+        } else {
+            format!("{v:.0}")
+        }
+    };
     let mode = session_mode(app);
     let shown = |key: &str| shown_in_mode(mode, key);
     let game: Vec<(String, String)> = vec![
@@ -89,6 +96,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         switch_row(app, "trip_summary", "Trip summary", "At the end of each trip: its stops with the times planned and driven, to copy or to save"),
         switch_row(app, "info_bar", "Information bar (Shift+Y)", "Displays information such as the time, speed, and other details at the top of the screen"),
         pick("info_bar_style", "Information bar style", "Modern: cards at the top. Classic: red lines at the top left, as in OMSI 2"),
+        slider_row(app, "pax", "How many passengers", "How many passengers wait at the stops and ride.", &pct),
         switch_row(app, "exact_fare", "Passengers pay the exact fare", "No change is given at the cash desk"),
         switch_row(app, "full_tank", "Start with a full tank", "Each new bus starts with its tank full (many maps have no petrol station); a saved situation keeps its own"),
         switch_row(app, "pax_bad_driving", "Passengers react to bad driving", "They complain about rough driving and may get off at the next stop"),
@@ -104,14 +112,14 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         switch_row(app, "announce_approach", "…the next stop on the way in", "A city that announces before the stop rather than when pulling out: the next stop's recording is played a distance before it, once a stop").filter(|_| s.auto_announce),
         slider_row(app, "announce_approach_m", "Approach distance", "How far before the stop the approach announcement plays; two stops closer together than twice this announce halfway between them", &|v| format!("{v:.0} m")).filter(|_| s.auto_announce && s.announce_approach),
         pick("boarding", "Boarding", "How passengers get their tickets"),
-        pick("standing_chance", "Standing passengers", "The chance a passenger stands although a seat is free"),
+        slider_row(app, "standing_chance", "Standing passengers", "The chance a passenger stands although a seat is free", &|v| format!("{v:.0} %")),
         pick("maintenance", "Maintenance", later),
-        pick("ai_unsched_factor", "Random traffic", later),
-        pick("ai_max_random", "Random cars", later),
-        pick("ai_max_scheduled", "Timetable vehicles", later),
-        pick("ai_priority_scheduled", "Schedule priority", later),
-        pick("ai_parked_percent", "Parked cars", later),
-        pick("ai_max_humans", "People at once", later),
+        slider_row(app, "ai_unsched_factor", "Amount of traffic", later, &|v| format!("{v:.0} %")),
+        slider_row(app, "ai_max_random", "Maximum cars", later, &most),
+        slider_row(app, "ai_max_scheduled", "Timetable vehicles", later, &most),
+        slider_row(app, "ai_priority_scheduled", "Schedule priority", later, &|v| format!("{v:.0}")),
+        slider_row(app, "ai_parked_percent", "Parked cars", later, &|v| format!("{v:.0} %")),
+        slider_row(app, "ai_max_humans", "People at once", later, &|v| format!("{v:.0}")),
         pick("parked_buses_drawn", "Parked buses on a server", "How many of the buses parked near you are drawn; fewer take less memory"),
     ]
         .into_iter()

@@ -25,6 +25,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   it all the way to its other end; hold the left button and move it, and it stays where it is let go.
 - **Schedule priority, as in OMSI 2**: a new setting, 1 to 4. The AI drives only the timetable lines whose priority in
   the map is not above it; the value is taken over from OMSI 2's options. At 4, the default, every line runs as before.
+- **The traffic options are sliders, as in OMSI 2**: the amount of traffic, the most cars, timetable vehicles and people,
+  the schedule priority and the parked cars take any value instead of a few fixed ones; so does the share of
+  standing passengers. The number of passengers is among the game's passenger options too.
 
 ### Fixes
 
@@ -41,7 +44,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **As many random cars as the map gives each street, as in OMSI 2**: the traffic was a fixed number of cars scaled by
   how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
   are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as
-  "Random cars" and is taken over from its options; it was ignored.
+  "Maximum cars" and is taken over from its options; it was ignored.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`

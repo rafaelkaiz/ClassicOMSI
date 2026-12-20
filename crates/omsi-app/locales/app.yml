@@ -635,8 +635,10 @@ _version: 2
   en: "Traffic"
 "Surroundings":
   en: "Surroundings"
-"Random cars":
-  en: "Random cars"
+"Amount of traffic":
+  en: "Amount of traffic"
+"Maximum cars":
+  en: "Maximum cars"
 "Timetable vehicles":
   en: "Timetable vehicles"
 "At most 10":
@@ -3251,8 +3253,6 @@ _version: 2
   en: "Standing passengers"
 "The chance a passenger stands although a seat is free":
   en: "The chance a passenger stands although a seat is free"
-"Never":
-  en: "Never"
 "Always":
   en: "Always"
 "Cloud cover":

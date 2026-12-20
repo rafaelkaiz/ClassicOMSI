@@ -495,7 +495,7 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Boarding (`boarding`) | Pay and take the ticket, The driver sells the ticket, Just walk in | Pay and take the ticket |
-| Standing passengers (`standing_chance`) | Never, 5 % to Always | 5 % |
+| Standing passengers (`standing_chance`) | 0–100 % | 5 % |
 | Passenger animations (`passenger_animation`) | Original OMSI, or Natural (procedural, with IK) | Original OMSI |
 | Passengers pay the exact fare (`exact_fare`) | off: they overpay and need change | on |
 | Passengers react to bad driving (`pax_bad_driving`) | complaints, getting off early | on |
@@ -516,14 +516,14 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Random traffic (`ai_unsched_factor`) | 25–200 % | 100 % |
+| Amount of traffic (`ai_unsched_factor`) | 0–300 % of what the map asks for | 100 % |
 | AI reaction time (`ai_reaction`) | 25–200 % | 100 % |
 | AI horn patience (`ai_honk_factor`) | 25–400 % | 100 % |
-| Random cars (`ai_max_random`) | All the map asks for around you, None, or at most 25, 50, 100, 250 | All |
-| Timetable vehicles (`ai_max_scheduled`) | All, or at most 10, 25, 50 | All |
+| Maximum cars (`ai_max_random`) | 0 to 999 random cars around you at once, the far end is no limit | All |
+| Timetable vehicles (`ai_max_scheduled`) | 1 to 999 at once, the far end is no limit | All |
 | Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |
 | Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 75 % |
-| People at once (`ai_max_humans`) | 50 to 1000 | 200 |
+| People at once (`ai_max_humans`) | 1 to 1000 | 200 |
 | Reduced AI list (`ai_reduced_list`) | OMSI 2's option: the shorter list of AI vehicles of the maps that have one (`ailists_#low.cfg`) | off |
 | Timetable buses ahead of time wait only at timed stops (`ai_wait_timed_stops_only`) | off: an early bus waits at every stop, as in OMSI | off |
 

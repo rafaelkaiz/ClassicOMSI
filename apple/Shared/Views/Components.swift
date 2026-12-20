@@ -393,12 +393,14 @@ struct SettingSlider: View {
     var round: Double? = nil
     var zeroBelow: Double? = nil
     var also: [String: Any] = [:]
+    var show: (Double) -> Double = { $0 }
+    var keep: (Double) -> Double = { $0 }
     var format: (Double) -> String = { String(format: "%.2f", $0) }
 
     var body: some View {
-        SliderField(label: label, value: store.setting(key)?.double ?? fallback, range: range, step: step, format: format) { v in
+        SliderField(label: label, value: (store.setting(key)?.double).map(show) ?? fallback, range: range, step: step, format: format) { v in
             let q = round ?? step
-            let kept = v < (zeroBelow ?? -.infinity) ? 0 : ((v / q).rounded() * q * 10000).rounded() / 10000
+            let kept = keep(v < (zeroBelow ?? -.infinity) ? 0 : ((v / q).rounded() * q * 10000).rounded() / 10000)
             if also.isEmpty { store.set(key, kept) } else { store.act("settings", ["values": also.merging([key: kept]) { $1 }]) }
         }
         .padding(.vertical, 2)
