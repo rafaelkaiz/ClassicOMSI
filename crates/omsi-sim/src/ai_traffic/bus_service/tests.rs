@@ -96,69 +96,27 @@ fn only_trip_ends_and_explicit_profile_settings_force_an_on_demand_stop() {
 }
 
 #[test]
-fn only_a_stop_the_timetable_times_holds_the_bus() {
+fn only_a_stop_set_to_wait_holds_the_bus() {
     let stop = |id: i64, depart: f64| Stop::from_tuple((0, 0.0, 0.0, depart, id, 0.0));
-    // an ordinary stop whose time is only the running time shared out: served and left
     let mut s = BusService::new(vec![stop(2, 200.0), stop(3, 300.0)]);
     s.last_stop = Some(3);
-    assert!(!s.waits_here(false, false, 100.0));
-    // a stop the map gave a time of its own: the bus waits for it
-    s.holds = vec![2];
-    assert!(s.waits_here(false, false, 100.0));
-    // a stop marked to be served when early (kind 3) also holds the bus when it is early
-    s.holds.clear();
+    assert!(!s.waits_here(false, false));
+    assert_eq!(s.stop_wait(200.0, 100.0, false, false), 0.0);
+    // served in any case, or when early: not waited at
+    s.always = vec![2];
     s.serve_early = vec![2];
-    assert!(!s.waits_here(false, false, 5.0));
-    assert!(s.waits_here(false, false, 100.0));
-    s.serve_early.clear();
-    // a stop the timetable only says it stops at in any case (kind 1/4) is served, not
-    // waited at: stopping and waiting are different settings of the editor
-    s.always = vec![2];
-    assert!(!s.waits_here(false, false, 100.0));
-    s.always.clear();
-    // the trip's last stop always waits, and so do a layover and a railway station
-    s.last_stop = Some(2);
-    assert!(s.waits_here(false, false, 100.0));
-    assert!(s.waits_here(true, false, 100.0));
-    assert!(s.waits_here(false, true, 100.0));
-}
-
-/// The `ai_wait_timed_stops_only` setting off (the default): an early bus waits for its
-/// departure at every stop it serves, as Omsi.exe does, timed by the map or not.
-#[test]
-fn without_the_setting_an_early_bus_waits_at_every_stop_as_in_omsi() {
-    let stop = |id: i64, depart: f64| Stop::from_tuple((0, 0.0, 0.0, depart, id, 0.0));
-    let mut s = BusService::new(vec![stop(2, 200.0), stop(3, 300.0)]);
-    s.last_stop = Some(3);
-    assert!(s.holds_for_departure(false, false, false, 100.0));
-    s.always = vec![2];
-    assert!(s.holds_for_departure(false, false, false, 100.0));
-    // and with it only where the timetable times the stop
-    assert!(!s.holds_for_departure(true, false, false, 100.0));
+    assert!(!s.waits_here(false, false));
     s.holds = vec![2];
-    assert!(s.holds_for_departure(true, false, false, 100.0));
-    // the wait itself is OMSI's: until 20 s before the departure
-    assert_eq!(early_wait(200.0, 100.0, false, false), 80.0);
-}
-
-#[test]
-fn interpolated_intermediate_stop_cannot_hold_a_bus_for_many_minutes() {
-    let stop = |id: i64| Stop::from_tuple((0, 0.0, 0.0, 1200.0, id, 0.0));
-    let mut service = BusService::new(vec![stop(2), stop(3)]);
-    service.last_stop = Some(3);
-    assert!(!service.waits_here(false, false, 1200.0));
-    assert_eq!(service.stop_wait(1200.0, 0.0, false, false, false), 20.0);
-    assert_eq!(service.stop_wait(1200.0, 0.0, true, false, false), 0.0);
-    service.holds.push(2);
-    assert!(service.waits_here(false, false, 1200.0));
-    assert_eq!(service.stop_wait(1200.0, 0.0, false, false, false), 1180.0);
-    service.holds.clear();
-    service.stops.pop_front();
-    assert!(
-        service.waits_here(false, false, 1200.0),
-        "the terminus still keeps its layover"
-    );
-    assert_eq!(service.stop_wait(1200.0, 0.0, false, false, false), 1180.0);
+    assert_eq!(s.stop_wait(200.0, 100.0, false, false), 80.0);
+    s.holds.clear();
+    // nor is the trip's last stop, unless the next trip begins there
+    s.stops.pop_front();
+    assert!(!s.waits_here(false, false));
+    s.holds = vec![3];
+    assert!(s.waits_here(false, false));
+    s.holds.clear();
+    assert!(s.waits_here(true, false), "a layover");
+    assert!(s.waits_here(false, true), "a railway station");
 }
 
 #[test]
@@ -192,7 +150,6 @@ fn service_context(net: &Network, day_time: f64, dt: f32) -> Ctx<'_> {
         kerb_swerve: None,
         wanted: Some(false),
         debug: false,
-        timed_waits_only: false,
         time: day_time as f32,
         berth: BerthScene::default(),
     }
@@ -270,6 +227,7 @@ fn a_bus_served_from_behind_pulls_up_when_the_berth_comes_free() {
     let mut vehicle = service_vehicle();
     let behind = || {
         let mut s = BusService::new(vec![Stop::from_tuple((0, 30.0, 0.0, 400.0, 7, 0.0))]);
+        s.holds = vec![7];
         s.arrive(&service_context(&net, 100.0, 0.0), 400.0, (0, 10.0));
         s.behind = true;
         s.boarding = 0.0;
@@ -403,6 +361,7 @@ fn a_bus_moving_up_gives_up_at_its_departure() {
     let mut vehicle = service_vehicle();
     let mut state = AiState::new(0, 0.0, 1);
     let mut service = BusService::new(vec![Stop::from_tuple((0, 30.0, 0.0, 400.0, 7, 0.0))]);
+    service.holds = vec![7];
     service.arrive(&service_context(&net, 100.0, 0.0), 400.0, (0, 10.0));
     service.behind = true;
     service.reboard = true;
@@ -789,14 +748,11 @@ fn a_bus_stands_at_its_trips_last_stop_until_its_time_however_long() {
     let mut service = BusService::new(vec![stop(5, 75_000.0), stop(6, depart)]);
     service.last_stop = Some(6);
     // at an earlier stop the timetable holds it at, the early wait stays capped
-    service.holds = vec![5];
-    assert_eq!(
-        service.stop_wait(depart, now, false, false, false),
-        LAYOVER_WAIT
-    );
+    service.holds = vec![5, 6];
+    assert_eq!(service.stop_wait(depart, now, false, false), LAYOVER_WAIT);
     service.stops.pop_front();
     assert_eq!(
-        service.stop_wait(depart, now, false, false, false),
+        service.stop_wait(depart, now, false, false),
         depart - EARLY_LEAVE - now
     );
 }

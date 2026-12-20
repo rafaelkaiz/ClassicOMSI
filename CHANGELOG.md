@@ -28,6 +28,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The AI's buses no longer stand for minutes at their stops, as in OMSI 2**: a bus ahead of its time waited at every
+  stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
+  only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
+  "Timetable buses ahead of time wait only at timed stops" is gone with it.
 - **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
   people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
   takes as many as that and the hour give, and nobody appears on a crossing.

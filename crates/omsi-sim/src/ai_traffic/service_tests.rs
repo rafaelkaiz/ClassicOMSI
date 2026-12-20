@@ -767,6 +767,18 @@ fn a_stuck_timetable_bus_gives_up_but_not_in_line_or_at_its_trip_end() {
     );
 }
 
+fn hold_at_stops(t: &mut TrafficSim, id: u64) {
+    let bus = t
+        .cars
+        .iter_mut()
+        .find(|c| c.id == id)
+        .unwrap()
+        .bus
+        .as_mut()
+        .unwrap();
+    bus.holds = bus.stops.iter().map(|s| s.id).collect();
+}
+
 /// A bus waiting out its layover at its stop has the stand of that stop, not that of another
 /// line's stop a few metres away: there the other line's layover bus is put out as well
 /// instead of popping up behind it at its departure time (#3484).
@@ -775,6 +787,7 @@ fn a_waiting_bus_has_the_stand_of_its_own_stop_only() {
     let f = Fixture::new();
     let mut t = road(&f);
     let bus = add_bus(&mut t, &f, 1, 200.0, 8.0, 600.0);
+    hold_at_stops(&mut t, bus);
     run(&mut t, &[bus], 60.0, |_, _| {});
     let c = car(&t, bus);
     assert!(

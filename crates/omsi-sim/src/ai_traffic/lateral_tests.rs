@@ -973,7 +973,9 @@ fn a_bus_queueing_for_its_own_stop_does_not_go_round_the_queue() {
             id: 1,
             side: 0.0,
         };
-        c.bus = Some(Box::new(bus_service::BusService::new(vec![stop])));
+        let mut service = bus_service::BusService::new(vec![stop]);
+        service.holds = vec![1];
+        c.bus = Some(Box::new(service));
     }
     for _ in 0..(40.0 / DT) as usize {
         t.tick(DT, None);

@@ -351,7 +351,6 @@ struct SettingsPage: View {
             SettingSelect(label: "Parked cars", key: "ai_parked_percent", options: [("0", "0%"), ("10", "10%"), ("25", "25%"), ("35", "35%"), ("50", "50%"), ("75", "75%"), ("100", "100%")], fallback: "75")
             SettingSelect(label: "People at once", key: "ai_max_humans", options: [("50", "50"), ("100", "100"), ("200", "200"), ("400", "400"), ("720", "720"), ("1000", "1000")], fallback: "200")
             SettingToggle(label: "Reduced AI list", key: "ai_reduced_list")
-            SettingToggle(label: "Timetable buses ahead of time wait only at timed stops", key: "ai_wait_timed_stops_only")
         }
     }
 

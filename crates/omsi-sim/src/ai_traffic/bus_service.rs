@@ -155,10 +155,7 @@ pub struct BusService {
     /// more than `EARLY_STOP_SHORT` early (`schedule::TripTimes::kinds`).
     pub always: Vec<i64>,
     pub serve_early: Vec<i64>,
-    /// The stops whose time the map wrote itself (`schedule::TripTimes::holds`): the only
-    /// ordinary stops the bus waits at for its departure. At every other stop the timetable's
-    /// time is just the running time shared out by distance, so an early bus serves it and
-    /// drives on instead of standing there until its time (`waits_here`).
+    /// The stops the bus waits at for its departure (`ScheduleSim::special_stops`).
     pub holds: Vec<i64>,
     /// The berth it holds (`berths`), with the stop's place on its route (route index and
     /// distance along that lane): kept from when it is handed the berth until its rear has
@@ -288,22 +285,13 @@ fn boarding_time(id: u64) -> f32 {
 /// station until `EARLY_LEAVE_RAIL` before (Omsi.exe 0x7d9bdc: it stands while it is more
 /// than 20 s, a train 120 s, early). Capped at 40 s, the buses no longer waited for their
 /// times at the stops where a timetable holds them all for a connection (#1012).
-/// Only applied where the timetable gives the stop a time of its own, and at the trip's
-/// ends and a layover - see `BusService::waits_here`.
+/// Only applied where `BusService::waits_here` says so.
 const EARLY_LEAVE: f64 = 20.0;
 const EARLY_LEAVE_RAIL: f64 = 120.0;
 /// The longest a bus stands early at a stop, a layover too (a tour's bus in on its previous
 /// trip) - except at its trip's last stop, where it stands until its time there however
 /// long (`stop_wait`).
 const LAYOVER_WAIT: f64 = 1800.0;
-/// An untimed intermediate stop has only an interpolated departure: the running time shared
-/// out by distance, which a bus driving through town keeps to no better than by a few
-/// minutes. Holding to that estimate blocks the stop and the lane behind it for no reason
-/// anyone at the stop can see (on Spandau a third of the buses stood over a minute at the
-/// stops that have no time of their own, up to 2 min, the early ones 8..17 min early): the
-/// bus waits the length of a stop's boarding at the most.
-const INTERPOLATED_STOP_WAIT: f64 = 20.0;
-
 /// How long a bus arriving at `now` stands at a stop it is to leave at `depart`.
 #[cfg(test)]
 fn early_wait(depart: f64, now: f64, layover: bool, rail: bool) -> f64 {
@@ -372,9 +360,6 @@ pub struct Ctx<'a> {
     /// nobody knows - no passengers run - and every stop is served).
     pub wanted: Option<bool>,
     pub debug: bool,
-    /// `TrafficSim::timed_waits_only`: an early bus waits only where `waits_here` says so
-    /// (off: at every stop it serves, as Omsi.exe does).
-    pub timed_waits_only: bool,
     /// The traffic's time (s), what the berths are timed by.
     pub time: f32,
     /// The front stop's berth as the traffic stands (`TrafficSim::berth_scene`).
@@ -560,19 +545,6 @@ impl BusService {
             || (early > EARLY_STOP_SHORT && self.serve_early.contains(&stop.id))
     }
 
-    /// Whether the bus waits at its front stop for the departure time. True at the trip's
-    /// first stop (a layover), at its last, at a station on a railway (a train keeps to its
-    /// times), at a stop the timetable wrote a time for (`schedule::TripTimes::holds`), and
-    /// at a stop marked to be served when early (`[profile_otherstopping]` 3, `early`
-    /// seconds before its departure). Everywhere else - an ordinary on-demand stop, even one
-    /// marked 1/4 to be served whoever wants it - the timetable's time is only the running
-    /// time shared out by distance: the bus serves the stop and drives on, rather than
-    /// standing there until its time and holding up the traffic behind it (a map like London
-    /// writes such times for nearly none of its stops, and the buses stood at every one).
-    ///
-    /// So the two knobs the OMSI timetable editor offers per station decide this between
-    /// them: the departure-time box (`Edits_dep`/`CheckBoxes_dep`) and the stop setting
-    /// (`ComboBoxes_stopping`). Stopping and waiting are not the same thing.
     /// Whether the stop the bus is at (the front one) ends its trip.
     fn standing_at_last_stop(&self) -> bool {
         let Some(front) = self.stops.front() else {
@@ -581,44 +553,26 @@ impl BusService {
         self.last_stop == Some(front.id) || (self.stops.len() == 1 && !self.route_open)
     }
 
-    fn waits_here(&self, layover: bool, rail: bool, early: f64) -> bool {
-        let last = self.stops.len() == 1 && !self.route_open;
-        let id = self.stops.front().map(|s| s.id);
-        layover
-            || rail
-            || last
-            || id.is_some_and(|id| {
-                self.last_stop == Some(id)
-                    || self.holds.contains(&id)
-                    || (early > EARLY_STOP_SHORT && self.serve_early.contains(&id))
-            })
+    /// Whether the bus waits at its front stop for the departure time: on a layover, at a
+    /// railway station and at the stops of `holds`. Anywhere else it leaves once the people
+    /// are done (Omsi.exe 0x7d9870, 0x7d9fe4).
+    fn waits_here(&self, layover: bool, rail: bool) -> bool {
+        let front = self.stops.front().map(|s| s.id);
+        layover || rail || front.is_some_and(|id| self.holds.contains(&id))
     }
 
-    /// Whether an early bus stands at its front stop until its departure: at every stop, as
-    /// Omsi.exe does, unless `timed_only` (the `ai_wait_timed_stops_only` setting) has it wait
-    /// only where `waits_here` says so.
-    fn holds_for_departure(&self, timed_only: bool, layover: bool, rail: bool, early: f64) -> bool {
-        !timed_only || self.waits_here(layover, rail, early)
-    }
-
-    fn stop_wait(&self, depart: f64, now: f64, timed_only: bool, layover: bool, rail: bool) -> f64 {
-        let timed_stop = self.waits_here(layover, rail, depart - now);
-        if !self.holds_for_departure(timed_only, layover, rail, depart - now) {
+    fn stop_wait(&self, depart: f64, now: f64, layover: bool, rail: bool) -> f64 {
+        if !self.waits_here(layover, rail) {
             return 0.0;
         }
         // at the trip's last stop the bus stands until its time there, however long:
         // Städtedreieck's AmpelKI buses stand on the Bergerplatz detectors from 20:00 to
         // 04:00 for the night program, and left after half an hour
         let until_departure = time_to_departure(depart, now, layover, rail);
-        let scheduled = if self.standing_at_last_stop() {
+        if self.standing_at_last_stop() {
             until_departure
         } else {
             until_departure.min(LAYOVER_WAIT)
-        };
-        if timed_stop {
-            scheduled
-        } else {
-            scheduled.min(INTERPOLATED_STOP_WAIT)
         }
     }
 
@@ -638,11 +592,7 @@ impl BusService {
             .lanes
             .get(at.0)
             .is_some_and(|l| l.kind == LaneKind::Rail);
-        // with the `ai_wait_timed_stops_only` setting only a stop the timetable actually puts
-        // a time on holds the bus for it; elsewhere its time is the running time shared out,
-        // and an early bus serves and drives on. Without it (the default) the bus waits at
-        // every stop it serves, as in Omsi.exe
-        let wait = self.stop_wait(depart, ctx.day_time, ctx.timed_waits_only, layover, rail);
+        let wait = self.stop_wait(depart, ctx.day_time, layover, rail);
         self.leave_at = ctx.day_time + wait;
         self.arrived_at = ctx.day_time;
         self.boarding = boarding_time(ctx.id);
@@ -669,7 +619,7 @@ impl BusService {
                 depart - ctx.day_time,
                 wait,
                 self.phase,
-                self.waits_here(layover, rail, depart - ctx.day_time),
+                self.waits_here(layover, rail),
                 ctx.net.lanes.get(at.0).map(|l| {
                     let p = l.at(at.1).0;
                     (p.x.round(), p.y.round())

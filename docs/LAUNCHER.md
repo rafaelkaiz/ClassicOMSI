@@ -525,7 +525,6 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 75 % |
 | People at once (`ai_max_humans`) | 50 to 1000 | 200 |
 | Reduced AI list (`ai_reduced_list`) | OMSI 2's option: the shorter list of AI vehicles of the maps that have one (`ailists_#low.cfg`) | off |
-| Timetable buses ahead of time wait only at timed stops (`ai_wait_timed_stops_only`) | off: an early bus waits at every stop, as in OMSI | off |
 
 With this setting on, an early timetable bus waits only at its first and last stop, railway
 stations and stops with a time of their own.
