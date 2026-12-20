@@ -44,6 +44,9 @@ impl App {
     /// The indicator lever: 1 left, 2 right, 3 the hazard lights - each a toggle, as the
     /// Z / C / X keys and the phone's buttons work it.
     pub(crate) fn blinker(&mut self, want: u8) {
+        if self.session.on_foot.is_some() {
+            return;
+        }
         if let Some(player) = self.player.as_mut() {
             player.toggle_indicator(want);
         }
@@ -516,7 +519,7 @@ impl App {
     pub(crate) fn game_action_pressed(&mut self, name: &str, pressed: bool) -> bool {
         if name.eq_ignore_ascii_case("headlight_flash") {
             if pressed {
-                if self.input.headlight_flash_active {
+                if self.input.headlight_flash_active || self.session.on_foot.is_some() {
                     return true;
                 }
                 if let Some(p) = self.player.as_mut() {
@@ -535,6 +538,9 @@ impl App {
     }
 
     pub(crate) fn shift_gear(&mut self, up: bool) -> bool {
+        if self.session.on_foot.is_some() {
+            return false;
+        }
         let names: &[&str] = if up {
             &[
                 "kw_s_plus",
@@ -691,6 +697,9 @@ impl App {
     }
 
     pub(crate) fn toggle_cruise(&mut self) {
+        if self.session.on_foot.is_some() {
+            return;
+        }
         if let Some(p) = self.player.as_mut() {
             self.service_msg = Some((p.toggle_cruise(), 2.5));
         }

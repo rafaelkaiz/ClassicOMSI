@@ -60,6 +60,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Buses of the traffic no longer jump as a wheel crosses something narrow**: a traffic fence the map counts as ground
   (BeijingCity) threw the whole body to its height within a frame; a wheel now pushes no harder than its
   `achse_maxforce`, as in OMSI 2.
+- **The bus does not answer while the driver is out of the seat**: after getting up (Ctrl+Shift+G) the keys, the mouse, a
+  wheel, a gamepad or the phone still steered it, worked its pedals and its switches. G by the driver's door gets back in,
+  also with the doors shut.
 - **Removing the bus ends its duty**: the navigator kept showing the line of a bus that was gone, and no other bus of the
   traffic could be taken over ("The bus cannot be changed while a timetable is active").
 

@@ -222,6 +222,9 @@ Switch on **Settings → Gameplay → Ability to get up** first.
 | `F1` / `F4` | your eyes / free camera (the walker waits) |
 | `G` | by a door: take a passenger seat; again: get out; at your bus's front door: sit at the wheel |
 
+While you are out of the seat the bus does not answer: its pedals, its wheel and its keys work again
+once you are back at the wheel. `G` by the driver's door gets back in also with the doors shut.
+
 ### Rail vehicles and trolleybuses
 
 | Key | What it does |

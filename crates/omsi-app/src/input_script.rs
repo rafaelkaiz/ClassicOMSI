@@ -966,7 +966,7 @@ impl App {
                     self.view = "free".into();
                     self.cam.ego = false;
                 }
-                _ if bound!("service") && free!() => {
+                _ if bound!("service") && free!() && self.session.on_foot.is_none() => {
                     // Shift+U: toggle a bus's service state by itself (start a shut
                     // bus, shut down a running one), and set its IBIS to the current
                     // duty as the driver would do while putting it into service.

@@ -23,6 +23,9 @@ impl Player {
     /// `repeat`: the trigger is told every frame the key stays down (a keyboard.cfg entry
     /// without the held flag is told once).
     pub(super) fn engine_key_held(&mut self, a: EngineAction, pressed: bool, repeat: bool) {
+        if pressed && self.unattended {
+            return;
+        }
         // (a driving key let go that was never down here - pressed under Shift as another
         // key - has no `_off` to give)
         let was_down = self.axes.held(a);

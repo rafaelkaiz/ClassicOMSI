@@ -792,6 +792,7 @@ fn new_player(
         held_keys: Default::default(),
         held_repeat: Default::default(),
         engine_repeat: Default::default(),
+        unattended: false,
         hand_coupled: 0,
         rail_bound,
         rail: None,

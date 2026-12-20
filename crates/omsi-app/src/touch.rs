@@ -881,7 +881,7 @@ impl App {
 
     /// A vehicle action of `Inputs/keyboard.cfg` (the axes' own, or the scripts').
     fn vehicle_action(&mut self, name: &str, down: bool) {
-        if let Some(p) = self.player.as_mut() {
+        if let Some(p) = self.player.as_mut().filter(|p| !(down && p.unattended)) {
             if let Some(a) = omsi_sim::engine_action(name) {
                 p.engine_key(a, down);
             } else {
