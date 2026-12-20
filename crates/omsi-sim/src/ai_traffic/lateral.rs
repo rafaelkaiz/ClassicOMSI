@@ -896,9 +896,18 @@ impl TrafficSim {
     }
 }
 
-/// Bring the lane change under way to its end within `room` m, where the car is going to
-/// stop: it is not left standing across two lanes.
-pub(super) fn end_change_within(st: &mut AiState, room: f32) {
+/// Bring the lane change under way to its end before where the car is going to stop (`stop`,
+/// the distance to the point its front stops at, or a standing `lead`): it is not left
+/// standing across two lanes.
+pub fn end_change_within(st: &mut AiState, stop: Option<f32>, lead: Option<Lead>) {
+    let room = stop
+        .map(|x| x - st.front - 1.0)
+        .into_iter()
+        .chain(
+            lead.filter(|l| l.speed < 0.5)
+                .map(|l| l.gap - st.min_gap - 1.0),
+        )
+        .fold(f32::MAX, f32::min);
     if let Some(c) = st.change.as_mut()
         && c.wait <= 0.0
         && !c.bypass

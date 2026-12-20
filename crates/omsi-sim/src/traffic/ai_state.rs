@@ -1247,6 +1247,7 @@ impl AiState {
     /// distance from the car's origin). False at a dead end.
     pub fn drive(&mut self, net: &Network, dt: f32, lead: Option<Lead>, stop: Option<f32>) -> bool {
         self.change_cooldown = (self.change_cooldown - dt).max(0.0);
+        crate::ai_traffic::lateral::end_change_within(self, stop, lead);
         self.signal_time = (self.signal_time - dt).max(0.0);
         if self.signal_time <= 0.0 {
             self.signal = 0;
