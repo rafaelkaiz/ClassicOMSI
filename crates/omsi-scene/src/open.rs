@@ -95,7 +95,11 @@ impl World {
         }
         let chrono_dirs = omsi_map::active_chrono_dirs(&map_dir, date);
         // AI lists: the map's plus the chrono updates; depot entries filtered by validity date
-        let mut ailists = omsi_map::ailists::ailists_with_chrono(&map_dir, &chrono_dirs);
+        let mut ailists = omsi_map::ailists::ailists_with_chrono_of(
+            &map_dir,
+            &chrono_dirs,
+            super::host::open_settings().reduced_ai_list,
+        );
         let mut ticket_pack = global.ticket_pack.clone();
         for c in &chrono_dirs {
             if let Some(cfg) = Some(omsi_cfg::resolve_path(c, "Chrono.cfg"))
@@ -239,12 +243,7 @@ impl World {
             light_maps: Mutex::new(HashMap::new()),
             light_maps_generation: std::sync::atomic::AtomicU64::new(0),
             light_map_atlas: Mutex::new(None),
-            parked_live: std::sync::atomic::AtomicUsize::new(0),
-            parked_held: Mutex::new(Default::default()),
-            parked_max: super::host::open_settings().max_parked,
-            parked_spaces: std::sync::atomic::AtomicU64::new(0),
-            parked_tiles_seen: std::sync::atomic::AtomicU64::new(0),
-            parked_area: std::sync::atomic::AtomicUsize::new(0),
+            parked_percent: super::host::open_settings().parked_percent,
             signal_ids: signal_routes
                 .iter()
                 .flat_map(|r| std::iter::once(r.signal.0).chain(r.dist_signal))

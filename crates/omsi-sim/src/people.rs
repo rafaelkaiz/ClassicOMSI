@@ -147,6 +147,10 @@ mod late_tolerance_tests;
 #[cfg(test)]
 mod footbridge_tests;
 #[cfg(test)]
+mod one_way_tests;
+#[cfg(test)]
+mod spread_tests;
+#[cfg(test)]
 mod stuck_tests;
 #[cfg(test)]
 #[rustfmt::skip]
@@ -195,8 +199,11 @@ const BODY_OUTSIDE: f64 = 0.28;
 /// Stops within this distance of the player have their people (Omsi.exe: the stop's tile
 /// and the eight round the camera's, sub_61bf94).
 const STOP_RANGE: f64 = 450.0;
-/// Pedestrians stroll within this distance of the player (m).
+/// Somebody out of sight and further than this from the players may be taken off (m).
 const STROLL_RADIUS: f64 = 200.0;
+/// Pedestrians stroll over the player's tile and the eight round it, as in OMSI 2: half the
+/// side of that square (m).
+const STROLL_AREA: f64 = 450.0;
 /// How far in front of a seat's hip point somebody stands to sit down - where the feet
 /// stay while seated (m).
 const SEAT_FRONT: f32 = 0.34;

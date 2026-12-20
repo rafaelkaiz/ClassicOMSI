@@ -903,6 +903,32 @@ pub(crate) mod tests {
         );
     }
 
+    #[test]
+    fn a_line_above_the_schedule_priority_stays_off_the_road() {
+        let (world, mut traffic) = (no_world(), no_traffic());
+        let mut out = |max: i32| {
+            let mut sim = schedule();
+            tours(&mut sim, &[(36_000.0, "1", None), (36_010.0, "2", None)]);
+            sim.departures[1].line = "2".into();
+            sim.data.lines = [("1", 2), ("2", 4)]
+                .map(|(name, priority)| omsi_timetable::Line {
+                    name: name.into(),
+                    priority,
+                    ..Default::default()
+                })
+                .to_vec();
+            sim.set_line_priority(max);
+            let ahead = sim.upcoming(sim.day_base + 35_990.0, 60.0);
+            sim.queue_due(&world, &mut traffic, 36_020.0, 60.0);
+            let out = sim.pending.iter().copied().collect::<Vec<_>>();
+            assert_eq!(ahead, out, "read ahead");
+            out
+        };
+        assert_eq!(out(4), [0, 1]);
+        assert_eq!(out(3), [0]);
+        assert_eq!(out(1), Vec::<usize>::new());
+    }
+
     /// Opened in the small hours, the map gets yesterday's trip still on its long way since
     /// 21:40 as well as the ones of the last minutes.
     #[test]

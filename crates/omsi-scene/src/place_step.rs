@@ -904,22 +904,12 @@ impl World {
                 sco: ot.sco.path.clone(),
                 instances,
             };
-            // (held back by the cap: hidden until it comes out, see `ParkedHold`)
-            let object = self.parked_held.lock().set_object(collision_key, object);
-            match object {
-                Some(object) if !self.departed.lock().contains(&collision_key) => {
-                    self.parked_objects.lock().insert(collision_key, object);
+            if self.departed.lock().contains(&collision_key) {
+                for inst in &object.instances {
+                    hide_instance(renderer, scene, *inst);
                 }
-                Some(object) => {
-                    for inst in &object.instances {
-                        hide_instance(renderer, scene, *inst);
-                    }
-                }
-                None => {
-                    for inst in all_instances.iter().chain(&lod_instances) {
-                        hide_instance(renderer, scene, *inst);
-                    }
-                }
+            } else {
+                self.parked_objects.lock().insert(collision_key, object);
             }
         }
         if editable {

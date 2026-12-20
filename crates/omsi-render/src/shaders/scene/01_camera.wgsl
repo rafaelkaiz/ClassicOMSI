@@ -25,7 +25,7 @@ struct Camera {
     // Windy trees: xy the weather's wind (m/s, world; 0 with the setting off), zw how far
     // the air has carried the gusts since the start (m, modulo PATTERN_PERIOD)
     tree_wind: vec4<f32>,
-    // an articulated bus's rear section (as inside_*): read by the snowfall only - a test of
+    // an articulated bus's rear section (as inside_*): read by the rain and the fog only - a test of
     // it here, inlined into every use of inside_vehicle, brought Apple's M4 shader compiler
     // down (see 0.2.21's Metal note)
     inside2_a: vec4<f32>,
@@ -103,37 +103,37 @@ fn near_player_vehicle(world: vec3<f32>) -> f32 {
 // one `inside_vehicle` uses; the part of the ray inside it is taken off the fogged distance.
 fn fog_distance(world: vec3<f32>) -> f32 {
     let full = distance(world, camera.cam_pos.xyz);
-    if (camera.inside_c.w < 0.5) {
-        return full;
+    let own = share_in_box(world, camera.inside_a, camera.inside_b, camera.inside_c)
+        + share_in_box(world, camera.inside2_a, camera.inside2_b, camera.inside2_c)
+        + share_in_box(world, camera.inside3_a, camera.inside3_b, camera.inside3_c);
+    return full * max(1.0 - own, 0.0);
+}
+
+// The part of the way from the camera to `world` that lies in one section of the vehicle.
+fn share_in_box(world: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> f32 {
+    if (c.w < 0.5) {
+        return 0.0;
     }
-    let sh = camera.inside_a.w;
-    let ch = camera.inside_b.x;
-    let to_local = fn_box_local(camera.cam_pos.xyz);
-    let p1 = fn_box_local(world);
-    let d = p1 - to_local;
-    let h = camera.inside_b.yzw;
-    // slab test of the segment against the box (x, y the plan, z height)
+    let e = camera.cam_pos.xyz - a.xyz;
+    let w = world - camera.cam_pos.xyz;
+    let o = vec3<f32>(e.x * b.x - e.y * a.w, e.x * a.w + e.y * b.x, e.z) - c.xyz;
+    let d = vec3<f32>(w.x * b.x - w.y * a.w, w.x * a.w + w.y * b.x, w.z);
     var t0 = 0.0;
     var t1 = 1.0;
     for (var k = 0; k < 3; k = k + 1) {
-        let o = to_local[k];
-        let dk = d[k];
-        let hk = h[k];
-        if (abs(dk) < 1e-6) {
-            if (abs(o) > hk) {
-                return full;
+        let hk = b[k + 1];
+        if (abs(d[k]) < 1e-6) {
+            if (abs(o[k]) > hk) {
+                return 0.0;
             }
         } else {
-            let a = (-hk - o) / dk;
-            let b = (hk - o) / dk;
-            t0 = max(t0, min(a, b));
-            t1 = min(t1, max(a, b));
+            let lo = (-hk - o[k]) / d[k];
+            let hi = (hk - o[k]) / d[k];
+            t0 = max(t0, min(lo, hi));
+            t1 = min(t1, max(lo, hi));
         }
     }
-    if (t1 <= t0) {
-        return full;
-    }
-    return max(full * (1.0 - (t1 - t0)), 0.0);
+    return max(t1 - t0, 0.0);
 }
 
 // A point in the player's vehicle box frame (centred, x across, y along, z up).

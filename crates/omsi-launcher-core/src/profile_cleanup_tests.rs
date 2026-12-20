@@ -377,3 +377,16 @@ fn the_modes_of_openomsi_are_read_as_ours() {
         assert_eq!(other["graphics"], ours);
     }
 }
+
+#[test]
+fn an_old_count_of_parked_cars_does_not_undo_the_percentage() {
+    let old = "ai_max_parked=35\n";
+    let mut v = settings_from_text(Some(old));
+    assert_eq!(v["ai_parked_percent"], 35);
+    v["ai_parked_percent"] = json!(40);
+    let text = settings_to_text(&v, Some(old));
+    assert!(!text.contains("ai_max_parked"));
+    assert_eq!(settings_from_text(Some(&text))["ai_parked_percent"], 40);
+    let both = "ai_parked_percent=40\nai_max_parked=35\n";
+    assert_eq!(settings_from_text(Some(both))["ai_parked_percent"], 40);
+}

@@ -365,6 +365,7 @@ pub struct ScheduleSim {
     /// Trips made from transport routes whose track is not found yet (lower-case names): their
     /// departures wait for it.
     transit_unrouted: HashSet<String>,
+    idle_lines: HashSet<String>,
 }
 
 /// A tour's bus waits at the end of a trip for the next one of its tour when that leaves

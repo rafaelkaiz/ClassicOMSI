@@ -312,7 +312,7 @@ impl PeopleSim {
             // (a stroller goes only once well out of everybody's range and out of sight -
             // not somebody put out to run for a bus, `runners`, which may be that far off)
             let far = !self.put_out(self.people[i].id)
-                && self.far_from_players(self.people[i].position, STROLL_RADIUS * 2.0);
+                && self.far_from_players(self.people[i].position, STROLL_AREA * 1.5);
             let Some(net) = net else {
                 remove.push(i);
                 return Want::stand(None, Activity::Stand);
@@ -461,6 +461,7 @@ impl PeopleSim {
                         // somebody got off at) goes on to one of its ends: turned round
                         // there, the people off a bus were sent back to the same point
                         // every frame and milled round each other at the stop (#913)
+                        let pick = if one_way(net, leg.lane) { 0 } else { pick };
                         pavement_continuation(leg, net.lanes[leg.lane].length(), pick)
                     });
                 walk.legs.push(next);
