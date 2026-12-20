@@ -1454,11 +1454,11 @@ mod pbr_maps;
 mod pipe_codes;
 mod prepass_reach;
 mod rain_on_rear_section;
-mod view_from_rear_section;
 mod rain_over_screens;
 mod rebuild;
 mod transparency;
 mod vanilla_lighting;
+mod view_from_rear_section;
 
 mod xr_culling;
 mod xr_diagnostics;

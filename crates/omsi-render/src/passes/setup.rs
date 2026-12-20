@@ -418,8 +418,7 @@ impl Renderer {
                 .write_buffer(&self.sky.vanilla_sky_buf, 0, bytemuck::bytes_of(&u));
         }
         let sections = sections_from(camera.position, lighting.inside, &lighting.puddle_parts);
-        let parts =
-            [1, 2].map(|i| part_box(sections.get(i), ro));
+        let parts = [1, 2].map(|i| part_box(sections.get(i), ro));
         let cu = CameraUniform {
             post: [
                 0.0,

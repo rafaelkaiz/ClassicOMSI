@@ -54,11 +54,7 @@ pub fn reach_joints(front: &mut Option<PartBox>, parts: &mut [PartBox]) {
 }
 
 /// The sections of the player's vehicle, the one with the eye in it first.
-pub(crate) fn sections_from(
-    eye: DVec3,
-    front: Option<PartBox>,
-    parts: &[PartBox],
-) -> Vec<PartBox> {
+pub(crate) fn sections_from(eye: DVec3, front: Option<PartBox>, parts: &[PartBox]) -> Vec<PartBox> {
     let Some(front) = front else {
         return Vec::new();
     };
@@ -82,7 +78,11 @@ mod tests {
             0.0,
             [2.5, 8.0, 3.0, 0.0, 0.0, 1.5],
         );
-        let first = |y: f64| sections_from(DVec3::new(0.0, y, 1.5), Some(front), &[rear])[0].0.y;
+        let first = |y: f64| {
+            sections_from(DVec3::new(0.0, y, 1.5), Some(front), &[rear])[0]
+                .0
+                .y
+        };
         assert_eq!(first(2.0), 0.0);
         assert_eq!(first(-12.0), -12.0);
         assert_eq!(first(30.0), 0.0);
