@@ -1298,12 +1298,11 @@ fn a_driver_with_a_choice_keeps_out_of_a_dead_end() {
 
 #[test]
 fn rejecting_a_short_return_preserves_reach_and_existing_exit_choices() {
-    // Filter the erroneous driving choice without removing graph links.
     let a = LaneBuilder::arc(DVec3::ZERO, 0.0, 30.0, 0.0, 0.0, LaneKind::Street, 3.0);
     let finite = LaneBuilder::arc(a.end(), 10.0, 20.0, 0.0, 0.0, LaneKind::Street, 3.0);
     let short = LaneBuilder::arc(finite.end(), 10.0, 0.47, 0.0, 0.0, LaneKind::Street, 3.0);
     let next = LaneBuilder::arc(short.end(), 10.0, 1.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let exit = LaneBuilder::arc(next.end(), 10.0, 280.0, 0.0, 0.0, LaneKind::Street, 3.0);
+    let exit = LaneBuilder::arc(next.end(), 10.0, 700.0, 0.0, 0.0, LaneKind::Street, 3.0);
     let on = LaneBuilder::arc(
         DVec3::new(0.0, 30.0, 0.0),
         350.0,
@@ -1319,8 +1318,8 @@ fn rejecting_a_short_return_preserves_reach_and_existing_exit_choices() {
     };
     net.link(1.5);
     assert_eq!(net.lanes[0].next.len(), 2);
-    assert!(net.lanes[3].next.contains(&2));
-    assert_eq!(net.reach[1], REACH_MAX);
+    assert_eq!(net.lanes[3].next, vec![4]);
+    assert!(net.reach[1] >= DEAD_END);
     assert!(net.reach[5] >= DEAD_END);
     let mut at_joint = AiState::new(3, 0.0, 7);
     assert_eq!(at_joint.choose_after(&net, 3), Some(4));

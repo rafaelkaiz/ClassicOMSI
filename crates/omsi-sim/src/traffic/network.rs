@@ -26,7 +26,7 @@ impl Network {
     }
 
     /// Keep a direct link only when it does not skip a signalized lane that joins both ends.
-    /// A lane that others start right at the end of takes none farther off.
+    /// A lane that others start right at the end of takes none farther off for the same vehicles.
     pub(super) fn link_targets(
         &self,
         from: usize,
@@ -34,9 +34,17 @@ impl Network {
         tol: f64,
     ) -> Vec<usize> {
         candidates.retain(|&to| self.can_link(from, to, tol));
-        if candidates.iter().any(|&to| self.meets(from, to)) {
-            candidates.retain(|&to| self.meets(from, to));
-        }
+        let near: Vec<usize> = candidates
+            .iter()
+            .copied()
+            .filter(|&to| self.meets(from, to))
+            .collect();
+        candidates.retain(|&to| {
+            near.contains(&to)
+                || !near
+                    .iter()
+                    .any(|&n| self.lanes[n].allows_every_vehicle_allowed_by(&self.lanes[to]))
+        });
         candidates
             .iter()
             .copied()
