@@ -40,6 +40,20 @@ pub(super) fn tag_preset_name(value: f32) -> &'static str {
     }
 }
 
+/// Where a count of the traffic stands on its slider: no limit (0) at the far end, none (-1) at 0.
+fn count_shown(n: i32) -> f32 {
+    if n == 0 { 1000.0 } else { n.max(0) as f32 }
+}
+
+/// The count to keep for a place on that slider.
+fn count_kept(v: f32) -> i32 {
+    match v as i32 {
+        1000.. => 0,
+        ..=0 => -1,
+        n => n,
+    }
+}
+
 /// The value of the slider setting `verb` (`arg`: the seat's axis).
 pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
     if let Some(field) = verb.strip_prefix("vr_nav_") {
@@ -71,6 +85,13 @@ pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
         "passenger_transfer_percent" => s.passenger_transfer_percent,
         "passenger_weight_kg" => s.passenger_weight_kg,
         "announce_approach_m" => s.announce_approach_m,
+        "ai_unsched_factor" => s.ai_unsched_factor * 100.0,
+        "ai_max_random" => count_shown(s.ai_max_random),
+        "ai_max_scheduled" => count_shown(s.ai_max_scheduled as i32),
+        "ai_priority_scheduled" => s.ai_priority_scheduled as f32,
+        "ai_parked_percent" => s.ai_parked_percent,
+        "standing_chance" => s.standing_chance * 100.0,
+        "ai_max_humans" => s.ai_max_humans as f32,
         "volume" => s.volume,
         "fsr_sharpness" => s.fsr_sharpness,
         "dlss_sharpness" => s.dlss_sharpness,
@@ -245,6 +266,40 @@ pub(super) fn option_set(
                 "announce_approach_m",
                 app.settings.announce_approach_m.to_string(),
             ))
+        }
+        "ai_unsched_factor" => {
+            app.settings.ai_unsched_factor = v / 100.0;
+            Some(("ai_unsched_factor", format!("{v:.0}")))
+        }
+        "ai_max_random" => {
+            app.settings.ai_max_random = count_kept(v);
+            Some(("ai_max_random", app.settings.ai_max_random.to_string()))
+        }
+        "ai_max_scheduled" => {
+            app.settings.ai_max_scheduled = count_kept(v).max(0) as u32;
+            Some((
+                "ai_max_scheduled",
+                app.settings.ai_max_scheduled.to_string(),
+            ))
+        }
+        "ai_priority_scheduled" => {
+            app.settings.ai_priority_scheduled = v as i32;
+            Some(("ai_priority_scheduled", format!("{v:.0}")))
+        }
+        "ai_parked_percent" => {
+            app.settings.ai_parked_percent = v;
+            Some(("ai_parked_percent", format!("{v:.0}")))
+        }
+        "standing_chance" => {
+            app.settings.standing_chance = v / 100.0;
+            if let Some(h) = app.session.humans.as_mut() {
+                h.stand_chance = v / 100.0;
+            }
+            Some(("standing_chance", format!("{v:.0}")))
+        }
+        "ai_max_humans" => {
+            app.settings.ai_max_humans = v as u32;
+            Some(("ai_max_humans", format!("{v:.0}")))
         }
         "volume" => {
             app.settings.volume = v;
@@ -1349,4 +1404,18 @@ pub(crate) fn option_do(app: &mut App, verb: &str, arg: &str, mv: Move) -> bool 
         return true;
     }
     false
+}
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+
+    #[test]
+    fn a_count_of_the_traffic_keeps_its_place_on_the_slider() {
+        for n in [-1, 0, 5, 260, 995] {
+            assert_eq!(count_kept(count_shown(n)), n);
+        }
+        assert_eq!(count_shown(0), 1000.0);
+        assert_eq!(count_shown(-1), 0.0);
+    }
 }

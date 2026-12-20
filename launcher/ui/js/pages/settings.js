@@ -128,7 +128,7 @@ function SliderRow({ row, compact }) {
       setShown(null);
     }, 250);
   };
-  const value = shown ?? (isNaN(stored) ? row.def : stored);
+  const value = shown ?? (isNaN(stored) ? row.def : row.show ? row.show(stored) : stored);
   return html`<div class="setting-row full">
     <${Slider} label=${row.label} help=${!compact && (typeof row.help === 'function' ? row.help(S.settings) : row.help)} value=${value} min=${row.min} max=${row.max} step=${row.step} format=${row.format} onChange=${onChange} />
   </div>`;

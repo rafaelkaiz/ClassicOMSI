@@ -117,6 +117,11 @@ pub(super) fn steps_of(verb: &str) -> Option<Vec<f32>> {
         "passenger_weight_kg" => (8..=24).map(|n| n as f32 * 5.0).collect(),
         // (#4033: how far before the stop the approach announcement plays: 20 m .. 500 m)
         "announce_approach_m" => (2..=50).map(|n| n as f32 * 10.0).collect(),
+        "ai_unsched_factor" => (0..=60).map(|n| n as f32 * 5.0).collect(),
+        "ai_max_random" => (0..=200).map(|n| n as f32 * 5.0).collect(),
+        "ai_max_scheduled" | "ai_max_humans" => (1..=200).map(|n| n as f32 * 5.0).collect(),
+        "ai_priority_scheduled" => (1..=4).map(|n| n as f32).collect(),
+        "ai_parked_percent" | "standing_chance" => (0..=100).map(|n| n as f32).collect(),
         "volume" => (0..=100).map(|v| v as f32 / 100.0).collect(),
         "fsr_sharpness" | "dlss_sharpness" => (0..=20).map(|v| v as f32 * 0.05).collect(),
         "driving_motion_blur_intensity" => (0..=20).map(|v| v as f32 * 0.05).collect(),

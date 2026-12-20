@@ -5,13 +5,13 @@
 // A row is one of:
 //   { type: 'select', key, label, options, raw?, help?, recheckUpdates? }   options: [value, label] pairs, or (s, boot) => pairs
 //   { type: 'toggle', key, label, help? }
-//   { type: 'slider', key, label, min, max, step, def, format, store?, also? }
+//   { type: 'slider', key, label, min, max, step, def, format, store?, also?, show? }
 //   { type: 'section', title }        { type: 'note', text }
 //   { type: 'button', label, icon, kind?, patch?: (s) => patch, controls?: tab }
 //   { type: 'custom', id }            drawn by the page (presets, profiles, language ...)
 // and any of them may carry `when: (s, platform) => bool`.
 // A slider's `key` may be a function of the settings; `store` rounds the value as the game
-// expects it; `also` is saved alongside.
+// expects it; `also` is saved alongside. `show` is where a kept value stands on the track.
 
 import { t } from '../i18n.js';
 
@@ -84,6 +84,10 @@ const vibration = (v) => (v < 0.01 ? t('Off') : Math.abs(v - 1) < 0.01 ? t('Norm
 
 const headTrackingKeys = ['head_tracking_yaw_sens', 'head_tracking_pitch_sens', 'head_tracking_roll_sens', 'head_tracking_x_sens', 'head_tracking_y_sens', 'head_tracking_z_sens'];
 const headTrackingInverts = ['head_tracking_invert_yaw', 'head_tracking_invert_pitch', 'head_tracking_invert_roll', 'head_tracking_invert_x', 'head_tracking_invert_y', 'head_tracking_invert_z'];
+/** OMSI's counts of the traffic, 0 to 1000; the far end is no limit (kept as 0), the near one none (-1). */
+const most = (key, label, none) => ({ type: 'slider', key, label, min: none ? 0 : 1, max: 1000, step: 1, def: 1000, show: (v) => (v === 0 ? 1000 : Math.max(0, v)), store: (v) => (v >= 1000 ? 0 : v < 1 ? -1 : Math.round(v)), format: (v) => (v >= 1000 ? t('All') : String(Math.round(v))) });
+const PRIORITY = { 1: '1 (main lines only)', 4: '4 (all lines)' };
+
 const trackSlider = (key, label) => ({ type: 'slider', key, label, min: 0, max: 100, step: 1, def: 100, format: offPct100, store: (v) => Math.min(100, Math.max(0, Math.round(v))) });
 
 // --- the tabs ---------------------------------------------------------------------------
@@ -377,7 +381,7 @@ const gameplay = {
         { type: 'toggle', key: 'pax_no_ticket', label: 'Pay without a ticket' },
         { type: 'slider', key: 'pax_late_tolerance_min', label: 'Accepted lateness', min: 0, max: 30, step: 1, def: 5, format: (v) => `${v} min` },
         { type: 'select', key: 'pax_free_drive', label: 'Stops fill up in free drive', options: [['auto', 'Auto'], ['on', 'Always'], ['off', 'Only for due trips']] },
-        { type: 'select', key: 'standing_chance', label: 'Standing passengers', options: [['0', 'Never'], ['5', '5%'], ['10', '10%'], ['25', '25%'], ['50', '50%'], ['100', 'Always']] },
+        { type: 'slider', key: 'standing_chance', label: 'Standing passengers', min: 0, max: 100, step: 1, def: 5, format: (v) => `${Math.round(v)}%`, store: round },
         { type: 'toggle', key: 'exact_fare', label: 'Passengers pay the exact fare' },
         { type: 'toggle', key: 'pax_bad_driving', label: 'Passengers react to bad driving' },
         { type: 'toggle', key: 'passenger_connections', label: 'Passenger connections between lines', help: 'Optional onward trips in single player only; disabled in multiplayer' },
@@ -392,15 +396,15 @@ const gameplay = {
         { type: 'toggle', key: 'full_tank', label: 'Start with a full tank' },
         { type: 'toggle', key: 'trip_summary', label: 'Trip summary' },
         { type: 'section', title: 'Traffic' },
-        { type: 'select', key: 'ai_unsched_factor', label: 'Random traffic', options: [['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%'], ['150', '150%'], ['200', '200%']] },
+        { type: 'slider', key: 'ai_unsched_factor', label: 'Amount of traffic', min: 0, max: 300, step: 1, def: 100, format: (v) => `${Math.round(v)}%`, store: round },
         { type: 'slider', key: 'ai_reaction', label: 'AI reaction time', min: 25, max: 200, step: 5, def: 100, format: offPct100, store: snap(5) },
         { type: 'slider', key: 'ai_honk_factor', label: 'AI horn patience', min: 25, max: 400, step: 5, def: 100, format: offPct100, store: snap(5), help: 'How long AI drivers wait before honking at a vehicle that just stands in front of them, and between later honks; 100% is the original timing' },
-        { type: 'select', key: 'ai_max_random', label: 'Random cars', options: [['0', 'All'], ['-1', 'None'], ['25', 'At most 25'], ['50', 'At most 50'], ['100', 'At most 100'], ['250', 'At most 250']] },
-        { type: 'select', key: 'ai_max_scheduled', label: 'Timetable vehicles', options: [['0', 'All'], ['10', 'At most 10'], ['25', 'At most 25'], ['50', 'At most 50']] },
-        { type: 'select', key: 'ai_priority_scheduled', label: 'Schedule priority', options: [['1', '1 (main lines only)'], ['2', '2'], ['3', '3'], ['4', '4 (all lines)']] },
-        { type: 'select', key: 'ai_parked_percent', label: 'Parked cars', options: [['0', '0%'], ['10', '10%'], ['25', '25%'], ['35', '35%'], ['50', '50%'], ['75', '75%'], ['100', '100%']] },
+        most('ai_max_random', 'Maximum cars', true),
+        most('ai_max_scheduled', 'Timetable vehicles', false),
+        { type: 'slider', key: 'ai_priority_scheduled', label: 'Schedule priority', min: 1, max: 4, step: 1, def: 4, format: (v) => (PRIORITY[v] ? t(PRIORITY[v]) : String(v)), store: round },
+        { type: 'slider', key: 'ai_parked_percent', label: 'Parked cars', min: 0, max: 100, step: 1, def: 75, format: (v) => `${Math.round(v)}%`, store: round },
         // (OMSI's AIMaxHumans, #2087)
-        { type: 'select', key: 'ai_max_humans', label: 'People at once', options: [['50', '50'], ['100', '100'], ['200', '200'], ['400', '400'], ['720', '720'], ['1000', '1000']] },
+        { type: 'slider', key: 'ai_max_humans', label: 'People at once', min: 1, max: 1000, step: 1, def: 200, format: (v) => String(Math.round(v)), store: round },
         { type: 'toggle', key: 'ai_reduced_list', label: 'Reduced AI list' },
         // (off: an early bus waits at every stop, as in OMSI)
         { type: 'toggle', key: 'ai_wait_timed_stops_only', label: 'Timetable buses ahead of time wait only at timed stops' },

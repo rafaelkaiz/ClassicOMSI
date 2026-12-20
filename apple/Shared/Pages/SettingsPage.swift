@@ -336,7 +336,7 @@ struct SettingsPage: View {
     private var passengers: some View {
         Card("Passengers") {
             SettingSelect(label: "Boarding", key: "boarding", options: [("auto", "Pay and take the ticket"), ("pay", "The driver sells the ticket"), ("walk", "Just walk in")])
-            SettingSelect(label: "Standing passengers", key: "standing_chance", options: [("0", "Never"), ("5", "5%"), ("10", "10%"), ("25", "25%"), ("50", "50%"), ("100", "Always")], fallback: "5")
+            SettingSlider(label: "Standing passengers", key: "standing_chance", range: 0 ... 100, step: 1, fallback: 5) { "\(Int($0))%" }
             SettingToggle(label: "Passengers pay the exact fare", key: "exact_fare", fallback: true)
             SettingToggle(label: "Passengers react to bad driving", key: "pax_bad_driving", fallback: true)
             SettingSlider(label: "How many passengers", key: "pax_density", range: 0 ... 2, step: 0.1, fallback: 1, round: 0.01) { pct($0) }
@@ -344,12 +344,12 @@ struct SettingsPage: View {
             SettingToggle(label: "Start with a full tank", key: "full_tank", fallback: true)
             SettingToggle(label: "Trip summary", key: "trip_summary", fallback: true)
             SectionTitle("Traffic").padding(.top, 8)
-            SettingSelect(label: "Random traffic", key: "ai_unsched_factor", options: [("25", "25%"), ("50", "50%"), ("75", "75%"), ("100", "100%"), ("150", "150%"), ("200", "200%")], fallback: "100")
-            SettingSelect(label: "Random cars", key: "ai_max_random", options: [("0", "All"), ("-1", "None"), ("25", "At most 25"), ("50", "At most 50"), ("100", "At most 100"), ("250", "At most 250")])
-            SettingSelect(label: "Timetable vehicles", key: "ai_max_scheduled", options: [("0", "All"), ("10", "At most 10"), ("25", "At most 25"), ("50", "At most 50")])
-            SettingSelect(label: "Schedule priority", key: "ai_priority_scheduled", options: [("1", "1 (main lines only)"), ("2", "2"), ("3", "3"), ("4", "4 (all lines)")], fallback: "4")
-            SettingSelect(label: "Parked cars", key: "ai_parked_percent", options: [("0", "0%"), ("10", "10%"), ("25", "25%"), ("35", "35%"), ("50", "50%"), ("75", "75%"), ("100", "100%")], fallback: "75")
-            SettingSelect(label: "People at once", key: "ai_max_humans", options: [("50", "50"), ("100", "100"), ("200", "200"), ("400", "400"), ("720", "720"), ("1000", "1000")], fallback: "200")
+            SettingSlider(label: "Amount of traffic", key: "ai_unsched_factor", range: 0 ... 300, step: 1, fallback: 100) { "\(Int($0))%" }
+            SettingSlider(label: "Maximum cars", key: "ai_max_random", range: 0 ... 1000, step: 1, fallback: 1000, show: { $0 == 0 ? 1000 : max(0, $0) }, keep: { $0 >= 1000 ? 0 : $0 < 1 ? -1 : $0 }) { $0 >= 1000 ? NSLocalizedString("All", comment: "") : String(Int($0)) }
+            SettingSlider(label: "Timetable vehicles", key: "ai_max_scheduled", range: 1 ... 1000, step: 1, fallback: 1000, show: { $0 == 0 ? 1000 : max(0, $0) }, keep: { $0 >= 1000 ? 0 : $0 < 1 ? -1 : $0 }) { $0 >= 1000 ? NSLocalizedString("All", comment: "") : String(Int($0)) }
+            SettingSlider(label: "Schedule priority", key: "ai_priority_scheduled", range: 1 ... 4, step: 1, fallback: 4) { $0 == 1 ? NSLocalizedString("1 (main lines only)", comment: "") : $0 == 4 ? NSLocalizedString("4 (all lines)", comment: "") : String(Int($0)) }
+            SettingSlider(label: "Parked cars", key: "ai_parked_percent", range: 0 ... 100, step: 1, fallback: 75) { "\(Int($0))%" }
+            SettingSlider(label: "People at once", key: "ai_max_humans", range: 1 ... 1000, step: 1, fallback: 200) { String(Int($0)) }
             SettingToggle(label: "Reduced AI list", key: "ai_reduced_list")
             SettingToggle(label: "Timetable buses ahead of time wait only at timed stops", key: "ai_wait_timed_stops_only")
         }
