@@ -57,6 +57,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   at junctions the rest of the traffic lets them all go first. They still stop for people and for whoever is in their way.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
+- **No car waits for the one standing behind it**: at a junction a car gave way to another whose rear was still on a path it
+  crosses, although that one stood behind it and waited for it, so both stood for good with the street behind them
+  (Spandau, Breite Straße).
 - **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
   behind it never moved. Somebody on foot now crosses in front of a vehicle that stands short of the crossing, and one
   still waiting to cross does not hold the traffic, as in OMSI 2. Nor do they walk on the spot for good behind a vehicle
