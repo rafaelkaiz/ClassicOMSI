@@ -26,6 +26,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
+  where it has one; the setting is taken over from OMSI 2's options.
 - **The view from the rear section of an articulated bus**: with the camera in the rear section or the bellows, the
   vehicles beside the bus vanished behind the front section's windows and the rain haze lay over the rear ones.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"

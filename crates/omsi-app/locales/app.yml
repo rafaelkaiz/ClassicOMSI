@@ -645,6 +645,8 @@ _version: 2
   en: "At most 50"
 "Parked cars":
   en: "Parked cars"
+"Reduced AI list":
+  en: "Reduced AI list"
 "Timetable buses ahead of time wait only at timed stops":
   en: "Timetable buses ahead of time wait only at timed stops"
 "Every space":

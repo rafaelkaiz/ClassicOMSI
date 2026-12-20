@@ -288,6 +288,7 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     // flags: present or not
     v["head_movement"] = json!(o.flag("driverview_moving"));
     v["driverview_smooth"] = json!(o.flag("driverview_smooth"));
+    v["ai_reduced_list"] = json!(o.flag("uselowailist"));
     v["collision_vehicles"] = json!(!o.flag("no_collision_vehtoveh"));
     v["collision_objects"] = json!(!o.flag("no_collision"));
     v["driver"] = json!(o.flag("see_own_driver"));
@@ -3574,6 +3575,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     // an early timetable bus waits only at the stops the timetable times (off: at every
     // stop, as in OMSI; #1773)
     v["ai_wait_timed_stops_only"] = json!(false);
+    v["ai_reduced_list"] = json!(false);
     v["ibis_auto_stop"] = json!(false);
     v["pax_bad_driving"] = json!(true);
     v["pax_late_tolerance_min"] = json!(5.0);
@@ -4410,6 +4412,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "mirror_shadows"
             | "mirror_particles"
             | "ai_wait_timed_stops_only"
+            | "ai_reduced_list"
             | "ibis_auto_stop"
             | "pax_bad_driving"
             | "pax_no_ticket"
@@ -5192,8 +5195,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("radio_dropouts", 0.0).clamp(0.0, 1.0)
     ));
     text.push_str(&format!(
-        "ai_wait_timed_stops_only={}\n",
-        b("ai_wait_timed_stops_only", false)
+        "ai_wait_timed_stops_only={}\nai_reduced_list={}\n",
+        b("ai_wait_timed_stops_only", false),
+        b("ai_reduced_list", false)
     ));
     text.push_str(&format!(
         "trip_summary={}\nfull_tank={}\n",
