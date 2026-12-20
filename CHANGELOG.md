@@ -23,9 +23,18 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   almost every drop on the glass sat still before, at any speed.
 - **The driver's window and door are moved by hand, as in OMSI 2**: a click on a control that is dragged no longer runs
   it all the way to its other end; hold the left button and move it, and it stays where it is let go.
+- **Schedule priority, as in OMSI 2**: a new setting, 1 to 4. The AI drives only the timetable lines whose priority in
+  the map is not above it; the value is taken over from OMSI 2's options. At 4, the default, every line runs as before.
 
 ### Fixes
 
+- **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
+  where it has one; the setting is taken over from OMSI 2's options.
+- **The view from the rear section of an articulated bus**: with the camera in the rear section or the bellows, the
+  vehicles beside the bus vanished behind the front section's windows and the rain haze lay over the rear ones.
+- **Parked cars are a percentage, as in OMSI 2**: OMSI 2's option was taken for a number of cars - its 35 %, taken over
+  by the launcher, left 35 parked cars on the whole map. Each parking space now gets its car with that chance (0 to
+  100 %). Settings saved before are carried over; a map filled as before stands at 75 %.
 - **As many random cars as the map gives each street, as in OMSI 2**: the traffic was a fixed number of cars scaled by
   how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
   are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as

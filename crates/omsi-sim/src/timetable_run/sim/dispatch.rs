@@ -285,7 +285,7 @@ impl ScheduleSim {
                 !d.spawned
                     && d.time <= tod
                     && (d.time > tod - window || under_way(d))
-                    && self.runs(*i)
+                    && self.ai_runs(*i)
             })
             .map(|(i, _)| i)
             .collect();
@@ -327,7 +327,7 @@ impl ScheduleSim {
             }
             if d.spawned
                 || self.later_layover.get(&i).is_some_and(|&t| day_time < t)
-                || !self.runs(i)
+                || !self.ai_runs(i)
             {
                 continue;
             }

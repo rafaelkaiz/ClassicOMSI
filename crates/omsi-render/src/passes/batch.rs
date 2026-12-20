@@ -546,10 +546,10 @@ impl Renderer {
                 }
             }
         }
-        let player = lighting
-            .inside
-            .filter(|v| point_in_vehicle_box(camera.position, v))
-            .map(|v| v.0);
+        let sections = sections_from(camera.position, lighting.inside, &lighting.puddle_parts);
+        let in_player = sections
+            .first()
+            .is_some_and(|v| point_in_vehicle_box(camera.position, v));
         // An object's *nearest* blended mesh to the camera, not the single point its
         // meshes all share (`inst.origin`): a long vehicle's own origin can sit well
         // behind (or ahead of) its nearest window, so ranking the whole object by that
@@ -586,7 +586,7 @@ impl Renderer {
                 // under its vehicle too, drawn before the vehicle's glass.
                 let rank = if self.blend_by_origin || inst.surface {
                     0
-                } else if player == Some(inst.origin) {
+                } else if in_player && sections.iter().any(|v| v.0 == inst.origin) {
                     2
                 } else if holders.contains(&inst.origin) {
                     1

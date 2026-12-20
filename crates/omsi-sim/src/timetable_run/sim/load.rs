@@ -257,6 +257,7 @@ impl ScheduleSim {
             .collect();
         let mut s = ScheduleSim {
             transit_unrouted,
+            idle_lines: HashSet::new(),
             data,
             departures,
             depots,
@@ -495,6 +496,26 @@ impl ScheduleSim {
     /// Whether departure `i`'s tour runs on the current day. A one-off departure (a plugin's
     /// `spawn_on_trip`) runs only while its bus is on the road: it is no daily service, so
     /// the stop boards do not keep showing it after the bus is gone, or on the next days.
+    pub fn set_line_priority(&mut self, max: i32) {
+        self.idle_lines = self
+            .data
+            .lines
+            .iter()
+            .filter(|l| l.priority > max)
+            .map(|l| l.name.clone())
+            .collect();
+        if !self.idle_lines.is_empty() {
+            log::info!(
+                "timetable: {} lines stay off the road (priority above {max})",
+                self.idle_lines.len()
+            );
+        }
+    }
+
+    pub(super) fn ai_runs(&self, i: usize) -> bool {
+        self.runs(i) && !self.idle_lines.contains(&self.departures[i].line)
+    }
+
     pub(super) fn runs(&self, i: usize) -> bool {
         let d = &self.departures[i];
         if d.one_off {
