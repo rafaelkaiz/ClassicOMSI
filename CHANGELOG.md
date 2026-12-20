@@ -34,7 +34,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   button, the right button did nothing; it now looks round (or zooms, with "Right mouse button turns the view" off) and
   the switch stays held.
 - **Pedestrians use the footbridges**: somebody whose path leads over a bridge (the junction of BeijingCity) walked along
-  it on the road below, through the traffic; people on foot now keep to the height of their path, as in OMSI 2.
+  it on the road below, through the traffic; people on foot now keep to the height of their path, as in OMSI 2. The
+  vehicles passing under the bridge no longer push them off it.
 - **Snow on both faces of the bus's windows**: on a bus whose glass is two meshes, one seen from outside and one from
   inside (the MAN NL202), the flakes showed on one of them only - none on the windscreen from outside, none on the
   driver's window from inside.

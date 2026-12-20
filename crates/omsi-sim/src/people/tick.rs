@@ -185,19 +185,19 @@ impl PeopleSim {
                 cars.push((c.vehicle.position.truncate(), fwd * c.state.speed as f64, bb[1] as f64 * 0.5));
                 if !matches!(c.vehicle.ty.def.kind, omsi_vehicle::VehicleKind::Other(3)) {
                     let o = crate::collision::Obb::from_box(bb, c.vehicle.position, c.vehicle.heading);
-                    blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: fwd * c.state.speed as f64 });
+                    blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: fwd * c.state.speed as f64, level: c.vehicle.position.z });
                     for t in &c.vehicle.trailers {
                         let tb = t.ty.def.bounding_box.unwrap_or([2.5, 7.0, 3.0, 0.0, 0.0, 1.5]);
                         let o = crate::collision::Obb::from_box(tb, t.position, t.heading);
                         let th = t.heading.to_radians();
-                        blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: DVec2::new(th.sin(), th.cos()) * c.state.speed as f64 });
+                        blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: DVec2::new(th.sin(), th.cos()) * c.state.speed as f64, level: t.position.z });
                     }
                 }
             }
         }
         for o in world.parked_boxes().iter() {
             if self.anchors().any(|c| (o.center - c.truncate()).length() < 320.0) {
-                blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: DVec2::ZERO });
+                blocks.push(Block { center: o.center, half: o.half, heading: o.heading, vel: DVec2::ZERO, level: o.z0 });
             }
         }
         if let Some(pb) = bus_ix.get(&BusId::Player).map(|&i| &buses[i]) {
@@ -248,9 +248,10 @@ impl PeopleSim {
                 continue;
             }
             let ahead = p.position.truncate() + want / speed * 0.9;
+            let level = p.position.z;
             let blocks = &self.scratch.blocks;
             let stands_in_way = |b: &Block| {
-                b.vel.length() < 0.5 && b.near(ahead, BODY_OUTSIDE + 0.15) && {
+                b.vel.length() < 0.5 && crowd::same_level(level, b.level) && b.near(ahead, BODY_OUTSIDE + 0.15) && {
                     let (q, inside) = b.closest(ahead);
                     inside || (ahead - q).length() < BODY_OUTSIDE + 0.15
                 }
@@ -282,6 +283,7 @@ impl PeopleSim {
             let w = &wants[i];
             walkers.push(Walker {
                 pos: p.position.truncate(),
+                level: p.position.z,
                 vel: p.vel,
                 radius: BODY_OUTSIDE,
                 want: w.vel,

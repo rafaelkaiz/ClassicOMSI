@@ -17,6 +17,8 @@ use hashbrown::HashMap;
 #[derive(Debug, Clone, Copy)]
 pub struct Walker {
     pub pos: DVec2,
+    /// Height of the feet (m).
+    pub level: f64,
     pub vel: DVec2,
     pub radius: f64,
     /// Preferred velocity this frame (where the person wants to go, how fast).
@@ -41,6 +43,7 @@ impl Walker {
     pub fn new(pos: DVec2, radius: f64, space: u64) -> Walker {
         Walker {
             pos,
+            level: 0.0,
             vel: DVec2::ZERO,
             radius,
             want: DVec2::ZERO,
@@ -63,6 +66,15 @@ pub struct Block {
     pub heading: f64,
     /// Velocity of the vehicle (m/s): people keep out of the way of a moving bus earlier.
     pub vel: DVec2,
+    /// Height of the ground it stands on (m).
+    pub level: f64,
+}
+
+/// From this difference in height (m) one passes over the other, on a bridge.
+const OTHER_LEVEL: f64 = 3.0;
+
+pub fn same_level(a: f64, b: f64) -> bool {
+    (a - b).abs() <= OTHER_LEVEL
 }
 
 impl Block {
@@ -215,6 +227,9 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
                             continue;
                         }
                         let o = &walkers[j];
+                        if !same_level(me.level, o.level) {
+                            continue;
+                        }
                         let d = o.pos - me.pos;
                         if d.length_squared() > params.sense * params.sense {
                             continue;
@@ -231,7 +246,7 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
         }
         if me.space == 0 {
             for b in blocks {
-                if !b.near(me.pos, params.sense) {
+                if !same_level(me.level, b.level) || !b.near(me.pos, params.sense) {
                     continue;
                 }
                 let (q, inside) = b.closest(me.pos);
@@ -287,7 +302,8 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
                             continue;
                         }
                         let (a, b) = (walkers[i], walkers[j]);
-                        if a.ghost || b.ghost || a.space != b.space {
+                        if a.ghost || b.ghost || a.space != b.space || !same_level(a.level, b.level)
+                        {
                             continue;
                         }
                         let d = b.pos - a.pos;
@@ -318,7 +334,7 @@ pub fn step(walkers: &mut [Walker], blocks: &[Block], params: &CrowdParams, dt: 
                 continue;
             }
             for b in blocks {
-                if !b.near(w.pos, w.radius + 0.1) {
+                if !same_level(w.level, b.level) || !b.near(w.pos, w.radius + 0.1) {
                     continue;
                 }
                 let (q, inside) = b.closest(w.pos);
@@ -699,6 +715,7 @@ mod tests {
 
     fn walker(x: f64, y: f64, want: DVec2) -> Walker {
         Walker {
+            level: 0.0,
             pos: DVec2::new(x, y),
             vel: want,
             radius: 0.25,
@@ -815,6 +832,7 @@ mod tests {
             half: DVec2::new(1.25, 6.0),
             heading: 0.0,
             vel: DVec2::ZERO,
+            level: 0.0,
         };
         let mut w = vec![walker(-4.0, 0.3, DVec2::new(1.3, 0.0))];
         let p = CrowdParams::default();

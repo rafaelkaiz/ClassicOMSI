@@ -903,6 +903,7 @@ impl BusNow {
                 half,
                 heading: h,
                 vel: fwd * self.speed,
+                level: pos.z,
             }
         };
         let mut out = vec![block(self.pos, self.heading, self.half, self.centre)];

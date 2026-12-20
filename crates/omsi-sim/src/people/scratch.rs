@@ -228,7 +228,7 @@ mod tests {
     }
 
     fn walker(pos: DVec2) -> Walker {
-        Walker { pos, vel: DVec2::ZERO, radius: 0.28, want: DVec2::ZERO, give: 1.0, space: 0, fixed: false, ghost: false, corridor: None }
+        Walker { pos, level: 0.0, vel: DVec2::ZERO, radius: 0.28, want: DVec2::ZERO, give: 1.0, space: 0, fixed: false, ghost: false, corridor: None }
     }
 
     #[test]
@@ -243,6 +243,7 @@ mod tests {
                     half: DVec2::new(0.5 + r.f() * 2.0, 1.0 + r.f() * 9.0),
                     heading: r.f() * std::f64::consts::TAU,
                     vel: DVec2::ZERO,
+                    level: 0.0,
                 });
             }
             s.file_blocks();
