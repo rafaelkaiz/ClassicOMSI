@@ -77,9 +77,6 @@ fn nobody_is_put_on_a_crossing() {
         LaneKind::Street,
         1.0,
     ));
-    let on: Vec<usize> = strollers(net_of(&paths), 3.0)
-        .iter()
-        .map(|s| s.0)
-        .collect();
+    let on: Vec<usize> = strollers(net_of(&paths), 3.0).iter().map(|s| s.0).collect();
     assert_eq!(on, [1, 1, 1]);
 }

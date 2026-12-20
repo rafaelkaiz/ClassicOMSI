@@ -483,7 +483,9 @@ impl PeopleSim {
 
     /// Keep strollers on the pavements near the player, and people walking up to the stops.
     pub fn populate_on_foot(&mut self, world: &dyn World, net: &Network, dt: f32) {
-        let Some(mut ped) = self.ped.take() else { return };
+        let Some(mut ped) = self.ped.take() else {
+            return;
+        };
         self.populate_on_foot_with(&mut ped, world, net, dt);
         self.ped = Some(ped);
     }
@@ -525,8 +527,8 @@ impl PeopleSim {
             }
         }
         // (0x6246ec: fewer than half the pool walk the pavements, never past the pool)
-        let target =
-            (self.max_people / 2).min((self.max_people + strollers).saturating_sub(self.pool_used()));
+        let target = (self.max_people / 2)
+            .min((self.max_people + strollers).saturating_sub(self.pool_used()));
         let loading = self.time < 2.0;
         let (mut tries, mut room) = if loading {
             (target * 6, target)
