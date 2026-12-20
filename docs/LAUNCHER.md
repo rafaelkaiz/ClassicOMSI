@@ -520,6 +520,7 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | AI reaction time (`ai_reaction`) | 25–200 % | 100 % |
 | AI horn patience (`ai_honk_factor`) | 25–400 % | 100 % |
 | Timetable vehicles (`ai_max_scheduled`) | All, or at most 10, 25, 50 | All |
+| Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |
 | Parked cars (`ai_max_parked`) | None, Every space, at most 35, 100, 250 | Every space |
 | People at once (`ai_max_humans`) | 50 to 1000 | 200 |
 | Timetable buses ahead of time wait only at timed stops (`ai_wait_timed_stops_only`) | off: an early bus waits at every stop, as in OMSI | off |
