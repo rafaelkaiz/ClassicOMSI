@@ -283,7 +283,7 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
         v["ai_max_humans"] = json!(x.max(1));
     }
     if let Some(x) = num("aimaxcountparked") {
-        v["ai_max_parked"] = json!((x as i64).max(0));
+        v["ai_parked_percent"] = json!((x as i64).clamp(0, 100));
     }
     if let Some(x) = num("aipassfactor") {
         v["pax_density"] = json!((x / 100.0).clamp(0.0, 3.0));
@@ -3175,7 +3175,12 @@ const SETTING_ALIASES: &[(&str, &str)] = &[
 /// OMSI's `texmemlimit=`, its alias) was the textures' budget, which `video_memory=` - all
 /// the game holds on the card - replaced; kept, a 401 or a 1000 meant for the textures would
 /// be taken for something else by whoever reads it next.
-const RETIRED_SETTINGS: &[&str] = &["texture_memory", "nav_light", "mx_graphics"];
+const RETIRED_SETTINGS: &[&str] = &[
+    "texture_memory",
+    "nav_light",
+    "mx_graphics",
+    "ai_max_parked",
+];
 
 /// A window size as the settings keep it: "WxH" in pixels (each 320..16384), else "auto".
 pub fn resolution_text(v: &str) -> String {
@@ -3598,7 +3603,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
         ("standing_chance", json!(5)),
         ("ai_max_scheduled", json!(0)),
         ("ai_priority_scheduled", json!(4)),
-        ("ai_max_parked", json!(0)),
+        ("ai_parked_percent", json!(75)),
         ("ai_max_humans", json!(200)),
         ("parked_buses_drawn", json!(-1)),
         ("sound_maxcount", json!(200)),
@@ -3959,9 +3964,19 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                         .unwrap_or(0)
                 )
             }
-            // (-1: no parked cars at all, #864)
-            "ai_max_parked" => {
-                v[&k] = json!(val.parse::<f64>().map(|x| x.max(-1.0) as i64).unwrap_or(0))
+            "ai_parked_percent" => {
+                v[&k] = json!(
+                    val.trim_end_matches('%')
+                        .parse::<f64>()
+                        .map(|x| x.clamp(0.0, 100.0) as i64)
+                        .unwrap_or(75)
+                )
+            }
+            "ai_max_parked" if !t.contains("ai_parked_percent=") => {
+                v["ai_parked_percent"] = json!(
+                    val.parse::<f32>()
+                        .map_or(75.0, omsi_cfg::parked_percent_of_count) as i64
+                )
             }
             "ai_priority_scheduled" => {
                 v[&k] = json!(val.parse::<i64>().map(|x| x.clamp(1, 4)).unwrap_or(4))
@@ -4809,14 +4824,14 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and
     // the share of random traffic, the real clock and calendar, collisions, head movement
     let text = format!(
-        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_max_parked={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
+        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
         n("maintenance", 0).clamp(0, 4),
         n("ai_unsched_factor", 100).clamp(0, 300),
         n("ai_reaction", 100).clamp(25, 200),
         n("ai_honk_factor", 100).clamp(25, 400),
         n("ai_max_scheduled", 0).max(0),
         n("ai_priority_scheduled", 4).clamp(1, 4),
-        n("ai_max_parked", 0).max(-1),
+        n("ai_parked_percent", 75).clamp(0, 100),
         n("ai_max_humans", 200).max(1),
         n("parked_buses_drawn", -1).max(-1),
         b("use_real_time", false),

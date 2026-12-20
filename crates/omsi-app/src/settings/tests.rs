@@ -1100,3 +1100,11 @@ fn the_mirror_panels_following_the_indicators_is_off_at_first_and_kept() {
     let text = omsi_launcher_lib::settings_to_text(&launcher, None);
     assert!(super::Settings::from_text(&text).mirror_hud_blinkers);
 }
+
+#[test]
+fn an_old_count_of_parked_cars_does_not_undo_the_percentage() {
+    let percent = |text: &str| super::Settings::from_text(text).ai_parked_percent;
+    assert_eq!(percent("ai_max_parked=35\n"), 35.0);
+    assert_eq!(percent("ai_parked_percent=40\nai_max_parked=35\n"), 40.0);
+    assert_eq!(percent("ai_max_parked=35\nai_parked_percent=40\n"), 40.0);
+}

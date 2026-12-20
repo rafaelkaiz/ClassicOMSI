@@ -23,7 +23,7 @@ pub struct ServerCfg {
     /// `settings.cfg` `pax_density`, as it always did.
     pub passenger_density: Option<f32>,
     /// The AI limits of `settings.cfg`, set for this server (`ai_unsched_factor`,
-    /// `ai_max_scheduled`, `ai_priority_scheduled`, `ai_max_parked`, `ai_max_humans`); a key left out or empty keeps
+    /// `ai_max_scheduled`, `ai_priority_scheduled`, `ai_parked_percent`, `ai_max_humans`); a key left out or empty keeps
     /// the machine's own.
     pub ai_limits: AiLimits,
     /// Optional RP road speed limit (0 = off; 60, 75 or 80 km/h).
@@ -155,12 +155,12 @@ passenger_density = 1
 #   says, 25 = a quarter, 300 at most)
 # ai_max_scheduled: timetable vehicles on the road at once (0 = no limit)
 # ai_priority_scheduled: the timetable lines the AI drives, 1 (main lines only) to 4 (all)
-# ai_max_parked: parked cars in the loaded tiles (0 = every space, -1 = none at all)
+# ai_parked_percent: the share of the parking spaces that get a parked car, percent (0 = none)
 # ai_max_humans: people at once, waiting, walking and riding (1 to 4096; 200 by default)
 ai_unsched_factor =
 ai_max_scheduled =
 ai_priority_scheduled =
-ai_max_parked =
+ai_parked_percent =
 ai_max_humans =
 
 # Optional multiplayer RP road-speed governor, 0 = off (default), or 60/75/80.
@@ -588,8 +588,8 @@ pub struct AiLimits {
     pub max_scheduled: Option<u32>,
     /// The timetable lines the AI drives, up to this priority (1 to 4).
     pub priority_scheduled: Option<i32>,
-    /// Parked cars in the loaded tiles (0 = every space, -1 = none).
-    pub max_parked: Option<i32>,
+    /// The share of the parking spaces that get a parked car, percent (0 to 100).
+    pub parked_percent: Option<f32>,
     /// People at once (1 to 4096).
     pub max_humans: Option<u32>,
 }
@@ -620,7 +620,9 @@ impl AiLimits {
             unsched_factor: read(kv, "ai_unsched_factor", 0.0f32, 300.0),
             max_scheduled: read(kv, "ai_max_scheduled", 0u32, 4096),
             priority_scheduled: read(kv, "ai_priority_scheduled", 1i32, 4),
-            max_parked: read(kv, "ai_max_parked", -1i32, 100_000),
+            parked_percent: read(kv, "ai_parked_percent", 0.0f32, 100.0).or_else(|| {
+                read(kv, "ai_max_parked", -1.0f32, 100_000.0).map(omsi_cfg::parked_percent_of_count)
+            }),
             max_humans: read(kv, "ai_max_humans", 1u32, 4096),
         }
     }
@@ -637,8 +639,8 @@ impl AiLimits {
         if let Some(v) = self.priority_scheduled {
             s.push_str(&format!("ai_priority_scheduled={v}\n"));
         }
-        if let Some(v) = self.max_parked {
-            s.push_str(&format!("ai_max_parked={v}\n"));
+        if let Some(v) = self.parked_percent {
+            s.push_str(&format!("ai_parked_percent={v}\n"));
         }
         if let Some(v) = self.max_humans {
             s.push_str(&format!("ai_max_humans={v}\n"));
@@ -856,13 +858,13 @@ mod passenger_density_tests {
                 unsched_factor: Some(25.0),
                 max_scheduled: Some(256),
                 priority_scheduled: Some(3),
-                max_parked: Some(-1),
+                parked_percent: Some(0.0),
                 max_humans: Some(720)
             }
         );
         assert_eq!(
             set.settings_lines(),
-            "ai_unsched_factor=25\nai_max_scheduled=256\nai_priority_scheduled=3\nai_max_parked=-1\nai_max_humans=720\n"
+            "ai_unsched_factor=25\nai_max_scheduled=256\nai_priority_scheduled=3\nai_parked_percent=0\nai_max_humans=720\n"
         );
         let bad = load("ai_unsched_factor = 400\nai_max_humans = 0\nai_max_parked = -2\nai_max_scheduled = many\n").ai_limits;
         assert_eq!(bad, super::AiLimits::default());

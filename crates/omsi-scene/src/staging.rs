@@ -1188,8 +1188,6 @@ pub struct TileState {
     pub poles: Vec<i64>,
     /// The boxes of the tile's `[petrolstation]` objects (see `World::petrol_stations`).
     pub petrol_stations: Vec<omsi_sim::collision::Obb>,
-    /// Parked cars the tile placed (counted in `World::parked_live`).
-    pub parked_count: usize,
     /// The tile's echoing places (see `World::reverb_zones`).
     pub reverb_zones: Vec<(omsi_sim::collision::Obb, f32, f32)>,
     pub gpu: TileGpu,
