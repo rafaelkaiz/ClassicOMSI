@@ -238,7 +238,7 @@ fn vcloud_hg(c: f32, g: f32) -> f32 {
 }
 
 // rgb (the sky's own terms) and cover of the classic layer towards d, or none (a 0).
-fn vanilla_clouds_3d(d: vec3<f32>, fog: vec3<f32>, encoded: bool, uv: vec2<f32>, t: f32, gx: vec2<f32>, gy: vec2<f32>) -> vec4<f32> {
+fn vanilla_clouds_3d(d: vec3<f32>, fog: vec3<f32>, uv: vec2<f32>, t: f32, gx: vec2<f32>, gy: vec2<f32>) -> vec4<f32> {
     let h_abs = vsky.cloud.x;
     let size = max(vsky.cloud.y, 1.0);
     let h0 = camera.cam_pos.z + vsky.haze.w;
@@ -275,7 +275,7 @@ fn vanilla_clouds_3d(d: vec3<f32>, fog: vec3<f32>, encoded: bool, uv: vec2<f32>,
     // seen from under it, a thick cloud is dark in the middle, a thin one lit through
     let belly = mix(1.05, 0.62, smoothstep(0.25, 1.0, thick));
     let phase = vcloud_hg(dot(d, sun), 0.6) * 5.0 * (1.0 - thick) * (1.0 - thick);
-    let rgb0 = select(tex.rgb, srgb_encode(tex.rgb), encoded) * fog;
+    let rgb0 = srgb_encode(tex.rgb) * fog;
     var rgb = rgb0 * (belly * mix(1.0, 0.85, day) + day * (0.32 * shade + phase) * sun_tint);
     // the fog takes the far layer into its colour by its depth in the view over the
     // visibility (Omsi.exe's fixed-function fog), and it thins out towards the horizon
@@ -309,13 +309,10 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let ground = camera.cam_pos.xy + camera.world_origin.zw + d.xy / hl * reach.x;
     let size = max(vsky.cloud.y, 1.0);
     let cuv = (ground + vsky.cloud.zw) / size + vec2<f32>(0.5, -0.5) * (vsky.cloud.x / size);
-    // Classic blends in the 8-bit sRGB terms of Omsi.exe's fixed-function stages,
-    // Classic Plus in linear light
-    let encoded = camera.sky_color.w > 0.5;
+    // (blended in the 8-bit sRGB terms of Omsi.exe's fixed-function stages)
     let fog = camera.fog.xyz;
     let sunlit = min(srgb_encode(sky) + vanilla_sun(d), vec3<f32>(1.0));
-    let lit = vanilla_moon(sunlit, d, length(fwidth(d)));
-    var col = select(srgb_decode(lit), lit, encoded);
+    var col = vanilla_moon(sunlit, d, length(fwidth(d)));
     col = mix(col, fog, vanilla_haze(v));
     // (where the ray meets the layer's shell and the texture's footprint there, taken here in
     // uniform control flow; the footprint held to a sane size where the shell runs off
@@ -325,10 +322,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let suv = (camera.cam_pos.xy + camera.world_origin.zw + d.xy * max(t_shell, 0.0) + vsky.cloud.zw) / size + vec2<f32>(0.5, -0.5) * (vsky.cloud.x / size);
     let gx = clamp(dpdx(suv), vec2<f32>(-0.25), vec2<f32>(0.25));
     let gy = clamp(dpdy(suv), vec2<f32>(-0.25), vec2<f32>(0.25));
-    let c = vanilla_clouds_3d(d, fog, encoded, suv, t_shell, gx, gy);
+    let c = vanilla_clouds_3d(d, fog, suv, t_shell, gx, gy);
     col = mix(col, c.rgb, c.a);
-    if (encoded) {
-        return vec4<f32>(srgb_decode(col), 1.0);
-    }
-    return vec4<f32>(col, 1.0);
+    return vec4<f32>(srgb_decode(col), 1.0);
 }

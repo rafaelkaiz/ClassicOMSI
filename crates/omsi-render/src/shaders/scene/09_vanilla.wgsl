@@ -409,12 +409,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     let dist = distance(in.world, camera.cam_pos.xyz);
     let f = 1.0 - exp(-fog_distance(in.world) * camera.fog.w);
     *puddle_weight *= 1.0 - clamp(f, 0.0, 1.0);
-    var rgb = mix(lit, camera.fog.xyz, clamp(f, 0.0, 1.0));
-    if (classic) {
-        // D3D's fixed-function fog blends the encoded vertex fog colour too.
-        // Treating that colour as linear raised a mid-grey fog from 128 to 188.
-        rgb = srgb_decode(mix(srgb_encode(lit), camera.fog.xyz, clamp(f, 0.0, 1.0)));
-    }
+    // D3D's fixed-function fog blends the encoded vertex fog colour too. Treating that colour
+    // as linear raised a mid-grey fog from 128 to 188.
+    var rgb = srgb_decode(mix(srgb_encode(lit), camera.fog.xyz, clamp(f, 0.0, 1.0)));
     if (camera.flags.z > 0.0) {
         // Never taken: flags.z is never positive. The branch stays because Metal's fast-math
         // contracts the fog mix above differently without it, and the picture is to stay what
