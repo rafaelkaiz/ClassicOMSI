@@ -71,6 +71,8 @@ pub struct TileLists {
     pub waiting_places: Vec<(i64, DVec3, f64, f32)>,
     /// Obstacles for vehicle collisions.
     pub collision: Arc<CollisionWorld>,
+    /// What only the AI steers clear of: traffic islands and posts that are not solid.
+    pub beside: Arc<CollisionWorld>,
     /// The boxes of the parked cars, which people walk round.
     pub parked_boxes: Arc<Vec<Obb>>,
     /// The boxes of the `[petrolstation]` objects (fuel and wash yards).
