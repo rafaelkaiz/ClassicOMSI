@@ -453,7 +453,7 @@ fn cars_still_cross_a_finite_exit_when_its_short_return_is_not_chosen() {
     let finite = street(a.end(), 10.0, 20.0);
     let short = street(finite.end(), 10.0, 0.47);
     let next = street(short.end(), 10.0, 1.0);
-    let exit = street(next.end(), 10.0, 280.0);
+    let exit = street(next.end(), 10.0, 700.0);
     let long = street(a.end(), 350.0, 700.0);
     let lanes = vec![a, finite, short, next, exit, long];
     let mut crossed = [0; 2];

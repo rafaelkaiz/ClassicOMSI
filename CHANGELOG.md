@@ -38,6 +38,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
+- **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
+  car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
+  one that starts right at its end, as in OMSI 2.
 - **Waves on the water, as in OMSI 2**: the water of every map was a flat, see-through sheet whose reflection stretched
   and slid about as the camera turned. It now has the map's waves (`water_bump.bmp`), which move, and reflects the sky
   the way OMSI 2 does.
