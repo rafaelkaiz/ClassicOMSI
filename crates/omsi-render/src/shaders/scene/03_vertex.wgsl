@@ -87,6 +87,13 @@ fn sphere_map_uv(world: vec3<f32>, n: vec3<f32>, eye: vec3<f32>) -> vec2<f32> {
     return rc.xy / max(m, 1e-6) + 0.5;
 }
 
+// Where the water reads its reflection: the reflected ray in the camera's axes, twice over
+// (Omsi.exe 0x7ffd24: D3DTSS_TCI_CAMERASPACEREFLECTIONVECTOR and a texture matrix of 2).
+fn water_map_uv(world: vec3<f32>, n: vec3<f32>, eye: vec3<f32>) -> vec2<f32> {
+    let r = reflect(normalize(world - eye), n);
+    return 2.0 * vec2<f32>(dot(r, camera.cam_right.xyz), dot(r, camera.cam_up.xyz));
+}
+
 // Direct3D's specular term at a vertex (Omsi.exe switches it on in FormActivate, 0x8254e0):
 // Omsi.exe's sun (light 0, 0x7089f0: directional, specular = light A) and the light from
 // straight above (light 1: specular = light B), each (N.H)^power with the local viewer's
@@ -352,7 +359,11 @@ fn scene_vertex(in: VsIn) -> FsIn {
     }
     out.env_uv = vec2<f32>(0.5);
     if (material.params2.y > 0.0) {
-        out.env_uv = sphere_map_uv(wp.xyz, out.normal, camera.cam_pos.xyz);
+        if (is_water()) {
+            out.env_uv = water_map_uv(wp.xyz, out.normal, camera.cam_pos.xyz);
+        } else {
+            out.env_uv = sphere_map_uv(wp.xyz, out.normal, camera.cam_pos.xyz);
+        }
     }
     out.uv = in.uv + pr.zw;
     out.params = pr;

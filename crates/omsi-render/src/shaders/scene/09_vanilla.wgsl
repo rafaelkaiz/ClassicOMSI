@@ -301,12 +301,21 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // [matl_envmap]: sphere map reflection, masked by the diffuse alpha like the original
         let vdir = normalize(in.world - eye);
         var env_uv = in.env_uv;
-        if (material.bump.y > 0.5) {
-            env_uv = env_uv + bump_offset(duv);
-        }
         // (through `s_ao`, as `glass_blur` reads this texture: OpenGL takes one sampler
         // for a texture in a shader)
-        let env = textureSample(t_env, s_ao, env_uv);
+        var env = vec4<f32>(0.0);
+        if (is_water()) {
+            if (material.bump.y > 0.5) {
+                env_uv = env_uv + water_waves(duv, camera.post.y);
+            }
+            // (it runs past the picture's edges, which `s_ao` does not repeat)
+            env = textureSampleGrad(t_env, s_ao, fract(env_uv), dpdx(env_uv), dpdy(env_uv));
+        } else {
+            if (material.bump.y > 0.5) {
+                env_uv = env_uv + bump_offset(duv);
+            }
+            env = textureSample(t_env, s_ao, env_uv);
+        }
         let diffuse_a = diffuse_border(textureSampleBias(t_diffuse, s_diffuse, duv, camera.lod.x), duv).a;
         if (material.params.x < 1.5) {
             // rain: a painted body goes darker and glossier when it is wet, so the bus
@@ -409,12 +418,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     let dist = distance(in.world, camera.cam_pos.xyz);
     let f = 1.0 - exp(-fog_distance(in.world) * camera.fog.w);
     *puddle_weight *= 1.0 - clamp(f, 0.0, 1.0);
-    var rgb = mix(lit, camera.fog.xyz, clamp(f, 0.0, 1.0));
-    if (classic) {
-        // D3D's fixed-function fog blends the encoded vertex fog colour too.
-        // Treating that colour as linear raised a mid-grey fog from 128 to 188.
-        rgb = srgb_decode(mix(srgb_encode(lit), camera.fog.xyz, clamp(f, 0.0, 1.0)));
-    }
+    // D3D's fixed-function fog blends the encoded vertex fog colour too. Treating that colour
+    // as linear raised a mid-grey fog from 128 to 188.
+    var rgb = srgb_decode(mix(srgb_encode(lit), camera.fog.xyz, clamp(f, 0.0, 1.0)));
     if (camera.flags.z > 0.0) {
         // Never taken: flags.z is never positive. The branch stays because Metal's fast-math
         // contracts the fog mix above differently without it, and the picture is to stay what

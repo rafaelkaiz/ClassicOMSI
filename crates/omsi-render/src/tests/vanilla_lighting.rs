@@ -151,3 +151,37 @@ fn vanilla_lighting_classic_specular_is_not_srgb_encoded_twice() {
         "encoded highlight: {pixel:?}"
     );
 }
+
+/// The fog's colour is OMSI 2's, in the picture's own terms: in both modes a wall deep in a
+/// mid-grey fog is that grey (Classic Plus took it for linear light and showed 188), and one
+/// half in it lies half way.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn vanilla_lighting_fog_keeps_its_colour_in_both_modes() {
+    let mut renderer = renderer();
+    let mut scene = renderer.new_scene();
+    let black = renderer.add_material(
+        &mut scene,
+        None,
+        AlphaMode::Opaque,
+        [0.0, 0.0, 0.0, 1.0],
+        true,
+    );
+    wall(&mut renderer, &mut scene, black);
+    for classic in [true, false] {
+        for (fog_density, want) in [(10.0, 128u8), (std::f32::consts::LN_2 / 4.0, 64)] {
+            let lighting = Lighting {
+                classic,
+                shadows: false,
+                fog_color: Vec3::splat(0.5),
+                fog_density,
+                ..Default::default()
+            };
+            let pixel = centre(&mut renderer, &mut scene, &lighting);
+            assert!(
+                pixel.iter().all(|c| c.abs_diff(want) <= 3),
+                "classic {classic}, density {fog_density}: {pixel:?} instead of {want}"
+            );
+        }
+    }
+}
