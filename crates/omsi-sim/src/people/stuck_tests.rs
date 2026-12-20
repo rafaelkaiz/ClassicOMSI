@@ -185,6 +185,9 @@ impl Stuck {
 
     /// One frame driven through normal people update (`tick_inner`).
     fn frame(&mut self, wall_advance: f64) {
+        if let Some(p) = self.sim.people.first_mut() {
+            p.car_wait = 0.0;
+        }
         let y = self.sim.people.first().map_or(2.0, |p| p.position.y);
         let wall_y = self.wall_y.unwrap_or(y + 0.50) + wall_advance;
         if self.wall_y != Some(wall_y) {

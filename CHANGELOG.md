@@ -33,6 +33,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   takes as many as that and the hour give, and nobody appears on a crossing.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
+- **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
+  behind it never moved. Somebody on foot now crosses in front of a vehicle that stands short of the crossing, and one
+  still waiting to cross does not hold the traffic, as in OMSI 2. Nor do they walk on the spot for good behind a vehicle
+  they cannot get round: after twelve seconds they walk on through it.
 - **The view from the rear section of an articulated bus**: with the camera in the rear section or the bellows, the
   vehicles beside the bus vanished behind the front section's windows and the rain haze lay over the rear ones.
 - **Parked cars are a percentage, as in OMSI 2**: OMSI 2's option was taken for a number of cars - its 35 %, taken over

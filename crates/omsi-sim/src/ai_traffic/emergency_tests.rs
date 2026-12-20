@@ -544,7 +544,7 @@ fn it_never_crosses_an_occupied_pedestrian_crossing() {
         t.net.walks[4].iter().any(|w| w.0 == walk),
         "the footpath crosses the path"
     );
-    t.walkers = vec![(walk, 11.75)];
+    t.walkers = vec![(walk, 11.75, false)];
     let e = siren(&mut t, &f, 0, 90.0, 1, 10.0);
     for _ in 0..(30.0 / super::fixed_step::SIM_DT) as usize {
         step(&mut t);

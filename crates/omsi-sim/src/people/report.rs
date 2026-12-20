@@ -93,21 +93,21 @@ impl PeopleSim {
         );
     }
 
-    pub fn strollers(&self) -> Vec<(usize, f32)> {
+    pub fn strollers(&self) -> Vec<(usize, f32, bool)> {
         let mut out = Vec::new();
         self.strollers_into(&mut out);
         out
     }
 
     /// `strollers` into a list kept from frame to frame (the traffic asks every frame).
-    pub fn strollers_into(&self, out: &mut Vec<(usize, f32)>) {
+    pub fn strollers_into(&self, out: &mut Vec<(usize, f32, bool)>) {
         out.clear();
         out.extend(self.people.iter().filter_map(|p| {
             match &p.state {
                 State::Strolling(walk) => walk
                     .legs
                     .get(walk.leg)
-                    .map(|leg| (leg.lane, leg.dist(walk.s))),
+                    .map(|leg| (leg.lane, leg.dist(walk.s), walk.held > 0.0)),
                 _ => None,
             }
         }));

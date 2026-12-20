@@ -263,6 +263,7 @@ impl PeopleSim {
                 space: 0,
                 fixed,
                 ghost: p.ghost > 0.0,
+                through: p.car_wait > CAR_ROUND_S,
                 corridor: if p.detour > 0.0 { None } else { w.corridor },
             });
             who.push(i);
@@ -456,15 +457,15 @@ impl PeopleSim {
                 blocks.iter().any(stands_in_way),
                 "the vehicle grid missed one in the way"
             );
+            let p = &mut self.people[i];
             if !in_way {
-                self.people[i].car_wait = 0.0;
+                p.car_wait = (p.car_wait - dt).max(0.0);
                 continue;
             }
-            self.people[i].car_wait += dt;
-            if self.people[i].car_wait > 8.0 {
-                self.people[i].detour = self.people[i].detour.max(4.0);
-                self.people[i].car_wait = 0.0;
-            } else if self.people[i].detour <= 0.0 {
+            p.car_wait = (p.car_wait + dt).min(CAR_ROUND_S + 2.0);
+            if p.car_wait > CAR_WAIT_S {
+                p.detour = p.detour.max(CAR_ROUND_S - p.car_wait);
+            } else if p.detour <= 0.0 {
                 wants[i].vel = DVec2::ZERO;
             }
         }
