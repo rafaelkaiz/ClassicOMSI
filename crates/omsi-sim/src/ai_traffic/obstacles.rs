@@ -111,7 +111,8 @@ impl TrafficSim {
         let st = &car.state;
         let v = st.speed.max(0.0);
         // as far as the car needs to stop without a jolt, and never less than a car length
-        let reach = (v * v / 5.0 + v + 6.0).clamp(8.0, 45.0);
+        let reach =
+            (v * v / 5.0 + v + 6.0).clamp(8.0, if st.over_limit { LOOK_AHEAD_MAX } else { 45.0 });
         let origin = car.vehicle.position.truncate();
         let near: Vec<&(DVec3, DVec2, bool)> = self
             .people
@@ -358,8 +359,14 @@ impl TrafficSim {
         }
         let pos = car.vehicle.position.truncate();
         let z = car.vehicle.position.z;
-        let look = (st.speed * st.speed / (2.0 * st.decel.max(1.0)) + st.speed * 2.0 + 12.0)
-            .clamp(12.0, LOOK_AHEAD);
+        let look = (st.speed * st.speed / (2.0 * st.decel.max(1.0)) + st.speed * 2.0 + 12.0).clamp(
+            12.0,
+            if st.over_limit {
+                LOOK_AHEAD_MAX
+            } else {
+                LOOK_AHEAD
+            },
+        );
         let reach = st.front + look;
         // what the car is pulling out round does not stop it
         let rounding: Vec<usize> = if car.passing.map(|p| !p.aborted).unwrap_or(false)

@@ -287,8 +287,7 @@ pub struct TrafficSim {
     /// variables come over the network): emergency vehicles like the player's (by session id,
     /// set before each `tick`).
     pub other_priority: hashbrown::HashSet<u32>,
-    /// Emergency vehicles on an active drive, the cars making way for them and the junctions
-    /// kept for them (`emergency`).
+    /// Emergency vehicles on an active drive and the vehicles they urge on (`emergency`).
     pub emergency: emergency::Emergency,
     /// The player's indicators (0 off, 1 left, 2 right, 3 hazard; `lan::indicator`), set
     /// before each `tick`.
