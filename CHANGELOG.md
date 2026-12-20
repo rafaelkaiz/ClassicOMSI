@@ -23,6 +23,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   almost every drop on the glass sat still before, at any speed.
 - **The driver's window and door are moved by hand, as in OMSI 2**: a click on a control that is dragged no longer runs
   it all the way to its other end; hold the left button and move it, and it stays where it is let go.
+- **Schedule priority, as in OMSI 2**: a new setting, 1 to 4. The AI drives only the timetable lines whose priority in
+  the map is not above it; the value is taken over from OMSI 2's options. At 4, the default, every line runs as before.
 
 ### Fixes
 

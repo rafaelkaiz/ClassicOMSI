@@ -218,6 +218,12 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("25", "At most 25"),
             ("50", "At most 50"),
         ],
+        "ai_priority_scheduled" => vec![
+            ("1", "1 (main lines only)"),
+            ("2", "2"),
+            ("3", "3"),
+            ("4", "4 (all lines)"),
+        ],
         "ai_max_parked" => vec![
             ("-1", "None"),
             ("0", "Every space"),

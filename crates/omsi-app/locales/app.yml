@@ -643,6 +643,12 @@ _version: 2
   en: "At most 25"
 "At most 50":
   en: "At most 50"
+"Schedule priority":
+  en: "Schedule priority"
+"1 (main lines only)":
+  en: "1 (main lines only)"
+"4 (all lines)":
+  en: "4 (all lines)"
 "Parked cars":
   en: "Parked cars"
 "Reduced AI list":
