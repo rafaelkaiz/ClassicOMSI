@@ -35,6 +35,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
+- **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
+  car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
+  one that starts right at its end, as in OMSI 2.
 - **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
   people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
   takes as many as that and the hour give, and nobody appears on a crossing.

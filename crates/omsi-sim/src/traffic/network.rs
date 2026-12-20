@@ -12,26 +12,42 @@ impl Network {
             return false;
         }
         let (e, s) = (a.end(), b.start());
-        (s - e).truncate().length() <= tol
-            && wrap_deg(b.start_heading() - a.end_heading()).abs() < 40.0
-            && (s.z - e.z).abs() < 3.0
+        self.meets(from, to)
+            || (s - e).truncate().length() <= tol
+                && wrap_deg(b.start_heading() - a.end_heading()).abs() < 40.0
+                && (s.z - e.z).abs() < 3.0
+    }
+
+    /// The joint of two paths in Omsi.exe (0x721829..0x7218e1).
+    fn meets(&self, from: usize, to: usize) -> bool {
+        let (a, b) = (&self.lanes[from], &self.lanes[to]);
+        (b.start() - a.end()).length() <= 0.2
+            && wrap_deg(b.start_heading() - a.end_heading()).abs() <= 66.0
     }
 
     /// Keep a direct link only when it does not skip a signalized lane that joins both ends.
-    pub(super) fn link_targets(&self, from: usize, candidates: Vec<usize>, tol: f64) -> Vec<usize> {
+    /// A lane that others start right at the end of takes none farther off.
+    pub(super) fn link_targets(
+        &self,
+        from: usize,
+        mut candidates: Vec<usize>,
+        tol: f64,
+    ) -> Vec<usize> {
+        candidates.retain(|&to| self.can_link(from, to, tol));
+        if candidates.iter().any(|&to| self.meets(from, to)) {
+            candidates.retain(|&to| self.meets(from, to));
+        }
         candidates
             .iter()
             .copied()
             .filter(|&to| {
-                self.can_link(from, to, tol)
-                    && (self.lanes[to].traffic_light.is_some()
-                        || !candidates.iter().any(|&via| {
-                            via != to
-                                && self.lanes[via].traffic_light.is_some()
-                                && self.lanes[via].allows_every_vehicle_allowed_by(&self.lanes[to])
-                                && self.can_link(from, via, tol)
-                                && self.can_link(via, to, tol)
-                        }))
+                self.lanes[to].traffic_light.is_some()
+                    || !candidates.iter().any(|&via| {
+                        via != to
+                            && self.lanes[via].traffic_light.is_some()
+                            && self.lanes[via].allows_every_vehicle_allowed_by(&self.lanes[to])
+                            && self.can_link(via, to, tol)
+                    })
             })
             .collect()
     }

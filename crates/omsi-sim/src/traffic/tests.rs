@@ -1348,6 +1348,72 @@ fn rejecting_a_short_return_preserves_reach_and_existing_exit_choices() {
     );
 }
 
+/// Two rows of 1 m paths side by side, as a junction object has them: each row leads on
+/// into itself, not across into the other and back round.
+#[test]
+fn short_paths_side_by_side_are_not_linked_into_a_ring() {
+    let row = |x: f64| {
+        [(0.0, 10.0), (10.0, 1.0), (11.0, 30.0)].map(|(y, len)| {
+            LaneBuilder::arc(
+                DVec3::new(x, y, 0.0),
+                0.0,
+                len,
+                0.0,
+                0.0,
+                LaneKind::Street,
+                2.5,
+            )
+        })
+    };
+    let lanes: Vec<Lane> = row(0.0).into_iter().chain(row(0.5)).collect();
+    let on = [vec![1], vec![2], vec![], vec![4], vec![5], vec![]];
+    let mut net = Network {
+        lanes: lanes.clone(),
+        ..Default::default()
+    };
+    net.link(1.5);
+    for (i, next) in on.iter().enumerate() {
+        assert_eq!(&net.lanes[i].next, next, "lane {i}");
+    }
+    let mut streamed = Network::default();
+    for lane in lanes {
+        streamed.extend(vec![lane], 1.5);
+    }
+    for (i, next) in on.iter().enumerate() {
+        assert_eq!(&streamed.lanes[i].next, next, "streamed lane {i}");
+    }
+}
+
+/// A path that turns off by 60 degrees right at the end of another is a way on; where
+/// nothing starts there, one a metre off still is.
+#[test]
+fn a_joint_is_found_as_omsi_finds_it() {
+    let lane = |x: f64, y: f64, heading: f64| {
+        LaneBuilder::arc(
+            DVec3::new(x, y, 0.0),
+            heading,
+            20.0,
+            0.0,
+            0.0,
+            LaneKind::Street,
+            3.0,
+        )
+    };
+    let mut net = Network {
+        lanes: vec![
+            lane(0.0, 0.0, 0.0),
+            lane(0.1, 20.0, 60.0),
+            lane(1.0, 20.0, 0.0),
+            lane(50.0, 0.0, 0.0),
+            lane(51.0, 20.0, 0.0),
+        ],
+        ..Default::default()
+    };
+    net.link(1.5);
+    assert_eq!(net.lanes[0].next, vec![1]);
+    assert_eq!(net.lanes[3].next, vec![4]);
+}
+
 #[test]
 fn the_way_has_no_steps_at_a_lane_joint() {
     // two lanes that meet 1.2 m apart: the way bends over the joint instead of jumping
