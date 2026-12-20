@@ -116,7 +116,9 @@ impl App {
         if self.args.on_foot && self.world.is_some() {
             self.args.on_foot = false;
             if self.player.is_some() {
+                let duty = self.session.duty.take();
                 self.remove_driven_vehicle();
+                self.session.duty = duty;
             } else if let Some(c) = self.camera.as_ref() {
                 // (no bus came: where the camera stands, on the ground)
                 let p = c.position;

@@ -165,7 +165,7 @@ impl ScheduleSim {
             .partition_point(|d| d.time <= day_time - self.day_base + ahead);
         let mut out = Vec::new();
         for i in 0..end {
-            if self.is_player_tour(i) || !self.runs(i) {
+            if self.is_player_tour(i) || !self.ai_runs(i) {
                 continue;
             }
             if self.dep_time(i) + self.times_of(i).duration < day_time {

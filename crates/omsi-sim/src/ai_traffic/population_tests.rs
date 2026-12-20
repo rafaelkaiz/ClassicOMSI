@@ -248,6 +248,64 @@ fn a_lane_open_only_to_a_rare_group_spawns_little() {
 }
 
 #[test]
+fn a_path_carries_the_cars_the_map_gives_it() {
+    use super::scenario_tests::{Fixture, street};
+    use super::setup::RandomTypes;
+    let f = Fixture::new();
+    let lane = |x: f64, density: f32, rules: Vec<(u16, f32)>| {
+        let mut l = street(DVec3::new(x, 0.0, 0.0), 0.0, 100.0);
+        l.density = density;
+        l.group_density = rules;
+        l
+    };
+    let mut net = Network {
+        lanes: vec![
+            lane(0.0, 1.0, Vec::new()),
+            lane(10.0, 1.0, vec![(0, 0.5), (1, 3.0)]),
+            lane(20.0, 0.0, Vec::new()),
+            lane(30.0, 1.0, Vec::new()),
+            lane(40.0, 1.0, Vec::new()),
+        ],
+        ..Default::default()
+    };
+    net.lanes[3].no_cars = true;
+    net.build_grid();
+    net.compute_reach();
+    net.conflicts = vec![Vec::new(); 5];
+    net.conflicts[4].push(0);
+    let group = |name: &str, factor: f32, now: f32| omsi_map::ailists::UnschedGroup {
+        name: name.into(),
+        factor,
+        densities: vec![(0, vec![(0.0, now)])],
+    };
+    let random = RandomTypes {
+        types: (0..2)
+            .map(|g| (f.ty.clone(), 1.0, LaneKind::Street, g))
+            .collect(),
+        groups: vec![group("cars", 0.6, 2.0), group("vans", 0.1, 1.0)],
+        group_curves: true,
+        group_uvg: vec![Some(0), Some(1)],
+        uvg_defaults: vec![1, 0],
+    };
+    let t = TrafficSim::assemble(
+        &f.dir,
+        net,
+        random,
+        Vec::new(),
+        HashMap::new(),
+        (Vec::new(), Vec::new()),
+        Vec::new(),
+        (0.5, 0),
+        0,
+    );
+    let groups = t.street_groups();
+    let cars: Vec<f32> = (0..5).map(|l| t.lane_cars(l, &groups)).collect();
+    for (got, want) in cars.iter().zip([0.65, 0.45, 0.0, 0.0, 0.0]) {
+        assert!((got - want).abs() < 1e-4, "{cars:?}");
+    }
+}
+
+#[test]
 fn the_ai_paints_are_drawn_from_every_scheme_of_the_type() {
     let mut seen = std::collections::HashSet::new();
     for h in 0..200u64 {

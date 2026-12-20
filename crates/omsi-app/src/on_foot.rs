@@ -793,6 +793,7 @@ impl App {
             let _ = f;
         }
         let mut p = self.player.take().unwrap();
+        self.session.duty = None;
         if let (Some(a), Some(mut ss)) = (self.sound.audio.as_ref(), p.sounds.take()) {
             ss.stop_all(a);
         }

@@ -242,12 +242,12 @@ impl Renderer {
             .unwrap_or(width as f32 / height.max(1) as f32);
         let cam_rel = (camera.position - ro).as_vec3();
         let grid = self.prepare_lights(scene, cam_rel);
+        let sections = sections_from(camera.position, lighting.inside, &lighting.puddle_parts);
         self.prepare_coronas(
             scene,
             lighting.night,
-            lighting
-                .inside
-                .as_ref()
+            sections
+                .first()
                 .filter(|v| point_in_vehicle_box(camera.position, v)),
         );
         // (the mirrors draw no smoke, see `encode_main_late`)
@@ -417,8 +417,8 @@ impl Renderer {
             self.queue
                 .write_buffer(&self.sky.vanilla_sky_buf, 0, bytemuck::bytes_of(&u));
         }
-        let parts =
-            [0, 1].map(|i| part_box(lighting.puddle_parts.get(i), ro, lighting.inside.is_some()));
+        let sections = sections_from(camera.position, lighting.inside, &lighting.puddle_parts);
+        let parts = [1, 2].map(|i| part_box(sections.get(i), ro));
         let cu = CameraUniform {
             post: [
                 0.0,
@@ -507,14 +507,14 @@ impl Renderer {
                 SHADOW_RANGE,
                 lighting.wetness.clamp(0.0, 1.0),
             ],
-            inside_a: match lighting.inside {
+            inside_a: match sections.first().copied() {
                 Some((o, h, _)) => {
                     let r = (o - ro).as_vec3();
                     [r.x, r.y, r.z, (h as f32).to_radians().sin()]
                 }
                 None => [0.0; 4],
             },
-            inside_b: match lighting.inside {
+            inside_b: match sections.first().copied() {
                 Some((_, h, bb)) => [
                     (h as f32).to_radians().cos(),
                     bb[0] * 0.5,
@@ -523,7 +523,7 @@ impl Renderer {
                 ],
                 None => [1.0, 0.0, 0.0, 0.0],
             },
-            inside_c: match lighting.inside {
+            inside_c: match sections.first().copied() {
                 Some(v @ (_, _, bb)) => {
                     let block = !f.env.no_own_vehicle_lamp_block
                         && point_in_vehicle_box(camera.position, &v);
@@ -595,7 +595,7 @@ impl Renderer {
 }
 
 /// A section coupled behind the player's vehicle as the camera uniform's `inside2_*` and `inside3_*`.
-fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3, inside: bool) -> [[f32; 4]; 3] {
+fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3) -> [[f32; 4]; 3] {
     match part {
         Some((o, h, bb)) => {
             let r = (*o - ro).as_vec3();
@@ -603,7 +603,7 @@ fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3, inside: bool) -> [
             [
                 [r.x, r.y, r.z, s],
                 [c, bb[0] * 0.5, bb[1] * 0.5, bb[2] * 0.5],
-                [bb[3], bb[4], bb[5], if inside { 1.0 } else { 0.0 }],
+                [bb[3], bb[4], bb[5], 1.0],
             ]
         }
         None => [[0.0; 4], [1.0, 0.0, 0.0, 0.0], [0.0; 4]],

@@ -635,6 +635,8 @@ _version: 2
   en: "Traffic"
 "Surroundings":
   en: "Surroundings"
+"Random cars":
+  en: "Random cars"
 "Timetable vehicles":
   en: "Timetable vehicles"
 "At most 10":
@@ -643,18 +645,18 @@ _version: 2
   en: "At most 25"
 "At most 50":
   en: "At most 50"
+"Schedule priority":
+  en: "Schedule priority"
+"1 (main lines only)":
+  en: "1 (main lines only)"
+"4 (all lines)":
+  en: "4 (all lines)"
 "Parked cars":
   en: "Parked cars"
+"Reduced AI list":
+  en: "Reduced AI list"
 "Timetable buses ahead of time wait only at timed stops":
   en: "Timetable buses ahead of time wait only at timed stops"
-"Every space":
-  en: "Every space"
-"At most 35":
-  en: "At most 35"
-"At most 100":
-  en: "At most 100"
-"At most 250":
-  en: "At most 250"
 "Start at the real time":
   en: "Start at the real time"
 "Start on today's date":
