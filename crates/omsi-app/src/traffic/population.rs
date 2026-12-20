@@ -492,9 +492,7 @@ impl Traffic {
             .net
             .lanes_starting_near(center, self.sim.spawn_radius)
             .into_iter()
-            .filter(|&i| {
-                (self.sim.net.lanes[i].start() - center).length() < self.sim.spawn_radius
-            })
+            .filter(|&i| (self.sim.net.lanes[i].start() - center).length() < self.sim.spawn_radius)
             .map(|i| self.sim.lane_cars(i, &groups))
             .sum();
         let wanted = around * self.sim.target as f32 / omsi_sim::ai_traffic::density::NORMAL_TARGET;
