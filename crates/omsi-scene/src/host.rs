@@ -101,6 +101,8 @@ impl SceneSettings {
 pub struct OpenSettings {
     /// Parked AI cars at most (`ai_max_parked`: 0 no limit, -1 none).
     pub max_parked: i64,
+    /// `[useLowAIList]`: the maps' `ailists_#low.cfg`.
+    pub reduced_ai_list: bool,
 }
 
 // (an install-once hook: the game's settings file is the process's, read when a world opens)

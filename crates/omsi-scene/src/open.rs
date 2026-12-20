@@ -95,7 +95,11 @@ impl World {
         }
         let chrono_dirs = omsi_map::active_chrono_dirs(&map_dir, date);
         // AI lists: the map's plus the chrono updates; depot entries filtered by validity date
-        let mut ailists = omsi_map::ailists::ailists_with_chrono(&map_dir, &chrono_dirs);
+        let mut ailists = omsi_map::ailists::ailists_with_chrono_of(
+            &map_dir,
+            &chrono_dirs,
+            super::host::open_settings().reduced_ai_list,
+        );
         let mut ticket_pack = global.ticket_pack.clone();
         for c in &chrono_dirs {
             if let Some(cfg) = Some(omsi_cfg::resolve_path(c, "Chrono.cfg"))

@@ -349,6 +349,7 @@ struct SettingsPage: View {
             SettingSelect(label: "Schedule priority", key: "ai_priority_scheduled", options: [("1", "1 (main lines only)"), ("2", "2"), ("3", "3"), ("4", "4 (all lines)")], fallback: "4")
             SettingSelect(label: "Parked cars", key: "ai_max_parked", options: [("-1", "None"), ("0", "Every space"), ("35", "At most 35"), ("100", "At most 100"), ("250", "At most 250")], fallback: "0")
             SettingSelect(label: "People at once", key: "ai_max_humans", options: [("50", "50"), ("100", "100"), ("200", "200"), ("400", "400"), ("720", "720"), ("1000", "1000")], fallback: "200")
+            SettingToggle(label: "Reduced AI list", key: "ai_reduced_list")
             SettingToggle(label: "Timetable buses ahead of time wait only at timed stops", key: "ai_wait_timed_stops_only")
         }
     }
