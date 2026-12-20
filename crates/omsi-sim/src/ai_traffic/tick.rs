@@ -1505,6 +1505,16 @@ impl TrafficSim {
             .passing
             .filter(|p| p.creep && !p.aborted && car.state.odometer < p.block + CREEP_PAST)
             .map(|_| PULL_OUT_ACCEL);
+        let room = stop_at
+            .map(|x| x - car.state.front - 1.0)
+            .into_iter()
+            .chain(
+                lead_now
+                    .filter(|l| l.speed < 0.5)
+                    .map(|l| l.gap - car.state.min_gap - 1.0),
+            )
+            .fold(f32::MAX, f32::min);
+        lateral::end_change_within(&mut car.state, room);
         let (speed_before, lane_now, s_now) = (car.state.speed, car.state.lane, car.state.s);
         if debug && car.stopped > 30.0 {
             car.holding = Some(format!(
