@@ -23,6 +23,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   almost every drop on the glass sat still before, at any speed.
 - **The driver's window and door are moved by hand, as in OMSI 2**: a click on a control that is dragged no longer runs
   it all the way to its other end; hold the left button and move it, and it stays where it is let go.
+- **The right of way at junctions as in OMSI 2**: a vehicle of the traffic asks for its way through a junction 50 m, or
+  five seconds, before it, and those with a lower priority wait for it; it no longer stops at the line because the road beyond
+  is full, nor lets others in out of courtesy. An ambulance is let through also by those who had asked before it.
 - **Schedule priority, as in OMSI 2**: a new setting, 1 to 4. The AI drives only the timetable lines whose priority in
   the map is not above it; the value is taken over from OMSI 2's options. At 4, the default, every line runs as before.
 - **The traffic options are sliders, as in OMSI 2**: the amount of traffic, the most cars, timetable vehicles and people,
@@ -35,6 +38,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
+- **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
+  car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
+  one that starts right at its end, as in OMSI 2.
 - **Waves on the water, as in OMSI 2**: the water of every map was a flat, see-through sheet whose reflection stretched
   and slid about as the camera turned. It now has the map's waves (`water_bump.bmp`), which move, and reflects the sky
   the way OMSI 2 does.

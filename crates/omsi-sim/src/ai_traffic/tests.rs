@@ -301,7 +301,7 @@ mod mirror_light_tests {
 
 #[cfg(test)]
 mod junction_arrival_tests {
-    use super::{crossing_arrival, queued_exit_vehicle};
+    use super::crossing_arrival;
     use crate::traffic::AiState;
 
     #[test]
@@ -353,40 +353,6 @@ mod junction_arrival_tests {
         assert_eq!(crossing_arrival(&st, 10.0, false, true, false), f32::MAX);
         assert!(crossing_arrival(&st, 10.0, true, false, false) < 5.0);
         assert_eq!(crossing_arrival(&st, 10.0, false, false, false), 5.0);
-    }
-
-    #[test]
-    fn a_queue_on_a_short_lane_after_the_exit_keeps_the_junction_clear() {
-        // Lanes 20 and 21 are two short pieces immediately beyond the crossing. The first
-        // is empty; a car whose rear is 1 m into the second leaves only 3 m beyond the exit.
-        let way = [(10, -20.0), (20, 5.0), (21, 7.0), (22, 10.0), (23, 40.0)];
-        assert_eq!(
-            queued_exit_vehicle(&way, (20, 5.0), 8.0, [(21, 1.0, 0.0)]),
-            Some((3.0, 0.0, 21))
-        );
-    }
-
-    #[test]
-    fn traffic_beyond_the_space_the_car_needs_does_not_close_the_exit() {
-        let way = [(10, -20.0), (20, 5.0), (21, 7.0), (22, 10.0), (23, 40.0)];
-        assert_eq!(
-            queued_exit_vehicle(&way, (20, 5.0), 8.0, [(22, 5.0, 0.0), (23, 0.0, 0.0)]),
-            None
-        );
-    }
-
-    #[test]
-    fn the_nearest_vehicle_across_exit_pieces_wins() {
-        let way = [(10, -20.0), (20, 5.0), (21, 7.0), (22, 10.0)];
-        assert_eq!(
-            queued_exit_vehicle(
-                &way,
-                (20, 5.0),
-                10.0,
-                [(21, 4.0, 1.0), (20, 5.0, 0.5), (22, -1.0, 0.0)]
-            ),
-            Some((4.0, 0.0, 22))
-        );
     }
 }
 
@@ -724,7 +690,6 @@ mod way_user_tests {
                 false,
                 false,
                 (true, false),
-                1.0
             )
             .0,
             Verdict::Ruled
@@ -741,7 +706,6 @@ mod way_user_tests {
                 false,
                 false,
                 (false, false),
-                1.0
             )
             .0,
             Verdict::Free
@@ -757,7 +721,6 @@ mod way_user_tests {
                 true,
                 false,
                 (true, false),
-                1.0
             )
             .0,
             Verdict::Free
@@ -775,7 +738,6 @@ mod way_user_tests {
                 false,
                 false,
                 (true, false),
-                1.0
             )
             .0,
             Verdict::Free
@@ -792,7 +754,6 @@ mod way_user_tests {
                 false,
                 false,
                 (true, false),
-                1.0
             )
             .0,
             Verdict::Free
@@ -810,7 +771,6 @@ mod way_user_tests {
                 false,
                 false,
                 (false, false),
-                1.0
             )
             .0,
             Verdict::Hard
@@ -828,7 +788,6 @@ mod way_user_tests {
                 false,
                 false,
                 (false, false),
-                1.0
             )
             .0,
             Verdict::Hard
@@ -846,7 +805,6 @@ mod way_user_tests {
                 false,
                 false,
                 (true, false),
-                1.0
             )
             .0,
             Verdict::Free

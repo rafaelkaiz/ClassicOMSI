@@ -438,7 +438,7 @@ fn a_timetable_bus_with_traffic_priority_has_no_active_drive() {
 }
 
 #[test]
-fn it_cannot_force_its_way_into_a_full_exit() {
+fn it_stands_behind_the_queue_on_a_full_exit() {
     let f = Fixture::new();
     let mut t = sim(&f, crossroads(14.0), 0);
     let front = car(&mut t, &f, 8, 10.0, 2, 0.0);
@@ -452,8 +452,8 @@ fn it_cannot_force_its_way_into_a_full_exit() {
     }
     let c = get(&t, e);
     assert!(
-        c.state.lane == 0 && c.state.speed < 0.1,
-        "it went into the junction it could not leave (lane {} s {:.1})",
+        c.state.lane == 4 && c.state.speed < 0.1,
+        "it does not stand behind the queue (lane {} s {:.1})",
         c.state.lane,
         c.state.s
     );
