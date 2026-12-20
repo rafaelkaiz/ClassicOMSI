@@ -86,6 +86,9 @@ impl App {
             }
             return;
         }
+        if self.session.on_foot.is_some() && !matches!(c, Command::Action { down: false, .. }) {
+            return;
+        }
         if let Command::Indicator(v @ 1..=3) = c {
             self.blinker(v);
             return;

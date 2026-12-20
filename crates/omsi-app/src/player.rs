@@ -238,6 +238,8 @@ pub(crate) struct Player {
     pub(crate) held_repeat: HeldRepeat,
     /// The held pedal and wheel keys told every frame (see [`engine_key::EngineRepeat`]).
     pub(crate) engine_repeat: engine_key::EngineRepeat,
+    /// The driver is out of the seat: the pedals, the wheel and the keys do nothing.
+    pub(crate) unattended: bool,
     /// Where the driver's head is thrown by the bus's accelerations (vehicle frame, m):
     /// OMSI's `[driverview_moving]`.
     pub(crate) head: Vec3,
@@ -969,6 +971,9 @@ impl Player {
 
     /// Handle a key: engine actions change the axes, everything else fires script triggers.
     pub(crate) fn key(&mut self, scan: i32, modifiers: i32, pressed: bool) {
+        if self.unattended && (pressed || !self.held_keys.contains_key(&scan)) {
+            return;
+        }
         // (the held keyboard.cfg entries among them: a pedal or wheel one is told every
         // frame by `engine_key`, the others by `held_repeat`)
         let mut held = Vec::new();
@@ -1322,8 +1327,14 @@ impl Player {
         inside: bool,
         listener_follows_bus: bool,
         traction: f32,
-        allow_physical_wheel: bool,
+        at_wheel: bool,
     ) {
+        self.unattended = !at_wheel;
+        if self.unattended {
+            self.release_engine_keys();
+            self.cruise = None;
+            self.analog = Default::default();
+        }
         self.tick_startup(dt);
         // (the script's trigger only, as Omsi.exe calls it: no alias, no log line a frame)
         for name in self.held_repeat.due() {
@@ -1335,6 +1346,9 @@ impl Player {
         self.axes.speed_kmh = self.vehicle.physics.velocity_kmh();
         self.axes.lock_curvature = self.vehicle.ty.def.inv_min_turn_radius;
         self.axes.update(dt);
+        if self.unattended {
+            self.axes.steering = self.vehicle.physics.controls.steering;
+        }
         let a = self.analog;
         // a throttle pedal takes off a brake the keys hold (`pedal_hold`), as the throttle
         // key does: a brake tapped on the keys or a wheel's button stayed on under the
@@ -1362,7 +1376,7 @@ impl Player {
         }
         // Use the same input arbitration for the controls and the cab animation.
         let analog_steering = a.steering.filter(|s| analog_steers(*s, self.axes.steering));
-        let mut wheel = if allow_physical_wheel {
+        let mut wheel = if at_wheel {
             analog_steering.and(a.physical_wheel)
         } else {
             None

@@ -136,3 +136,63 @@ fn the_brake_and_steering_keys_of_the_stock_file_are_told_every_frame() {
     assert_eq!(p.vehicle.var("lefts"), Some(2.0));
     assert!(p.axes.brake_key && p.axes.left_key);
 }
+
+#[test]
+fn nothing_drives_the_bus_with_the_driver_out_of_the_seat() {
+    let mut p = notching_player();
+    let frame = |p: &mut Player, at_wheel: bool| {
+        p.analog = crate::controllers::Analog {
+            throttle: Some(0.8),
+            steering: Some(0.5),
+            ..Default::default()
+        };
+        p.tick(1.0 / 60.0, None, true, false, 0.0, at_wheel);
+        let c = p.vehicle.physics.controls;
+        (c.throttle, c.steering)
+    };
+    p.key(72, 0, true);
+    assert_eq!(frame(&mut p, true), (0.8, 0.5));
+    p.vehicle.physics.controls.steering = 0.3;
+    for _ in 0..60 {
+        frame(&mut p, false);
+    }
+    assert_eq!(
+        frame(&mut p, false),
+        (0.0, 0.3),
+        "the wheel stays as it was left"
+    );
+    assert_eq!(p.vehicle.var("offs"), Some(1.0), "the key was let go");
+    let notch = p.vehicle.var("notch");
+    p.key(72, 0, true);
+    p.engine_key(omsi_sim::EngineAction::SteeringLeft, true);
+    assert_eq!(frame(&mut p, false), (0.0, 0.3));
+    assert_eq!(p.vehicle.var("notch"), notch);
+    assert!(!p.axes.throttle_key && !p.axes.left_key);
+    assert_eq!(frame(&mut p, true), (0.8, 0.5));
+}
+
+#[test]
+fn the_bus_keys_do_nothing_with_the_driver_out_of_the_seat() {
+    let vehicle = crate::schedule::tests::script_test_vehicle(
+        "{trigger:horn}\n1 (S.L.horn)\n{end}\n{trigger:horn_off}\n0 (S.L.horn)\n{end}\n",
+        "horn\n",
+        "",
+    );
+    let binding = omsi_content::KeyBinding {
+        action: "horn".into(),
+        scan_code: 35,
+        modifier: 0,
+    };
+    let mut p = crate::spawn::test_player(vehicle, vec![binding]);
+    p.key(35, 0, true);
+    assert_eq!(p.vehicle.var("horn"), Some(1.0));
+    p.tick(1.0 / 60.0, None, true, false, 0.0, true);
+    p.unattended = true;
+    p.key(35, 0, false);
+    assert_eq!(p.vehicle.var("horn"), Some(0.0), "a held key still lets go");
+    p.key(35, 0, true);
+    assert_eq!(p.vehicle.var("horn"), Some(0.0));
+    p.unattended = false;
+    p.key(35, 0, true);
+    assert_eq!(p.vehicle.var("horn"), Some(1.0));
+}

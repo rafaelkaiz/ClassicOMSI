@@ -475,6 +475,9 @@ impl App {
                 p.axes.brake = 0.0;
             }
             for (name, down) in actions {
+                if down && p.unattended {
+                    continue;
+                }
                 if !down || (self.menus.game_menu.is_none() && self.menus.chooser.is_none()) {
                     let was_interlocked = omsi_sim::input::is_stop_brake_interlocked(&p.vehicle);
                     // a button on a pedal (the clutch, a throttle or brake button) works the

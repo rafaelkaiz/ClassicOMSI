@@ -506,10 +506,10 @@ impl App {
                 .filter(|o| not_own(&own, o))
                 .collect()
         };
+        self.release_vehicle_keys();
         let Some(p) = self.player.as_mut() else {
             return;
         };
-        p.release_engine_keys();
         // the people's animation carries the walker: without passengers, a crowd of one
         if self.session.humans.is_none() {
             let mut h = crate::humans::Humans::new(&self.args.root, &mut self.gfx.sim_view.people);
