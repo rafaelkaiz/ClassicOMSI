@@ -635,6 +635,14 @@ impl AiState {
         plan
     }
 
+    /// Does the route go on beside the way this lane leads into, though the car never got over
+    /// to the lane it leaves from?
+    pub fn route_goes_on_beside(&self, net: &Network) -> bool {
+        self.planned_next.is_some_and(|next| {
+            !self.route.is_empty() && beside_successor(net, self.lane, next).is_some()
+        })
+    }
+
     /// Decide the way on: the lane after the current one and enough lanes after it to
     /// cover `PLAN_AHEAD` metres (a timetable route simply is that plan).
     pub fn plan_next(&mut self, net: &Network) {
@@ -1431,6 +1439,11 @@ impl AiState {
                 self.route_index = (from..(from + 6).min(self.route.len()))
                     .find(|&k| self.route[k] == next)
                     .unwrap_or(from);
+                // (its offset counts from the route's lane behind it as well, or the rear axle
+                // followed a way as far out on the other side)
+                if side_step.is_some() && self.route_index > from {
+                    self.prev_lane = Some(self.route[self.route_index - 1]);
+                }
             }
             self.plan_next(net);
         }
@@ -1452,7 +1465,7 @@ fn beside_successor(net: &Network, lane: usize, next: usize) -> Option<f32> {
     let right = DVec3::new(h.cos() as f64, -h.sin() as f64, 0.0);
     from.next.iter().map(|&n| &net.lanes[n]).find(|n| {
         let d = (to.start() - n.start()).truncate().length();
-        d < 5.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
+        d < 8.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
     })?;
     Some((from.end() - to.start()).dot(right) as f32)
 }

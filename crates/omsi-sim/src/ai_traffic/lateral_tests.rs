@@ -526,6 +526,36 @@ fn route_fork() -> Network {
     net_of(lanes, &[(0, 2)])
 }
 
+/// A bus that came to the end of its lane without getting over, a car standing beside it for
+/// good: it drives on and gets onto its route past the joint.
+#[test]
+fn a_bus_at_the_end_of_its_lane_gets_onto_its_route_past_the_joint() {
+    let f = Fixture::new();
+    let lanes = vec![
+        street(0.0, 0.0, 0.0, 100.0),
+        street(3.0, 0.0, 0.0, 100.0),
+        street(3.0, 100.0, 0.0, 400.0),
+        street(0.0, 100.0, 0.0, 150.0),
+    ];
+    let mut t = traffic(&f, net_of(lanes, &[(0, 1)]));
+    let me = add_car(&mut t, &f, 0, 99.0, 0x707, Some(0.0));
+    set_route(&mut t, me, vec![0, 1, 2], 99.0);
+    let beside = add_car(&mut t, &f, 1, 97.0, 0x900, Some(0.0));
+    for _ in 0..(60.0 / DT) as usize {
+        let c = car_mut(&mut t, beside);
+        c.state.speed = 0.0;
+        c.state.max_speed_kmh = 0.0;
+        t.tick(DT, None);
+        assert!(any_overlap(&t, 0.1).is_none());
+        let c = car(&t, me).expect("on the road");
+        if c.state.lane == 2 && c.state.s > 40.0 {
+            assert!(c.state.lateral.abs() < 0.1);
+            return;
+        }
+    }
+    panic!("it never got onto its route");
+}
+
 /// Four lanes side by side, the route going from the first over to the last and on: the cars
 /// coming in at the start of those lanes, behind the bus, are never ahead of it.
 #[test]
