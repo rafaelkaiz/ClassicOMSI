@@ -1808,6 +1808,7 @@ fn a_crossing_far_over_the_ground_is_draped_by_its_height_field() {
         lanes: Mutex::new(Vec::new()),
         street_points: Vec::new(),
         sound_lines: Vec::new(),
+        islands: Vec::new(),
         objects: vec![StagedObject {
             ot: ot.clone(),
             id: 1,
@@ -2014,6 +2015,7 @@ fn scenery_mouseevent_hit_and_trigger() {
         collision_materials: Vec::new(),
         paint: false,
         collision_shape: Default::default(),
+        beside: Default::default(),
     });
 
     world.scripted.lock().push(ScriptedObject {
@@ -2108,6 +2110,7 @@ fn every_object_a_scenery_step_shows_finds_its_view_behind_a_silenced_one() {
         collision_materials: Vec::new(),
         paint: false,
         collision_shape: Default::default(),
+        beside: Default::default(),
     });
     let mut set = ScriptedSet::default();
     for (map_id, x) in [

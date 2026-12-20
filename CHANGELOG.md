@@ -35,9 +35,14 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
+- **Waves on the water, as in OMSI 2**: the water of every map was a flat, see-through sheet whose reflection stretched
+  and slid about as the camera turned. It now has the map's waves (`water_bump.bmp`), which move, and reflects the sky
+  the way OMSI 2 does.
 - **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
   people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
   takes as many as that and the hour give, and nobody appears on a crossing.
+- **The AI's buses pull right up to the kerb, as in OMSI 2**: they never left their lane at a stop, so where the stop has
+  a bay beside it (the Altstädter Ring at Rathaus Spandau) they stood metres away and the passengers boarded from the road.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
 - **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
@@ -53,6 +58,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
   are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as
   "Maximum cars" and is taken over from its options; it was ignored.
+- **The traffic steers clear of traffic islands and thin posts**: cars drove over the islands of London and through posts
+  that are not solid; they now move over within their lane where there is room, and never stop for them. The traffic sees
+  the scenery without a bus of the player's as well.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`

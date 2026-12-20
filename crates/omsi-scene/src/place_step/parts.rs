@@ -290,7 +290,8 @@ pub(super) fn place_water(
 /// 3 (t, t)). It is split along the diagonal from corner 0 to corner 3, as Omsi.exe's
 /// index buffer (0x7abf2c: 0 3 1, 0 2 3; here wound the other way round for our
 /// counter-clockwise front faces). On a sloping water surface the other diagonal gives
-/// the middle another height: Tettau's water rose into the road.
+/// the middle another height: Tettau's water rose into the road. The waves repeat fifteen
+/// times along a tile (0x7abe90).
 fn water_quad(h: [f32; 4], t: f32) -> MeshData {
     let mut wm = MeshData::default();
     for (i, (x, y)) in [(0.0, 0.0), (t, 0.0), (0.0, t), (t, t)]
@@ -299,7 +300,7 @@ fn water_quad(h: [f32; 4], t: f32) -> MeshData {
     {
         wm.positions.push(glam::Vec3::new(x, y, h[i]));
         wm.normals.push(glam::Vec3::Z);
-        wm.uvs.push(glam::Vec2::new(x / 40.0, y / 40.0));
+        wm.uvs.push(glam::Vec2::new(x, y) * (15.0 / t));
     }
     wm.indices.extend_from_slice(&[0, 1, 3, 0, 3, 2]);
     wm.ranges.push((0, 6, 0));
@@ -347,6 +348,13 @@ pub(super) fn log_place_step(
 #[cfg(test)]
 mod tests {
     use super::water_quad;
+
+    #[test]
+    fn the_waves_repeat_fifteen_times_along_a_tile() {
+        let q = water_quad([0.0; 4], 300.0);
+        assert_eq!(q.uvs[0], glam::Vec2::ZERO);
+        assert!((q.uvs[3] - glam::Vec2::splat(15.0)).length() < 1e-4);
+    }
 
     #[test]
     fn water_quad_splits_from_corner_0_to_corner_3() {
