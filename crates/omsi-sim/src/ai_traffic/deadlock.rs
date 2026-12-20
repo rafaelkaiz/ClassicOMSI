@@ -11,9 +11,9 @@
 //! - they all stand and only give way to each other by the rules (four cars at a junction
 //!   where everybody has somebody on the right): after `YIELD_CYCLE_WAIT` the one that has
 //!   waited longest is let go by the rules for `YIELD_PASS` (it still waits for bodies,
-//!   people, lights and a full exit), as drivers sort it out by hand signals;
+//!   people and lights), as drivers sort it out by hand signals;
 //! - they all stand, nobody's body is in anybody's way, and the right of way or a claim
-//!   holds some of them while the others follow them or wait for room on their exit: after
+//!   holds some of them while the others follow them: after
 //!   `YIELD_CYCLE_WAIT` the claims are let go but the longest waiter's, and he is let go
 //!   by the rules (`Circle::Tangled`);
 //! - otherwise the road is physically full: nobody is forced through anybody.
@@ -33,11 +33,6 @@ pub enum Hold {
     Claim,
     /// It has the right of way.
     Rule,
-    /// It waits at its line, and this car (with the right of way) lets it in.
-    Courtesy,
-    /// It is the last of the queue on this car's exit, or ahead on the way with no room
-    /// behind it beyond the junction.
-    Exit,
     /// It is the car ahead.
     Lead,
 }
@@ -52,12 +47,9 @@ pub const YIELD_PASS: f32 = 12.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Circle {
     Legal,
-    /// One of them lets another in that waits, in the end, for it.
-    Courtesy,
     StaleClaims,
     Yielding,
-    /// The right of way or claims hold some of them, the others follow them or wait for
-    /// room on an exit; no body is in anybody's way.
+    /// The right of way or claims hold some of them, the others follow them; no body is in anybody's way.
     Tangled,
     Full,
 }
@@ -125,8 +117,6 @@ pub fn circles(edges: &[Vec<usize>]) -> Vec<Vec<usize>> {
 pub fn classify(red: bool, all_standing: bool, holds: &[Hold]) -> Circle {
     if red {
         Circle::Legal
-    } else if holds.contains(&Hold::Courtesy) {
-        Circle::Courtesy
     } else if !holds.is_empty() && holds.iter().all(|h| *h == Hold::Claim) {
         Circle::StaleClaims
     } else if all_standing && !holds.is_empty() && holds.iter().all(|h| *h == Hold::Rule) {
@@ -221,7 +211,6 @@ impl TrafficSim {
                     for &k in &part {
                         if Some(k) != keep {
                             self.cars[k].reserved.clear();
-                            self.cars[k].exit_claim = None;
                         }
                     }
                     if debug {
@@ -266,16 +255,14 @@ impl TrafficSim {
                     {
                         continue;
                     }
-                    // of those the rules or a claim hold, the one that has waited longest (not
-                    // one a full exit holds as well: let go by the rules, it would still stand)
+                    // of those the rules or a claim hold, the one that has waited longest
                     let held: Vec<(usize, f32, u64)> = part
                         .iter()
                         .filter(|&&k| {
-                            !self.cars[k].exit_wait
-                                && kinds[k].iter().any(|e| {
-                                    matches!(e.1, Hold::Rule | Hold::Claim)
-                                        && part.binary_search(&e.0).is_ok()
-                                })
+                            kinds[k].iter().any(|e| {
+                                matches!(e.1, Hold::Rule | Hold::Claim)
+                                    && part.binary_search(&e.0).is_ok()
+                            })
                         })
                         .map(|&k| (k, self.cars[k].state.yield_time, self.cars[k].id))
                         .collect();
@@ -285,7 +272,6 @@ impl TrafficSim {
                     for &k in &part {
                         if k != go {
                             self.cars[k].reserved.clear();
-                            self.cars[k].exit_claim = None;
                         }
                     }
                     self.cars[go].yield_pass = self.time + YIELD_PASS;
@@ -296,28 +282,6 @@ impl TrafficSim {
                             members.iter().map(|m| m.2).collect::<Vec<_>>(),
                             self.cars[go].id
                         );
-                    }
-                }
-                Circle::Courtesy => {
-                    // Letting somebody in is a favour, never owed: a driver who lets in a
-                    // car that waits, round the circle, for him takes his right of way back
-                    // (the queue behind him held the room on the exit the other car waited
-                    // for, Grundorf at 17:00). Bodies, lights and a full exit still hold him.
-                    for &k in &part {
-                        if kinds[k]
-                            .iter()
-                            .any(|e| e.1 == Hold::Courtesy && part.binary_search(&e.0).is_ok())
-                        {
-                            self.cars[k].yield_pass = self.time + YIELD_PASS;
-                            if debug {
-                                log::info!(
-                                    "t={:.1}: car {} lets in a car that waits for it in turn ({:?}): it goes",
-                                    self.time,
-                                    self.cars[k].id,
-                                    members.iter().map(|m| m.2).collect::<Vec<_>>()
-                                );
-                            }
-                        }
                     }
                 }
                 Circle::Legal | Circle::Full => {}
@@ -363,16 +327,10 @@ mod tests {
         assert_eq!(classify(false, true, &[Rule, Body]), Circle::Full);
         // a claim or the right of way held against cars that follow, no body in the way
         assert_eq!(classify(false, true, &[Claim, Lead]), Circle::Tangled);
-        assert_eq!(classify(false, true, &[Rule, Lead, Exit]), Circle::Tangled);
+        assert_eq!(classify(false, true, &[Rule, Lead, Lead]), Circle::Tangled);
         assert_eq!(classify(false, false, &[Rule, Lead]), Circle::Full);
-        // nothing but following and full exits: the road is full
-        assert_eq!(classify(false, true, &[Lead, Exit, Lead]), Circle::Full);
-        // a queue waiting behind a driver who lets in a car that waits for the queue
-        assert_eq!(
-            classify(false, true, &[Lead, Lead, Courtesy, Exit]),
-            Circle::Courtesy
-        );
-        assert_eq!(classify(true, true, &[Lead, Courtesy, Exit]), Circle::Legal);
+        // nothing but following: the road is full
+        assert_eq!(classify(false, true, &[Lead, Lead, Lead]), Circle::Full);
     }
 
     #[test]
