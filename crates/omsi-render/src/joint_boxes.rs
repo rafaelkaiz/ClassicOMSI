@@ -53,9 +53,41 @@ pub fn reach_joints(front: &mut Option<PartBox>, parts: &mut [PartBox]) {
     }
 }
 
+/// The sections of the player's vehicle, the one with the eye in it first.
+pub(crate) fn sections_from(
+    eye: DVec3,
+    front: Option<PartBox>,
+    parts: &[PartBox],
+) -> Vec<PartBox> {
+    let Some(front) = front else {
+        return Vec::new();
+    };
+    let mut all = vec![front];
+    all.extend_from_slice(parts);
+    if let Some(i) = all.iter().position(|b| crate::point_in_vehicle_box(eye, b)) {
+        all.swap(0, i);
+    }
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_section_with_the_eye_comes_first() {
+        let front = (DVec3::ZERO, 0.0, [2.5, 10.0, 3.0, 0.0, 0.0, 1.5]);
+        let rear = (
+            DVec3::new(0.0, -12.0, 0.0),
+            0.0,
+            [2.5, 8.0, 3.0, 0.0, 0.0, 1.5],
+        );
+        let first = |y: f64| sections_from(DVec3::new(0.0, y, 1.5), Some(front), &[rear])[0].0.y;
+        assert_eq!(first(2.0), 0.0);
+        assert_eq!(first(-12.0), -12.0);
+        assert_eq!(first(30.0), 0.0);
+        assert!(sections_from(DVec3::ZERO, None, &[rear]).is_empty());
+    }
 
     fn inside(b: &PartBox, x: f64, y: f64) -> bool {
         let q = to_model(b, DVec2::new(x, y));
