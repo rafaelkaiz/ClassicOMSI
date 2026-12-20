@@ -28,6 +28,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
+  people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
+  takes as many as that and the hour give, and nobody appears on a crossing.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
 - **The view from the rear section of an articulated bus**: with the camera in the rear section or the bellows, the
