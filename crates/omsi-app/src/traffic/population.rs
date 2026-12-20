@@ -484,36 +484,24 @@ impl Traffic {
         }
         // aircraft: a few on the flight paths, independent of the street target
         let has_air = self.sim.types.iter().any(|t| t.2 == LaneKind::Air);
-        // the map's traffic density by hour (and group) scales the street traffic ...
-        let density = self.street_density();
-        // ... and so does how much road there is around: the same number of cars looks
-        // empty on a six-lane Berlin junction and crowded on a village lane, so the count
-        // asked for is per a neighbourhood of about 250 lanes; and as Omsi spawns on each
-        // path at a rate of its [rule] trafficdensity, paths of low density bring fewer cars
-        // and those of density 0 (or kept clear of cars) none
-        let near_density: Vec<f32> = self
+        // the map says how many cars each path around carries at this hour, the options how
+        // many there may be
+        let groups = self.sim.street_groups();
+        let around: f32 = self
             .sim
             .net
             .lanes_starting_near(center, self.sim.spawn_radius)
             .into_iter()
-            .map(|i| &self.sim.net.lanes[i])
-            .filter(|l| {
-                l.kind == LaneKind::Street
-                    && l.points
-                        .first()
-                        .map(|p| (*p - center).length() < self.sim.spawn_radius)
-                        .unwrap_or(false)
+            .filter(|&i| {
+                (self.sim.net.lanes[i].start() - center).length() < self.sim.spawn_radius
             })
-            .map(|l| {
-                if l.no_cars {
-                    0.0
-                } else {
-                    l.density.clamp(0.0, 4.0)
-                }
-            })
-            .collect();
-        let street_target =
-            (self.sim.target as f32 * density * road_scale(&near_density)).round() as usize;
+            .map(|i| self.sim.lane_cars(i, &groups))
+            .sum();
+        let wanted = around * self.sim.target as f32 / omsi_sim::ai_traffic::density::NORMAL_TARGET;
+        let street_target = match self.sim.max_random {
+            None => wanted.round() as usize,
+            Some(most) => (wanted.round() as usize).min(most as usize),
+        };
         // the cars that come into range again, where they have got to
         self.wake_dormant(world, center, street_target);
         // the whole map's population: as dense as around the player, on every street the
@@ -576,6 +564,7 @@ impl Traffic {
             .map(|(i, a, b)| (i, a.max(3.0), b.min(self.sim.net.lanes[i].length() - 3.0)))
             .filter(|&(_, a, b)| b > a)
             .collect();
+        let groups = self.sim.street_groups();
         // candidate lanes of this kind near the centre
         let pick = |through: bool| -> Vec<(usize, f32, f32, f32)> {
             nearby
@@ -598,10 +587,16 @@ impl Traffic {
                             .map(|r| *r >= omsi_sim::traffic::DEAD_END)
                             .unwrap_or(true)
                 })
-                // as many cars on a lane as metres of it in range (times its density):
-                // counted per lane, the many short lanes of a junction drew the cars into the
-                // town's tangles and left the long roads between them empty
-                .map(|(i, l, a, b)| (i, a, b, (b - a) * l.density.clamp(0.05, 4.0)))
+                // as many cars on a lane as the map gives it, by the part of it in range
+                .map(|(i, l, a, b)| {
+                    let cars = if kind == LaneKind::Street {
+                        self.sim.lane_cars(i, &groups) / l.length()
+                    } else {
+                        l.density.clamp(0.05, 4.0)
+                    };
+                    (i, a, b, (b - a) * cars)
+                })
+                .filter(|c| c.3 > 0.0)
                 .collect::<Vec<(usize, f32, f32, f32)>>()
         };
         let mut candidates = pick(true);
@@ -652,8 +647,8 @@ impl Traffic {
         self.sim.admission.new_network(generation);
         // (the first population, the world as it loads, fills the roads at once: a few
         // rounds of requests, each a pass of its own)
-        let rounds = if self.sim.initial { 16 } else { 1 };
-        let mut placed = 0;
+        let rounds = if self.sim.initial { 64 } else { 1 };
+        let (mut placed, mut dry) = (0, 0);
         for _ in 0..rounds {
             let want_now = want.saturating_sub(placed);
             let before = placed;
@@ -745,7 +740,8 @@ impl Traffic {
                 );
                 placed += 1;
             }
-            if placed == before {
+            dry = if placed == before { dry + 1 } else { 0 };
+            if dry > 8 || placed >= want {
                 break;
             }
         }

@@ -153,10 +153,12 @@ passenger_density = 1
 # raise them with the players (and the machine's CPU).
 # ai_unsched_factor: the random traffic, percent of the map's density (100 = as the map
 #   says, 25 = a quarter, 300 at most)
+# ai_max_random: random cars around each player at once (0 = no limit, -1 = none at all)
 # ai_max_scheduled: timetable vehicles on the road at once (0 = no limit)
 # ai_max_parked: parked cars in the loaded tiles (0 = every space, -1 = none at all)
 # ai_max_humans: people at once, waiting, walking and riding (1 to 4096; 200 by default)
 ai_unsched_factor =
+ai_max_random =
 ai_max_scheduled =
 ai_max_parked =
 ai_max_humans =
@@ -582,6 +584,8 @@ pub static SERVER_VEHICLES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLo
 pub struct AiLimits {
     /// The random traffic, percent of the map's density (0 to 300).
     pub unsched_factor: Option<f32>,
+    /// Random cars around a player at once (0 = no limit, -1 = none).
+    pub max_random: Option<i32>,
     /// Timetable vehicles on the road at once (0 = no limit).
     pub max_scheduled: Option<u32>,
     /// Parked cars in the loaded tiles (0 = every space, -1 = none).
@@ -614,6 +618,7 @@ impl AiLimits {
         }
         AiLimits {
             unsched_factor: read(kv, "ai_unsched_factor", 0.0f32, 300.0),
+            max_random: read(kv, "ai_max_random", -1i32, 4096),
             max_scheduled: read(kv, "ai_max_scheduled", 0u32, 4096),
             max_parked: read(kv, "ai_max_parked", -1i32, 100_000),
             max_humans: read(kv, "ai_max_humans", 1u32, 4096),
@@ -625,6 +630,9 @@ impl AiLimits {
         let mut s = String::new();
         if let Some(v) = self.unsched_factor {
             s.push_str(&format!("ai_unsched_factor={v}\n"));
+        }
+        if let Some(v) = self.max_random {
+            s.push_str(&format!("ai_max_random={v}\n"));
         }
         if let Some(v) = self.max_scheduled {
             s.push_str(&format!("ai_max_scheduled={v}\n"));
@@ -841,11 +849,12 @@ mod passenger_density_tests {
             "the default file leaves them to settings.cfg"
         );
         assert_eq!(load(super::DEFAULT_CFG).ai_limits.settings_lines(), "");
-        let set = load("ai_unsched_factor = 25%\nai_max_scheduled = 256\nai_max_parked = -1\nai_max_humans = 720\n").ai_limits;
+        let set = load("ai_unsched_factor = 25%\nai_max_random = 261\nai_max_scheduled = 256\nai_max_parked = -1\nai_max_humans = 720\n").ai_limits;
         assert_eq!(
             set,
             super::AiLimits {
                 unsched_factor: Some(25.0),
+                max_random: Some(261),
                 max_scheduled: Some(256),
                 max_parked: Some(-1),
                 max_humans: Some(720)
@@ -853,7 +862,7 @@ mod passenger_density_tests {
         );
         assert_eq!(
             set.settings_lines(),
-            "ai_unsched_factor=25\nai_max_scheduled=256\nai_max_parked=-1\nai_max_humans=720\n"
+            "ai_unsched_factor=25\nai_max_random=261\nai_max_scheduled=256\nai_max_parked=-1\nai_max_humans=720\n"
         );
         let bad = load("ai_unsched_factor = 400\nai_max_humans = 0\nai_max_parked = -2\nai_max_scheduled = many\n").ai_limits;
         assert_eq!(bad, super::AiLimits::default());

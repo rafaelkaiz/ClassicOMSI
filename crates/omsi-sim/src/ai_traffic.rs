@@ -226,6 +226,8 @@ pub struct TrafficSim {
     pub density_curve: Vec<(f32, f32)>,
     /// The options' `[AIUnschedFactor]`: the share of the random traffic.
     pub unsched_factor: f32,
+    /// The options' `[AIMaxCountRandom]`, its first line (None: no limit).
+    pub max_random: Option<u32>,
     /// The options' `[AIMaxCountScheduled]` (0 = no limit).
     pub max_scheduled: u32,
     /// The `ai_wait_timed_stops_only` setting (off by default): an early timetable bus waits

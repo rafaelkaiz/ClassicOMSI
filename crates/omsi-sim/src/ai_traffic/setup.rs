@@ -190,6 +190,7 @@ impl TrafficSim {
             density_curve,
             unsched_factor,
             max_scheduled,
+            max_random: None,
             timed_waits_only: false,
             reaction_factor: 1.0,
             honk_factor: 1.0,

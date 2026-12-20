@@ -212,6 +212,14 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("150", "150%"),
             ("200", "200%"),
         ],
+        "ai_max_random" => vec![
+            ("0", "All"),
+            ("-1", "None"),
+            ("25", "At most 25"),
+            ("50", "At most 50"),
+            ("100", "At most 100"),
+            ("250", "At most 250"),
+        ],
         "ai_max_scheduled" => vec![
             ("0", "All"),
             ("10", "At most 10"),

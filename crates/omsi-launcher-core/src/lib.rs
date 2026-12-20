@@ -267,6 +267,9 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     if let Some(x) = num("aiunschedfactor") {
         v["ai_unsched_factor"] = json!((x as i64).clamp(0, 300));
     }
+    if let Some(x) = num("aimaxcountrandom") {
+        v["ai_max_random"] = json!(if x < 1.0 { -1 } else { x as i64 });
+    }
     if let Some(x) = num("aimaxcountscheduled") {
         v["ai_max_scheduled"] = json!((x as i64).max(0));
     }
@@ -3591,6 +3594,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
         ("ai_reaction", json!(100)),
         ("ai_honk_factor", json!(100)),
         ("standing_chance", json!(5)),
+        ("ai_max_random", json!(0)),
         ("ai_max_scheduled", json!(0)),
         ("ai_max_parked", json!(0)),
         ("ai_max_humans", json!(200)),
@@ -3954,7 +3958,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                 )
             }
             // (-1: no parked cars at all, #864)
-            "ai_max_parked" => {
+            "ai_max_parked" | "ai_max_random" => {
                 v[&k] = json!(val.parse::<f64>().map(|x| x.max(-1.0) as i64).unwrap_or(0))
             }
             "ai_max_humans" => {
@@ -4799,11 +4803,12 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and
     // the share of random traffic, the real clock and calendar, collisions, head movement
     let text = format!(
-        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_scheduled={}\nai_max_parked={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
+        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_random={}\nai_max_scheduled={}\nai_max_parked={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
         n("maintenance", 0).clamp(0, 4),
         n("ai_unsched_factor", 100).clamp(0, 300),
         n("ai_reaction", 100).clamp(25, 200),
         n("ai_honk_factor", 100).clamp(25, 400),
+        n("ai_max_random", 0).max(-1),
         n("ai_max_scheduled", 0).max(0),
         n("ai_max_parked", 0).max(-1),
         n("ai_max_humans", 200).max(1),
