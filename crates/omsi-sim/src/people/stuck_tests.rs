@@ -9,7 +9,7 @@ use std::path::Path;
 #[derive(Default)]
 pub(super) struct Bare {
     collision: Arc<crate::collision::CollisionWorld>,
-    parked: Arc<Vec<crate::collision::Obb>>,
+    pub(super) parked: Arc<Vec<crate::collision::Obb>>,
     objects: crate::world_data::ObjectPlaces,
 }
 

@@ -126,6 +126,7 @@ impl PeopleSim {
                             half: o.half,
                             heading: o.heading,
                             vel: DVec2::ZERO,
+                            level: o.z0,
                         };
                         !local.iter().any(|q| {
                             (*q - o.center).length() < o.half.length() + 1.0 && b.near(*q, 0.3)
@@ -138,6 +139,7 @@ impl PeopleSim {
                                 half: o.half + DVec2::splat(R),
                                 heading: o.heading,
                                 vel: DVec2::ZERO,
+                                level: o.z0,
                             },
                             o.z0,
                             o.z1,
