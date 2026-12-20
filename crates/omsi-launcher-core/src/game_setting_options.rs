@@ -218,12 +218,14 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("25", "At most 25"),
             ("50", "At most 50"),
         ],
-        "ai_max_parked" => vec![
-            ("-1", "None"),
-            ("0", "Every space"),
-            ("35", "At most 35"),
-            ("100", "At most 100"),
-            ("250", "At most 250"),
+        "ai_parked_percent" => vec![
+            ("0", "0%"),
+            ("10", "10%"),
+            ("25", "25%"),
+            ("35", "35%"),
+            ("50", "50%"),
+            ("75", "75%"),
+            ("100", "100%"),
         ],
         // (OMSI's AIMaxHumans, #2087)
         "ai_max_humans" => vec![

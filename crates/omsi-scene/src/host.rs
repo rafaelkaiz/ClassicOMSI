@@ -99,8 +99,8 @@ impl SceneSettings {
 /// The settings a world reads when it opens.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct OpenSettings {
-    /// Parked AI cars at most (`ai_max_parked`: 0 no limit, -1 none).
-    pub max_parked: i64,
+    /// The share of the parking spaces with a car, percent (`ai_parked_percent`).
+    pub parked_percent: f64,
 }
 
 // (an install-once hook: the game's settings file is the process's, read when a world opens)

@@ -108,7 +108,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         pick("maintenance", "Maintenance", later),
         pick("ai_unsched_factor", "Random traffic", later),
         pick("ai_max_scheduled", "Timetable vehicles", later),
-        pick("ai_max_parked", "Parked cars", later),
+        pick("ai_parked_percent", "Parked cars", later),
         pick("ai_max_humans", "People at once", later),
         pick("parked_buses_drawn", "Parked buses on a server", "How many of the buses parked near you are drawn; fewer take less memory"),
     ]

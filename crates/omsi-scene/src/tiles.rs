@@ -268,8 +268,6 @@ impl Streamer {
         .map(|i| &self.tiles[i])
         .filter(|t| Self::nearest(centers, t.0, t.1) <= self.load_radius)
         .collect();
-        // (the area the parked cars of the options' cap are spread over)
-        self.world.set_parked_area(in_range.len());
         let mut out: Vec<(f64, (i32, i32, PathBuf))> = in_range
             .into_iter()
             .filter(|t| {
@@ -473,8 +471,6 @@ impl Streamer {
         if unloaded > 0 {
             // the tiles only they depended on go too
             self.world.trim_staged(&self.requested);
-            // (room under the parked cars' cap: the ones held back come out)
-            self.world.release_held_parked(renderer, scene);
         }
         let t_unload = t0.elapsed();
         // A tile gone must leave the lists at once (they name its instances and materials,
