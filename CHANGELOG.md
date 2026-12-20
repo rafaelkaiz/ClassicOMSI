@@ -44,6 +44,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
   car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
   one that starts right at its end, as in OMSI 2.
+- **Cars overtaking the player's articulated bus finish the pass**: they planned it for the front section only, came
+  back in beside the rear one and stood there (Köln, Frankenstraße). The whole bus counts now, bi-articulated buses and
+  trailers too.
 - **Waves on the water, as in OMSI 2**: the water of every map was a flat, see-through sheet whose reflection stretched
   and slid about as the camera turned. It now has the map's waves (`water_bump.bmp`), which move, and reflects the sky
   the way OMSI 2 does.

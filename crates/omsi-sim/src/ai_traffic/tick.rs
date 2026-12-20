@@ -5,6 +5,8 @@ use super::*;
 
 mod give_up;
 pub use give_up::{GIVE_UP_STOOD, GIVE_UP_STOOD_BUS, gives_up};
+mod train;
+use train::train_length;
 
 /// Seconds a timetable bus waits where the route it has ends for the rest of its route
 /// (tiles bring it as they load) before it gives the trip up (see `Traffic::tick`).
@@ -671,7 +673,7 @@ impl TrafficSim {
         let (lead, parked_ahead, parked_box, kerb_swerve) =
             self.kerb_and_squeeze(i, lead, &ts.by_lane);
         let (standing, obstacle_len, at_stop, keep_back) =
-            self.keep_back(i, lead, parked_ahead, player, player_standing);
+            self.keep_back(i, lead, parked_ahead, player, player_standing, ts);
         // where it goes across the road: decided in one place (`lateral`)
         let scene = SideScene {
             lead,
@@ -937,12 +939,18 @@ impl TrafficSim {
         parked_ahead: bool,
         player: Option<PlayerBox>,
         player_standing: f32,
+        ts: &TickScene,
     ) -> (bool, f32, bool, Option<f32>) {
         let standing = self.standing_obstacle(i, lead, parked_ahead, player_standing);
         // (a queue at a stop is passed as a whole)
         let (obstacle_len, at_stop) = match lead.and_then(|l| l.1) {
             Some(usize::MAX) => (
-                player.map(|p| p.2 * 2.0).unwrap_or(12.0),
+                player
+                    .map(|p| {
+                        let all = ts.others.iter().map(|o| o.1).chain(ts.player);
+                        train_length(&p, &all.collect::<Vec<_>>())
+                    })
+                    .unwrap_or(12.0),
                 player_standing > 10.0,
             ),
             Some(j) if j < self.cars.len() => {
