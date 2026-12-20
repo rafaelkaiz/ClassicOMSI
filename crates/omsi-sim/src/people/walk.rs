@@ -459,6 +459,7 @@ impl PeopleSim {
                         // somebody got off at) goes on to one of its ends: turned round
                         // there, the people off a bus were sent back to the same point
                         // every frame and milled round each other at the stop (#913)
+                        let pick = if one_way(net, leg.lane) { 0 } else { pick };
                         pavement_continuation(leg, net.lanes[leg.lane].length(), pick)
                     });
                 walk.legs.push(next);

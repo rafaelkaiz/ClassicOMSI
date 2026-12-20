@@ -43,6 +43,17 @@ pub fn segments_cross(a: DVec2, b: DVec2, c: DVec2, d: DVec2) -> bool {
     d1 * d2 < 0.0 && d3 * d4 < 0.0
 }
 
+pub fn one_way(net: &Network, lane: usize) -> bool {
+    let Some(key) = net.lanes[lane].key else {
+        return false;
+    };
+    let same = |l: Option<usize>| {
+        l.and_then(|l| net.lanes.get(l))
+            .is_some_and(|l| l.key == Some(key))
+    };
+    !same(lane.checked_sub(1)) && !same(lane.checked_add(1))
+}
+
 /// One piece of a walk along a pavement path: lane `lane` from distance `a` to `b`.
 #[derive(Debug, Clone, Copy)]
 pub struct Leg {
@@ -198,7 +209,9 @@ impl PedNet {
             }
             self.ends.insert(i, (a, b));
             self.out[a].push((i, true));
-            self.out[b].push((i, false));
+            if !one_way(net, i) {
+                self.out[b].push((i, false));
+            }
             let lo = l.points.iter().fold(DVec2::splat(f64::MAX), |m, p| m.min(p.truncate()));
             let hi = l.points.iter().fold(DVec2::splat(f64::MIN), |m, p| m.max(p.truncate()));
             self.bounds.insert(i, (lo, hi));
@@ -416,6 +429,9 @@ impl PedNet {
             }
             for &(l, s) in &self.through[n] {
                 for fwd in [true, false] {
+                    if !fwd && one_way(net, l) {
+                        continue;
+                    }
                     let leg = self.leg_from(net, l, s, fwd);
                     if !reverse(l, s, fwd) && !list.iter().any(|o| o.lane == leg.lane && (o.b - leg.b).abs() < 0.05 && (o.b > o.a) == fwd) {
                         list.push(leg);

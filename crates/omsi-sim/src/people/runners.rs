@@ -238,6 +238,9 @@ pub fn route_to_stop(
             b: l.a,
         })
         .collect();
+    if legs.iter().any(|l| l.b < l.a && one_way(net, l.lane)) {
+        return None;
+    }
     let (q, h) = legs[0].at(net, 0.0);
     Some((q, h, legs))
 }
