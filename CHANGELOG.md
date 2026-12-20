@@ -26,6 +26,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The view from the rear section of an articulated bus**: with the camera in the rear section or the bellows, the
+  vehicles beside the bus vanished behind the front section's windows and the rain haze lay over the rear ones.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`

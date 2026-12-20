@@ -1458,6 +1458,7 @@ mod rain_over_screens;
 mod rebuild;
 mod transparency;
 mod vanilla_lighting;
+mod view_from_rear_section;
 
 mod xr_culling;
 mod xr_diagnostics;
