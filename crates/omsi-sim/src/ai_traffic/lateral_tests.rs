@@ -526,6 +526,101 @@ fn route_fork() -> Network {
     net_of(lanes, &[(0, 2)])
 }
 
+/// A bus that came to the end of its lane without getting over, a car standing beside it for
+/// good: it drives on and gets onto its route past the joint.
+#[test]
+fn a_bus_at_the_end_of_its_lane_gets_onto_its_route_past_the_joint() {
+    let f = Fixture::new();
+    let lanes = vec![
+        street(0.0, 0.0, 0.0, 100.0),
+        street(3.0, 0.0, 0.0, 100.0),
+        street(3.0, 100.0, 0.0, 400.0),
+        street(0.0, 100.0, 0.0, 150.0),
+    ];
+    let mut t = traffic(&f, net_of(lanes, &[(0, 1)]));
+    let me = add_car(&mut t, &f, 0, 99.0, 0x707, Some(0.0));
+    set_route(&mut t, me, vec![0, 1, 2], 99.0);
+    let beside = add_car(&mut t, &f, 1, 97.0, 0x900, Some(0.0));
+    for _ in 0..(60.0 / DT) as usize {
+        let c = car_mut(&mut t, beside);
+        c.state.speed = 0.0;
+        c.state.max_speed_kmh = 0.0;
+        t.tick(DT, None);
+        assert!(any_overlap(&t, 0.1).is_none());
+        let c = car(&t, me).expect("on the road");
+        if c.state.lane == 2 && c.state.s > 40.0 {
+            assert!(c.state.lateral.abs() < 0.1);
+            return;
+        }
+    }
+    panic!("it never got onto its route");
+}
+
+/// Four lanes side by side, the route going from the first over to the last and on: the cars
+/// coming in at the start of those lanes, behind the bus, are never ahead of it.
+#[test]
+fn the_cars_behind_on_the_lanes_a_route_moves_over_to_are_not_ahead() {
+    let f = Fixture::new();
+    let mut lanes: Vec<Lane> = (0..4)
+        .map(|k| street(3.0 * k as f64, 0.0, 0.0, 160.0))
+        .collect();
+    lanes.push(street(9.0, 160.0, 0.0, 100.0));
+    let mut t = traffic(&f, net_of(lanes, &[(0, 1), (1, 2), (2, 3)]));
+    let me = add_car(&mut t, &f, 0, 40.0, 0x707, Some(5.0));
+    set_route(&mut t, me, vec![0, 1, 2, 3, 4], 40.0);
+    let st = &car(&t, me).unwrap().state;
+    assert_eq!(st.upcoming().collect::<Vec<_>>(), vec![4]);
+    for lane in 1..4 {
+        add_car(&mut t, &f, lane, 6.0, 0x900 + lane as u64, Some(0.0));
+    }
+    for _ in 0..(40.0 / DT) as usize {
+        for c in t.cars.iter_mut().filter(|c| c.id != me) {
+            c.state.speed = 0.0;
+            c.state.max_speed_kmh = 0.0;
+        }
+        t.tick(DT, None);
+        let Some(c) = car(&t, me) else { break };
+        assert!(c.lead_info.is_none(), "it keeps behind {:?}", c.lead_info);
+        assert!(!c.state.upcoming().any(|l| l < 4));
+        if c.state.lane == 4 {
+            return;
+        }
+    }
+    panic!("it never got onto the lane its route goes on with");
+}
+
+/// A queue that moves on past a bus waiting to move over into it stops behind the bus and
+/// lets it in.
+#[test]
+fn a_moving_queue_lets_a_bus_in_that_its_route_moves_over() {
+    let f = Fixture::new();
+    let mut t = traffic(&f, route_fork());
+    let me = add_car(&mut t, &f, 0, 120.0, 0x707, Some(0.0));
+    set_route(&mut t, me, vec![0, 2, 3], 120.0);
+    let queue: Vec<u64> = (0..20)
+        .map(|k| add_car(&mut t, &f, 2, 148.0 - 6.5 * k as f32, 0x800 + k, Some(0.0)))
+        .collect();
+    let mut passed = 0;
+    for _ in 0..(60.0 / DT) as usize {
+        for c in t.cars.iter_mut().filter(|c| queue.contains(&c.id)) {
+            c.state.max_speed_kmh = 8.0;
+        }
+        t.tick(DT, None);
+        let Some(c) = car(&t, me) else { break };
+        if c.state.lane != 0 {
+            break;
+        }
+        passed = queue
+            .iter()
+            .filter(|&&id| car(&t, id).is_none_or(|q| q.state.lane != 2))
+            .count();
+    }
+    let on = car(&t, me).expect("on the road").state.lane;
+    assert!(on == 2 || on == 3, "still on lane {on}");
+    assert!(passed < 10, "{passed} cars of the queue went first");
+    assert!(any_overlap(&t, 0.1).is_none());
+}
+
 #[test]
 fn a_route_change_into_a_full_lane_waits_and_never_jumps() {
     // the route moves from lane 0 over to lane 2 and on to 3; lane 2 is full of standing
