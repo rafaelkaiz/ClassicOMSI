@@ -305,8 +305,12 @@ vehicle's route) and ends the walk, unless the vehicle is an emergency vehicle w
 `martinshorn` to 1.0. When S has an `approachdist` and `d` is below it, or S's `typ` is 2,
 S's `anforderung` is set (the light is asked for, §1.5).
 
-**Indicator** (0x71725f). With `setblinker`, a path ahead within 100 m (0x71c530) whose
-`blinker` is positive gives the vehicle that indicator value.
+**Indicator** (block G, 0x71725f). Not for pedestrians. The copy starts with the indicator
+of its lane change (`Spurwechsel` < 0 or `RelPosError` > 0 → 2, the other signs → 3, else 0;
+the player's vehicle keeps its own, 0x716e4f..0x716eb5). While that is 0, the first path of
+the walk whose `blinker` is positive and whose start is less than 100 m (0x71c530) from the
+front (the current path included) gives its value. With `setblinker` the result is written
+back (block AB).
 
 **Crossings and reservations** (block N, 0x717d94..0x7186cd). For each path S ahead:
 
@@ -826,7 +830,10 @@ The walk over the paths ahead (§1.6) is the loop 0x7171d3..0x71ab90: it works o
 `L` of the `TPathInfo` (ebp−0x148) which `SwitchPath` moves on path by path, so
 `L.pathPos.z` is the vehicle's position relative to the path being looked at. It goes on while
 `|L.pathPos.z| − length(S) < maxDist` (0x71ab75), i.e. while the end of the path S is within
-`maxDist` of the vehicle; a closed path (`kolltype` 2, §1.6) ends it.
+`maxDist` of the vehicle (read exactly at 0x71ab75: with S already the next path and
+`L.pathPos.z` relative to it, `|L.pathPos.z| − length(S) < maxDist`, so driving with the paths
+the walk reaches one path's length further than `maxDist`). Neither a closed path nor giving
+way ends it (§3.11).
 
 ### 3.1 The objects
 
@@ -1400,6 +1407,36 @@ finds its path.
 - §2.4/§2.5: a random vehicle's fork is not drawn at random but goes to the emptiest path
   line (§3.7); and the default following speed at the end of the network is 50 **km/h**, not
   50 m/s (§3.2).
+- §1.6: **the walk does not end at a closed path or where the vehicle gives way.** `kolltype`
+  starts at −1 (0x717096). A closed path sets it to 2 (0x717c3a); that path still gets its
+  curve offset and bodies check (the jump at 0x717d87 only skips block N), and on every
+  further path, while `kolltype` is still 2, only blocks G, R, S, T and U run (the jump at
+  0x717310 goes to 0x71a65f): the indicator, the fork choices and the speed of the paths
+  beyond a red light are still worked out. Giving way sets `kolltype` 1 (0x7185ef) and the
+  walk goes on with every block; nothing further is reserved because block N only acts on a
+  path whose `d + entry` is before the free distance.
+- §3.1: `RelPosError` is +1 for x > `startOffsetX` + width/2 (0x716cd1).
+- §3.2: block T takes `d` from block Q (0x71a5b6): the distance from the front to the end of
+  the path just walked. Block U (0x71aaa3): at the end of the network, with that `d` ≥ 0 and
+  below the free distance, `kolltype` becomes 0; the 50 km/h is not multiplied by the 1.1
+  factor.
+- §3.7, read in `SwitchPath`: a path with one link takes it without any test. With more,
+  the fork counter must be below 5, else the result is "no path": **a walk sees at most five
+  forks**, the sixth is the end of the network for it (0x71f14d). The remembered choice is
+  used when `nextpathID[k]` is this path, `nextpath[k]` is a valid index and `veh_type` is not
+  0 (0x71f169..0x71f1cf). Every choice is stored at `[k]` and the counter goes up
+  (0x71f7db..0x71f8e4); nothing was seen to shift the five entries when the vehicle passes a
+  fork, so the first fork ahead is chosen again once the one before it is behind. Random
+  traffic: the first qualifying link, replaced by one whose line is strictly emptier; when
+  none qualifies the draw is `Random(High(links))` (0x71f7c9..0x71f7d3), **which never gives
+  the last link** (with two links, always the first).
+- **`CheckIfAIVehTypeFits(path, vehicle)` (0x71d7f0)**: false unless the vehicle file's
+  `[type]` (`vehtype`) equals the path's `typ`. Then, unless the map has `ignore_truckflags`
+  (`TMap` +0x24), by the vehicle file's `[ai_veh_type]` (`TRoadVehicle` +0x28c) and the path's
+  first rule (`TPathRule_Road`: `cars_prohibited` +0x19, `trucks_allowed` +0x1a,
+  `buses_allowed` +0x1b): 0 fits unless `cars_prohibited`; 1 fits unless `cars_prohibited`
+  with neither `buses_allowed` nor `trucks_allowed`; 2 fits only with `buses_allowed`; 3 only
+  with `trucks_allowed`.
 
 ### 3.12 Where ClassicOMSI differs
 
