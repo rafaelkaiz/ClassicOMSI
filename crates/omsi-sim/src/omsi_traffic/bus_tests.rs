@@ -11,7 +11,7 @@ use super::*;
 const DT: f64 = 0.05;
 
 /// A straight road north of `n` paths of 300 m, path `i` alone on tile (0, i).
-fn route(n: i32) -> Network {
+pub(super) fn route(n: i32) -> Network {
     let mut net = Network::new();
     for i in 0..n {
         let tile = net.tile((0, i));
@@ -23,7 +23,7 @@ fn route(n: i32) -> Network {
 }
 
 /// A station 4 m right of the middle of every stop's path.
-fn stations_for(tt: &Timetable) -> Vec<Station> {
+pub(super) fn stations_for(tt: &Timetable) -> Vec<Station> {
     let mut out = vec![
         Station {
             id_code: u32::MAX,
@@ -42,19 +42,19 @@ fn stations_for(tt: &Timetable) -> Vec<Station> {
     out
 }
 
-struct Sim {
-    net: Network,
-    sched: Schedule,
-    ailist: AiList,
-    near: NearTiles,
-    rng: DelphiRandom,
-    now: f64,
-    frame: u32,
-    today: Today,
-    others: Vec<MainBody>,
-    centre: (i32, i32),
-    drawn: bool,
-    gone: Vec<ActorId>,
+pub(super) struct Sim {
+    pub(super) net: Network,
+    pub(super) sched: Schedule,
+    pub(super) ailist: AiList,
+    pub(super) near: NearTiles,
+    pub(super) rng: DelphiRandom,
+    pub(super) now: f64,
+    pub(super) frame: u32,
+    pub(super) today: Today,
+    pub(super) others: Vec<MainBody>,
+    pub(super) centre: (i32, i32),
+    pub(super) drawn: bool,
+    pub(super) gone: Vec<ActorId>,
 }
 
 /// Everybody aboard or at the stops, as the test says.
@@ -82,7 +82,7 @@ impl VehicleScript for NoScript {
 
 impl Sim {
     /// The player on tile `centre`, the clock at `time` on a Monday, day 100.
-    fn new(tiles: i32, tt: Timetable, centre: (i32, i32), time: f64) -> Sim {
+    pub(super) fn new(tiles: i32, tt: Timetable, centre: (i32, i32), time: f64) -> Sim {
         let stations = stations_for(&tt);
         let ailist = AiList {
             all_veh: vec![VehicleParams::car()],
@@ -117,13 +117,13 @@ impl Sim {
         }
     }
 
-    fn update_near(&mut self) {
+    pub(super) fn update_near(&mut self) {
         self.near
             .update(&self.net, &TrafficDensities::default(), self.centre, 11);
     }
 
     /// One pass of the thread.
-    fn make(&mut self) -> usize {
+    pub(super) fn make(&mut self) -> usize {
         self.update_near();
         self.sched.check_missing(
             &self.net,
@@ -137,7 +137,7 @@ impl Sim {
         )
     }
 
-    fn step_with(&mut self, pax: &impl Passengers, script: &mut impl VehicleScript) {
+    pub(super) fn step_with(&mut self, pax: &impl Passengers, script: &mut impl VehicleScript) {
         self.update_near();
         self.net.clear_occupancy();
         for o in &mut self.others {
@@ -171,12 +171,12 @@ impl Sim {
         self.frame += 1;
     }
 
-    fn step(&mut self) {
+    pub(super) fn step(&mut self) {
         self.step_with(&NoPassengers, &mut InstantDoors);
     }
 
     /// Frames until `stop` says so, at most `seconds`. Whether it did.
-    fn run(&mut self, seconds: f64, mut stop: impl FnMut(&Sim) -> bool) -> bool {
+    pub(super) fn run(&mut self, seconds: f64, mut stop: impl FnMut(&Sim) -> bool) -> bool {
         for _ in 0..(seconds / DT) as u32 {
             self.step();
             if stop(self) {
@@ -186,15 +186,15 @@ impl Sim {
         false
     }
 
-    fn bus(&self) -> &Bus {
+    pub(super) fn bus(&self) -> &Bus {
         &self.sched.buses[0]
     }
 
-    fn standing(&self) -> bool {
+    pub(super) fn standing(&self) -> bool {
         self.bus().veh.mode == PaiMode::Standing
     }
 
-    fn ctx<'a, P: Passengers>(&'a self, pax: &'a P) -> Ctx<'a, P> {
+    pub(super) fn ctx<'a, P: Passengers>(&'a self, pax: &'a P) -> Ctx<'a, P> {
         Ctx {
             tt: &self.sched.tt,
             stations: &self.sched.stations,
@@ -206,7 +206,7 @@ impl Sim {
     }
 
     /// A standing body in the way on `path` at `z`.
-    fn block(&mut self, id: u32, path: PathId, z: f32) {
+    pub(super) fn block(&mut self, id: u32, path: PathId, z: f32) {
         let mut info = PathInfo::new(ActorId(id), Driver::Random, path, z);
         info.place(&self.net);
         self.others.push(MainBody {

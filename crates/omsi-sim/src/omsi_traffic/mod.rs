@@ -3,6 +3,7 @@
 
 mod ailist;
 mod bodies;
+mod bogie;
 mod bus;
 mod crossing;
 mod density;
@@ -18,6 +19,7 @@ mod passengers;
 mod path;
 mod people;
 mod place;
+mod rail;
 mod rules;
 mod schedule;
 mod spawn;
@@ -25,6 +27,7 @@ mod speed;
 mod stops;
 mod timetable;
 mod timetable_build;
+mod train;
 mod vehicle;
 
 #[cfg(test)]
@@ -42,25 +45,32 @@ mod passengers_tests;
 #[cfg(test)]
 mod people_tests;
 #[cfg(test)]
+mod rail_tests;
+#[cfg(test)]
 mod scenario_tests;
 #[cfg(test)]
 mod spawn_tests;
 #[cfg(test)]
 mod timetable_tests;
+#[cfg(test)]
+mod train_tests;
 
 pub use ailist::{AiGroup, AiList, AiType};
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
+pub use bogie::{
+    BodyMotion, Bogie, BogieSpec, Bogies, FLANGE_PLAY, Limits, Osc, RailEnh, TileState, noise,
+};
 pub use bus::{
-    Bus, Ctx, InstantDoors, NoPassengers, Passengers, ScriptVars, Station, VehicleScript,
-    driven_against,
+    Bus, Ctx, InstantDoors, NoPassengers, Passengers, STOP_ORDER_GAP, STOP_ORDER_NEAR, ScriptVars,
+    Station, VehicleScript, driven_against,
 };
 pub use crossing::{CrossingSpan, calc_crossing};
 pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGroup};
 pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use fleet::{Fleet, RvFile};
 pub use lanes::{
-    LaneRoom, TrackList, decide_change, execute_change, must_leave, neighbour, scheduled_change,
-    switch_path,
+    LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, neighbour,
+    scheduled_change, switch_path,
 };
 pub use lateral::{
     Steering, curve_offset, curve_weight, einordnen, held_back, rel_pos_error, steer, target_x,
@@ -86,6 +96,9 @@ pub use path::{
 };
 pub use people::{Mode, ModeEx, People, Person, SubMode};
 pub use place::{ActorId, Actors, Driver, PathInfo, PathPos, Pose};
+pub use rail::{
+    Rail, Route, RouteSpec, SIGNAL_MARGIN, SWITCH_BLOCK, SWITCH_REACH, SWITCH_TOLERANCE, Switch,
+};
 pub use rules::PathRule;
 pub use schedule::{SchedFrame, Schedule};
 pub use spawn::{
@@ -105,4 +118,5 @@ pub use timetable::{
     TourEntry, Track, TrackEntry, Trip, ValidOn, loaded_radius, tile_unwanted, tile_wanted,
 };
 pub use timetable_build::{ManualTime, build_timetable, profile_times};
+pub use train::{CarSpec, CarState, ConsistCar, Couples, TrailingCar, Train, TrainCar, consist};
 pub use vehicle::{DelphiRandom, Densities, RuleDensities, VehicleParams, type_fits};
