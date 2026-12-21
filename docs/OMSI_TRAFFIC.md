@@ -1899,21 +1899,34 @@ clock in ms [0x859EC8].
 | `TTTTrack` (0x10) | `TrackEntrys` +0x08: `array of TTTTrackEntry`; `laenge` +0x0c |
 | `TTTTrackEntry` (0x28) | `IDCode` +0x00 and `PathIndexOnObject` +0x04 (the path as saved), `PathIndex: TPathID` +0x08 (resolved), `dist` +0x14 (metres from the start of the track) |
 | `TTTTrip` (0x28) | `target` +0x08, `linie` +0x0c, `trainrev` +0x10, `profiles` +0x14, `busstops` +0x18, `Trackindex` +0x20 (−1: the trip runs on station links), `StnLinkList` +0x24 (per stop, the station links leaving it) |
-| `TTTBusstop` (0x40) | `IDCode_real` +0x10, `index` +0x14 (the station), `pathindex` +0x24, `trackentry` +0x2c, `x_path` +0x34 (the stop's lateral place on its path) |
-| `TTTProfile` (0x14) | `time_all` +0x04 (the trip's running time), `stop_times` +0x08: `array of TTTStopTime` |
-| `TTTStopTime` (0x0c) | `arr_time` +0x00, `dep_time` +0x04 (seconds from the trip's start), `stopping` +0x0a (`[profile_otherstopping]` of the trip file, §5.6) |
-| `TTTStnLink` (0x44) | `TrackEntrys` +0x00, `busstop_end_trackentry` +0x34, `visible` +0x40 |
+| `TTTBusstop` (0x40) | `IDCode_real` +0x10, `index` +0x14 (the station), `pathindex` +0x24, `trackentry` +0x2c, `x_path` +0x34 (the stop's lateral place on its path), `dist_relpath` +0x38, `dist` +0x3c (metres from the start of the trip) |
+| `TTTProfile` (0x14) | `time_all` +0x04 (the trip's running time), `stop_times` +0x08: `array of TTTStopTime`, `TrackEntryTime` +0x0c, `servicetrip` +0x10 |
+| `TTTStopTime` (0x0c) | `arr_time` +0x00, `dep_time` +0x04 (seconds from the trip's start), `arr_time_man` +0x08 and `dep_time_man` +0x09 (the time was given in the file), `stopping` +0x0a (`[profile_otherstopping]` of the trip file, §5.6) |
+| `TTTStnLink` (0x44) | `TrackEntrys` +0x00, `laenge` +0x04, `x_path_start` +0x10, `x_path_end` +0x14, `busstop_start_trackentry` +0x30, `busstop_end_trackentry` +0x34, `visible` +0x40 |
 | `TTTLine` (0x10) | `userallowed` +0x04, `priority` +0x05 (`[priority]`), `tours` +0x08 |
 | `TTTTour` (0x30) | `aigroup` +0x04, `aitype` +0x08, `aigroupindex` +0x0c, `vehicle_nr_reservation` +0x10, `vehicle_indizes` +0x14, `hasNormalVeh` +0x18, `TagErledigt` +0x1c, `validOn` +0x20 (`Mon`..`Sun`, `Hol` +0x27, `Hols` +0x28, `NoHols` +0x29), `invalide` +0x2a, `entrys` +0x2c |
 | `TTTTourEntry` (0x18) | `TripIndex` +0x04, `Profile` +0x08, `StartTime` +0x0c, `EndTime` +0x10 (seconds of the start day), `SmoothTrans` +0x14 |
 
 A trip follows either one **track** (`Trackindex` ≥ 0: a list of paths from its first to its
 last stop and beyond) or a chain of **station links** (`TTTStnLink`: the paths from one stop to
-the next). `RefreshAllLines` (0x736d8c, skimmed) resolves the tours: `EndTime` = `StartTime` +
+the next). `RefreshAllLines` (0x736d8c) resolves the tours: `EndTime` = `StartTime` +
 the profile's `time_all`, and `SmoothTrans` = `HaveSmoothTrans(this trip, next trip)`
 (0x73686c): for track trips the last track entry of one is the same path as the first of the
 next; for station link trips the last stop of one is the first stop of the next
-(`IDCode_real`). **A smooth transition means the next trip starts where this one ends.**
+(`IDCode_real`). **A smooth transition means the next trip starts where this one ends.** An
+entry is compared with the one after it; **the last entry of a tour never has the flag**
+(0x73799b).
+
+**Stop times.** `RefreshProfile` (0x734374) fills in the stops the trip file gives no time
+for. Every stop is first looked at between two anchors: behind it the nearest stop, itself
+included, with a time from the file (none: the trip's start, distance 0 at time 0), ahead of
+it the nearest such stop, itself included (none: the end of the track, `laenge`, or for a
+station link trip the last stop's `dist`, at `time_all`). An anchor with both times counts
+with the later one looking back and the earlier one looking ahead (0x7342fc). `t` is the
+straight line between the anchors at the stop's `dist` (0x7f0aa0: the mean when both anchors
+lie at the same distance; not clamped). Then: both times from the file, kept; arrival only,
+`dep_time` = max(arrival, `t`); departure only, `arr_time` = min(departure, `t`); neither,
+both are `t`.
 
 The vehicle's fields (`TVehicleInst`): `AI_Scheduled_Info_Valid` +0x65c, `_Line` +0x660,
 `_Tour` +0x664, `_TourEntry` +0x668, `_Trip` +0x66c, `_amplifyer` +0x670, `_StartDay` +0x678,
@@ -1925,15 +1938,18 @@ The vehicle's fields (`TVehicleInst`): `AI_Scheduled_Info_Valid` +0x65c, `_Line`
 +0x6c0, `_AtStation` +0x6c4. In its `TPathInfo`: `track` +0xf0, `trackEntry` +0xf4, `stnlink`
 +0xf8, `next_stnlink` +0xfc, `SetPosOnNearTile` +0xd5, `PrevVisible_logical` +0x56.
 `AI_Scheduled_Info_Valid_Act` (0x6154d4) sets `Info_Valid` when line, tour, tour entry, trip,
-next stop, track and track entry are all inside their arrays.
+next stop, track and track entry are all inside their arrays; the next stop and the track
+entry may be one beyond the last.
 
 Time lookups, all with `now = (date − StartDay) × 86400 + time`:
 
 - `GetTourEntryAtTime` (0x73a804): the last entry whose `StartTime` ≤ `now`.
 - `GetTrackEntryAtTime` (0x73b038): the distance run is `laenge / time_all × (now −
   StartTime)`, **the whole track at one even speed, whatever the stop times say**; the result is
-  the entry before the first whose `dist` exceeds it (past the end: the last entry when the
-  tour entry has a smooth transition, one beyond the last when not).
+  the entry before the first whose `dist` exceeds it. When none does, that is **from the
+  start of the last entry on**, it is the last entry when the tour entry has a smooth
+  transition and one beyond the last when not: by the clock the last path of a track is
+  already past its end.
 - `GetNextBusstopFromTime` (0x73a8d8): the first stop whose `dep_time` + 1 s is later than
   `now − StartTime`; when every stop has gone, the last stop if the tour entry has a smooth
   transition, one beyond the last when not.
@@ -2019,11 +2035,24 @@ group, line, tour)` (0x73d538):
 
 So the vehicle comes from the AI list group named in the tour (`aigroup`), by reservation or
 by weighted draw. The tour's `aitype` is passed on as `typ`; its one use in `MakeVehicle`
-(0x70aec7) was not read. The files behind this were only located: the line file with
-`[newtour]`, `[addtrip]`, `[userallowed]`, `[priority]` (`LoadLine` 0x72bc3c) and the vehicle
-assignment file with `[valid]`, `[line]`, `[onlytypes]`, `[types_prefered]`, `[number_tour]`
-(`LoadRVFile` 0x72c938; records `TRVFile`, `TRVNumTour`, `TRVTypeTour`, `TRVTypesLine` with a
-`propability`). *How `[onlytypes]` and `[types_prefered]` narrow the draw was not traced.*
+(0x70aec7) is a log message. The line file has `[newtour]`, `[addtrip]`, `[userallowed]`,
+`[priority]` (`LoadLine` 0x72bc3c).
+
+**Reservations** come from the vehicle assignment files (`LoadRVFile` 0x72c938: `[valid]`,
+`[line]`, `[onlytypes]`, `[types_prefered]`, `[number_tour]`; records `TRVFile`, `TRVNumTour`,
+`TRVTypesLine`). `[onlytypes]` and `[types_prefered]` fill the same list of vehicle files
+(lower case) of the line; they differ only in the `propability` stored with it: 1 for
+`[onlytypes]`, the number read for `[types_prefered]`. `RefreshReservations` (0x73ce54) goes
+through every file whose `[valid]` dates include today and whose line exists:
+
+1. each `[number_tour]` (number, tour name): a tour that has no reservation yet gets the
+   number, unless "group:number" is in the list of numbers not to reserve (`noRVnumbers`);
+2. then every tour of the line still without one: skipped when `Random` > `propability`;
+   otherwise the free numbers of its AI group whose vehicle file is in the line's list are
+   collected, and one is drawn with `Random(count)`.
+
+So the type lists never narrow the weighted draw itself: they only make reservations, and a
+reservation counts only in a depot group (`fixedlist`).
 
 `MakeVehicle` then sets, for a `Scheduled` vehicle: `veh_type` 1, `PAI` on, `PAI_Mode` 2
 (driving), `_Line`, `_Tour`, `_StartDay` (0x70ac9a, 0x70b62a), and calls
@@ -2091,11 +2120,15 @@ counts once it is `loaded` and no longer `threadloading`.
 
 **At forks** `SwitchPath` (0x71f23b..0x71f50c) takes the link that leads to the path of the
 next entry (`trackEntry + 1`) of its station link or track and stores it as the choice; a
-link that is not in the list gives no choice. When there is no next entry (the list is used
-up) **the path becomes −1 and `trackEntry` goes one past the end** (0x71f4ed). The look ahead
-does the same on its copy (block S, §3) and the scheduled lane change steps `trackEntry` where
-the list moves to the neighbouring lane (§3.8). A vehicle never looks for its track: it is on
-it from the start and can only leave it at its end.
+link that is not in the list gives no choice. **Where a path has one link only, the vehicle
+takes it whatever its list says** (0x720604; `trackEntry` moves on only if that path is the
+next entry). Whenever the move finds no way on, the list used up or no link fitting it, **the
+path becomes −1 and `trackEntry` goes up by one** (0x71f4ed, 0x7203be). So a vehicle past the
+last entry of its track drives on, still at its last entry, for as long as the road does not
+fork, and loses its path at the next fork or dead end, one past the end. The look ahead does
+the same on its copy (block S, §3) and the scheduled lane change steps `trackEntry` where the
+list moves to the neighbouring lane (§3.8). A vehicle never looks for its track: it is on it
+from the start and can only leave it at its end.
 
 **`TVehicleInst.CalculatePath` (0x616058)**, after the move, for `veh_type` 1 with valid
 data:
@@ -2106,15 +2139,25 @@ data:
    off the map advances along its track by the clock**, and `SetNewPath` tries its new place
    every frame.
 2. A 10 s timer after each change of stop refreshes the stop display (0x61624d).
-3. **Change of tour entry** (0x61629b..0x616890). The next entry is `_TourEntry + 1`, or 0
-   after the last. It is taken:
+3. **Change of tour entry** (0x61629b..0x616890). The next entry is `_TourEntry + 1`, or **0
+   after the last** (0x616453). It is taken:
    - at once, when the vehicle is on a path at the last track entry, has passed all its stops
      (`_NextBusstop` beyond the last) and the entry has a smooth transition (0x6162d8..0x61636a,
-     0x616541);
-   - for a station link trip: when all stops are done (and, on a path, the transition is
-     smooth) and `now` ≥ the next entry's `StartTime` (0x6163a9..0x616502);
+     0x616541); on a path at the last track entry otherwise, never;
+   - for a station link trip: when `_NextBusstop` is the last stop or beyond (and, on a path,
+     the transition is smooth) and `now` ≥ the next entry's `StartTime` (0x6163a9..0x616502);
    - when `trackEntry` is past the end of the track, or at the last entry without a path:
      when `now` lies between the next entry's `StartTime` and `EndTime` (0x61654e..0x616604).
+
+   Because the entry after the last is the first, **a vehicle on a tour of one trip that is
+   past the end of its track while that trip still runs by the clock starts the trip again**:
+   it is put back at the start of the track, late (with `SetPosOnNearTile`, §5.4). That
+   happens to a vehicle that ran off its track before the trip's `EndTime`, and to every
+   vehicle without a path when the clock reaches the last track entry (§5.1). It is removed
+   (§5.8) only when it is past the end after `EndTime`. On a tour of several trips the first
+   entry is long over by then and the vehicle is removed. A station link vehicle without a
+   path on the last entry of its tour goes back to the first entry as soon as the clock has
+   it bound for its last stop.
 
    The change (0x61660a..0x616890): `_TourEntry`, `_Trip`, `_Profile`, `_NextBusstop` 0,
    `_PrevBusstop` −1, the train reversed if `trainrev` differs, the first station link,
@@ -2235,10 +2278,11 @@ apply: `PAI_waittime` only counts for `veh_type` 2 (0x7dbae3), so a timetable ve
 removed for standing and never stops reserving.
 
 **`AI_SetNextBusstop` (0x615b80)**: `_PrevBusstop` = the stop (unless `stopping` 2),
-`_NextBusstop` + 1, `SetDepTime`, distances back to 1 000 000. On station links it switches to
-the link leaving the stop, finds the entry that is the present path, and failing that the
-entry whose path the vehicle stands on by position (`GetPosRelPath`), moving the vehicle onto
-it; if none fits, the path becomes −1 (0x615ce5..0x61601a).
+`_NextBusstop` + 1, `SetDepTime`, distances back to 1 000 000. On station links, if the stop
+has a link leaving it (the last stop has none: nothing changes, 0x615c8c), it switches to the
+first such link, finds the entry that is the present path (the last one, if several), and
+failing that the entry whose path the vehicle stands on by position (`GetPosRelPath`), moving
+the vehicle onto it; if none fits, the path becomes −1 (0x615ce5..0x61601a).
 
 Leaving, the vehicle is in driving mode with its lateral target back on the lane; the
 indicator is whatever the look ahead gives (§3.1: left while its reference point is right of
@@ -2252,6 +2296,11 @@ than the look ahead's own.
 | Next trip starts where this one ends (smooth transition) | The bus stops at the last stop (always a stop), which is held to the timetable with departure = the next trip's `StartTime` (§5.1). **It stands there until then, however long**, engine off after 6 s if more than 60 s remain, the new destination shown 20 s before. Leaving, it counts its last stop as done and the tour entry changes at once (§5.5); it drives on along the new track from the same path |
 | Next trip starts elsewhere (track trips) | After the last stop the bus drives on to the end of its track list, where it **loses its path and is gone from the map** (§5.5). It waits unseen; when `now` enters the next entry's `StartTime`..`EndTime` the entry changes and `SetNewPath` puts it at the start of the first path of the new track, with `SetPosOnNearTile` (§5.4): in the player's tiles too, and without the clearance test |
 | End of the tour | `KillNotNeededBuses` (below) |
+
+Within a frame `CalculatePAI` (0x7d9398) is called from `TRoadVehicleInst.CalculatePath`
+(0x7df2c6), which later calls `TVehicleInst.CalculatePath` (0x7df6bc): a vehicle that loses
+its path or finishes its stops in the move has its change of tour entry looked at in the same
+call, before `KillNotNeededBuses` sees it.
 
 **`TProgMan.KillNotNeededBuses` (0x6fe6f8)**, every frame (main loop 0x82ad74), runs the
 callback 0x6fe4d8 over the main list, then packs it and refreshes the tours' vehicle lists. A
