@@ -1,5 +1,5 @@
 //! AI traffic as Omsi.exe runs it (docs/OMSI_TRAFFIC.md): the path network, its crossings,
-//! the reservations of the look ahead, driving, and random traffic coming and going. Independent of `ai_traffic` and `traffic`.
+//! the reservations of the look ahead, driving, random traffic coming and going, and the traffic lights. Independent of `ai_traffic` and `traffic`.
 
 mod ailist;
 mod bodies;
@@ -8,6 +8,7 @@ mod density;
 mod drive;
 mod lanes;
 mod lateral;
+mod lights;
 mod look;
 mod near;
 mod network;
@@ -20,6 +21,8 @@ mod vehicle;
 
 #[cfg(test)]
 mod drive_tests;
+#[cfg(test)]
+mod lights_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]
@@ -41,6 +44,11 @@ pub use lanes::{
 pub use lateral::{
     Steering, curve_offset, curve_weight, einordnen, held_back, rel_pos_error, steer, target_x,
     x_left_max, x_right_max,
+};
+pub use lights::{
+    BLOCKING_OPEN, DEFAULT_APPROACH_DIST, LampLink, LampVars, Light, LightGroup, LightPhase,
+    LightProgram, LightStop, Lights, PHASE_OFF, REQUEST_FRAMES, blockiert_of, blocking_phase,
+    phase_at,
 };
 pub use look::{
     Koll, LookAhead, LookHooks, LookRequest, NoHooks, PathStep, due_this_frame, street_conditions,

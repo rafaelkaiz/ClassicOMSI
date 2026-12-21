@@ -45,7 +45,7 @@ fn crossroads_of(typ_a: u8, typ_b: u8) -> Crossroads {
     north.typ = typ_a;
     let mut east = object_path(-10.0, 0.0, 90.0, 20.0);
     east.typ = typ_b;
-    let ids = net.add_object(tile, 3, DVec3::ZERO, 0.0, &[north, east], &[], false);
+    let ids = net.add_object(tile, 3, DVec3::ZERO, 0.0, &[north, east], &[], None);
     net.post_calc();
     Crossroads {
         net,
@@ -488,7 +488,7 @@ fn hooks_choose_the_link_and_see_every_path_of_the_walk() {
     let ids: Vec<PathId> = fork
         .iter()
         .enumerate()
-        .map(|(i, p)| net.add_object(tile, i as i64, DVec3::ZERO, 0.0, &[*p], &[], false)[0])
+        .map(|(i, p)| net.add_object(tile, i as i64, DVec3::ZERO, 0.0, &[*p], &[], None)[0])
         .collect();
     net.post_calc();
     let me = body(&net, 1, ids[0], 2.0);

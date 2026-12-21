@@ -813,7 +813,7 @@ pub(super) fn fork() -> Fork {
         0.0,
         &[object_path(0.0, 0.0, 0.0, 20.0), turn],
         &[],
-        false,
+        None,
     );
     net.add_spline(tile, 3, line(0.0, 20.0, 0.0, 100.0), false, &one, &[]);
     net.add_spline(tile, 4, line(10.0, 10.0, 90.0, 100.0), false, &one, &[]);

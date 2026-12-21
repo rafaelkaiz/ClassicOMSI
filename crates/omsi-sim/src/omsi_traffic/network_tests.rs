@@ -60,7 +60,7 @@ fn objects(paths: &[ObjectPathSpec]) -> (Network, Vec<PathId>) {
     let ids = paths
         .iter()
         .enumerate()
-        .map(|(i, p)| net.add_object(tile, i as i64, DVec3::ZERO, 0.0, &[*p], &[], false)[0])
+        .map(|(i, p)| net.add_object(tile, i as i64, DVec3::ZERO, 0.0, &[*p], &[], None)[0])
         .collect();
     net.post_calc();
     (net, ids)
@@ -115,7 +115,7 @@ fn ends_on_tiles_that_are_not_neighbours_are_not_joined() {
             0.0,
             &[object_path(0.0, 0.0, 0.0, 10.0)],
             &[],
-            false,
+            None,
         )[0];
         net.add_object(
             t1,
@@ -124,7 +124,7 @@ fn ends_on_tiles_that_are_not_neighbours_are_not_joined() {
             0.0,
             &[object_path(0.0, 10.0, 0.0, 10.0)],
             &[],
-            false,
+            None,
         );
         net.post_calc();
         assert_eq!(!net.path(a).unwrap().next.is_empty(), joined, "{coord:?}");
@@ -226,7 +226,7 @@ fn spline_paths_that_cross_are_no_crossings() {
 fn one_object(paths: &[ObjectPathSpec]) -> (Network, Vec<PathId>) {
     let mut net = Network::new();
     let tile = net.tile((0, 0));
-    let ids = net.add_object(tile, 1, DVec3::ZERO, 0.0, paths, &[], false);
+    let ids = net.add_object(tile, 1, DVec3::ZERO, 0.0, paths, &[], None);
     net.post_calc();
     (net, ids)
 }
@@ -344,12 +344,14 @@ fn rules_and_object_path_marks_reach_the_segment() {
         rule("speedlimit", 30.0, false),
     ];
     let paths = [object_path(0.0, -10.0, 0.0, 20.0), marked];
-    let ids = net.add_object(tile, 1, DVec3::ZERO, 0.0, &paths, &rules, true);
+    let program = super::lights_tests::light_program(38.0, &[&[], &[], &[], &[]]);
+    let ids = net.add_object(tile, 1, DVec3::ZERO, 0.0, &paths, &rules, Some(&program));
     let (a, b) = (net.path(ids[0]).unwrap(), net.path(ids[1]).unwrap());
     assert_eq!((a.rule.priority, b.rule.priority), (128, 192));
     assert_eq!(b.rule.speedlimit, Some(30.0));
     assert!(b.crossingproblem && b.blinker == 2 && !a.crossingproblem);
     assert_eq!((a.light, b.light.map(|l| l.index)), (None, Some(3)));
+    assert_eq!(b.light.unwrap().approach_dist, Some(10.0));
     let killed = [rule("priority", 192.0, false), rule("priority", 0.0, true)];
     assert_eq!(PathRule::from_map(&killed, 1).priority, 128);
 }
@@ -367,7 +369,7 @@ fn an_object_path_is_laid_in_the_turned_object() {
         90.0,
         &[object_path(0.0, 5.0, 0.0, 10.0)],
         &[],
-        false,
+        None,
     )[0];
     let seg = net.path(id).unwrap();
     assert!((seg.centre(0.0) - DVec3::new(105.0, 50.0, 2.0)).length() < 1e-6);
@@ -409,7 +411,7 @@ fn an_unloaded_tile_takes_its_paths_and_their_links_away() {
         0.0,
         &[object_path(0.0, 0.0, 0.0, 10.0)],
         &[],
-        false,
+        None,
     )[0];
     let b = net.add_object(
         t1,
@@ -418,7 +420,7 @@ fn an_unloaded_tile_takes_its_paths_and_their_links_away() {
         0.0,
         &[object_path(0.0, 10.0, 0.0, 10.0)],
         &[],
-        false,
+        None,
     )[0];
     net.post_calc();
     assert_eq!(net.path(a).unwrap().next.len(), 1);

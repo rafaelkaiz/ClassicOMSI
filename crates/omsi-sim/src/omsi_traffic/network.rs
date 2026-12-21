@@ -8,6 +8,7 @@ use omsi_map::MapRule;
 use omsi_scenery::{SceneryObject, Spline};
 
 use super::crossing::calc_crossing;
+use super::lights::LightProgram;
 use super::path::{
     GroupId, GroupKind, LightLink, Occupancy, PathCrossing, PathGroup, PathId, PathLink,
     PathSegment, Reservation, wrap_pi,
@@ -279,7 +280,8 @@ impl Network {
     }
 
     /// §1.3: the paths of one placed object. `pos` is the object in world coordinates,
-    /// `heading_deg` its heading; `has_lights` whether its type has a traffic light group.
+    /// `heading_deg` its heading; `lights` the program of its type (§4.3): a path whose
+    /// `[use_traffic_light]` names one of its lights is tied to it.
     pub fn add_object(
         &mut self,
         tile: u32,
@@ -288,7 +290,7 @@ impl Network {
         heading_deg: f64,
         paths: &[ObjectPathSpec],
         rules: &[MapRule],
-        has_lights: bool,
+        lights: Option<&LightProgram>,
     ) -> Vec<PathId> {
         if paths.is_empty() {
             return Vec::new();
@@ -327,10 +329,13 @@ impl Network {
             seg.switchdir = p.switchdir;
             seg.crossingproblem = p.crossingproblem;
             seg.rule = PathRule::from_map(rules, i);
-            if p.ampel >= 0 && has_lights {
+            let light = usize::try_from(p.ampel)
+                .ok()
+                .and_then(|i| lights?.lights.get(i));
+            if let Some(l) = light {
                 seg.light = Some(LightLink {
                     index: p.ampel as u32,
-                    approach_dist: None,
+                    approach_dist: Some(l.approach_dist),
                 });
             }
             ids.push(self.push_path(group, seg));
