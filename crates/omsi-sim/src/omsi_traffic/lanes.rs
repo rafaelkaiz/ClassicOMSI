@@ -109,6 +109,89 @@ pub fn switch_path(
     choice
 }
 
+/// §8.2 (0x71f019, 0x71f9fb): under `realrail` the move takes the link a switch is set to,
+/// a random one if it is set to none.
+fn switch_link(net: &Network, rng: &mut DelphiRandom, links: &[PathLink]) -> Option<usize> {
+    if !net.rail.realrail || links.len() <= 1 {
+        return None;
+    }
+    let sw = net.switch_at(links[0].path)?;
+    let pos = net.rail.switches[sw].pos.round() as i32;
+    let set_to = |l: &PathLink| net.path(l.path).is_some_and(|s| s.switchdir as i32 == pos);
+    Some(
+        links
+            .iter()
+            .position(set_to)
+            .unwrap_or_else(|| rng.below(links.len() as i32) as usize),
+    )
+}
+
+/// §2.5 `CheckPath` (0x7207c8), the real move: onto the next paths while the reference
+/// point is past the end of its path. False when it ran off the network; `info` is then
+/// left on its last path.
+pub fn check_path(
+    net: &Network,
+    dens: &impl Densities,
+    rng: &mut DelphiRandom,
+    info: &mut PathInfo,
+    track: &mut Option<TrackList>,
+) -> bool {
+    for _ in 0..16 {
+        let Some(seg) = net.path(info.path) else {
+            return true;
+        };
+        let z = info.path_pos.z;
+        let forward = if z > seg.length && !info.reverse {
+            true
+        } else if z < 0.0 && info.reverse {
+            false
+        } else {
+            return true;
+        };
+        let links = seg.links_ahead(!forward);
+        let mut entry = track.as_ref().map_or(0, |t| t.entry);
+        let choice = if let Some(i) = switch_link(net, rng, links) {
+            if track.as_ref().and_then(|t| t.entries.get(entry + 1)) == Some(&links[i].path) {
+                entry += 1;
+            }
+            Some(i)
+        } else {
+            let mut counter = 0;
+            let mut forks = info.forks;
+            let list = track.as_ref().map(|t| (t, &mut entry));
+            let path = info.path;
+            let c = switch_path(
+                net,
+                dens,
+                rng,
+                info,
+                path,
+                links,
+                &mut forks,
+                &mut counter,
+                list,
+            );
+            info.forks = forks;
+            c
+        };
+        if let Some(t) = track {
+            t.entry = entry;
+        }
+        let next = choice
+            .and_then(|i| links.get(i).copied())
+            .and_then(|link| Some((link, net.path(link.path)?)));
+        let Some((link, next)) = next else {
+            return false;
+        };
+        let over = if forward { z - seg.length } else { -z };
+        let reverse = info.reverse != link.rev;
+        info.path_pos.z = if reverse { next.length - over } else { over };
+        info.reverse = reverse;
+        info.path = link.path;
+    }
+    true
+}
+
 /// The lane to the body's left (`left`) or right on `seg`, as it drives it.
 pub fn neighbour(seg: &PathSegment, reverse: bool, left: bool) -> Option<PathId> {
     if left != reverse {

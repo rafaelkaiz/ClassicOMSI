@@ -3,6 +3,7 @@
 
 use glam::DVec3;
 
+use super::bogie::TileState;
 use super::drive::{Env, Lost, PaiMode, Vehicle};
 use super::lanes::TrackList;
 use super::near::NearTiles;
@@ -11,6 +12,7 @@ use super::path::{PathId, TYP_RAIL};
 use super::place::{ActorId, Actors, Driver, PathInfo};
 use super::spawn::MainBody;
 use super::timetable::{DAY, Timetable, Today};
+use super::train::Train;
 use super::vehicle::{Densities, VehicleParams};
 
 /// §5.6: `Anschmiegdist` of a station that gives none (m).
@@ -36,6 +38,10 @@ pub const ENGINE_OFF_AHEAD: f32 = 60.0;
 /// §5.7: the engine comes on, and the next destination is shown, this long before (s).
 pub const ENGINE_ON_BEFORE: f32 = 20.0;
 pub const ENGINE_ON_BEFORE_RAIL: f32 = 120.0;
+/// §8.6: two vehicles for the same stop nearer than this on one path are put apart by the
+/// second value (m, 0x71dc94, 0x71dc98).
+pub const STOP_ORDER_NEAR: f32 = 9.0;
+pub const STOP_ORDER_GAP: f32 = 18.0;
 /// §5.4: `SetSoll` after `SetNewPath`.
 pub const SET_SOLL: u8 = 5;
 
@@ -171,6 +177,10 @@ pub struct Bus {
     pub number: Option<String>,
     /// `holds` (§5.6): the next stop is held to the timetable.
     pub holds: bool,
+    /// The cars coupled behind it (§8.5).
+    pub train: Option<Train>,
+    /// A new path was given: the train has to be laid out from it (§8.6).
+    pub lay_out: bool,
 }
 
 /// Whether a body drives `path` against its direction when `next` comes after it (§5.4
@@ -241,6 +251,8 @@ impl Bus {
             depot_terminus: String::new(),
             number: None,
             holds: false,
+            train: None,
+            lay_out: false,
         }
     }
 
@@ -276,6 +288,9 @@ impl Bus {
             entries: tt.paths(self.track, self.stnlink),
             entry,
         });
+        if let Some(t) = &mut self.train {
+            t.retrack(&self.veh);
+        }
     }
 
     /// `(date − StartDay) × 86400 + time`.
@@ -359,6 +374,7 @@ impl Bus {
         };
         self.trip = entry.trip;
         self.profile = entry.profile;
+        self.reverse_for_trip(tt);
         let track = tt.trips.get(self.trip).and_then(|t| t.track);
         match track {
             Some(_) => {
@@ -441,7 +457,76 @@ impl Bus {
         v.steering = Default::default();
         v.wagenwinkel = 0.0;
         v.set_soll = SET_SOLL;
+        self.lay_out = true;
         true
+    }
+
+    /// §8.7 (0x61673e, 0x7e716a): a trip with the other `trainrev` turns the train round.
+    fn reverse_for_trip(&mut self, tt: &Timetable) {
+        let rev = tt.trips.get(self.trip).is_some_and(|t| t.trainrev);
+        let Some(train) = self.train.as_mut().filter(|t| t.reversed != rev) else {
+            return;
+        };
+        train.reverse(&mut self.veh);
+        self.next_busstop_dist = FAR;
+        self.next_busstop_dist_min = FAR;
+    }
+
+    /// §8.6: lays the train out from a new path, moves the cars behind and places the
+    /// bodies on their bogies.
+    fn train_step<D: Densities, P: Passengers>(&mut self, env: &mut Env<'_, D>, ctx: &Ctx<'_, P>) {
+        let Some(train) = &mut self.train else {
+            self.lay_out = false;
+            return;
+        };
+        if std::mem::take(&mut self.lay_out) && self.veh.lost.is_none() {
+            train.lay_out(env.net, &*env.dens, env.rng, &mut self.veh);
+        }
+        let drawn = self.veh.visible;
+        let tile = |p: PathId| TileState {
+            near: ctx.near.is_near(p.tile),
+            drawn,
+        };
+        train.step(env, &mut self.veh, &tile);
+    }
+
+    /// §8.4 (0x7151de..0x71528d): while the next stop is still to come and it is not about
+    /// to leave it, a train asks for no signal route beyond the stop's track entry.
+    fn hold_routes(&mut self, tt: &Timetable) {
+        let stop = self.stops(tt).get(self.next_busstop);
+        self.veh.hold_routes_after = stop
+            .filter(|_| self.info_valid && self.time_to_depart >= 1.0)
+            .map(|s| s.trackentry);
+    }
+
+    /// §8.6 (callback 0x71dafc): two timetable vehicles on one path heading for the same
+    /// stop keep 18 m apart in the order of their departures. Called for the vehicle that
+    /// was just given a path; true when `other` was moved.
+    pub fn keep_stop_order(&mut self, other: &mut Bus) -> bool {
+        let (me, it) = (&mut self.veh.info, &mut other.veh.info);
+        if other.veh.lost.is_some()
+            || !other.path_fixed
+            || it.veh_type != Driver::Timetable
+            || it.path != me.path
+            || other.next_busstop_id_code != self.next_busstop_id_code
+        {
+            return false;
+        }
+        let ahead = other.next_busstop_time < self.next_busstop_time;
+        let s = if me.reverse { -1.0 } else { 1.0 };
+        let behind_by = s * (it.path_pos.z - me.path_pos.z);
+        if ahead {
+            if behind_by < STOP_ORDER_NEAR {
+                me.path_pos.z = it.path_pos.z - s * STOP_ORDER_GAP;
+            }
+            return false;
+        }
+        if behind_by > -STOP_ORDER_NEAR {
+            it.path_pos.z = me.path_pos.z - s * STOP_ORDER_GAP;
+            other.lay_out = true;
+            return true;
+        }
+        false
     }
 
     /// §5.5 `StationsSearchBus` (callback 0x61f64c): the straight distance to the next
@@ -689,6 +774,7 @@ impl Bus {
         if scheduled {
             self.preamble(ctx);
         }
+        self.hold_routes(ctx.tt);
         let Some(last_soll_x) = self.veh.pai_look(env, actors) else {
             return;
         };
@@ -783,6 +869,7 @@ impl Bus {
             self.tour_entry = next;
             self.trip = entry.trip;
             self.profile = entry.profile;
+            self.reverse_for_trip(tt);
             let link = trip.stn_links.first().and_then(|l| l.first().copied());
             self.set_track(tt, trip.track, link, 0);
             if !self.aussetzen_betriebsfahrt {
@@ -820,10 +907,22 @@ impl Bus {
             self.set_new_path(env.net, ctx);
         }
         self.veh.calculate_path(env);
+        self.train_step(env, ctx);
         if !scheduled && self.has_path() && !ctx.near.is_near(self.veh.info.path.tile) {
             self.veh.lose(env.net, Lost::OffNearTiles);
         }
         self.calculate_path_scheduled(env.net, ctx.tt, &ctx.today);
+    }
+
+    /// Its bodies on the network: the vehicle and the cars coupled behind it.
+    pub fn bodies(&self) -> impl Iterator<Item = MainBody> + '_ {
+        let visible = self.veh.visible;
+        std::iter::once(&self.veh.info)
+            .chain(self.train.iter().flat_map(Train::infos))
+            .map(move |info| MainBody {
+                info: info.clone(),
+                visible,
+            })
     }
 
     /// The variables the vehicle's script sees this frame.

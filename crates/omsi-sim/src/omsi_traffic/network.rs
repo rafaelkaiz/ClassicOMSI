@@ -14,6 +14,7 @@ use super::path::{
     PathSegment, Reservation, wrap_pi,
 };
 use super::place::{ActorId, PathInfo};
+use super::rail::Rail;
 use super::rules::PathRule;
 
 /// §1.4: how far apart two ends may lie to be joined (0x72151f).
@@ -118,6 +119,8 @@ pub struct Network {
     pub ignore_truckflags: bool,
     /// `TMap.maxspeed`: the speed limit without a `[rule]` (km/h, §3.2).
     pub maxspeed: f32,
+    /// Switches and signal routes (§8.2, §8.3).
+    pub rail: Rail,
 }
 
 struct End {
@@ -664,6 +667,9 @@ fn blank_segment(
         crossing_min: 0.0,
         crossing_max: 0.0,
         reservations: Vec::new(),
+        v_temp_max: 0.0,
+        routes: Vec::new(),
+        rail_enh: None,
         curve,
     }
 }

@@ -112,6 +112,12 @@ pub struct PathSegment {
     pub crossing_min: f32,
     pub crossing_max: f32,
     pub reservations: Vec<Reservation>,
+    /// `v_temp_max` (km/h): the speed limit of the signal route last set over it, 0 none (§8.4).
+    pub v_temp_max: f32,
+    /// §8.3: the signal routes the path is in, each with its index among the route's paths.
+    pub routes: Vec<(u32, u32)>,
+    /// The track's irregularities (§8.8).
+    pub rail_enh: Option<super::bogie::RailEnh>,
     /// The helper spline: the path runs along it at its offsets.
     pub curve: SplineCurve,
 }

@@ -5,8 +5,8 @@ use glam::DVec3;
 
 use super::bodies::{BodiesState, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 use super::lanes::{
-    LaneRoom, TrackList, decide_change, execute_change, must_leave, scheduled_change, switch_path,
-    usable_neighbour,
+    LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, scheduled_change,
+    switch_path, usable_neighbour,
 };
 use super::lateral::{
     Steering, curve_offset, curve_weight, einordnen, held_back, rel_pos_error, steer, target_x,
@@ -113,6 +113,8 @@ pub struct Vehicle {
     pub look_v: f32,
     /// `PAI_wagenwinkel` (rad).
     pub wagenwinkel: f32,
+    /// `PAI_MovingDistance`: the last move along the path's axis (m).
+    pub moving: f32,
     /// `SetSoll`: while > 0 the lateral position jumps to its target.
     pub set_soll: u8,
     /// `visible_logical`: on a tile that is being drawn (§3.10).
@@ -134,6 +136,9 @@ pub struct Vehicle {
     pub lost: Option<Lost>,
     /// Vehicles this one pushed on in its last look ahead (§3.4).
     pub pushes: Vec<(ActorId, f32)>,
+    /// §8.4: the track entry of its next stop while it is not about to leave it; a rail
+    /// vehicle asks for no signal route beyond that entry.
+    pub hold_routes_after: Option<usize>,
 }
 
 /// The walk's part of §3: blocks E, G, H, O, P, R, T, U.
@@ -143,6 +148,7 @@ struct DriveLook<'a, A: Actors + ?Sized, D: Densities> {
     rng: &'a mut DelphiRandom,
     track: Option<&'a TrackList>,
     track_entry: usize,
+    hold_routes_after: Option<usize>,
     forks: [Option<(super::path::PathId, i32)>; 5],
     counter: u8,
     kurven_a_max: f32,
@@ -174,6 +180,7 @@ impl<'a, A: Actors + ?Sized, D: Densities> DriveLook<'a, A, D> {
             rng,
             track,
             track_entry: track.map_or(0, |t| t.entry),
+            hold_routes_after: None,
             forks: me.forks,
             counter: 0,
             kurven_a_max,
@@ -245,6 +252,20 @@ impl<A: Actors + ?Sized, D: Densities> LookHooks for DriveLook<'_, A, D> {
         )
     }
 
+    fn after_lights(&mut self, net: &mut Network, me: &PathInfo, step: &PathStep) {
+        let Some(track) = self.track else { return };
+        if !me.railroad
+            || me.veh_type != Driver::Timetable
+            || track.entries.get(self.track_entry) != Some(&step.id)
+            || self
+                .hold_routes_after
+                .is_some_and(|stop| stop < self.track_entry)
+        {
+            return;
+        }
+        net.request_routes(track, self.track_entry, step.reverse);
+    }
+
     fn on_path(&mut self, net: &Network, me: &PathInfo, step: &PathStep, out: &mut LookAhead) {
         let seg = net.path(step.id).unwrap();
         if !me.railroad && seg.typ != TYP_RAIL {
@@ -297,6 +318,7 @@ impl Vehicle {
             kolltype: -1,
             look_v: 0.0,
             wagenwinkel: 0.0,
+            moving: 0.0,
             set_soll: 0,
             visible: true,
             track: None,
@@ -314,6 +336,7 @@ impl Vehicle {
             allow_horn: false,
             lost: None,
             pushes: Vec::new(),
+            hold_routes_after: None,
         };
         v.tacho = 3.6 * v.info.veloc;
         v.place(net);
@@ -376,6 +399,7 @@ impl Vehicle {
             self.soll.ai_stdbrems,
             env.dt,
         );
+        hooks.hold_routes_after = self.hold_routes_after;
         let mut out = street_conditions(env.net, actors, &copy, &req, &mut hooks);
         let room = LaneRoom {
             dist_l: hooks.dist_l.unwrap_or(req.max_dist),
@@ -582,10 +606,36 @@ impl Vehicle {
         } else {
             info.veloc = self.soll.v / 3.6;
         }
+        self.advance(env);
+    }
+
+    /// §8.6: a trailing car of a train: the speed of the car ahead, then the same move.
+    pub fn follow<D: Densities>(&mut self, env: &mut Env<'_, D>, veloc: f32) {
+        if self.lost.is_some() {
+            return;
+        }
+        let Some(seg) = env.net.path(self.info.path) else {
+            return;
+        };
+        if (seg.reverse == 0 && self.info.reverse) || (seg.reverse == 1 && !self.info.reverse) {
+            self.lose(env.net, Lost::WrongWay);
+            return;
+        }
+        self.info.veloc = veloc;
+        self.advance(env);
+    }
+
+    /// §3.10 the move (0x612ec0): along the path, onto the next one, and the pose.
+    fn advance<D: Densities>(&mut self, env: &mut Env<'_, D>) {
+        let Some(seg) = env.net.path(self.info.path) else {
+            return;
+        };
+        let info = &mut self.info;
         let r = seg.curve.radius as f32;
         let x = info.path_pos.x;
         let c = if r == 0.0 { 0.0 } else { 1.0 / r };
         let moving = info.veloc * env.dt / (1.0 - x * c);
+        self.moving = moving;
         let turn = if info.reverse {
             std::f32::consts::PI
         } else {
@@ -619,53 +669,20 @@ impl Vehicle {
     /// §2.5 `CheckPath` (0x7207c8): onto the next path once the reference point is past
     /// the end of this one; off the network when there is none.
     fn check_path<D: Densities>(&mut self, env: &mut Env<'_, D>) {
-        for _ in 0..16 {
-            let Some(seg) = env.net.path(self.info.path) else {
-                return;
-            };
-            let z = self.info.path_pos.z;
-            let forward = if z > seg.length && !self.info.reverse {
-                true
-            } else if z < 0.0 && self.info.reverse {
-                false
-            } else {
-                return;
-            };
-            let links = seg.links_ahead(!forward);
-            let mut counter = 0;
-            let mut forks = self.info.forks;
-            let track = self.track.take();
-            let mut entry = track.as_ref().map_or(0, |t| t.entry);
-            let choice = switch_path(
-                env.net,
-                &*env.dens,
-                env.rng,
-                &self.info,
-                self.info.path,
-                links,
-                &mut forks,
-                &mut counter,
-                track.as_ref().map(|t| (t, &mut entry)),
-            );
-            self.track = track.map(|t| TrackList { entry, ..t });
-            self.info.forks = forks;
-            let next = choice
-                .and_then(|i| links.get(i).copied())
-                .and_then(|link| Some((link, env.net.path(link.path)?)));
-            let Some((link, next)) = next else {
-                // (0x7203be, 0x71f4ed: a timetable vehicle's `trackEntry` moves on with it)
-                if let (Driver::Timetable, Some(t)) = (self.info.veh_type, &mut self.track) {
-                    t.entry += 1;
-                }
-                self.lose(env.net, Lost::EndOfNetwork);
-                return;
-            };
-            let over = if forward { z - seg.length } else { -z };
-            let reverse = self.info.reverse != link.rev;
-            self.info.path_pos.z = if reverse { next.length - over } else { over };
-            self.info.reverse = reverse;
-            self.info.path = link.path;
+        if check_path(
+            env.net,
+            &*env.dens,
+            env.rng,
+            &mut self.info,
+            &mut self.track,
+        ) {
+            return;
         }
+        // (0x7203be, 0x71f4ed: a timetable vehicle's `trackEntry` moves on with it)
+        if let (Driver::Timetable, Some(t)) = (self.info.veh_type, &mut self.track) {
+            t.entry += 1;
+        }
+        self.lose(env.net, Lost::EndOfNetwork);
     }
 
     /// §3.10 `GetGlobalPosition` (0x714ee8): the body's pose from the path alone.

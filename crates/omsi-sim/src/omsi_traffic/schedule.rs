@@ -1,6 +1,8 @@
 //! The timetable vehicles of a map (§5.2, §5.8, §5.9): the thread that makes them, their
 //! frame, and `KillNotNeededBuses`.
 
+use hashbrown::HashMap;
+
 use super::ailist::AiList;
 use super::bodies::UserVehicle;
 use super::bus::{Bus, Ctx, Passengers, Station, VehicleScript};
@@ -12,6 +14,7 @@ use super::network::Network;
 use super::place::{ActorId, Driver};
 use super::spawn::MainBody;
 use super::timetable::{Timetable, Today};
+use super::train::{Train, TrainCar};
 use super::vehicle::{DelphiRandom, Densities};
 
 /// §5.2: with nothing to make the thread sleeps this long (s).
@@ -47,6 +50,9 @@ pub struct Schedule {
     pub initializing: bool,
     /// The next `ActorId` a new vehicle gets.
     pub next_id: u32,
+    /// The trains of the AI list's vehicles (§8.5), by the vehicle the fleet draws: every
+    /// car front to rear. A lone rail car with bogies is a train of one.
+    pub consists: HashMap<usize, Vec<TrainCar>>,
     sleep_until: f64,
 }
 
@@ -96,10 +102,7 @@ impl Schedule {
         self.buses
             .iter()
             .filter(|b| b.has_path())
-            .map(|b| MainBody {
-                info: b.veh.info.clone(),
-                visible: b.veh.visible,
-            })
+            .flat_map(Bus::bodies)
             .collect()
     }
 
@@ -107,6 +110,11 @@ impl Schedule {
     pub fn occupy(&mut self, net: &mut Network) {
         for b in self.buses.iter_mut().filter(|b| b.has_path()) {
             net.add_occupancy(&mut b.veh.info);
+            for c in b.train.iter_mut().flat_map(|t| &mut t.tail) {
+                if c.veh.lost.is_none() {
+                    net.add_occupancy(&mut c.veh.info);
+                }
+            }
         }
     }
 
@@ -176,12 +184,22 @@ impl Schedule {
                 else {
                     continue;
                 };
-                let Some(params) = ailist.all_veh.get(model).cloned() else {
+                let cars = self.consists.get(&model);
+                let first = cars.and_then(|c| c.first());
+                let params = first.map(|c| c.params.clone());
+                let Some(params) = params.or_else(|| ailist.all_veh.get(model).cloned()) else {
                     continue;
                 };
                 let mut bus = Bus::new(ActorId(self.next_id), params, net, line, tour, start_day);
                 self.next_id += 1;
-                bus.veh.model = model;
+                bus.veh.model = first.map_or(model, |c| c.model);
+                if let Some(cars) = cars {
+                    let next = &mut self.next_id;
+                    bus.train = Some(Train::make(cars, net, || {
+                        *next += 1;
+                        ActorId(*next - 1)
+                    }));
+                }
                 bus.number = number;
                 let mut bodies = others.to_vec();
                 bodies.extend(self.main_bodies());
@@ -243,10 +261,13 @@ impl Schedule {
             .map(|b| b.id())
             .collect();
         if !gone.is_empty() {
-            self.buses.retain(|b| !gone.contains(&b.id()));
-            for id in &gone {
-                net.release(*id);
+            for b in self.buses.iter().filter(|b| gone.contains(&b.id())) {
+                net.release(b.id());
+                for id in b.train.iter().flat_map(Train::ids) {
+                    net.release(id);
+                }
             }
+            self.buses.retain(|b| !gone.contains(&b.id()));
             self.refresh_tours();
         }
         gone
@@ -263,14 +284,21 @@ impl Schedule {
                 entries: self.tt.paths(b.track, b.stnlink),
                 entry,
             });
+            if let Some(t) = &mut b.train {
+                t.retrack(&b.veh);
+            }
         }
     }
 
     /// §2.5: the vehicles on `tile` lose their path before it is unloaded.
     pub fn tile_unloading(&mut self, net: &mut Network, tile: u32) {
         for b in self.buses.iter_mut() {
-            if b.has_path() && b.veh.info.path.tile == tile {
+            let on_tile = b.bodies().any(|m| m.info.path.tile == tile);
+            if b.has_path() && on_tile {
                 b.veh.lose(net, Lost::TileUnloaded);
+                if let Some(t) = &mut b.train {
+                    t.lose(net, &mut b.veh, Lost::TileUnloaded);
+                }
             }
         }
     }
@@ -328,13 +356,9 @@ impl Schedule {
                 bus.tick(&mut env, &bodies[..], &ctx);
             }
             script.run(bus.script_vars(), f.dt);
-            let (id, body) = (
-                bus.id(),
-                MainBody {
-                    info: bus.veh.info.clone(),
-                    visible: bus.veh.visible,
-                },
-            );
+            let id = bus.id();
+            let own: Vec<ActorId> = bus.train.iter().flat_map(Train::ids).collect();
+            let body: Vec<MainBody> = bus.bodies().collect();
             let on_path = bus.has_path();
             for (pushed, gap) in std::mem::take(&mut bus.veh.pushes) {
                 for b in buses.iter_mut().filter(|b| b.id() == pushed) {
@@ -346,9 +370,9 @@ impl Schedule {
                     b.info.pushed_time = f.now;
                 }
             }
-            bodies.retain(|b| b.info.id != id);
+            bodies.retain(|b| b.info.id != id && !own.contains(&b.info.id));
             if on_path {
-                bodies.push(body);
+                bodies.extend(body);
             }
         }
         self.kill_not_needed(net)

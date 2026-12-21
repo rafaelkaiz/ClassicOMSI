@@ -94,6 +94,7 @@ impl VehicleParams {
         info.drehpunkt = self.drehpunkt;
         info.radius = self.radius;
         info.vehtype = self.vehtype;
+        info.railroad = self.vehtype == 2;
         info.ai_veh_type = self.ai_veh_type;
     }
 }

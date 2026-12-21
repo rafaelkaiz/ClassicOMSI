@@ -5,6 +5,7 @@
 use super::network::Network;
 use super::path::{GroupKind, PathId, PathLink, PathSegment, TYP_FOOT, TYP_RAIL, TYP_ROAD};
 use super::place::{Actors, Driver, PathInfo};
+use super::rail::{SIGNAL_MARGIN, SWITCH_BLOCK, SWITCH_REACH};
 
 /// §1.6: a body stops this far before a crossing stretch (0x71c448).
 pub const STOP_BEFORE: f32 = 2.0;
@@ -97,6 +98,10 @@ pub trait LookHooks {
         (!links.is_empty()).then_some(0)
     }
 
+    /// §8.4: called after the light block of every path up to and including the first
+    /// closed one (0x717d20).
+    fn after_lights(&mut self, _net: &mut Network, _me: &PathInfo, _step: &PathStep) {}
+
     /// Blocks O and P of §3: called after the closed-path and crossing checks of every path
     /// up to and including the first closed one; the free distances may be lowered.
     fn on_path(&mut self, _net: &Network, _me: &PathInfo, _step: &PathStep, _out: &mut LookAhead) {}
@@ -157,6 +162,7 @@ pub fn street_conditions(
         hooks.enter_path(net, me, &step, &out);
         if out.kolltype != 2 {
             closed_path(net, me, &step, &mut out);
+            hooks.after_lights(net, me, &step);
             if out.kolltype != 2 {
                 crossing_block(net, actors, me, req, &step, &mut out);
             }
@@ -195,7 +201,8 @@ pub fn street_conditions(
 
 /// §1.6 lights (0x717619, 0x717a85): a closed path sets the free distance to its near end
 /// and `kolltype` 2, unless an emergency vehicle drives through. Also asks for the path's
-/// light.
+/// light. For a rail vehicle a signal route that is not open closes the path 20 m before
+/// it, and a switch that lies wrong closes it and is set from 10 m (§8.2, §8.4).
 fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut LookAhead) {
     let seg = net.path_mut(step.id).unwrap();
     let asks = seg
@@ -205,17 +212,27 @@ fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut Look
     if asks || seg.typ == TYP_RAIL {
         seg.request = true;
     }
-    let closed = seg.blockiert == 2
-        || (matches!(seg.blockiert, 1 | 3 | 4) && (step.d > 0.0 || me.veh_type == Driver::Player));
-    if !closed {
+    let blockiert = seg.blockiert;
+    let light = blockiert == 2
+        || (matches!(blockiert, 1 | 3 | 4) && (step.d > 0.0 || me.veh_type == Driver::Player));
+    let signal = me.railroad && net.closed_by_signal(step.id, step.reverse);
+    let switch = me.railroad && blockiert >= SWITCH_BLOCK;
+    if switch && step.d < SWITCH_REACH {
+        if let Some(sw) = net.switch_at(step.id) {
+            net.set_switch(sw, (blockiert - SWITCH_BLOCK) as f32, false);
+        }
+    }
+    let through = me.emergency || me.pushed >= 0.0;
+    if !((light && !through) || (signal && step.d > 0.0) || switch) {
+        out.siren |= light;
         return;
     }
-    if me.emergency || me.pushed >= 0.0 {
-        out.siren = true;
+    let d = step.d - if signal { SIGNAL_MARGIN } else { 0.0 };
+    if matches!(blockiert, 1 | 3 | 4) && step.first && me.veh_type != Driver::Player {
         return;
     }
-    if step.d < out.freedist {
-        out.freedist = step.d;
+    if d < out.freedist {
+        out.freedist = d;
         out.koll = Koll::Closed(step.id);
         out.kolltype = 2;
     }

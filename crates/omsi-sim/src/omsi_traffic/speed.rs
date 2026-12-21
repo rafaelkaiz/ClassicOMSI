@@ -30,7 +30,11 @@ pub fn max_speed(seg: &PathSegment, maxspeed: f32, kurven_a_max: f32, ignore_lim
     } else {
         3.6 * (seg.curve.radius.abs() as f32).sqrt()
     };
-    v.min(kurven_a_max.sqrt() * factor)
+    v = v.min(kurven_a_max.sqrt() * factor);
+    if seg.v_temp_max > 0.0 {
+        v = v.min(seg.v_temp_max);
+    }
+    v
 }
 
 /// §3.2 blocks E and T: the speed the vehicle plans on a path with that limit.
