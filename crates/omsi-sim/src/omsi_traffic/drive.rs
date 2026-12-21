@@ -145,7 +145,47 @@ struct DriveLook<'a, A: Actors + ?Sized, D: Densities> {
     bodies: BodiesState,
 }
 
-impl<A: Actors + ?Sized, D: Densities> DriveLook<'_, A, D> {
+impl<'a, A: Actors + ?Sized, D: Densities> DriveLook<'a, A, D> {
+    /// The walk's state for the copy `me` of the vehicle's place.
+    #[allow(clippy::too_many_arguments)]
+    fn new(
+        actors: &'a A,
+        dens: &'a D,
+        rng: &'a mut DelphiRandom,
+        track: Option<&'a TrackList>,
+        me: &PathInfo,
+        kurven_a_max: f32,
+        ai_stdbrems: f32,
+        dt: f32,
+    ) -> Self {
+        DriveLook {
+            actors,
+            dens,
+            rng,
+            track,
+            track_entry: track.map_or(0, |t| t.entry),
+            forks: me.forks,
+            counter: 0,
+            kurven_a_max,
+            ignore_limits: me.emergency || me.pushed >= 0.0,
+            lever: 1.5 * me.z_f,
+            blinker: me.blinker,
+            curve_x_offset: 0.0,
+            dist_l: None,
+            dist_r: None,
+            bodies: BodiesState {
+                seen_group: None,
+                nothing_beside: true,
+                v: 0.0,
+                pushes: Vec::new(),
+                siren: false,
+                ai_stdbrems,
+                dt,
+                ped: false,
+            },
+        }
+    }
+
     fn speed_of(&self, net: &Network, me: &PathInfo, id: super::path::PathId) -> f32 {
         let seg = net.path(id).unwrap();
         planned(
@@ -314,32 +354,16 @@ impl Vehicle {
             reserve_paths: reserve,
             ped: false,
         };
-        let mut hooks = DriveLook {
+        let mut hooks = DriveLook::new(
             actors,
-            dens: &*env.dens,
-            rng: &mut *env.rng,
-            track: self.track.as_ref(),
-            track_entry: self.track.as_ref().map_or(0, |t| t.entry),
-            forks: info.forks,
-            counter: 0,
+            &*env.dens,
+            &mut *env.rng,
+            self.track.as_ref(),
+            &copy,
             kurven_a_max,
-            ignore_limits: info.emergency || info.pushed >= 0.0,
-            lever: 1.5 * info.z_f,
-            blinker,
-            curve_x_offset: 0.0,
-            dist_l: None,
-            dist_r: None,
-            bodies: BodiesState {
-                seen_group: None,
-                nothing_beside: true,
-                v: 0.0,
-                pushes: Vec::new(),
-                siren: false,
-                ai_stdbrems: self.soll.ai_stdbrems,
-                dt: env.dt,
-                ped: false,
-            },
-        };
+            self.soll.ai_stdbrems,
+            env.dt,
+        );
         let mut out = street_conditions(env.net, actors, &copy, &req, &mut hooks);
         let room = LaneRoom {
             dist_l: hooks.dist_l.unwrap_or(req.max_dist),
@@ -670,4 +694,40 @@ pub fn step_all<D: Densities>(vehicles: &mut [Vehicle], env: &mut Env<'_, D>) {
             *slot = vehicles[i].info.clone();
         }
     }
+}
+
+/// §3.6 the player's own look ahead (0x7e5d58), after `info` was set from the vehicle's
+/// place, speed and indicator lamps (1 none, 2 left, 3 right, 4 both): 500 m, no indicator
+/// written, and no reservations while the headlights are flashed (`light_horn`). The
+/// player's vehicle so occupies and reserves paths like an AI vehicle, and its indicator
+/// chooses its way at forks.
+pub fn player_look<D: Densities>(
+    env: &mut Env<'_, D>,
+    actors: &(impl Actors + ?Sized),
+    info: &mut PathInfo,
+    light_horn: bool,
+) -> LookAhead {
+    if let Some(seg) = env.net.path(info.path) {
+        info.rel_pos_error = rel_pos_error(seg, info);
+    }
+    let req = LookRequest {
+        max_dist: 500.0,
+        reserve_paths: !light_horn,
+        ped: false,
+    };
+    let copy = info.clone();
+    let mut hooks = DriveLook::new(
+        actors,
+        &*env.dens,
+        &mut *env.rng,
+        None,
+        &copy,
+        1.5,
+        1.0,
+        env.dt,
+    );
+    let out = street_conditions(env.net, actors, &copy, &req, &mut hooks);
+    info.forks = hooks.forks;
+    info.einordnen = einordnen(out.freedist, out.free_left, out.free_right, out.free_centre);
+    out
 }

@@ -1108,3 +1108,22 @@ fn a_timetable_vehicle_steps_to_the_neighbouring_lane_where_its_track_list_does(
     assert_eq!((me.path, track.entry), (left, 1));
     assert!(!scheduled_change(&net, &mut me, &mut track));
 }
+
+/// §3.6
+#[test]
+fn the_players_vehicle_reserves_like_any_other_unless_it_flashes_its_headlights() {
+    let f = fork();
+    let mut w = World::new(f.net.clone());
+    let mut me = car(&w.net, 8, f.lead, 190.0).info;
+    me.veh_type = Driver::Player;
+    me.blinker = 3;
+    let none: [PathInfo; 0] = [];
+    let out = player_look(&mut w.env(0.05), &none[..], &mut me, false);
+    assert_eq!(w.net.reservation(ActorId(8), f.turn), Some(1));
+    assert_eq!(w.net.reservation(ActorId(8), f.ahead), None);
+    assert_eq!((out.freedist, me.blinker), (500.0, 3));
+    me.blinker = 1;
+    player_look(&mut w.env(0.05), &none[..], &mut me, true);
+    assert_eq!(w.net.reservation(ActorId(8), f.ahead), None);
+    assert!(w.net.held_by(ActorId(8)).contains(&f.ahead));
+}

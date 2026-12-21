@@ -25,7 +25,7 @@ mod scenario_tests;
 
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 pub use crossing::{CrossingSpan, calc_crossing};
-pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, step_all};
+pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use lanes::{
     LaneRoom, TrackList, decide_change, execute_change, must_leave, neighbour, scheduled_change,
     switch_path,
