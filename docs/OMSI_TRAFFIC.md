@@ -158,9 +158,14 @@ ends; two ends are joined when
 - their tiles are the same or neighbours (tile x and y each differ by at most 1), and both
   tiles are loaded,
 - the second end lies within 0.2 m of the first in x and in z in the first end's frame
-  (0x72297c, 80-bit 0.2) and at most 0.2 m away in 3D (the best match so far starts at 0.2,
-  0x72151f, and the closest wins),
-- their headings differ by at most 1.152 rad, 66° (0x722988).
+  (0x72297c, 80-bit 0.2) and at most 0.2 m away in 3D (0x72151f; the limit stays 0.2 for
+  every candidate, so every end that near is joined, not only the closest),
+- the two ends do not point the same way. Each end has a frame pointing *into* its path:
+  the start along the path, the end turned by 180° (0x72141f). The join is refused when
+  the headings of the two frames differ by **less** than 1.152 rad, 66° (0x7218c5,
+  `ja` on 1.152 > |Δ|). A path that carries straight on differs by 180°; two branches
+  leaving the same point differ by little and are not joined to each other. So the
+  direction of travel may turn by up to 114° at a join: a right-angle corner is one.
 
 The join is written into `next`/`previous` of both as a `TPathLink = (nextpath, nextrev)`;
 `nextrev` is set when the two meet start-to-start or end-to-end, so a vehicle carries on
@@ -178,12 +183,41 @@ arms of a merge.
 paths A, B of the group that are not linked to each other directly:
 `TPathSegment.CalcCrossing(A, B, …)` (0x7129bc) builds each path's outline as a polygon (its
 helper spline sampled every 10° of turn, 0x71371c, left and right edge at half its width) and
-clips one with the other; it returns whether they overlap and the stretch of each path the
-overlap covers. The pair is *parallel* when all four heading differences between their starts
+tests every edge of one against every edge of the other; it returns whether any two edges cut
+each other and a stretch of each path (details below). The pair is *parallel* when all four heading differences between their starts
 and ends are under 90° (0x711b7c, π/2). B is added to A's `crossings` and A to B's
 (`TPathCrossing`, with that flag), and each path's `crossing_min`/`crossing_max` grows to take
-in its stretch (0x711668). So `crossing_min..crossing_max` is the one stretch of a path where
-any other path of the same object overlaps it.
+in its stretch (0x711668). So `crossing_min..crossing_max` is one stretch per path, grown over all the paths of the same
+object that cut it.
+
+**What `CalcCrossing` really returns.** A is the path earlier in the group's list.
+
+- *Outlines.* A's is drawn at 0.8 × its width (0x713728), B's at its full width. Both have
+  `trunc(|curvature of A| × length / 10°) + 1` pieces a side: B's count uses A's curvature
+  too (0x712f00). The corners run up the left edge and back down the right one, each with
+  its distance along the path.
+- *Edge cuts* (0x7132bd..0x713666). Every edge of A against every edge of B, in the
+  horizontal plane. A cut gives a position on A and one on B (interpolated along the edges)
+  and marks the first corner of both edges. The result is true when there is at least one.
+- *The stretch bookkeeping* (0x712478) grows A's `min..max` with each position, but for B it
+  writes `min(l, b)..max(l, b)` where `l` is a local of the caller (the position last
+  computed there), not B's stretch so far: **B's stretch is not accumulated**, it is
+  whatever the last call left.
+- *Two more passes* (0x71258c, first A's edges in B, then B's in A) look for edges that cut
+  nothing and lie on the inner side of every edge of the other outline *that cuts nothing
+  either*. Where two paths cross cleanly the side edges all cut, so only the end caps are
+  left on both sides, and each cap passes as "inside" when it lies between the other
+  path's two ends. For each such edge both corners are added, with their own position and
+  their projection on the other path (0x5ab384) — and in three of the four calls with the
+  two swapped or mixed.
+
+For two straight 20 m paths 3 m wide crossing at right angles in their middles this leaves
+A with 0..20, its whole length, and B with 0..11.5. In practice a path that crosses another
+has a stretch that starts at its own start, so **traffic waits at the start of the object's
+path**, not 2 m before the place where the paths meet.
+
+Spline paths never get these fields written: their `crossing_min` and `crossing_max` stay
+0 (no write to +0x1d4/+0x1d8 in `Create` 0x711b88 or `RefreshPathSegments`).
 
 Spline paths get no crossings and no parallels: right of way only exists inside objects.
 
@@ -200,8 +234,9 @@ and box within ±limits, logging an error otherwise), appends a `TPathBelegung` 
 path, counts it in the densities when `incCounter`, and fills the entry: the box's four corners
 `(x_L|x_R, z_B|z_F)` turned by −`hdg` and moved by `pathPos`, as `xmin, xmax, zmin, zmax` in the
 path's frame, plus `PathInfoPntr` and `IDCode`. Then 0x710ef4 sets `PathInfo.on_crossing`: true
-when the body's span along the path (`pathPos.z + z_B .. pathPos.z + z_F`, mirrored when
-driving against the path) overlaps the path's `crossing_min..crossing_max`.
+when the body's span along the path (`pathPos.z + z_B .. pathPos.z + z_F`; driving against
+the path `pathPos.z − z_F .. pathPos.z − z_B`) overlaps the path's
+`crossing_min..crossing_max` (front > min and back < max).
 
 **`TMap.RefreshBlockings` (0x7a652c)**, called later in the same frame (0x700e4d), calls
 `TPathGroup.RefreshBlockings` (0x710fbc) for every group of every tile. For a group with
@@ -279,7 +314,11 @@ S's `anforderung` is set (the light is asked for, §1.5).
    when driving against S, `length − crossing_max + 2 m`, at most the length.
 2. *Reach*: `reach = max(5 s × veloc, 50 m)` (0x71c684, 0x71c688). `near` = `d + entry < reach`.
    On the vehicle's current path `near` only stays true while the body has not yet passed the
-   crossing stretch (its rear is not beyond `crossing_max`).
+   crossing stretch: `pathPos.z + z_B` ≤ `crossing_max`, or driving against the path
+   `pathPos.z − z_F` ≥ `crossing_min` (0x717ef5..0x717f41; against the path that is the
+   body's *front*, so it lets go as its front leaves the stretch). A spline path's stretch
+   is 0..0, so a body's current spline path is only listed until its rear has passed the
+   path's start.
 3. `check` = `near` and S's group is an object's group (`platztest` = 3).
 4. If `check`: for every path P of the group that crosses S (`S.GetCrossing(P)`, 0x7137a4; a
    pedestrian skips P of `typ` 1), and for every reservation R on P:
@@ -296,17 +335,18 @@ S's `anforderung` is set (the light is asked for, §1.5).
    |---|---|
    | this vehicle is an emergency vehicle | yes |
    | it is pushed on by one (`getrieben_von_einsatz` ≥ 0) and no emergency vehicle reserved P | yes |
-   | rank 0 and both have rules and `S.rules[0].priority` > `P.rules[0].priority` | yes |
+   | rank 0 and both have rules and `S.rules[0].priority` > `P.rules[0].priority` (every path gets its rule objects when the map is loaded, 0x77aad7, with priority 128 until a `[rule]` sets it, 0x5a5e0e; a `[kill_rule]` puts 128 back, 0x5a60ac) | yes |
    | right-hand traffic (`TMap.LHT` +0x35 false): S's `blinker` ≤ 1 and P's `blinker` = 2, unless P is `typ` 2 and S `typ` 0 | yes |
    | left-hand traffic: the same with P's `blinker` = 3 | yes |
    | anything else | **no** |
 
    If some reservation on P counted and the vehicle has no right of way, it may not go
-   (`pass` = false) and stops checking. If it may go but S is *taken*, `pass` = false as well.
+   (`pass` = false) and `check` becomes false (the loop over the group's paths runs on). If it may go but S is *taken*, `pass` = false as well.
 5. If `d + entry` is before the current free distance: when `pass` is false and the vehicle
    is not already standing in the crossing stretch of its current path (`on_crossing` on the
    first path), the free distance becomes `d + entry` — it stops 2 m before the crossing
-   stretch — and the walk ends. Otherwise, if `check` or `near`, S is added to
+   stretch — and the walk ends. Otherwise (it may go, or it is `on_crossing` on its
+   current path and goes on whatever `pass` says), if `check` or `near`, S is added to
    `PathInfo.reservePaths`, and with `reservepaths` the vehicle reserves S
    (`TPathSegment.AddReservation(PathInfo, typ)`, 0x713830, appends `(PathInfo, typ)`):
 
@@ -427,9 +467,9 @@ ClassicOMSI's network is `crates/omsi-sim/src/traffic` (`Network`, `Lane`), the 
 
 | Topic | Omsi.exe | ClassicOMSI |
 |---|---|---|
-| Joining path ends | 0.2 m, 66°, same `typ`, neighbouring tiles (0x7211e0) | the same test (`Network::meets`), plus any end within 1.5 m (`net.link(1.5)`) at < 40° and < 3 m height difference (`can_link`), plus filtering of direct links (`link_targets`) |
+| Joining path ends | 0.2 m, not pointing the same way within 66°, same `typ`, neighbouring tiles (0x7211e0) | the same test (`Network::meets`), plus any end within 1.5 m (`net.link(1.5)`) at < 40° and < 3 m height difference (`can_link`), plus filtering of direct links (`link_targets`) |
 | Neighbouring lanes | consecutive spline paths of the same type and direction, at any distance | spline paths 1.5–6 m apart, sorted by offset (`Network::link`) |
-| Conflicts | `CalcCrossing`: overlap of the paths' width outlines, as a stretch per path; one `crossing_min..max` per path | polyline crossing points or near passes, merges by shared ends, a meeting place with extents per pair (`conflicts_from`) |
+| Conflicts | `CalcCrossing`: edges of the paths' width outlines that cut each other, as a stretch per path that mostly begins at the path's start; one `crossing_min..max` per path | polyline crossing points or near passes, merges by shared ends, a meeting place with extents per pair (`conflicts_from`) |
 | Who goes first | reservation first; yield to any counted reservation unless emergency, `[rule]` priority 0 higher, or the indicator rule | `must_yield` by priority, ring and turn across the oncoming lane, then arrival times and "can it still stop" (`goes_first`, `too_close_to_pull_out`), `FIRST_COME_MARGIN` |
 | Reservation reach | max(5 s × v, 50 m) | the same (`claim_reach`, `CLAIM_METRES`, `CLAIM_SECONDS`) |
 | Reservation life | remade at every look ahead; ends when the rear passes `crossing_max` | claims kept while the driver has decided to go, tail claims until the tail leaves (`ClaimBook`) |
@@ -2719,10 +2759,11 @@ ClassicOMSI differs" section of each part lists them.
 **Part 1, paths and reservations**
 
 - One network for roads, footpaths and rails, told apart by `typ`; ends joined at 0.2 m
-  and 66° between paths of the same `typ` on the same or neighbouring tiles (§1.4).
+  unless they point the same way within 66°, between paths of the same `typ` on the same
+  or neighbouring tiles (§1.4).
 - Neighbouring lanes: consecutive spline paths of the same type and direction (§1.3).
-- Crossings only inside objects: the overlap of the paths' outlines, one
-  `crossing_min..crossing_max` stretch per path (§1.4).
+- Crossings only inside objects: paths whose outlines cut each other, one
+  `crossing_min..crossing_max` stretch per path as `CalcCrossing` leaves it (§1.4).
 - Occupancy lists per path group, rebuilt every frame (§1.5).
 - The look ahead releases all reservations and makes them again: reach max(5 s × v, 50 m),
   types 0/1/2, a reservation counted by relative position, the right-of-way table, stop
