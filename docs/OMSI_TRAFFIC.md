@@ -3155,8 +3155,9 @@ gets **`switchdir` + 10**; the path the switch is set to gets 0. So `blockiert` 
 "the switch is not set to this path, and the position it needs is `blockiert` − 10".
 
 **Setting it**: `SetSwitch(obj, pos, onlyIfFree)` (0x611d9c) writes `switchpos`. With
-`onlyIfFree` it first looks up the reservation of the object's path group and does nothing
-while some vehicle holds it (0x611db0..0x611de4).
+`onlyIfFree` it first looks at the occupancy of the object's path group (`PathBelegung`,
++0x0c: the bodies on its paths, §1.5) and does nothing while it is not empty
+(0x611db0..0x611de4).
 
 **The look ahead throws switches** (0x717981..0x717a15): for a rail vehicle (`railroad`),
 a path S of the walk with `blockiert` ≥ 10
