@@ -4,7 +4,7 @@ ClassicOMSI's AI traffic grew from rules of its own and keeps producing behaviou
 original does not have. Before it is written again, this document sets down what Omsi.exe
 does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 
-1. Paths and reservations (this part)
+1. Paths and reservations, pedestrians included (this part)
 2. Spawning and despawning (to come)
 3. Driving, following and lane changes (to come)
 4. Lights and signals (to come)
@@ -70,7 +70,7 @@ travel unless it is two-way.
 | +0x08 | `pathblockinglinks` | `array of Integer`, per path the index of its last `[blockpath]` entry, −1 if none |
 | +0x0c | `PathBelegung` | `array of TPathBelegung`, the bodies on the group's paths this frame |
 | +0x10 | `platztest` | 1 for a spline's group, 3 for an object's group (0x7a11fb, 0x7a1edb) |
-| +0x14 | `reservierungen` | `array of TPathGroupReserv` — never filled (§1.7) |
+| +0x14 | `reservierungen` | `array of TPathGroupReserv` — never filled (§1.8) |
 | +0x18 | `pathblockings` | `array of TPathGroupBlocking` from `[blockpath]` |
 | +0x1c | `ampel` | |
 
@@ -339,7 +339,64 @@ What this amounts to:
   other: `GetCrossing` is called with `onlynotparallel` = false (0x71800d), so its `parallel`
   flag plays no part here.
 
-### 1.7 `[blockpath]`: built, never used
+### 1.7 Pedestrians on the same network
+
+There is no separate network for people. A footpath is a `TPathSegment` like a road or a
+track, told apart only by its `typ` (§1.1): the value a pedestrian skips in its crossing check
+is 1 (0x718028), so *(inferred, matching the `.sco` convention)* 0 is road, 1 footpath,
+2 rail. What follows from that:
+
+- **Joining.** Ends are only joined between paths of the same `typ` (§1.4), so footpaths link
+  only to footpaths and form their own graph inside the shared `PathSegments`.
+- **Crossings.** `RefreshCrossing` and `CalcCrossing` do not look at `typ` (no read of +0x144
+  in 0x71178c..0x711b78 or in 0x7129bc..0x713740): a footpath and a road path of the same
+  object that overlap are recorded as crossing each other, with `crossing_min..max` on both,
+  exactly like two road paths. A zebra crossing or a signalled crossing modelled in an object
+  is therefore a crossing between a footpath and the road paths. A footpath on a spline (a
+  pavement) crosses nothing.
+- **Lights.** A footpath with `[use_traffic_light]` gets `ampelblocking` like any other path,
+  and the same closed-path rule (§1.6) stops a pedestrian before a red light.
+- **Densities.** For `typ` 0 the initial `AIDens` is kept per vehicle group, for `typ` 1 as a
+  single value from the path's rule (0x7a1953..0x7a1c36); spawning is part 2.
+
+**Pedestrians reserve like vehicles.** People call the same `GetStreetConditions` (0x62a857)
+with `maxDist` 10 m, `reservepaths` = true and `ped` = true. So a pedestrian walking up to a
+crossing reserves its footpath in the object's group (reach as in §1.6: max(5 s × v, 50 m),
+which for walking speed is 50 m but is cut by the 10 m walk), and checks the reservations on
+the paths its footpath crosses. With `ped` = true:
+
+- crossing paths of `typ` 1 (other footpaths) are skipped: people never wait for people at a
+  crossing (0x718022);
+- the indicator is not set and the lateral checks of a vehicle are skipped (0x716c84,
+  0x716e4d, 0x71725f, 0x71732b);
+- in the checks of bodies ahead (part 3) a pedestrian only looks at bodies on its path going
+  its own way (0x719abc) and drops some by a limit not yet read (0x71a14c, constant 0x71ca48).
+
+**Who waits for whom** is the reservation rule of §1.6 in both directions, with no special
+case for people:
+
+- A car's look ahead sees a pedestrian's reservation on a footpath that crosses its road path
+  and gives way to it if it counts (the pedestrian ahead of the car, the car not behind it)
+  and the car has no right of way. Footpaths in objects usually carry no `[rule]` and no
+  blinker, so the rule-priority row does not apply (it needs rules on both paths) and the
+  indicator rows need the *footpath's* blinker to be 2/3: in practice a car gives way to a
+  pedestrian who reserved first *(inferred from the table; no map data checked)*.
+- A pedestrian likewise gives way to a car that has reserved the road path first.
+- The rank part (emergency vehicles reserving) is only taken into account by `veh_type` 0;
+  an emergency vehicle itself always has the right of way, so it does not wait for
+  pedestrians at crossings.
+- Once someone is in the crossing stretch its reservation is `typ` 2 and holds the other
+  side whatever the right of way.
+
+**For the pedestrian part.** Pedestrians are `THumanBeing` (VMT 0x62370c, size 0x338,
+`TComplMapObj`); its RTTI names little but `LoadFromFile` (0x624b40) and the walk animation
+fields. The walking code is in 0x624b40..0x62f7d4: the look ahead call 0x62a857, a
+`veh_type` write at 0x625a94, and the log text "walking along street on tile Nr" at
+0x62f7d4. Types near the class: `THumanAIMode`, `THumanAIModeEx`, `THumanAISubMode`,
+`THumanKollision`, `THumanKollisionFreeSide` (strings at 0x62336e..0x62366a). The traffic
+manager's spawning entry points for people are not identified yet.
+
+### 1.8 `[blockpath]`: built, never used
 
 The `[blockpath]` entries become `TPathGroup.pathblockings` (§1.3), and
 `TPathGroup.RefreshBlockings` (0x710fbc) would use them: for every entry of
@@ -351,7 +408,7 @@ length 0, in `TPathGroup.Create` (0x710f93, the only use of its type info 0x70ee
 loop never runs: a `[blockpath]` has no effect in Omsi.exe. `blockiert` of a path without a
 light stays 0.
 
-### 1.8 Open questions for later parts
+### 1.9 Open questions for later parts
 
 - The meaning of `veh_type` 0/1/2 (written at 0x625a94, 0x67c6e8/0x67c706, compared at
   0x6131ad) and of the `maxDist` selector byte.
@@ -360,7 +417,7 @@ light stays 0.
 - How other vehicles' bodies (`PathBelegung`) and their reservations of non-crossing paths
   feed the free distance (blocks N..AB of `GetStreetConditions`): part 3.
 
-### 1.9 Where ClassicOMSI differs
+### 1.10 Where ClassicOMSI differs
 
 ClassicOMSI's network is `crates/omsi-sim/src/traffic` (`Network`, `Lane`), the right of way
 `crates/omsi-sim/src/ai_traffic/junctions.rs` and `deadlock.rs`.
@@ -379,6 +436,7 @@ ClassicOMSI's network is `crates/omsi-sim/src/traffic` (`Network`, `Lane`), the 
 | Deadlocks | nothing: two vehicles that see each other's reservations wait | `deadlock.rs` lets the longest waiter go after `YIELD_CYCLE_WAIT` |
 | Red light | stop at the light path's start unless the front is past it (`veh_type` ≠ 0); emergency vehicles drive through with the siren on | handled in `lights.rs` (part 4) |
 | `[blockpath]` | no effect | no effect (`Lane::blocks`, kept but unused) — matches |
+| Pedestrians and cars | footpaths are paths of `typ` 1 in the same network; a footpath crossing a road path in an object is a crossing; both sides reserve and the §1.6 rule decides, people never wait for people | footpaths are `LaneKind::Sidewalk` lanes, kept out of the lane conflicts and listed apart (`Network::walks`); a car stops 2.5 m before a footpath crossing when somebody is within 3 m of it and the crossing is within 30 m (`people_crossing`), whoever came first. How ClassicOMSI's people wait for cars was not compared here |
 | `[crossingproblem]` | every reservation on the pair counts, wherever the other vehicle is | the meeting place becomes the whole of both lanes — similar in effect *(not compared in detail)* |
 
 The rewrite should take over the reservation model of §1.6 as it is: reservations on object
