@@ -772,7 +772,7 @@ body loads the text at 0x71c3e8..0x71cde4). Counted that way:
 | S | 0x71a712..0x71a873 | timetable track entries on the copy (part 5) |
 | T | 0x71a8cd..0x71aa3d | speed limit of the next path (§3.2) |
 | U | 0x71aa97..0x71ab1d | end of the network (§3.2) |
-| V | 0x71ab98..0x71ac2b | the player's and timetable buses' bodies (§3.4) |
+| V | 0x71ab98..0x71ac2b | the player's vehicles, by boxes (§3.4) |
 | W | 0x71ac85..0x71b01d | scheduled lane change (§3.8) |
 | X | 0x71b077..0x71b0f8 | "this lane is not for me" (§3.8) |
 | Y | 0x71b160..0x71b5be | lane change decision (§3.8) |
@@ -810,7 +810,7 @@ copy is `TMovingMapObjInst.PAI_soll` (+0x414):
 | +0xc4 | `SpurwechselTime` | simulation clock (ms, [0x859ec8]) when it was asked for |
 | +0xc8 | `SpurwechselAuto` | may change lane of its own choosing (§3.8) |
 | +0xc9 | `NoScheduledSpurwechsel` | no scheduled lane change now (§3.8) |
-| +0xcc / +0xd0 | `leftfree` / `rightfree` | room beside (m), reset to 100 by each look ahead (0x71aba7), lowered by the check boxes (§3.6) |
+| +0xcc / +0xd0 | `leftfree` / `rightfree` | room beside (m), reset to 100 by each look ahead (0x71aba7), lowered only for user vehicles beside (§3.4) |
 | +0xd4 | `RelPosError` | −1 if the reference point is left of its lane (x < `startOffsetX` − width/2), +1 if right of it, 0 inside; mirrored when driving against the path (block C, 0x716c7a) |
 | +0xd8 | `rowdy_factor` | the driver's temper (from `rowdy_factor_min/max` of the vehicle file, `TRoadVehicle` +0x514/+0x518) |
 | +0xdc | `eilig` | in a hurry: copied from `einsatzfahrzeug` every tick (0x7d55fb) |
@@ -980,11 +980,45 @@ itself pushed passes it on to B within 30 m (`getrieben_von_einsatz` + gap), and
 ignores speed limits (§3.2) and the right of way (§1.6) *(how it makes room was not
 traced)*.
 
-**The player's bus and timetable buses** (block V, 0x71ab98). After the walk, every vehicle
-of the main list [0x858d28] goes through 0x7157e0 with pointers to the four free distances and
-`kolltype`. It tests oriented boxes (`TD3DOBB`, 0x569fb4/0x56a0d8) built from the vehicle's
-dimensions, widened toward its indicator, and uses the same closing factor at its end
-(0x716655) *(not read in full)*.
+**User vehicles** (block V, 0x71ab98..0x71ac1c). After the walk, `leftfree` and `rightfree`
+are reset to 100 and every vehicle of the main list [0x858d28] goes through the callback
+0x7157e0 with pointers to the `TPathInfo`, the four free distances and `kolltype`. The callback
+only looks at vehicles with `usertrain` (+0x26c) that are not `pathfixed` (+0x2de) and not the
+vehicle itself: **the vehicles the player drives** (free physics, §3.6). They are judged by
+boxes, not by path occupancy:
+
+- `hitS` / `hitL`: the looking vehicle's `AI_OBB_Small` / `AI_OBB_Large` (§3.6), put in the
+  world, intersects the user vehicle's bounding box (0x569fb4, 0x56a0d8).
+- Two passes. Pass 0 uses the four corners of the user vehicle's box (`x_L`, `x_R`, `z_B`,
+  `z_F`); pass 1 widens the box by its own width toward its indicator (2 or 4 left, 3 or 4
+  right). The corners and the user vehicle's velocity are brought into the looking vehicle's
+  frame (x to the right, z ahead; `absposition` × `absposition_inv`, 0x715a63); `v_o` is the
+  user vehicle's speed along the looking vehicle's axis, `rel = v_o − veloc`.
+- **Room beside** (0x715b08..0x71630b). Conditions: the corners are not all more than 3 m left
+  of the vehicle's left side, nor all more than 3 m right of its right side; in pass 1 the
+  user vehicle points the same way (front corners ahead of rear corners); and it overlaps a
+  window along the axis: its nearest corner is behind `z_F + 5 m` and its furthest corner
+  ahead of `z_B − 5 m`, the window stretched by `2 |rel| / 3.6` m at the rear when the user
+  vehicle is the faster (`rel ≥ 0`), at the front when it is the slower. Then, if its leftmost
+  corner is left of the vehicle's left side, `leftfree = min(leftfree, |rightmost corner −
+  x_L|)`; if its rightmost corner is right of the right side, `rightfree = min(rightfree,
+  |leftmost corner − x_R|)`.
+- **Ahead** (0x716312..0x716828). It counts when the user vehicle overlaps the vehicle's width
+  and has a corner ahead of its front, or else when `hitS`. It must point the same way, except
+  in pass 0 when `hitL` and the user vehicle is on no path or on an object's path (a user
+  vehicle across a junction). `gap = max(min over the corners of (z − z_F), 0)`; with `hitS`
+  and `gap` < 2 m, 0; then `gap ×=` the closing factor (0x7156e0 with `veloc` and `v_o`). If
+  `gap < freedist` (and in pass 1 only if `gap > 0.7 × normbrakedist`: a user vehicle
+  indicating into the lane is given way only when that takes no hard braking): `freedist =
+  gap`, the other three free distances at most `gap`, `kolltype` 1 (debug text
+  "User-Fahrzeug davor", 0x7168a8).
+- Two writes without effect: pass 0 sets `allowhupen`, but in the callback's own copy of the
+  `TPathInfo`, which is thrown away (§3.9); and `einordnen` is set away from the user
+  vehicle's indicator, which block AB then overwrites (§3.3).
+
+So `leftfree`/`rightfree` only ever reflect the player's vehicles. The AI sees the player
+twice: through these boxes, and through the path occupancy and reservations the player's own
+look ahead makes (§3.6).
 
 **Pedestrians** (`ped`): only bodies going their own way (0x719abc), and on crossing paths
 only bodies they are behind (normalised z < −0.5, 0x71a14c).
@@ -1016,18 +1050,56 @@ or the target is < 1.5 km/h; it is cleared when `freedist` > 3 m and the target 
 While stopped: throttle 0, brake `AI_brake_final`, and for random traffic `PAI_waittime`
 counts up (100 s: no more reservations, 200 s: removed, §2.5).
 
-**Pedals** (0x7db8ce..0x7dc5a7, summarised; not every constant traced). AI vehicles drive the
-same physics as the player (`throttle`, `bremspedal`, `tacho`). The controller works on
-`q = tacho / v`: it brakes when `q` > 1.05 (pedal ∝ `2 (q − 1.05)`), and moves the throttle
-by the frame time toward a value set by `q` and `0.15 × rowdy_factor + 1` / 0.85. While the
-target x is more than 0.5 m away and limited by `leftfree`/`rightfree`, `q` is held at least
-0.9 (below 2 m/s) or 1.1: it slows while it cannot move across (0x7dbb54..0x7dc0d9).
+**Slower when askew** (0x7db79e..0x7db8c4). When `PAI_hdg_ist` (the direction of travel
+relative to the path, degrees, below) is not 0: `v = min(v, max(200 / |PAI_hdg_ist|, 10))`
+km/h, and then `v = max(v, veloc)` (`veloc` in m/s against km/h, as read).
 
-**Steering** (0x7dc0dc..0x7dcb18, summarised). `PAI_x_diff = x − pathPos.x` plus a term of
-the heading (`sin(hdg_ist)` × a length of the vehicle, `TRoadVehicle` +0xe8); a target
-heading from it and the speed, a target steering curvature `PAI_invLenkR_soll` limited by
-80° (0x7dc758), and the heading integrated from (steering − path curvature) × speed × frame
-time. The vehicle is not moved sideways directly: it steers.
+**Pedals** (0x7db8ce..0x7dc57c). The AI works the same `throttle` (+0x5dc) and `bremspedal`
+(+0x5e0) the player's inputs set; what they do to the speed is §3.10. With
+`q = tacho / v` (`q = tacho` when `v` < 1; negated for `vb_me_reverse`):
+
+- stopped (`PAI_Stop`): `throttle` 0, `bremspedal` = `AI_brake_final`;
+- else `bremspedal = clamp(2 (q − 1.05), 0, 0.7)`;
+- if `bremspedal` < 0.1: `throttle = min(T, throttle + dt)` (it rises by at most 1 per second and
+  falls at once), with `T = clamp(10 (1 − q), 0, T_max)`, `T_max` = 1 for `eilig`, else
+  `0.85 × (1 + 0.15 × rowdy_factor)`; otherwise `throttle` 0;
+- if `q` > 2: `bremspedal` 1.
+
+So the brake comes on above 105 % of the target and is full (0.7) at 140 %; the throttle is
+full below 90 % (minus `T_max`/10) and zero at 100 %.
+
+**Held back sideways** (0x7dbb54..0x7dc0d9). Not driving against the path: if the target lies
+more than `leftfree` to the left (`x − soll.x > leftfree`), `soll.x = min(x − leftfree + 1,
+soll.x of the last tick)`; if more than `rightfree` to the right, `soll.x = max(x + rightfree −
+1, soll.x of the last tick)`. Driving against the path the sides are swapped and the margin is
+2 m. If the target is then still more than 0.5 m away: `q = max(q, 0.9)` below 2 m/s,
+`q = max(q, 1.1)` above (it brakes down to a crawl while it cannot move across). Since
+`leftfree`/`rightfree` only come from user vehicles (§3.4), this only happens beside the
+player.
+
+**Steering** (0x7dc0dc..0x7dcb18). All angles in degrees; `s` = −1 driving against the path,
+else 1.
+
+1. `SetSoll` (a counter, `TPathInfo` +0xec): while > 0, `pathPos.x = soll.x` at once (used
+   after placing a vehicle).
+2. `PAI_x_diff = (soll.x − x) − s × sin(PAI_hdg_ist) × z_F`: the error of the front of the
+   body, not of the reference point (approaching a bus stop just `soll.x − x`).
+3. `PAI_hdg_soll = sign(PAI_x_diff) × s × min(20 × |PAI_x_diff|, 20, 4000 / max(|veloc|, 1)²)`:
+   20° per metre of error, at most 20°, at most 4000/v² (10° at 72 km/h).
+4. Vehicle types 2 and 3 (`TRoadVehicle.vehtype`): no steering, `PAI_hdg_ist` = 0.
+5. `d = PAI_hdg_soll − PAI_hdg_ist`, limited to ±80°;
+   `PAI_invLenkR_soll = ± min(tan(|d|) / (z_F − drehpunkt), K)` with
+   `K = min(20 / V², inv_min_radius)`, `V = max(tacho, v)` km/h (`tacho` alone approaching a
+   bus stop; `inv_min_radius` at a standstill). 20/V² is a lateral acceleration of
+   20/12.96 = 1.54 m/s².
+6. Plus the path's curvature at the vehicle's offset, `s / (R − x)` (0 on a straight path);
+   `PAI_invLenkR_ist = PAI_invLenkR_soll` (no steering lag).
+7. Approaching a bus stop, when `PAI_hdg_ist` and `d` are both beyond 10° and of opposite sign,
+   `PAI_hdg_ist = PAI_hdg_soll` at once.
+8. `PAI_hdg_ist += (PAI_invLenkR_ist − path curvature) × veloc × dt × 180/π`.
+
+The lateral position follows from `PAI_hdg_ist` in the move (§3.10): a vehicle is never
+shifted sideways, it steers there, and its sideways speed is `veloc × sin(PAI_hdg_ist)`.
 
 **Light and horn.** Brake light when `bremspedal` > 0.05; lights on when the ambient light
 [0x859448]+0xb0 < 0.75. The horn: §3.9.
@@ -1045,14 +1117,30 @@ time. The vehicle is not moved sideways directly: it steers.
 `maxDist` (0x7d97c5) by `vehtype`: 0 → 500 m, 1 → 20 m, 2 → 1500 m, 3 → 5000 m; an
 emergency vehicle (`einsatzfahrzeug`, `TPathInfo` +0xdd = vehicle +0x3bd) 1000 m.
 
-`CalcAICheckBoxes` (0x7dd31c) runs before the driving look ahead; it builds `AI_OBB_Large`
-/ `AI_OBB_Small` and gives `leftfree`/`rightfree` *(inferred from the fields and their use at
-0x7dbb54; not read)*.
+**`CalcAICheckBoxes` (0x7dd31c)** runs before the driving look ahead and builds the two boxes
+block V tests user vehicles against (§3.4), `AI_OBB_Large` (+0x7e4) and `AI_OBB_Small` (+0x820),
+both `TD3DOBB` in the vehicle's frame, ahead of its front:
 
-The third caller, 0x7e5d58, is in `TRoadVehicleInst.CalculateFree` (0x7e2860): 500 m, no
-`kolltype`, no indicator, `reservepaths` = not `AI_Lichthupe` (+0x651), 1.5 m/s², after
-setting `blinker` 3 or 1 by a comparison not traced *(what vehicle state it serves was not
-traced)*.
+- length: `len_L = (tacho/3.6)² / (2 × ai_stdbrems) + 1.5` (the braking distance at the planned
+  deceleration), `len_S = (tacho/3.6)² / 10 + 1.4` (braking at 5 m/s²);
+- driving straight (`inv_lenkradius` = 0): the box starts at the front left corner, is as wide as
+  the body and runs `len` straight ahead;
+- steering: with `C = (1/inv_lenkradius, 0, drehpunkt)` the centre of the turn and `A` the
+  front corner on the outside of the turn, `R_c = |C − A|`; the width is `R_c − |R| +` half the
+  body's width (what the outer corner sweeps), the box runs along the tangent at `A`, and both
+  lengths grow by `2 × half width × (half length − drehpunkt) / R_c`;
+- half extents × 1.1, height that of the body.
+
+**The player's own look ahead** (0x7e5d58, at the end of `TRoadVehicleInst.CalculateFree`,
+0x7e2860, the tick of a vehicle on free physics). After the physics the vehicle's script runs,
+`GetPathInfo` (0x714cec) finds the path under it from its world matrix (`FreeOrLarge` = 1),
+`veloc` is its forward speed, and `blinker` comes from its indicator lamps (`AI_Blinker_L`/`_R`
+> 0.5: both → 4, left → 2, right → 3, none → 1). Then `GetStreetConditions` with 500 m, no
+`kolltype`, no `setblinker`, `_kurven_a_max` 1.5 and **`reservepaths` = not `AI_Lichthupe`**
+(+0x651). So the player's vehicle occupies and reserves paths like an AI vehicle (which is how
+the AI gives way to it at crossings, §1.6), its indicator chooses its way at forks (§3.7) and
+widens its box (§3.4), and **while the player flashes the headlights it reserves nothing**:
+the AI is let through.
 
 **Random traffic is looked at every eighth frame** (the throttle of §1.6): its targets,
 lane change decisions and executions only change on those frames.
@@ -1155,17 +1243,76 @@ the neighbouring lane, and nowhere else.**
   after 100 s and is removed after 200 s (§2.5). A timetable bus behind another waits.
 - **Horn** (0x7db618..0x7db690): `ev_AI_Horn` when `tacho` > 10 km/h, `freedist /
   normbrakedist` < 0.3, more than 1 s since `PAI_lasthorn`, and `allowhupen`. `allowhupen` is
-  cleared at the start of every look ahead (0x716c03) and no write of 1 was found
-  (searched `+0x108` and vehicle `+0x3e8`): **the AI never honks** in this build.
+  cleared at the start of every look ahead (0x716c03); its only write of 1 is in the user
+  vehicle callback (0x716688, a user vehicle ahead in pass 0, §3.4), and that goes to a local
+  copy of the `TPathInfo` that is never written back. So the horn was meant for the player's
+  vehicle in the way, and **the AI never honks** in this build.
 - **Patience.** None beyond `PAI_waittime` (§2.5).
 
-### 3.10 The body on the path
+### 3.10 Moving: the body on the path
 
-AI road vehicles are positioned by `TRoadVehicleInst.CalculatePath` (0x7df1f8),
-`CalculatePathFollowing` (0x7dea08) and `CalculatePath_SetRaederFederungSchatten` (0x7dee4c,
-"wheels, suspension, shadow"), and the pivot is projected on the path by `GetPosRelPath`
-(§2.5). They were not read for this part *(the names say the wheels and suspension are set
-from the path, not from a ground collision; to be checked)*.
+A vehicle on a path (`TPathInfo.path` ≥ 0, AI) is not on the physics the player's vehicle
+drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.CalculatePath`
+(0x7df1f8). In order:
+
+1. `CalculateMuePathFixed` (0x7e0810) gives `PAI_MaxMue`; then `CalculatePAI` (§3.5) for the
+   leading part with `PAI` on (else pedals 0 and `AI_Engine` −1).
+2. `CalculatePath_SetRaederFederungSchatten` (0x7dee4c): every axle's two spring deflections and
+   `PathVOffset` are set to the vehicle file's `ai_deltaheight` (`TRoadVehicle` +0x510), ground
+   contact is set true, and the wheels turn by the speed (`ω = 2 veloc / diameter`). **No wheel
+   touches any ground: the body rides at a fixed height over the path.**
+3. **Speed** (0x7df2fb..0x7df622), leading part:
+   - `physical` = the first part's `PAI_Mode` is 1, or `visible_logical` (+0x2dc) *(by its name,
+     the vehicle is where it can be seen)*;
+   - over all parts of the train: `F_drive` += ± `rad_M_ab` × 2 / wheel diameter (the drive
+     torque the vehicle's script computed last tick), `F_brake` += `wider_roll` (`TRoadVehicle`
+     +0x290) + `bremskraft` + the positive brake forces of every wheel, `m` += `GetGrossMass`;
+   - `F = F_drive − sign(veloc) × F_brake` (at a standstill the brake only cancels the drive);
+   - `physical`: `veloc += clamp(F × dt / m, −9.81 μ, 9.81 μ)` (`μ` = `PAI_MaxMue`; the limits
+     are not scaled by `dt`, as read); a change of sign stops at 0;
+   - not `physical`: **`veloc = soll.v / 3.6`**, the target speed taken over at once;
+   - `vehtype` 3: neither (the speed is set in `CalculatePAI`); a trailing part takes the speed
+     of the part ahead.
+   The wheels' steering angle is `atan((axle z − drehpunkt) × inv_lenkradius)`.
+4. **The move**: `TVehicleInst.CalculatePath` (0x616058) → `TMovingMapObjInst.CalculatePath`
+   (0x612ec0):
+   - a vehicle whose path is −1 gets a new one (`SetNewPath`, §2.4); a vehicle on a path against
+     the path's allowed direction (`TPathSegment.reverse` +0x16c: 0 forward only, 1 backward
+     only) is taken off it (path −1);
+   - `PAI_MovingDistance = veloc × dt / (1 − x × c)`, `c` the path's curvature: the advance
+     along the path's axis for a vehicle at offset `x` (shorter on the outside of a curve);
+   - `pathPos.z += cos(h) × PAI_MovingDistance`, `pathPos.x += sin(h) × veloc × dt`, with
+     `h` = `PAI_hdg_ist` (plus π driving against the path) (0x613150..0x6131a2);
+   - `CheckPath` (0x7207c8) moves it onto the next path at the end (§3.7), `real` = true;
+   - the body's angle, for a vehicle with `lenkhebel` (+0x268) ≠ 0: with
+     `PAI_deltabeta = PAI_MovingDistance × c_x` (how much the path turned; `c_x = 1/(R − x)`) and
+     `PAI_deltaalpha = sin(PAI_hdg_ist + PAI_wagenwinkel + PAI_deltabeta/2) ×
+     PAI_MovingDistance / lenkhebel` (how much the body turned), angles in radians,
+     `PAI_wagenwinkel += PAI_deltabeta − PAI_deltaalpha`; the body's heading against the path
+     is `−PAI_wagenwinkel`, and `PAI_invLenkR_ist = tan(PAI_hdg_ist + PAI_wagenwinkel) /
+     lenkhebel`. A single-track model: the point `lenkhebel` ahead of the pivot travels along
+     `PAI_hdg_ist`, the body trails it. Without `lenkhebel` the body points along
+     `PAI_hdg_ist`;
+   - the pose: `CalcBoogies` (0x7dd8b0, only for vehicles with `boogies_avl`, rail) or
+     **`GetGlobalPosition` (0x714ee8)**: rotation about the vertical by the heading, roll by
+     `−atan(cantOffset)` of the path (+0x160), at `pathPos` raised by `PathVOffset`, carried
+     through the path's `CoordSystem` (0x5ab57c: the curve and, *inferred*, its gradient) and
+     the path's own place in the world, the object's origin `drehpunkt` behind that point.
+     Position and rotation come from the path alone.
+5. Back in 0x7df1f8: `inv_lenkradius = PAI_invLenkR_ist`; accelerations for the view point
+   and the scripts; contact shoes against the path's `third_rails`; rail joints for `vehtype` 2;
+   odometer and dirt; and, when `physical`, **the vehicle's script runs** (0x5d46d8: sound,
+   engine, gearbox, brakes — it turns `throttle` and `bremspedal` into the `rad_M_ab` and brake
+   forces of step 3 for the next tick). A vehicle that is not `physical` runs no script.
+
+`CalculatePathFollowing` (0x7dea08) places a trailing part (the rear of an articulated bus)
+from the part ahead: with `L1` from the leading part's pivot to its coupling and `L2` from the
+coupling to this part's pivot, `δ = atan(L1 × invLenkR_ist of the part ahead) − couple_alpha`,
+`couple_alpha += PAI_MovingDistance × invLenkR_ist of the part ahead + sin(δ) × sqrt(L1² ×
+inv_lenkradius² + 1) × PAI_MovingDistance / L2`, its own `PAI_invLenkR_ist = −tan(δ) / L2`, a
+pitch `couple_beta` from the height of its own path position, its speed `cos(couple_alpha)` ×
+the speed ahead; position and rotation follow from the two coupling points, and `GetPathInfo`
+finds its path.
 
 ### 3.11 Corrections to parts 1 and 2
 
@@ -1183,7 +1330,10 @@ ClassicOMSI's driving is `crates/omsi-sim/src/traffic/ai_state.rs` (speed, `choo
 
 | Topic | Omsi.exe | ClassicOMSI |
 |---|---|---|
-| Speed control | pedals on the vehicle physics, `q = tacho / v`, brake above 1.05 | kinematic IDM/ACC acceleration (`interaction`, `MAX_BRAKE`) |
+| Speed control | pedals from `q = tacho / v` (brake above 1.05), turned into forces by the vehicle's script and integrated (§3.10); out of sight `veloc` = target at once | kinematic IDM/ACC acceleration (`interaction`, `MAX_BRAKE`) |
+| Steering | target heading 20° per metre of error (≤ 20°, ≤ 4000/v²), curvature ≤ 1.54 m/s² / v², single-track body model (§3.5, §3.10) | a timed sideways move (`start_change`) |
+| Body on the path | pose from the path alone (curve, cant, `ai_deltaheight`), no ground contact | not compared |
+| The player seen by the AI | path occupancy and reservations from the player's own look ahead, plus two boxes ahead of each AI vehicle (§3.4, §3.6); flashing the headlights drops the player's reservations | the player's box as an obstacle (`obstacles.rs`), not compared in detail |
 | Target speed | path limit × 1.1 × (1 + 0.2 rowdy); braking curves with `ai_stdbrems` to each next path's limit | limits and bends with a deceleration of its own (`BEND_DECEL`) |
 | Curves | `3.6 sqrt(a r)`, `a = min(0.3 g μ, 1.5)` | `lat_accel` 2.8 m/s² |
 | Following | free distance to the rear of the body ahead × closing factor; `v = 3.6 sqrt((d − 1) a)`; stop 1 m short | IDM gap and headway (`min_gap`, `headway`) |
@@ -1195,10 +1345,10 @@ ClassicOMSI's driving is `crates/omsi-sim/src/traffic/ai_state.rs` (speed, `choo
 | Timetable buses | only scheduled changes where the track list steps to `nextL`/`nextR`, at once | the service's stop logic (`bus_service`) and the same lateral planner |
 | Behind a standing vehicle | waits; shifts inside its own lane only | goes round on the lane beside or the other half of the road (`lateral.rs`) |
 | Overtaking | none; `overtaking_prohib` unused | overtaking and keeping to its side |
-| Horn | dead (`allowhupen` never set) | sharp stops ahead and patience honks (`horn.rs`) — invented |
+| Horn | dead (`allowhupen` set only in a discarded copy; meant for the player in the way) | sharp stops ahead and patience honks (`horn.rs`) — invented |
 | Emergency vehicles | push the vehicles ahead within 50 m / 30 m, which then ignore limits and right of way | `emergency.rs` (`WARN_GAP` 50 m), not compared in detail |
 
-The rewrite should take over §3.2–§3.8 as they are: the speed targets and braking curves,
+The rewrite should take over §3.2–§3.10 as they are: the speed targets and braking curves,
 the bodies check with its four lateral positions and closing factor, the stop rules, the
 fork choice by path line density, and lane changes only by the density rule, the closed-lane
 rule and the timetable's scheduled changes. The late lane changes seen on several maps and the
