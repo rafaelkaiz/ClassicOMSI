@@ -1438,3 +1438,56 @@ fn a_route_change_is_over_before_the_car_stops_at_a_red_light() {
     );
     assert_eq!(car(&t, me).unwrap().state.lane, 2);
 }
+
+/// A timetable bus coming up to another standing at its stop, on a two-lane road (its own
+/// stop is further on): it moves over before it gets there, without stopping first.
+#[test]
+fn a_timetable_bus_coming_up_to_a_bus_at_its_stop_moves_over_without_stopping() {
+    let f = Fixture::new();
+    let lanes = vec![
+        street(0.0, 0.0, 0.0, 200.0),
+        street(-3.5, 0.0, 0.0, 200.0),
+        street(0.0, 200.0, 0.0, 300.0),
+        street(-3.5, 200.0, 0.0, 300.0),
+    ];
+    let mut t = traffic(&f, net_of(lanes, &[(1, 0), (3, 2)]));
+    let ahead = add_car(&mut t, &f, 0, 150.0, 0xc0c, Some(0.0));
+    {
+        let day = t.day_time;
+        let c = car_mut(&mut t, ahead);
+        let mut service = bus_service::BusService::new(Vec::new());
+        service.phase = Phase::Waiting;
+        service.leave_at = day + 600.0;
+        c.bus = Some(Box::new(service));
+    }
+    for _ in 0..(10.0 / DT) as usize {
+        t.tick(DT, None);
+    }
+    let me = add_car(&mut t, &f, 0, 40.0, 0x1420, Some(8.0));
+    set_route(&mut t, me, vec![0, 2], 40.0);
+    {
+        let day = t.day_time;
+        let stop = bus_service::Stop {
+            ri: 1,
+            s: 250.0,
+            bay: 0.0,
+            depart: day + 600.0,
+            id: 1,
+            side: 0.0,
+        };
+        car_mut(&mut t, me).bus = Some(Box::new(bus_service::BusService::new(vec![stop])));
+    }
+    let mut slowest = f32::MAX;
+    let mut round = false;
+    for _ in 0..(30.0 / DT) as usize {
+        t.tick(DT, None);
+        let c = car(&t, me).expect("on the road");
+        slowest = slowest.min(c.state.speed);
+        round |= c.state.lane == 1;
+        if c.state.s > 170.0 || c.state.lane >= 2 {
+            break;
+        }
+    }
+    assert!(round, "it did not move over");
+    assert!(slowest > 1.0, "it stopped first ({slowest:.2} m/s)");
+}

@@ -44,6 +44,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No bus left standing across two lanes at a red light**: a lane change begun as the vehicle braked for a red
   light or a queue went on only as it moved, so it stood half in each lane until it drove on. The change is now over
   where the vehicle stops.
+- **The traffic moves over before a bus at its stop, not behind it**: a vehicle coming up to a bus at its stop, or to
+  something else standing there for good, first stopped behind it and only moved into the free lane beside four seconds
+  later; timetable buses, which never overtake by choice, stood in a line behind each other at the stops of Spandau. It
+  now moves over as it comes up, from 50 m.
 - **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
   car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
   one that starts right at its end, as in OMSI 2.

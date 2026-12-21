@@ -536,13 +536,17 @@ impl TrafficSim {
     /// its indicator on, and the car can finish the change before it reaches the bay.
     pub const YIELD_OUT_LOOK: f32 = 60.0;
 
+    /// How far ahead a car coming up to something that stands for good moves round it (m).
+    pub const APPROACH_LOOK: f32 = 50.0;
+
     /// Pull out round something that has stopped in front (a bus at its stop, a car that
     /// gave up, the player standing in the lane): a car held for a few seconds behind a
     /// standing obstacle within 25 m moves to a free neighbouring lane - left first, then
-    /// right. `yield_out_gap` is the gap to the player's bus indicating out of its stop (and
-    /// that bus is the lead): the move is made at once, without waiting to get stuck, and
-    /// the distance is measured to the bus, not to some other car in between. With nowhere
-    /// to go it waits, like everybody else in a jam.
+    /// right; one still coming up to it does so within `APPROACH_LOOK`. `yield_out_gap` is
+    /// the gap to the player's bus indicating out of its stop (and that bus is the lead):
+    /// the move is made at once, without waiting to get stuck, and the distance is measured
+    /// to the bus, not to some other car in between. With nowhere to go it waits, like
+    /// everybody else in a jam.
     pub fn plan_bypass(
         &mut self,
         i: usize,
@@ -584,9 +588,11 @@ impl TrafficSim {
             );
         }
         let st = &self.cars[i].state;
-        // a signalling bus is a reason to move over at once; otherwise the driver first
-        // waits for the obstacle to turn out to be a lasting one
-        let ready = yield_out_gap.is_some() || (stuck >= 4.0 && standing);
+        // a signalling bus is a reason to move over at once, and so is a lasting obstacle seen
+        // coming up: a car stopped behind it first and moved over 4 s later, and the buses and
+        // cars behind it stood in a line at the stops of Spandau
+        let approaching = standing && stuck < 4.0 && st.speed > 1.0;
+        let ready = yield_out_gap.is_some() || (stuck >= 4.0 && standing) || approaching;
         if st.change.is_some()
             || self.cars[i].is_rail()
             || st.change_cooldown > 0.0
@@ -601,6 +607,8 @@ impl TrafficSim {
         };
         if d > (if yield_out_gap.is_some() {
             Self::YIELD_OUT_LOOK
+        } else if approaching {
+            Self::APPROACH_LOOK
         } else {
             25.0
         }) {
@@ -673,14 +681,19 @@ impl TrafficSim {
                 sides.push((side, dir, rejoin));
             }
         }
-        // (the whole way over is checked, against everything but what it pulls out round)
-        let skip = lead.and_then(|l| l.1);
+        // (the whole way over is checked, against everything but what it pulls out round from
+        // a standstill; coming up, the move has to clear that too)
+        let (kind, skip) = if approaching {
+            (super::lateral::ChangeKind::Choice, None)
+        } else {
+            (super::lateral::ChangeKind::Bypass, lead.and_then(|l| l.1))
+        };
         for (side, dir, rejoin) in sides {
             let at = route.map_or(0, |r| r.0);
             if let Some(n) = rejoin {
                 self.splice_route(i, at, Some([side, n]));
             }
-            if !self.try_change(i, side, dir, super::lateral::ChangeKind::Bypass, ts, skip) {
+            if !self.try_change(i, side, dir, kind, ts, skip) {
                 if rejoin.is_some() {
                     self.splice_route(i, at, None);
                 }
