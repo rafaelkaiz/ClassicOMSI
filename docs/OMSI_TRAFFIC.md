@@ -760,8 +760,8 @@ The path becomes −1 in these cases:
 | Against a one-way path | `TMovingMapObjInst.CalculatePath` 0x612f30..0x612f78 | `reverse` of the path is 0 and the vehicle drives against it, or 1 and it drives with it. Road vehicles go through it: `TRoadVehicleInst.CalculatePath` calls `TVehicleInst.CalculatePath` (0x7df6bc), which calls this method (0x61606d) |
 | After an accident | 0x7eaa98 | when the player has an accident settled (0x6e3ada..0x6e3aed, the code of the "police" messages), every vehicle of both lists with `PAI` set (+0x624) that the crash took off its path (`pathfixed` +0x2de clear) is put back on path driving with path −1 and `PAI_crashsum` 0 |
 
-The write at 0x7d61c2 cannot run: it sits behind `vb_leading` (+0x4e2) being set (0x7d60d8)
-and clear (0x7d610e) for the same vehicle. 0x6fdd5b is in `AddMissingScheduledAIVehicles`
+The write at 0x7d61c2 is for the trailing part of a bus whose leading part has no path (the
+leading vehicle runs over its train there, §8.6). 0x6fdd5b is in `AddMissingScheduledAIVehicles`
 (part 5).
 
 **A vehicle without a path is first offered a new one.** `TVehicleInst.CalculatePath` calls
@@ -1000,7 +1000,7 @@ km/h:
    is set in `PathSegmentPostCalc` (0x72245a..0x722585): `3.6 × sqrt(|radius|)` from the
    helper spline's curvature, 10000 for a straight path. So the curve limit is
    `3.6 × sqrt(a × r)` km/h, the speed with lateral acceleration `a`.
-4. `v_temp_max` (+0x19c), if > 0 and lower *(where it is set was not traced)*.
+4. `v_temp_max` (+0x19c), if > 0 and lower (set by a signal route, §8.4).
 
 `ignore_speed_limits` is passed for an emergency vehicle (`einsatzfahrzeug`) or one pushed on
 by it (`getrieben_von_einsatz` ≥ 0) (0x7170ad, 0x71a8f3).
@@ -2087,7 +2087,7 @@ exists only as a place in the timetable. Each frame `TMovingMapObjInst.Calculate
    list that is `visible_logical`, if its distance to the new position is less than its own
    `radius` + 2 × the new vehicle's `radius`, the path is taken away again (callback 0x71dc9c).
    Rail vehicles on the same path are first shifted clear of each other (callback 0x71dafc,
-   not read in full).
+   §8.6).
 6. `SetSoll` = 5.
 
 **`Refresh_SetPosOnNearTile` (0x616c74)** sets the flag when the vehicle is at the very
@@ -3101,3 +3101,334 @@ ClassicOMSI differs" section of each part lists them.
 | 4 | where a lamp's light number out of range is caught (§4.3); which control of the main form speeds the clocks up in edit and debug mode (§4.4); `TPathGroup.ampel` |
 | 5 | the vehicle assignment file (`[onlytypes]`, `[types_prefered]`) and `MakeVehicle`'s use of `typ` (§5.3); the vehicle-file values at +0xcc and +0xd4 (§5.6); the rail shift callback 0x71dafc (§5.4) |
 | 6 | whether the look ahead writes the lateral target for `ped` (§6.4); the ×5 speed switch (§6.4); which preset the mean is stored in (§6.5); `FindPaxPath`'s choice of footpath (§6.5); `RefreshSchedule` 0x61cbc8 and how `Termini` is built (§6.5); the axes of the `near` test (§6.6); the unit of the vehicle speed field +0x1d4 (§6.7); the names of the script variables behind `entriesOpen`, `exitsOpen`, `entriesReq`, `exitsReq` and `target_index_int`; the collision test before 0x62dd40 (§6.10); the ticket sub-modes in detail and `SaySomething` (§6.8); the figure's animation (0x626b98..0x62a300) |
+
+## 8. Rail vehicles
+
+Trains and trams are road vehicles (`TRoadVehicleInst`) whose file says `[type]` 2
+(`TRoadVehicle.vehtype` +0x534) and that run on paths of `typ` 2. There is no separate rail
+simulation for the AI: the same look ahead, the same pedals, the same move along the path,
+the same timetable code. What differs is listed here: first what parts 1 to 6 already say,
+then what was read for this part (switches, signal routes, coupled sets, the reversal, the
+bogies).
+
+Addresses are of Omsi.exe as before. Fields of `TMovingMapObjInst` used here: `Boogies`
++0x260 (two records of 0x134 bytes, each beginning with a `TPathInfo`), `boogies_reset`
++0x264, `pathfixed` +0x2de, `PathInfo` +0x2e0 (`pathPos` +0x2e4, `path` +0x2f0, `reverse`
++0x2fc, `track` +0x3d0, `trackEntry` +0x3d4), `train_pos` +0x448, `train_first` +0x4d0,
+`train_last` +0x4d4, `vb_prev` +0x4d8 (the vehicle coupled ahead), `vb_next` +0x4dc (the one
+behind), `reversed` +0x4e0 (this car stands turned round in the train), `train_reversed`
++0x4e1, `vb_leading` +0x4e2. *(The names of +0x264, +0x448 and +0x4d0..+0x4e1 are mine.)*
+
+### 8.1 What parts 1 to 6 say about rail
+
+- **Paths**: `typ` 2 (§1.7). A path made from an object keeps the definition's `[switchdir]`
+  (signed byte, −1 if none; `TPathSegment.switchdir` +0x1a1, §1.1, §1.2). `TPathInfo.railroad`
+  (+0x02) marks a rail vehicle's place.
+- **Speed**: the base speed of a `typ` 2 path is 160 km/h; the path's rule, the curve limit
+  and `v_temp_max` lower it as for roads (§3.2). No curve offset (§3.3), no lane change
+  (§3.8), no lateral target at a stop (§5.6).
+- **Look ahead**: 1500 m (§1.6, §3.6). A closed path gives the free distance `d`; the 20 m
+  margin belongs to signal routes (§8.4). A `typ` 2 path asks for its light at any distance
+  (§4.6), so every lit path within 1500 m is asked each look.
+- **Crossings**: a road vehicle always gives way to a rail path in the indicator rule
+  (§1.6); otherwise rail vehicles reserve and wait as road vehicles do. That is all there is
+  to a tram in the street: its paths are `typ` 2 paths laid over the road, a car meets it
+  only where their paths cross (the reservation rule) or where the tram's body is on a path
+  the car's look ahead walks or that crosses or runs parallel to it (block P, §3.4).
+- **Taking off**: rail vehicles are exempt from the rule that takes traffic off outside the
+  3 × 3 near tiles (§2.5).
+- **Timetable** (§5.10): no indicator at stops, the stop distance correction, 1 km/h minimum
+  on the approach, a closed signal within 200 m keeps them at the platform, the engine comes
+  on 120 s before departure, a trip with the other `trainrev` reverses the train (§8.7).
+- **Passengers** (§6.7): they walk straight to the doors of a rail vehicle under 3 m/s; the
+  places of a train are those of all its cars (§6.7, `GetRandomFreeSeat`).
+
+### 8.2 Switches
+
+A switch is a scenery object (`TComplMapObjInst`, class at [0x6110fc]) whose model's
+`[type]` is 9 (`TComplMapObj` +0x1c4) and whose paths carry `[switchdir]` values. Its
+position is a float, `switchpos` (+0x260).
+
+**`blockiert` of a switch's paths** (0x611cfd..0x611d83, for each path of the object): a path
+without `switchdir` gets 0; a path whose `switchdir` differs from `switchpos` by 0.1 or more
+gets **`switchdir` + 10**; the path the switch is set to gets 0. So `blockiert` ≥ 10 means
+"the switch is not set to this path, and the position it needs is `blockiert` − 10".
+
+**Setting it**: `SetSwitch(obj, pos, onlyIfFree)` (0x611d9c) writes `switchpos`. With
+`onlyIfFree` it first looks up the reservation of the object's path group and does nothing
+while some vehicle holds it (0x611db0..0x611de4).
+
+**The look ahead throws switches** (0x717981..0x717a15): for a rail vehicle (`railroad`),
+a path S of the walk with `blockiert` ≥ 10
+
+- counts as closed: free distance `d`, `kolltype` 2 (0x717aca, no 20 m margin),
+- and when `d` < **10 m** the vehicle sets the switch itself:
+  `SetSwitch(S's object, blockiert − 10, false)`.
+
+So an AI train comes up to a switch that lies wrong as to an obstacle, and within 10 m of it
+the switch moves; `blockiert` is 0 at the next update and the train goes on. Which path S is
+follows from the walk's own choice at the fork (the track list for a timetable train, the
+density rule for a random one, §3.7): **the look ahead does not follow the switch, it makes
+the switch follow it.**
+
+**The move follows the switch** (`SwitchPath` 0x71f019..0x71f148 for the `previous` links,
+0x71f9fb.. for the `next` links; only in the real move, the look ahead passes a flag that
+skips it, [ebp+8]): at a fork with more than one link, when the map has `realrail` (`TMap`
++0x34, *(inferred from `global.cfg`'s `[realrail]`; the loader was not read)*) and the first
+link's path belongs to a switch object, the vehicle takes the link whose path has
+`switchdir` = `Round(switchpos)`; if none has, `Random(count)`. This comes before the
+remembered choice and before the track list. Without `realrail` the fork rules of §3.7
+apply and switches do not matter to the move.
+
+### 8.3 Signal routes: the records
+
+`signalroutes.cfg` is kept by the signal manager (global [0x8598dc]): routes at +0x4c
+(records of 0x60 bytes), signals at +0x50. A route:
+
+| Offset | Field | |
+|---|---|---|
+| +0x00 | `entries` | the route's paths in order (16 bytes each, the path id at +0x08) |
+| +0x08 | `speedlimit` | written to `v_temp_max` of every entry when the route is set |
+| +0x18 | `auto` | set itself without a request; only ever written 0 (0x68ef20) *(no other writer found)* |
+| +0x19 | `reverse` | the route starts against its first path. 255 from the file means "work it out": 1 if the second entry is among the first path's `previous` links (0x68dc19..0x68ddaf) |
+| +0x28 | `switches` | (16 bytes: the switch object +0x00, its id +0x08, the wanted position +0x0c): every entry with a `switchdir` ≥ 0 on a switch object, with that `switchdir` (0x68de46..0x68e10f) |
+| +0x2c / +0x30 | | two lists of other routes that exclude this one |
+| +0x34 | `last_switch` | index of the last entry that lies on a switch (0 without one) |
+| +0x38 | `open` | what the traffic reads |
+| +0x39 | `set` | |
+| +0x3a / +0x3b | `occupied_before` / `occupied` | |
+| +0x3c | `requested` | |
+| +0x3d | `past_switches` | every rail vehicle on the route is at an entry ≥ `last_switch` |
+
+Every path knows the routes it is in: `TPathSegment` +0x1e0, a list of (route, index of the
+path in the route's entries) (0x68ecfe..0x68ed61). Every entry of a timetable track knows
+the routes it starts: `TTrackEntry` +0x1c, a list of route numbers (0x7152c9; how it is
+built was not read, *(inferred)*: the routes whose first entry is that path in the track's
+direction and whose further entries follow the track).
+
+### 8.4 Signal routes: each frame, and what the traffic does
+
+**The manager's update** (0x690f1c, called from the main loop at 0x70131c):
+
+1. Every route: `occupied_before` = `occupied`; `occupied` = false; `past_switches` = true.
+2. Every vehicle with `vehtype` 2 that has a path (callback 0x690dd8), for every (route,
+   index) of that path: the route is `occupied`; if index < `last_switch`,
+   `past_switches` = false. Every car of a train counts, each with its own path.
+3. Every route, in order (0x691130..0x69183f):
+   - occupied: if `set` and `past_switches`, `set` = false (the train has cleared the
+     switches; they are free for other routes while it is still on the route);
+   - not occupied but `set`: if `occupied_before`, `set` = false (the train has left);
+   - neither, and `auto` or `requested`: if no route of the two exclusion lists is `set`,
+     then for every switch of the route that is not at its wanted position (0.1) the route
+     waits and calls `SetSwitch(switch, wanted, onlyIfFree = true)`; when all switches lie
+     right, `set` = true and every entry's `v_temp_max` (+0x19c) becomes the route's
+     `speedlimit`;
+   - if `set` and a switch is no longer at its wanted position, `set` = false;
+   - `open` = `set` and not `occupied`.
+4. A second pass works out what each signal shows and clears every `requested`
+   (0x691a74..0x691cc8, the aspects were not read: they are what the player sees).
+
+`v_temp_max` > 0 lowers the path's speed (§3.2, 0x712123): this is where it is set, and it
+stays until another route over the same path is set.
+
+**Closed by a signal** (the look ahead, 0x717718..0x7178fb, rail vehicles only): a path S is
+closed when it is the first entry of at least one route whose `reverse` equals the vehicle's
+direction on S, and the first such route that is `open` is not found before the list ends
+(a matching `open` route ends the search with "not closed"). Only while `d` > 0, the front
+not yet on S (0x717aaf). The free distance is then **`d` − 20 m**, `kolltype` 2
+(0x7179bc: the margin is 20 only for this case).
+
+**Asking for a route** (0x7150f8, at the end of the light block for every path S of the
+walk): only a rail vehicle with `veh_type` 1 whose walk is on a valid track entry `e`. If
+its timetable data is valid, its next stop exists and lies at a track entry before `e`,
+and `_NextBusstop_TimeToDepart` (+0x6a4) is 1 or more, nothing is asked: **a train does not
+ask for the routes beyond its next stop until it is about to leave it.** Otherwise every
+route of track entry `e` gets `requested`. A rail vehicle without valid timetable data only
+writes a warning to the log, once (0x715356).
+
+So a route is set for a timetable train that looks at it (1500 m ahead), when the routes
+that exclude it are not set and its switches are free to move; the train stops 20 m before
+a route that is not open; the route closes behind the train's first car, is released for
+its switches when the last car has passed the last switch, and for good when the last car
+has left it. Random rail vehicles ask for nothing and stop for ever at the first signal
+route they meet.
+
+### 8.5 Coupled sets: how a train is made
+
+A vehicle file names its neighbours: `[couple_back]` (file at `TRoadVehicle` +0x570, its
+"turned" flag +0x574) and `[couple_front]` (+0x568, +0x56c). `MakeVehicle` (0x70a250) makes
+the whole chain by calling itself (0x70b789..0x70bcdf) with two more arguments, `mode`
+([ebp+0x30]) and `reversed` ([ebp+0x34]):
+
+- the back file is made when `mode` is 3, or 1 with `reversed`, or 2 without; the front file
+  when `mode` is 3, or 1 without `reversed`, or 2 with (a turned car's own back points to
+  the front of the train);
+- not when the file names no neighbour there, and not when the neighbour is not turned and
+  is the very file that asked for this car ([ebp+0x5c], 0x70b829: no way back);
+- the neighbour is made with `reversed` = its "turned" flag xor this car's `reversed`, and
+  with `mode` 2 (onward to the rear) or 1 (onward to the front) as seen from the train;
+- then the two are linked (`vb_next` of the one ahead, `vb_prev` of the one behind,
+  0x70b944..0x70b9c0), `train_first` / `train_last` are refreshed (0x7d1954 → 0x612e4c) and
+  the new car lays the train out (§8.6).
+- Every car gets `reversed` = the argument and `train_reversed` = false (0x70be66).
+
+`mode` 3 is the first car, made in both directions *(inferred: the callers' value was not
+traced)*. `vb_leading` is true for the car with no `vb_prev`.
+
+The distance between two cars comes from the files alone: `coupling_front` z (+0x540) and
+`coupling_back` z (+0x558), below.
+
+### 8.6 Coupled sets: on the track
+
+**Each frame** (0x7d60c8..0x7d623b) only the leading car is calculated; it then runs over
+its train front to back. A trailing part of a bus (`vehtype` 0) is placed by
+`CalculatePathFollowing` (§3.10); it loses its path when the leading part has none
+(0x7d61c2; §2.5 was wrong to call that write dead). **Every other part, so every rail car,
+runs the full `CalculatePath` (§3.10) on its own `PathInfo`**: it takes the speed of the
+car ahead (§3.10, step 3), advances by `veloc × dt` along its own path and goes through
+`CheckPath` and `SwitchPath` by itself with its own track entry. Nothing else holds the
+cars together: they keep their distance because they move the same distance along the same
+track. A trailing car whose car ahead has no path loses its own (0x612fcd).
+
+**Laying a train out** (virtual, 0x7dd14c; called after `SetNewPath` gave the leading car a
+path, 0x612f24 / 0x612fc8, and by `MakeVehicle`): the position given to the car is handed
+back car by car to the **last** one (path, `pathPos`, `reverse`, track and entry copied,
+0x7dd160..0x7dd1c2). The last car's `train_pos` is 0 and its bogies are set with
+`asLast` = true (below). Then, from the last car forward, for each car A and the car B
+ahead of it (0x7dd1eb..0x7dd30f):
+
+- B takes A's path, `pathPos`, `reverse`, track and entry;
+- `gap` = (A `reversed` ? −A's `coupling_back` z : A's `coupling_front` z)
+  + (B `reversed` ? B's `coupling_front` z : −B's `coupling_back` z);
+- B's `pathPos.z` = A's ± `gap` (+ along the path, − against it); B's `train_pos` = A's +
+  `gap`;
+- `CheckPath` moves B onto the following paths (a real move: `SwitchPath` with the track
+  list, or the switches under `realrail`);
+- B's bogies are set with `asLast` = false.
+
+So **the place `SetNewPath` chooses (§5.4) is where the train's tail goes**, and the train
+is unrolled forward from there, coupling on coupling, with no slack.
+
+**Setting a car's bogies** (0x7dce44, only with `boogies_avl`): with `k` = the file's
+`[boogies]` value (+0x58c) and `s` = +1 along the path, −1 against it, the rear bogie in
+the direction of travel (bogie 1 of a car that is not `reversed`, bogie 0 of one that is)
+goes to `z − s k` and the front one to `z + s k`, both with the car's path, lateral place,
+`reverse`, `veh_type`, track and entry, and `railroad` set. For the last car (`asLast`) the
+given `z` is that of its rear bogie: the car itself moves to `z + s k` and its front bogie
+to `z + 2 s k`. `boogies_reset` is set. The bogies are not run through `CheckPath` here;
+the next move does that.
+
+**Two timetable vehicles for the same stop on one path** (callback 0x71dafc over the main
+list, in `SetNewPath` for a `veh_type` 1 vehicle, 0x71ed75; it is not limited to rail): for
+every other vehicle that is `pathfixed`, `veh_type` 1, on the same path and heading for the
+same stop (`_NextBusstopIDCode` +0x6b0), with `Δ` = its departure time there
+(`_NextBusstopTime` +0x698) − the new vehicle's (0x71da9c):
+
+- `Δ` < 0 (the other leaves first, so it belongs ahead): driving along the path, if the new
+  vehicle's `z` + 9 > the other's, the new one is put at the other's `z` − 18; driving
+  against it, if its `z` − 9 < the other's, at the other's `z` + 18;
+- else (the other belongs behind): along the path, if the other's `z` > the new one's − 9,
+  the other is put at the new one's `z` − 18; against it, if the other's `z` < the new
+  one's + 9, at `z` + 18; the other is then noted in a list (0x74b50c) *(inferred: to lay
+  its train out again; the use of the list was not read)*.
+
+### 8.7 Turning a train round: `ReverseTrain` (0x613b48)
+
+Called when a new tour entry or trip is taken up (0x61673e in `AI_Scheduled_Initialize`,
+0x7e716a at the change of entry, §5.5) and the trip's `trainrev` differs from the car's
+`train_reversed`. It first goes to the leading car (`vb_prev` until nil), then for every
+car from the front to the rear (0x613b6b..0x613c42):
+
+- `PathInfo.reverse` is flipped; the path and `pathPos` stay;
+- `_NextBusstopDist` and `_NextBusstopDist_Min` = 1 000 000;
+- both bogies' `reverse` is flipped and `boogies_reset` is set;
+- `reversed` and `train_reversed` are flipped;
+- `train_first` and `train_last` are swapped, `vb_prev` and `vb_next` are swapped;
+- `vb_leading` = it now has no `vb_prev`.
+
+The train is not moved: every car stays where it stands, the old last car leads, and the
+cars' track entries stay as they are. Because `train_reversed` is flipped on every car, the
+calls for the other cars of the same train find nothing to do. The timetable fields are
+kept per car and are not handed over. A train that will reverse does not start its engine
+early and is switched off for the wait (§5.7).
+
+### 8.8 The body of a car on bogies: `CalcBoogies` (0x7dd8b0)
+
+Only for vehicles whose file has `[boogies]` (`boogies_avl` +0x588), in place of
+`GetGlobalPosition` (§3.10). Its argument is `PAI_MovingDistance`, written `ds`.
+
+**For each bogie** (0x7dd8da..0x7de316), with `s` = +1 along its path, −1 against it:
+
+1. `z += s × ds` *(as read; behind a test of the integer at [0x8591f8] being negative, which
+   was not identified)*.
+2. On a near tile (`isnearkachel`, +0xb9), with `E` the path's `rail_enh` (+0x1e4), `len`
+   the path's length and `seed` = (the path's tile index + its path index) ÷ 10000 for the
+   lateral, ÷ 9000 for the vertical value:
+   - *track offset* `y_t`, when `E.amp_y` (+0x0c) > 0: `u = z / E.wave_y` (+0x08);
+     `u' = N(1, seed + 30000, u) × 0.75 + u + 20`; `y_t = N(E.exp_y, seed, u')`
+     (`exp_y` +0x10); unless `E.no_fade` (+0x04) it is multiplied by
+     `min(f(z), f(len − z))` with `f(a) = (1 − cos(π × min(1, 2 a / E.wave_y))) / 2`; then
+     `y_t ×= E.amp_y`. Else 0.
+   - the noise `N(n, seed, u)` (0x7f1fec): with `i = Trunc(u)`, `t = u − i`,
+     `a = sin((i + seed)² × 10000)ⁿ`, `b = sin((i + 1 + seed)² × 10000)ⁿ` (`Power`,
+     0x45a50c), the result is `((1 + cos π t) a + (1 − cos π t) b) / 2`.
+   - *where the bogie wants to be*: `y_soll = y_t − s × sinuslauf_ysoll_faktor ×` the
+     path's curvature (`CoordSystem.invstartradius`).
+   - *the hunting oscillation*: the oscillator below on (`y`, `w`) (+0x124, +0x128) with
+     target (`y_soll`, +0x120), `ω = sinuslauf_omega`, `d = sinuslauf_d`, step `ds` (it runs
+     by distance, not by time), kept within `y_t ± 0.009` with restitution 0.1 and the
+     limits moving at `(y_t − y_t of the last frame) / ds`; reset by `boogies_reset`.
+   - the bogie's `pathPos.x = s × y`. Script variables, when the file names them: `(y −
+     y_t) / 0.009` (+0x590) and `s ×` curvature (+0x598).
+   - *height*: `h_t` the same noise with `E.wave_h`, `E.exp_h`, `E.amp_h` (+0x14, +0x1c,
+     +0x18), `u' = N(1, seed + 30000, u) × 0.55 + u + 20`, the same fade (still with
+     `wave_y`); `pathPos.y = h_t +` the path's `startOffsetY`.
+3. `CheckPath`, a real move. A bogie that ends without a path takes the car off its path;
+   a `veh_type` 1 car's `trackEntry` is then raised by one (0x7de2e4..0x7de30d).
+
+The vehicle file gives (0x7cc4c6..0x7cc869): `[sinus]` r, g, c, d →
+`sinuslauf_ysoll_faktor` (+0x5a8) = `r × (g / 2) / c`, `sinuslauf_omega` (+0x5a0) =
+`sqrt(c / (r × g / 2))` (per metre), `sinuslauf_d` (+0x5a4) = d; `[rail_body_osc]` seven
+values → +0x5ac .. +0x5c4 in order. *(Inferred: r the wheel radius, g the gauge, c the
+conicity; the `rail_enh` record's fields from its layout, the eight values of `[rail_enh]`
+in order from +0x00.)*
+
+**The oscillator** (0x7f2d04; state (`x`, `w`), target (`x₀`, `v₀`), `ω`, `d`, step `h`):
+on reset `x = x₀`, `w = v₀ / ω`. Else the state relative to the target, `(x − x₀,
+w − v₀ / ω)`, is turned by the angle `ω h` (from `x` towards `w`) and scaled by
+`exp(−d h / 2)`, and the target is added again. With limits: above `hi`, `x = hi` and
+`w = v_hi / ω + max(0, −e × (w − v_hi / ω))`; below `lo`, `x = lo` and
+`w = v_lo / ω + min(0, −e × (w − v_lo / ω))`.
+
+**The body** (0x7de31c..0x7de9a8), only when the car's tile is drawn (`renderMe`, +0xd8);
+else `CalcBoogies` returns false and `GetGlobalPosition` places the car by its own
+`pathPos`:
+
+- `P₀`, `P₁`: the two bogies' points through their paths' `CoordSystem` (`CircleToNorm`)
+  and the paths' places, in the car's tile;
+- position = `(P₀ + P₁) / 2`; heading and pitch from the line between the two points
+  (0x7efe78, 0x7eff4c);
+- velocity = (position − last position) / frame time, if the step is under 200 m; the
+  acceleration is its change, in the body's axes, dropped if any component is above 10;
+- roll target = `atan` of the mean of the two paths' cant at the bogies (`NeigungAtPoint`,
+  each times its `s`), negated for a `reversed` car;
+- three oscillators by time: roll (`wagenkasten_rotZphys` +0x8c4, target the roll target,
+  ω +0x5b0, d +0x5b4), pitch (`_rotXphys` +0x8cc, target the line's pitch, ω +0x5b8, d
+  +0x5bc), height (`_transZphys` +0x8d4, target the position's height, ω +0x5c0, d +0x5c4);
+  before them the roll's `w` gets `+ a_x / ω_roll × k` and the pitch's `w` gets
+  `+ a_z / ω_pitch × k` (`k` +0x5ac);
+- the height is the third oscillator's value; the rotation is (heading, pitch state,
+  −roll state).
+
+### 8.9 Not read
+
+The signals' aspects and the second pass of the manager; how `TTrackEntry` +0x1c is built;
+the loader of `[rail_enh]`; the integer at [0x8591f8]; contact shoes and `third_rails`, rail
+joints (sound and scripts only: the traffic code does not read them); the couplings'
+`coupling_front_character` and the control cables (the player's train).
+
+### 8.10 Where ClassicOMSI differs
+
+The old rail code (`crates/omsi-sim/src/rail`) is a model of its own: chains of cars on a
+track graph with its own braking, block and signal logic. The new module follows the rules
+above instead.
