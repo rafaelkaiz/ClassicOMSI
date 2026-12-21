@@ -405,72 +405,75 @@ impl Traffic {
     }
 }
 
-/// §2.6 `SetNewPath` for `veh_type` 2 (0x71dd78: 0x71de59..0x71e1d7, 0x71e58f..0x71e6dd,
-/// 0x71ec69..0x71eebf): a path start, or in the frame tiles became near a path of those
-/// tiles drawn by density; refused while the path's line carries its share, a start also
-/// while the line emitted too recently, and when a visible vehicle is too near. True when
-/// the vehicle has a path again.
-#[allow(clippy::too_many_arguments)]
-pub fn set_new_path(
+/// Where `SetNewPath` puts a body (§2.6, §6.3).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Placement {
+    pub path: PathId,
+    pub x: f32,
+    pub z: f32,
+    pub reverse: bool,
+}
+
+/// §2.6, §6.3 `SetNewPath` for `veh_type` 2 up to the position (0x71de59..0x71e1d7,
+/// 0x71e58f..0x71e6dd, 0x71ec69..0x71ed3c): a path start, or in the frame tiles became near
+/// a path of those tiles drawn by density; refused while the path's line carries its share
+/// and, for a start, while the line emitted too recently. A person (`typ` 1) gets a random
+/// place across the path.
+pub fn draw_place(
     net: &Network,
     dens: &mut TrafficDensities,
     near: &NearTiles,
     rng: &mut DelphiRandom,
-    v: &mut Vehicle,
-    bodies: &[MainBody],
+    info: &PathInfo,
+    typ: u8,
     t: u32,
     map_version: u32,
-) -> bool {
-    let g = v.info.uvg as usize;
-    let typ = v.params.vehtype;
+) -> Option<Placement> {
+    let g = info.uvg as usize;
     let sum = near.ai_sum.get(g).copied().unwrap_or(0.0);
     let only_starts = sum == 0.0;
-    v.info.spurwechsel = 0;
     let starts = near
         .starts
         .get(typ as usize)
         .map_or(&[][..], |s| s.as_slice());
     let path = if only_starts {
         if starts.is_empty() {
-            return false;
+            return None;
         }
         Some(starts[rng.below(starts.len() as i32) as usize])
     } else {
         near.draw(net, dens, typ, g, rng.unit() * sum, map_version)
     };
-    let Some((path, seg)) = path.and_then(|p| Some((p, net.path(p)?))) else {
-        return false;
-    };
-    let Some((line, path_dens)) = dens
+    let (path, seg) = path.and_then(|p| Some((p, net.path(p)?)))?;
+    let (line, path_dens) = dens
         .paths
         .get(&path)
-        .map(|p| (p.line, p.ai_dens.get(g).copied()))
-    else {
-        return false;
-    };
+        .map(|p| (p.line, p.ai_dens.get(g).copied()))?;
     let factor = if typ == TYP_ROAD {
         dens.act_road
     } else {
         dens.act_passenger
     };
-    let Some(l) = dens.lines.get_mut(line as usize) else {
-        return false;
-    };
-    let (Some(line_dens), Some(path_dens)) = (l.ai_dens.get(g).copied(), path_dens) else {
-        return false;
-    };
+    let l = dens.lines.get_mut(line as usize)?;
+    let (line_dens, path_dens) = (l.ai_dens.get(g).copied()?, path_dens?);
     let share = factor * line_dens.min(path_dens);
-    if typ == TYP_ROAD && !type_fits(net, seg, &v.info) {
-        return false;
+    if typ == TYP_ROAD && !type_fits(net, seg, info) {
+        return None;
     }
     if l.act[g] as f32 >= share {
-        return false;
+        return None;
     }
     let gap = (1000.0 * l.length / (EMIT_SPEED * share)).round() as u64;
     if only_starts && (t as u64) < l.last_emit as u64 + gap {
-        return false;
+        return None;
     }
     l.last_emit = t;
+    l.act[g] += 1;
+    let x = if typ == TYP_ROAD {
+        seg.offset_x
+    } else {
+        seg.offset_x + (2.0 * rng.unit() - 1.0) * (seg.width - 0.35) / 2.0
+    };
     if !only_starts {
         rng.below((seg.length * 10.0).round() as i32);
     }
@@ -490,25 +493,55 @@ pub fn set_new_path(
     } else {
         0.0
     };
+    Some(Placement {
+        path,
+        x,
+        z: if against { seg.length - inset } else { inset },
+        reverse: against,
+    })
+}
+
+/// §2.6 step 6, §5.4 step 5 (callback 0x71dc9c): a visible vehicle nearer to `at` than its
+/// radius and twice the new body's.
+pub fn too_near(bodies: &[MainBody], id: ActorId, at: glam::DVec3, radius: f32) -> bool {
+    bodies.iter().any(|b| {
+        b.info.id != id
+            && b.visible
+            && (b.info.pose.pos.distance(at) as f32) < b.info.radius + 2.0 * radius
+    })
+}
+
+/// §2.6 `SetNewPath` for a random vehicle (0x71dd78): `draw_place`, taken back when a
+/// visible vehicle is too near. True when the vehicle has a path again.
+#[allow(clippy::too_many_arguments)]
+pub fn set_new_path(
+    net: &Network,
+    dens: &mut TrafficDensities,
+    near: &NearTiles,
+    rng: &mut DelphiRandom,
+    v: &mut Vehicle,
+    bodies: &[MainBody],
+    t: u32,
+    map_version: u32,
+) -> bool {
+    v.info.spurwechsel = 0;
+    let typ = v.params.vehtype;
+    let Some(place) = draw_place(net, dens, near, rng, &v.info, typ, t, map_version) else {
+        return false;
+    };
     let old = v.info.clone();
-    v.info.path = path;
-    v.info.path_pos.x = seg.offset_x;
-    v.info.path_pos.z = if against { seg.length - inset } else { inset };
-    v.info.reverse = against;
+    v.info.path = place.path;
+    v.info.path_pos.x = place.x;
+    v.info.path_pos.z = place.z;
+    v.info.reverse = place.reverse;
     v.info.veloc = 0.0;
     let why = v.lost.take();
     v.place(net);
-    let at = v.info.pose.pos;
-    let blocked = bodies.iter().any(|b| {
-        b.info.id != v.info.id
-            && b.visible
-            && (b.info.pose.pos.distance(at) as f32) < b.info.radius + 2.0 * v.info.radius
-    });
+    let blocked = too_near(bodies, v.info.id, v.info.pose.pos, v.info.radius);
     if blocked {
         v.info = old;
         v.lost = why;
     }
-    l.act[g] += 1;
     !blocked
 }
 

@@ -454,13 +454,26 @@ impl Timetable {
     /// began yesterday, 4 not running; +2 when the start day is not one of its days) and the
     /// start day.
     pub fn check_tour_time(&self, line: usize, tour: usize, today: &Today) -> (u8, i32) {
+        self.check_tour_time_from(line, tour, today, 0.0)
+    }
+
+    /// The same with the function's third argument (0x73bde5): the tour counts from `lead`
+    /// seconds before the `StartTime` of its first entry. The stops pass 900 s (§6.5).
+    pub fn check_tour_time_from(
+        &self,
+        line: usize,
+        tour: usize,
+        today: &Today,
+        lead: f32,
+    ) -> (u8, i32) {
         let Some(t) = self.tour(line, tour) else {
             return (4, today.date);
         };
         let (Some(first), Some(last)) = (t.entries.first(), t.entries.last()) else {
             return (4, today.date);
         };
-        let within = |time: f64| time >= first.start_time as f64 && time <= last.end_time as f64;
+        let within =
+            |time: f64| time >= (first.start_time - lead) as f64 && time <= last.end_time as f64;
         let mut answer: u8 = if within(today.time) {
             0
         } else if within(today.time + DAY) {

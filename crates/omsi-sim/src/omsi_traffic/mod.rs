@@ -14,12 +14,15 @@ mod lights;
 mod look;
 mod near;
 mod network;
+mod passengers;
 mod path;
+mod people;
 mod place;
 mod rules;
 mod schedule;
 mod spawn;
 mod speed;
+mod stops;
 mod timetable;
 mod timetable_build;
 mod vehicle;
@@ -69,18 +72,29 @@ pub use look::{
 };
 pub use near::NearTiles;
 pub use network::{Network, ObjectPathSpec, SplinePathSpec, Tile, object_specs, spline_specs};
+pub use passengers::{
+    BusState, BusView, Cabin, EntryProp, NoTickets, PeopleFrame, Seat, Tickets, nearest_entry,
+    random_free_seat,
+};
 pub use path::{
     GroupId, GroupKind, LightLink, Occupancy, PathCrossing, PathGroup, PathId, PathLink,
     PathSegment, Reservation, TYP_FOOT, TYP_RAIL, TYP_ROAD, wrap_pi,
 };
+pub use people::{Mode, ModeEx, People, Person, SubMode};
 pub use place::{ActorId, Actors, Driver, PathInfo, PathPos, Pose};
 pub use rules::PathRule;
 pub use schedule::{SchedFrame, Schedule};
-pub use spawn::{Frame, MainBody, Traffic, parked_spots, set_new_path};
+pub use spawn::{
+    Frame, MainBody, Placement, Traffic, draw_place, parked_spots, set_new_path, too_near,
+};
 pub use speed::{
     Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
     kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,
     speed_ratio, stop_rule,
+};
+pub use stops::{
+    Alighting, Arrival, NextBus, Stop, StopCall, Terminus, TourVehicle, WaitPlace,
+    refresh_schedule, short_time_factor,
 };
 pub use timetable::{
     Busstop, Line, LinkPlace, NO_PATH, PathKey, Profile, StnLink, StopTime, Timetable, Today, Tour,
