@@ -26,6 +26,8 @@ mod look_tests;
 mod network_tests;
 #[cfg(test)]
 mod scenario_tests;
+#[cfg(test)]
+mod spawn_tests;
 
 pub use ailist::{AiGroup, AiList, AiType};
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};

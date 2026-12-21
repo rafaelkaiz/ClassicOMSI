@@ -791,14 +791,14 @@ fn the_body_trails_the_point_that_follows_the_direction_of_travel() {
 
 /// A T junction: `lead` runs north into an object whose paths go on (`ahead`) and turn
 /// right (`turn`, indicator 3), each followed by 100 m of road.
-struct Fork {
-    net: Network,
-    lead: PathId,
-    ahead: PathId,
-    turn: PathId,
+pub(super) struct Fork {
+    pub net: Network,
+    pub lead: PathId,
+    pub ahead: PathId,
+    pub turn: PathId,
 }
 
-fn fork() -> Fork {
+pub(super) fn fork() -> Fork {
     let mut net = Network::new();
     let tile = net.tile((0, 0));
     let one = [lane(0.0)];
