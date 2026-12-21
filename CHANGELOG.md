@@ -44,6 +44,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
+- **No bus left standing across two lanes at a red light**: a lane change begun as the vehicle braked for a red
+  light or a queue went on only as it moved, so it stood half in each lane until it drove on. The change is now over
+  where the vehicle stops.
 - **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
   car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
   one that starts right at its end, as in OMSI 2.
@@ -89,6 +92,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the scenery without a bus of the player's as well.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
+- **The video memory warning is written once**: with more video memory set than the graphics card holds, the game
+  wrote so into its log at every look at the budget, tens of thousands of lines in a few minutes. It says so once now.
 - **Parked cars no longer stand there white when their paint is a `.dds`**: a paint scheme that names a `.tga` or `.bmp`
   of which only the `.dds` is there finds it, as the moving cars already did (the VW of BeijingCity).
 - **No white veil over the distance in Classic Plus**: the fog's colour was taken for brighter than it is, so far houses

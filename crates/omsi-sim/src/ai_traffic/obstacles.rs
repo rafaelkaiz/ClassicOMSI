@@ -472,7 +472,6 @@ impl TrafficSim {
         feet: &super::foot_grid::Feet,
         skip: &[usize],
         extra: &[Obb],
-        scenery: bool,
     ) -> Option<String> {
         let car = &self.cars[i];
         let st = &car.state;

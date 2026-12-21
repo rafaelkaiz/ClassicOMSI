@@ -1446,3 +1446,32 @@ fn a_bus_moves_over_to_its_stop_past_the_people_waiting_at_the_kerb() {
     }
     panic!("it never moved over to the lane of its stop");
 }
+
+#[test]
+fn a_route_change_is_over_before_the_car_stops_at_a_red_light() {
+    let f = Fixture::new();
+    let mut net = route_fork();
+    net.lanes[1].traffic_light = Some((0, 0));
+    net.lanes[3].traffic_light = Some((0, 0));
+    let mut t = traffic(&f, net);
+    t.lights
+        .push(TrafficLightController::new(vec![vec![(0, 1000.0)]], 1000.0));
+    let me = add_car(&mut t, &f, 0, 120.0, 0x707, Some(8.0));
+    for c in t.cars.iter_mut().filter(|c| c.id == me) {
+        c.state.front = 9.5;
+    }
+    set_route(&mut t, me, vec![0, 2, 3], 120.0);
+    let mut stood_across = 0.0;
+    for _ in 0..(60.0 / DT) as usize {
+        t.tick(DT, None);
+        let c = car(&t, me).expect("on the road");
+        if c.state.change.is_some() && c.state.speed < 0.1 {
+            stood_across += DT;
+        }
+    }
+    assert!(
+        stood_across < 1.0,
+        "it stood {stood_across:.1} s across two lanes at the red light"
+    );
+    assert_eq!(car(&t, me).unwrap().state.lane, 2);
+}
