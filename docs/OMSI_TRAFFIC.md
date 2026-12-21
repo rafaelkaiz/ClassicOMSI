@@ -2485,8 +2485,10 @@ stops are kept by `TStationMan` (VMT 0x618aec, global [0x859594], `FStations` +0
 
 On the vehicle: `seatOccupancy` +0x6d0, `PassCabin_useAlsoNextVeh/PrevVeh` +0x6d4/+0x6d5,
 `humans_count` +0x6d8, `entriesOpen` +0x6dc, `exitsOpen` +0x6e0, `entriesReq` +0x6e4,
-`exitsReq` +0x6e8 (arrays of Single, one per entry or exit; *inferred:* bound to the vehicle
-script's door variables like the `AI_*` ones of §5.7), `mystation` +0x7a0, `mystations`
+`exitsReq` +0x6e8 (arrays of Single, one per entry or exit, eight of each at most, bound at
+0x7d14cc..0x7d182d to the vehicle script's variables **`PAX_Entry<N>_Open`,
+`PAX_Exit<N>_Open`, `PAX_Entry<N>_Req` and `PAX_Exit<N>_Req`**, N = 0..7; a trailer binds to
+the leading vehicle's script, with its own index offset), `mystation` +0x7a0, `mystations`
 +0x7a4, `ticket_passenger` +0x7a8, `target_index_int` +0x7b8, `target_int_string` +0x7bc,
 `target_int_string_passOff` +0x7c0, `betriebsfahrt` +0x7c4, `all_get_off` +0x7c5,
 `RL_ExitReq` (+0x4e8 of the leading vehicle). The vehicle type's **`TPassengerCabin`**
@@ -2641,9 +2643,20 @@ files** (sitting or standing by the seat's flag), and their number is the most a
 hold. A stop with no such object gets nobody (0x61be06). `GetRandomFreeSeat` (0x61c988)
 draws a free one at random and marks it taken.
 
-**The stop's footpath: `FindPaxPath` (0x621174)** stores in `mypaxpath` a path of `typ` 1
-near the stop (the selection among them was not transcribed); people who get off are put
-on it (§6.8).
+**The stop's footpath: `FindPaxPath` (0x621174)** stores in `mypaxpath` a path of `typ` 1;
+people who get off are put on it (§6.8). It looks at every footpath of the stop's tile and
+its eight neighbours. With the stop's position in the path's frame (`x` across, from the
+path's `startOffsetX`; `z` along), the distance is |x|, and beyond an end of the path no
+less than the overshoot along it. A path qualifies by the side it lies on. With `w` the
+path's width and `ax` the stop's right axis along the path's x:
+
+- `side` 2: `x` < w/2 − 0.5 or `x` > 0.5 − w/2;
+- else, with k = (`side` = 0) xor `TMap.LHT`: for k true, (`ax` > 0 and `x` < w/2 − 0.5) or
+  (`ax` < 0 and `x` > 0.5 − w/2), which is the path lying to the stop's right or under it;
+  for k false the same with the signs of `ax` swapped, the path to the stop's left.
+
+The qualifying path with the least distance is taken (the first on a tie); with none
+`mypaxpath` is −1 and a line is logged.
 
 **How many: the station update (0x61c044, each frame for each stop).**
 
@@ -2690,19 +2703,31 @@ waiting appear in place.
 **When: the arrivals list (0x61a118, from the update while active, and for all stops from
 `InitializeScheduledAI` 0x70d1bf).** `FTourEntrys` (+0x04, `TTourEntry = (line, tour,
 entry, busstop, time)`, built by `RefreshSchedule` 0x61fb34 → 0x61cbc8 when the timetable
-or the map changes) lists every call of every tour at this stop. For each call valid today
-(`CheckTourActualValid`), with `timediff` = its time − now (−86400 for a tour of the day
-before):
+or the map changes) lists every call of every tour at this stop: for every tour that is not
+`invalide`, every entry and every stop of its trip whose `IDCode_real` is the stop's and
+whose `stopping` is not 2, with `time` = the entry's `StartTime` + the stop's departure.
+For each call whose tour is valid today (`CheckTourActualValid` with its third argument
+900: **the tour counts from 15 min before the `StartTime` of its first entry**, 0x73bde5),
+with `timediff` = its time − now (−86400 for a tour of the day before):
 
     shorttimefactor = clamp(min(line through (900 s, 0) and (240 s, 1),
                                 line through (−2400 s, 0) and (−1200 s, 1)), 0, 1)
 
-(0x61a914..0x61aa01, helper 0x7f0aa0). A call counts fully from 4 min before its time until
-20 min after, fading in from 15 min before and out until 40 min after. Calls with factor 0
-are listed only when due within the next hour; a call that is the first stop of a trip
-already past is left out (0x61a55c). So on a map with a timetable **a stop has people only
+(0x61a914..0x61aa01, helper 0x7f0aa0). By the clock a call counts fully from 4 min before
+its time until 20 min after, fading in from 15 min before and out until 40 min after. Calls
+with factor 0 are listed only when due within the next hour (the constant at 0x61b994 was
+not read back). **A call the tour's vehicle has done is left out** (0x61a55c..0x61a6f0):
+
+- when no vehicle of the main list is on the tour (`vehicle_indizes` empty), a call whose
+  time has passed (`timediff` < 0);
+- otherwise, for each vehicle on the tour (but one whose `_aussetzen_before_Tourentry` is
+  its `_TourEntry`), a call of an entry before the vehicle's `_TourEntry`, or of that entry
+  and a stop before its `_NextBusstop`.
+
+The list is sorted by `timediff`. So on a map with a timetable **a stop has people only
 while some bus is due there, at most 15 min ahead**, and the number grows as the time comes
-near; two buses due together do not add beyond 1.
+near; two buses due together do not add beyond 1. The 20 and 40 min after the time are for a
+bus running late: its call counts until it has served the stop.
 
 **Where to: `Aussteiger`** (0x61ac15..0x61b426). For every listed call and every later stop
 of that trip, a weight
@@ -2715,8 +2740,18 @@ list (0x61bb85..0x61bc62): `Target_Station` = the stop's name and `SollDeparture
 call's departure; when the draw runs past the list the person has no destination. The
 stop's `Termini` then give, for that destination, the index
 `Target_Station_Termini_Index`, the stop before it (`Pre_Target_Station`) and the distance
-(0x61bca6..0x61bde6). `Termini[i].termini` is the list of terminus texts of the trips that
-call at that destination *(inferred from its use in §6.6; 0x61cbc8 was not read)*.
+(0x61bca6..0x61bde6).
+
+**`Termini`** is built with the calls (0x61cbc8). For each call, every later stop `k` of
+its trip is a destination, named by that stop's name; when the call is the trip's last
+stop and the tour entry has `SmoothTrans`, the stops of the next entry's trip are taken
+instead, from its first, and the call's time becomes that entry's `StartTime`. A
+destination met for the first time gets `pretarget` = the name of stop `k − 1` and
+`pretargetdist` = the trip distance between the two (for `k` = 0 the calling stop's own
+name and the distance of stop 0). Its `termini` list then takes, without repeats, **the
+trip's terminus text (`target`) and the names of every stop of the trip from `k` to its
+end**: a bus takes somebody there when it shows the trip's terminus, the destination itself
+or any stop beyond it on that trip.
 
 ### 6.6 Which bus
 
@@ -2880,13 +2915,14 @@ the person walks straight at the target at `mymaxspeed`, with 5 m/s² and the tu
 never below the stop's own height.
 
 **`Kollisionstest` (0x626910)** runs only in these two modes: pedestrians on a footpath do
-not use it. Against every other person who shares the bus or the stop, is moving
-(`AIMode` not 0 and not 3) and is within 0.6 m horizontally (and at about the same height):
+not use it. Against every other person who has the same `myBus` (two people without a bus
+have the same) or the same `myStation`, is moving (`AIMode` not 0 and not 3; a pedestrian
+only with a path), is less than 2 m higher and is within 0.6 m horizontally:
 
 | The other is | Result |
 |---|---|
-| behind me | `THK_TooClose` (1): no effect |
-| ahead, walking the same way and facing away (headings' dot ≥ 0.2) | `THK_TooCloseFront` (3): stop |
+| behind me (my heading · the direction to them < 0) | `THK_TooClose` (1): no effect |
+| ahead, heading my way (headings' dot ≥ 0.2) and facing away from me (their heading · the direction from me to them > 0) | `THK_TooCloseFront` (3): stop |
 | ahead and busy with a ticket (`AISubMode` ≠ 0) | 3: stop |
 | ahead, otherwise, and not itself blocked (`KollisionState` 0) | `THK_TooCloseFrontFront` (2): stop; outside (`AIMode` 1) turn 100° (−1.745 rad) aside while standing |
 | ahead, otherwise, and itself blocked | no effect |
