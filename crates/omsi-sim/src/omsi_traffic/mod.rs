@@ -25,6 +25,8 @@ mod timetable_build;
 mod vehicle;
 
 #[cfg(test)]
+mod bus_tests;
+#[cfg(test)]
 mod drive_tests;
 #[cfg(test)]
 mod lights_tests;
@@ -36,6 +38,8 @@ mod network_tests;
 mod scenario_tests;
 #[cfg(test)]
 mod spawn_tests;
+#[cfg(test)]
+mod timetable_tests;
 
 pub use ailist::{AiGroup, AiList, AiType};
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
