@@ -978,18 +978,28 @@ left, 3 or 4 right); the vehicle's own box is widened likewise toward its own la
 vehicle that changes lane thus fills both lanes for the others, and the vehicle sees what is
 in the lane it is moving into.
 
-**Beside the vehicle** (0x719426..0x71989e). If B's span along the path, widened by `z_F` at
-both ends, contains the vehicle's position (side by side or overlapping):
+**Beside the vehicle** (0x719426..0x71989e, read again for the rewrite). B is beside when
+its span along the path, widened by `z_F` at both ends, contains the vehicle's position
+(strictly), **and B's reference point is the one further on** in the vehicle's direction
+(`B.pathPos.z` > `L.pathPos.z`, mirrored against the path; at equal positions the higher ID
+counts as further on, 0x7194b7..0x71957a). A body alongside whose reference point is behind
+goes to the "ahead on the lane" test instead and is ignored there. Then:
 
-- in the way at the present x → **"Kollision"**: `freedist` = 0, `kolltype` 1 (and the left,
-  right and centre free distances 0 where B is in the way there); the centre one is in fact
-  set when B is in the way at the *right* edge, which is tested twice (0x719709, a slip in
-  Omsi.exe);
-- otherwise (B beside, in the way only at another of the four positions): the flag "nothing
-  beside" (ebp−0x1db, used by lane changes, §3.8) is cleared, and the target speed becomes
+- the two boxes as they are (no widening: `x + x_L .. x + x_R` against B's `xmin..xmax`,
+  0x71957f..0x71966c) overlap across the path, and the looker is not a pedestrian →
+  **"Kollision"**: where B is in the way at the present x (the widened test above),
+  `freedist` = 0 and `kolltype` 1; the left and right free distances 0 where B is in the way
+  there; the centre one is in fact set when B is in the way at the *right* edge, which is
+  tested twice (0x719709, a slip in Omsi.exe);
+- otherwise (**any** body alongside that does not overlap it, on whatever lane of the
+  spline): the flag "nothing beside" (ebp−0x1db, used by lane changes, §3.8) is cleared, and
+  the target speed becomes
   `max(min(v, max(B.veloc − 10, 5)), (1 − dt × ai_stdbrems/1000) × veloc)` (0x719734..0x719893;
-  `v` is in km/h, `veloc` in m/s: the units are mixed as read). A vehicle alongside the space
-  it might use slows it a little, no faster than its planned deceleration.
+  `v` is in km/h, `veloc` in m/s: the units are mixed as read, which makes the target about
+  28 % of the present speed). So **of two vehicles side by side, the one whose reference
+  point is behind brakes until its front is behind the other's rear**: AI vehicles do not
+  drive alongside each other, and an oncoming vehicle on the other lane of the same spline
+  gives the same short brake as it passes.
 
 **Ahead on the lane** (0x7198a3..0x719e89). The gap is from the vehicle's front to B's rear
 (`B.zmin − z − z_F`, mirrored against the path). For an oncoming B (driving the other way) the
