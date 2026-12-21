@@ -7,7 +7,7 @@ does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 1. Paths and reservations, pedestrians included
 2. Spawning and despawning
 3. Driving, following and lane changes
-4. Lights and signals (to come)
+4. Traffic lights
 5. Timetable buses (to come)
 
 Addresses are virtual addresses in that build. Omsi.exe is a Delphi 2010+ program with
@@ -1392,3 +1392,275 @@ rule and the timetable's scheduled changes. The late lane changes seen on severa
 bus queues at Rathaus Spandau are therefore not Omsi.exe's behaviour to reproduce in the
 form ClassicOMSI has it: in Omsi.exe nothing prepares a turn, and a timetable bus leaves its
 lane exactly where its track list says *(the Spandau track lists were not checked)*.
+
+## 4. Traffic lights
+
+A traffic light in Omsi.exe is three things that only meet through pointers:
+
+- a **program** in a junction object's `.sco` (`[traffic_lights_group]`), copied per placed
+  object into the tile (`TMapKachel.Ampelgroups`, +0x6c) and run by one clock per object;
+- the **paths** of that object that name one of the program's lights
+  (`[use_traffic_light]`): each frame the light's state is turned into the path's `blockiert`
+  (§1.5), and the look ahead stops at a closed path (§1.6);
+- the **lamp objects** (`[trafficlight]`, special type 4, `FOS_Trafficlight`) placed on the map
+  and tied to a junction with `[varparent]`: their script variable `TrafficLightPhase` is
+  bound to the light's phase. They only show it; the traffic never looks at them.
+
+Railway signals (`blockiert` ≥ 10, `TSignal`, the 20 m margin of a rail route in block I) are
+not part of this.
+
+### 4.1 The records
+
+| Record | Size | Fields |
+|---|---|---|
+| `TAmpelGroup` | 0x14 | +0x00 `Ampeln: array of TAmpel`, +0x04 `Stops: array of TAmpelStop`, +0x08 `zyklus` (cycle length, s), +0x0c `running`, +0x10 `ampeltime` (the clock, s) |
+| `TAmpel` | 0x1c | +0x00 `name`, +0x04 `phasen: array of TAmpelPhase`, +0x08 `actphase: Single`, +0x0c `blockingphase: Byte`, +0x10 `anforderung: Single`, +0x14 `anforderung_frame: Cardinal`, +0x18 `approachdist: Single` |
+| `TAmpelPhase` | 8 | +0 `time` (a duration, s), +4 `phase: Byte` |
+| `TAmpelStop` | 0x10 | +0 `ampel: Integer`, +4 `time`, +8 `jumptime` (−1 = a stop), +0xc `ifAnf: Boolean` |
+
+The program read from the file is `TComplMapObj.Ampelgroup` (+0x230, so `Ampeln` +0x230,
+`Stops` +0x234, `zyklus` +0x238). A placed object (`TComplMapScenObjInst`, VMT 0x611154) has
+`ampel` (+0x274): the index of its own copy in its tile's `Ampelgroups`, −1 without one.
+`TPathGroup.ampel` (+0x1c) is not read by any function of this part.
+
+### 4.2 The program in the `.sco`
+
+Read at 0x7b80ce..0x7b8776 (written back by the editor at 0x7b292c..0x7b2ea3):
+
+| Keyword | Read at | Values | What it sets |
+|---|---|---|---|
+| `[traffic_lights_group]` | 0x7b80ce | cycle (s) | `zyklus`; `running` = false |
+| `[traffic_light]` | 0x7b8136 | name | appends a `TAmpel`: no phases, `actphase` 12.0, `blockingphase` 3, `approachdist` 10.0 |
+| `[phase]` | 0x7b828e | phase (integer, a byte), duration (s) | appends a phase to the last light |
+| `[approachdist]` | 0x7b8414 | metres | the last light's `approachdist` |
+| `[traffic_light_stop]` | 0x7b849e | light index, time, flag | appends a stop: `ifAnf` = (flag ≠ "0"), `jumptime` = −1 |
+| `[traffic_light_jump]` | 0x7b85f0 | light index, time, flag, jump time | the same with a `jumptime` |
+| `[use_traffic_light]` | 0x7b77ba | light index | the last `[path]`'s `ampel` (§1.2) |
+
+A light's phases are **durations in file order, starting at cycle time 0**; the last phase
+has no end (its duration is never read) and lasts until the cycle is over. A stock four-arm
+junction, for example, gives its main direction 2 s of phase 3, 11 s of 6, 3 s of 9 and then
+0 for the rest of a 38 s cycle, and the side direction the same after 19 s of 0. There is no
+offset, no reference to the time of day and no second program in the format: **Omsi.exe has
+no switching off at night and no blinking yellow of its own**. A light is dark only where its
+program contains a phase ≥ 12, and it blinks only if the lamp's script blinks.
+
+The editor writes `[traffic_lights_group]` only when the cycle is > 0, and `[approachdist]`
+only when it is not 10.
+
+### 4.3 The copy per object and the lamps
+
+**`0x6880a8` (tile index)**, called while a tile's objects are built (`RefreshObjectsInt`,
+0x77dc60 and 0x77df62, the step logged as "RefreshAmpeln"), empties the tile's `Ampelgroups`
+and, for every object of the tile (`TMapKachel.objects` +0x5c) whose class has at least one
+light and a cycle > 0, appends a copy of the class's group: `running` = false, `ampeltime` = 0,
+each light with `blockingphase` 3, `actphase` 12.0, `anforderung` 0 and its `approachdist`; a
+stop whose light index is out of range gets light 0. The object's `ampel` (+0x274) is the new
+index. **Every placed junction has its own clock, and it starts at 0 when its tile is built.**
+
+**Paths.** When the tile's path segments are made (§1.3, 0x7a2573..0x7a276d), an object path
+with `ampel` ≥ 0 whose object has a group gets four pointers into that light:
+`ampelblocking` → `blockingphase`, `anforderungPnt` → `anforderung`, `anforderung_Frame_Pnt`
+→ `anforderung_frame`, `approachdist` → `approachdist`. Any other path gets nil (0x7a278e,
+splines 0x7a18dc).
+
+**Lamps: `RefreshAmpelParenting` (0x77d9ac, nested worker 0x77d578)**, the step "Refresh
+Ampeln <=> Kreuzungen" (0x77e058). For every object entry of the tile's file
+(`TMapKachel.objectsFromFile` +0x48, `TFileObject`):
+
+1. two pointers start at a shared dummy variable (0x8619a8; it reads 0, *inferred*: no
+   write to it was looked for);
+2. the entry's `[varparent]` (`myvarparent_kachel` +0x5c, `myvarparent_obj` +0x60, resolved
+   from the parent's ID when the map loads) gives the parent object; if that has a light
+   group (`ampel` ≥ 0) and the entry has a string variable, the **first string variable,
+   read as an integer, is the index of the light** (the object reader names a string
+   variable `nr_traffic_light` at 0x7b5aa1, *inferred* to be this one). The pointers become that light's `actphase` and
+   `anforderung`, and the group's **`running` is set to true** (0x77d978);
+3. the object's script variables **`TrafficLightPhase`** and **`TrafficLightApproach`** are
+   bound to the two pointers (0x77da17, 0x77da34 → 0x7f67f0 on the instance's `publicvars`
+   +0x23c): from then on the script reads the light's memory directly, nothing is copied each
+   frame.
+
+So an object without a parent junction reads phase 0 (red) and approach 0, and **a junction
+with a program but without a single lamp tied to it never runs**: its lights keep
+`blockingphase` 3, which is "open" (§4.5), and its paths are never closed.
+
+`TrafficLightPhase` is the raw phase number of the file, as a float; what the lamps do with it
+is up to the script. The stock three-lamp script lights red for 0..5, yellow for 3..5 and
+9..11, green for 6..8; `TrafficLightApproach` is 1.0 while the light is being requested
+(§4.6), for "signal coming" lamps and the like.
+
+### 4.4 The clock: `CalculateAmpeln` (0x688b04)
+
+Called once a frame from `TProgMan.CalcMovingObjects` (0x700bc9, before the occupancy is
+cleared), for every tile that is `loaded` (+0x38) and not `threadloading` (+0x3b), every group
+with `running`:
+
+1. `t = ampeltime + dt` (`dt` = the frame's time step, [0x858bf4]). In the editor a
+   check box makes it `ampeltime + 5 dt` (0x688bee..0x688c62, the two flags 0x862f30 /
+   0x862f39 *(inferred to be the editor's: both are only read by the editor forms)*).
+   If `t > zyklus`, `t` = 0.
+2. **Stops and jumps**, in file order. A stop is *reached* when the clock passes its time this
+   frame (`ampeltime < stop.time ≤ t`; on the frame the clock wrapped: `t ≥ stop.time` or
+   `ampeltime < stop.time`). A reached stop *fails* when
+   `(Ampeln[stop.ampel].anforderung > 0.5) ≠ stop.ifAnf` (0x688efb, 0x688f51):
+
+   | `ifAnf` | the clock passes when | otherwise |
+   |---|---|---|
+   | 1 | the light is being requested | fails |
+   | 0 | the light is not being requested | fails |
+
+   A failed `[traffic_light_jump]` sets `t` = `jumptime` and ends the scan (0x6891a4); a
+   failed `[traffic_light_stop]` ends the scan with the clock **not advanced**: `ampeltime`
+   keeps its value just before the stop's time, and the test is made again next frame. Stops
+   after the failed one are not looked at.
+3. Unless a stop held it, `ampeltime` = `t`.
+4. For every light with phases (0x689290..0x6899c3): `actphase` = the phase whose span
+   contains `ampeltime` (the durations summed from 0; the last phase when none does), then
+
+   | `actphase` | `blockingphase` | Meaning (stock scripts) |
+   |---|---|---|
+   | < 3 | 0 | red |
+   | 3 .. < 6 | 1 | red and yellow |
+   | 6 .. < 9 | 3 | green |
+   | 9 .. < 12 | 2 | yellow |
+   | ≥ 12 | 3 | off |
+
+   and the request is dropped when it is old: if `anforderung_frame + 8 < frame`,
+   `anforderung` = 0 (0x689954..0x6899bb). Eight frames is the look-ahead throttle of random
+   traffic (§1.6): a request lasts as long as somebody keeps making it.
+
+The values inside a band (1, 2, 4, 5, 7, 8, 10, 11) mean the same to the traffic as the
+band's first; they exist for scripts (a pedestrian lamp, a green arrow, green with yellow).
+
+**The time base is the object's own clock**, counted in frame time from the moment its tile
+was built, not the time of day. Two junctions with the same cycle are in step only if their
+tiles were built in the same frame and neither has been held by a stop since; a tile that is
+unloaded and loaded again starts its junctions at 0 again. **Nothing keeps neighbouring
+junctions in step**, and nothing can: the format has no offset. A "green wave" in OMSI exists
+only inside one object. Whether the clocks stand still while the game is paused depends on
+`dt` then, which was not traced.
+
+### 4.5 From the light to the path: `blockiert`
+
+`TPathGroup.RefreshBlockings` (0x710fbc, §1.5) runs for every object group each frame, later
+in the frame than the clock (0x700e4d), so a change of phase reaches the paths in the same
+frame. For a path with `ampelblocking`:
+
+| `blockingphase` | `blockiert` | Light | The path is |
+|---|---|---|---|
+| 0 | 1 | red | closed |
+| 1 | 3 | red and yellow | closed |
+| 2 | 4 | yellow | closed |
+| 3 | 0 | green, or off | open |
+| — | 2 | never written by a light | closed even for a vehicle already on it |
+
+All reads and writes of `blockiert` are 0x711022..0x711047 (this table), 0x71126b (the dead
+`[blockpath]` code, §1.8), 0x611d57/0x611d79 (rail signals) and the tests in
+`GetStreetConditions`. **Value 2 is tested (0x717648) but nothing writes it**, and 1, 3 and 4
+are told apart nowhere: to the traffic a light has two states, closed and open.
+
+### 4.6 Requests
+
+A request is the path flag `anforderung` (+0x1a8), set in the look ahead and carried to the
+light by `RefreshBlockings`:
+
+- **Set** (block L, 0x717c5c..0x717c9a): for every path S the walk looks at, the vehicle's
+  current one included and a closed one before the walk ends there, `S.anforderung` = true when
+  S has a light and `d` < the light's `approachdist` (`d` = distance from the vehicle's front to
+  the start of S, negative on the path it is on), **or when S's `typ` is 2 (a rail path),
+  whatever the distance**.
+- **Carried** (0x71104e..0x71107c): if the flag is set and the path has a light, the light's
+  `anforderung` = 1.0 and `anforderung_frame` = the frame number; the flag is cleared.
+- **Dropped** eight frames after the last time it was carried (§4.4).
+
+Who asks: everything that runs the look ahead. That is AI cars and buses, pedestrians (a
+footpath with a light is asked from `approachdist` away, at most the 10 m they look ahead) and
+the player's vehicle, whose own look ahead runs every frame over 500 m (§3.6). The request
+carries no identity: **there is no bus priority in the engine**. A bus gate or a tram priority
+is a path only buses or trams use (a bus lane's own path, a rail path) with its own light,
+a long `[approachdist]`, and stops and jumps on that light; any vehicle on that path asks.
+Because a rail path asks at any distance, a tram or train asks every lit path within its look
+ahead (1500 m for a rail vehicle, §1.6), which is how level crossings close in time.
+
+A request does nothing by itself: it only decides the stops and jumps of §4.4 and shows in
+`TrafficLightApproach`. A program without stops is a fixed cycle. The usual patterns:
+
+| Program | Lines | Effect |
+|---|---|---|
+| rest in green until asked | `[traffic_light_stop]` on the side light, during the main green, flag 1 | the clock waits there until the side light is requested |
+| skip a phase nobody wants | `[traffic_light_jump]` on that light at the phase's start, flag 1 | not requested: the clock jumps over it |
+| hold while still asked | `[traffic_light_stop]` on a light during its own green, flag 0 | the clock waits as long as the requests keep coming |
+
+### 4.7 What the traffic does
+
+All of it is the closed-path test of the look ahead (block I 0x717619, block L 0x717a85,
+§1.6); there is no other code that reads a light.
+
+**Red, red and yellow, yellow (closed).** A path S with `blockiert` 1, 3 or 4 is closed for a
+vehicle whose front has not yet reached its start (`d` > 0); once the front is on S it is open
+for it. For the player's own look ahead (`veh_type` 0) it stays closed while the player is on
+it. A closed path sets the free distance to `d` and `kolltype` to 2 and ends the walk
+(0x717b35..0x717c3a; the vehicle's debug text becomes "Rote Ampel auf Pfad Nr. …"), so
+nothing behind it is reserved (§1.6).
+
+- **Where it stops**: the stop line is the start of the first path that carries the light.
+  The pedals work on that free distance as on any other (§3.5): target speed
+  `3.6 sqrt((d − 1) a)`, standing (`PAI_Stop`) when `d` < 2 m with a `kolltype` ≥ 1, so the
+  front comes to rest between 1 and 2 m before the path's start.
+- **Yellow** is red: a vehicle brakes for it at any distance and speed. One that cannot stop
+  any more gets its front over the start of the path while braking, and from that frame the
+  path is open to it and it drives on. There is no decision, no "too close to stop" rule and
+  no memory of having passed on yellow.
+- **Red and yellow** is red too: nobody starts before green.
+- Random traffic looks ahead only every eighth frame (§1.6), so it reacts to a change up to
+  seven frames late; the player's vehicle and timetable buses react the next frame.
+- **Emergency vehicles** (`einsatzfahrzeug`, or pushed on by one) ignore the closed path and
+  switch their siren value to 1.0 (0x717c46).
+- A light **inside** a junction (a second lit path after the first) holds a vehicle like the
+  first one: every lit path is tested on its own, whatever the vehicle passed before.
+- A vehicle standing 200 s is removed (§2.5) whatever holds it; a program whose stop never
+  lets a light go green loses its waiting vehicles that way.
+
+**Green and off (open).** The path is simply not closed. **Green gives no right of way**: the
+crossing check (block N, §1.6) runs on every open path exactly as at a junction without
+lights, so a vehicle turning across the oncoming stream on green waits for it by the
+reservation and indicator rules, and two streams that have green at the same time sort
+themselves out by those rules. With the light **off** (phase ≥ 12, or a junction that never
+runs, §4.3) the junction is an unsignalled one: reservations, `[rule]` priorities and the
+indicator rule decide (§1.6). Nothing tells a vehicle that a light is off, and no lamp state
+changes those rules.
+
+**Pedestrians** run the same look ahead (0x62a857) as `veh_type` 2 (0x6268dd), so the same
+rule holds them: a pedestrian stops before the start of a closed footpath and one already on
+it walks on. After the call (0x62a85c..0x62a8c5) a pedestrian with a free distance under
+0.15 m and `kolltype` 2 is set standing (+0x64c and +0x6a4 = 0, *inferred* to be its speed targets); the rest of
+that code is the pedestrian part. Pedestrians request their light like vehicles (§4.6).
+
+### 4.8 Where ClassicOMSI differs
+
+ClassicOMSI's lights are `crates/omsi-sim/src/traffic/lights.rs` (the program and its clock)
+and `crates/omsi-sim/src/ai_traffic/lights.rs` (requests, where a car stops). They were
+already written against this code (the addresses in their comments are the other build's) and
+agree on the phase bands, the closed rule (`light_holds`), yellow as red, the 10 m default
+`[approachdist]` and rail paths asking at any distance.
+
+| Topic | Omsi.exe | ClassicOMSI |
+|---|---|---|
+| Start of the clock | 0 when the object's tile is built; per object, never the time of day | from the time of day plus an offset (`TrafficLightController::start`), so equal cycles run in step |
+| Other programs by time of day | none | `[traffic_light_time]`, a line of its own (`TimedProgram`) |
+| A junction without lamps | never runs: all its paths open | runs |
+| Stops | each stop judged on its own light, in file order; the first failure ends the scan | stops sharing time and jump are judged together (`stop_active`); no hold inside a red-and-yellow changeover (`hold_instant`) |
+| Request | `d` < `approachdist`, or a rail path; lasts 8 frames after the last look ahead that made it | the same, plus anyone standing within 3 m of the line asks (`WAITING_AT_LINE`) |
+| Lights inside the junction | every lit path holds | a light of the same object already passed, or of another approach, does not hold (`entry_light`, `SECOND_STOP_MIN_GAP`) |
+| Reaction | every eighth frame for random traffic | every step |
+| Green | no right of way: the crossing rules still apply | to be checked against the new crossing code (part 1) |
+| Light off / dark | an unsignalled junction | `allows_go` (dark = go); the same in effect |
+| Lamp variables | `TrafficLightPhase` / `TrafficLightApproach` bound by pointer to the parent junction's light; no parent = 0 | `light_vars`, `UNLINKED_PHASE` 0: the same |
+
+For the rewrite: keep the program code, and decide deliberately on the rows where ClassicOMSI
+left the original on purpose (clock from the time of day, time programs, `entry_light`,
+`WAITING_AT_LINE`): each was added for a map that misbehaved, but with the original crossing
+and reservation rules of §1.6 some of those cases may not arise any more. The stop line (the
+start of the lit path, 1 to 2 m of margin from the pedal rule) and yellow as red should be
+taken over as they are.
