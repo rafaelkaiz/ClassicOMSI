@@ -553,9 +553,37 @@ per 50 m. The density used for spawning (nested in `AddMissingUnscheduledAIVehic
     dens = AIDens[g] × act_trafficdensity[g] × densityfactor[g]
 
 the expected number of vehicles of group `g` on the path right now.
-`CalculateAllDensities` (0x723d10) also keeps `AIDensRel[g]` = vehicles counted on the path
-this frame (`AIDensAct`, §1.5) / (`AIDens[g]` × `act_trafficdensity_road` or `_passenger`),
-10000 where `AIDens` is 0; spawning does not read it (its readers are for part 3).
+
+**Path lines** (`TPathLine`, `TTrafficPathManager.PathLines` +0x10; `paths`, `length` +0x04,
+`AIDens` +0x08, `AIDensAct` +0x0c, `AIDensRel` +0x10, `AIDensRelMax` +0x14, `LastEmitTime`
++0x18). `PathSegmentPostCalc` sets every path's `pathline` to −1 (0x721e86) and then, for each
+path still without a line, makes a new line and lets it grow from that path (0x721f7a..0x7223ac,
+the recursive 0x720b50). A path joins the line unless it has one already, adds its length, and
+the line goes on through both of its ends:
+
+- through the end traffic leaves it by (`next` for `reverse` 0, `previous` for `reverse` 1) only
+  when that end has exactly one link, and then into that path whatever else joins there;
+- through the other end into every linked path that has no other link at that joint
+  (`previous` of the other path for an end-to-start link, `next` for an end-to-end one);
+- a two-way path (`reverse` 2) needs a single link at an end and the other path's single link
+  at the joint.
+
+So a line is a stretch of road without forks: it ends where the traffic can choose, and lanes
+that merge belong to the line they merge into. The line's `AIDens[g]` is the sum of its paths'
+(0x7222b2..0x722361).
+
+**The counts.** Every frame `ClearAllBelegungenAndDens` zeroes `AIDensAct` of all paths and
+lines (0x71d048, 0x782610). `AddBelegung` (§1.5; `incCounter` is true at both callers) then
+counts each body, under its `uvg`: +1 on the line of its path, +1 on the line of the path it
+chose at the first fork ahead (`nextpathSeg[0]`, `TPathInfo` +0x6c) when that is another line
+(0x713f62..0x713fbc), and +1 on its path. `CalculateAllDensities` (0x723d10, later in the same
+frame) sets for every path `AIDensRel[g]` = `AIDensAct[g]` / (`AIDens[g]` ×
+`act_trafficdensity_road` for a road path, `_passenger` for any other), 10000 where `AIDens`
+is 0, and calls `CalculatePathLineDensity` (0x7239cc) for every line: the same quotient with
+the line's values (the factor by the `typ` of the line's first path: road, passenger for a
+footpath, 1 otherwise), and `AIDensRelMax[g]` = the largest `AIDensRel[g]` among its paths
+that carry more than one vehicle. Spawning by `AddMissingUnscheduledAIVehicles` reads none of
+this; `SetNewPath` (§2.6), the forks (§3.7) and the lane changes (§3.8) do.
 
 ### 2.2 Where traffic may appear: near tiles and path starts
 
@@ -567,6 +595,12 @@ calls `CalcAISum` (0x720f74, the summed `AIDens` per group of the new tiles' roa
 without crossings, kept in `TTrafficPathManager.AISum` +0x18) and sets
 `TMap.newNearKachelnExist`. Random traffic lives on these 3 × 3 tiles only: it is spawned
 there and taken off when it leaves them (§2.5).
+
+`CheckNewNearKacheln` runs every frame (0x700ef4, in `CalcMovingObjects`) and calls `CalcAISum`
+when some tile had the flag before the call or has it after (0x7a63e2..0x7a64f3). A tile is
+therefore new for exactly one frame; in the frame after, `CalcAISum` runs once more over no
+tiles and leaves **`AISum` at 0, which it stays until the next tile becomes near**, while
+`newNearKachelnExist` is set for both frames.
 
 **Path starts: `TTrafficPathManager.GeneratePathStarts` (0x722d50)**, called from
 `TProgMan.MoveCenterkachel` (0x70751c), when the centre tile changes. For each path type
@@ -652,9 +686,19 @@ Each made vehicle gets the spawn's `path`, `pathPos` (x, y, z) and `uvg` written
 sound sets are refreshed (`RefreshSoundpacksAISwitch` 0x6fc810). If `MakeVehicle` made nothing
 the log gets "Could not add unscheduled AI vehicle!".
 
-*Open:* the local `PathInfo.reverse` (set for a reverse path) is not among the fields copied
-to the vehicle; where a vehicle spawned on a `reverse` 1 path gets its direction was not
-traced.
+**The direction is not given to the vehicle.** The local `PathInfo.reverse` (set for a
+`reverse` 1 path, 0x6fca67) is used for the start's position only; path, `pathPos` and `uvg`
+are all that is copied, and nothing else writes the vehicle's `reverse` before it first moves
+(its only writers are `SetNewPath` 0x71ecce/0x71ed3f, `SwitchPath` 0x7204ab, the train's
+turn-round 0x613b75, the copy to the coupled parts 0x7dd1a3/0x7dd22e and the search of a path
+for a body in the world 0x714ecd). The new vehicle so has `reverse` = false. On a `reverse` 0
+path that is right. **On a `reverse` 1 path the vehicle is on a one-way path against its
+direction: its first move takes its path away (0x612f30..0x612f78, §2.5) and at once asks
+`SetNewPath` for another (§2.6)**, which puts it at a path start, or in that one frame on a
+path of the tiles that have just become near, with the direction of that path, if the path's
+line has room; otherwise the vehicle stays without a path and `KillNotNeededCars` removes it.
+Traffic on lanes driven against their path comes onto them this way and through the joints
+of the network, never straight from a spawn.
 
 ### 2.4 Which vehicle: the AI lists and `MakeVehicle`
 
@@ -700,7 +744,7 @@ Called once a frame from the main loop (0x82adfc, step 11), on maps of version �
 every vehicle of the random-vehicle list whose `markedForKilling` (+0x25c) is clear and whose
 `PathInfo.path.kachel` is −1 it calls `TProgMan.KillVeh(veh, anfang = true, ai = true)`
 (0x703c8c, which also kills the vehicles coupled to it), then packs the list (0x74a630).
-**A random vehicle is removed exactly when its path has become −1**, in plain view or not;
+**A random vehicle is removed exactly when its path is −1 at that moment**, in plain view or not;
 there is no distance or visibility test here, and the other callers of `KillVeh` (0x6fe6e9
 timetable buses, 0x703e6a the player's bus, 0x70d157 timetable) do not touch random traffic.
 The path becomes −1 in these cases:
@@ -711,10 +755,29 @@ The path becomes −1 in these cases:
 | Off the near tiles | `CheckPath` 0x720865..0x72089b | its path lies on a tile that is not near (`isnearkachel` false), unless `veh_type` is 1 (timetable) or it is a rail vehicle (`railroad`) |
 | Tile unloaded | 0x791ae0 (vehicles), 0x791e40 (pedestrians) | its path is on a tile being unloaded |
 | Standing too long | `TRoadVehicleInst.CalculatePAI` 0x7dbaa0..0x7dbb2c | `veh_type` 2 and `PAI_Stop` (+0x85c, *(inferred)* the AI holds the vehicle still, for whatever reason) set: `PAI_waittime` (+0x870) grows by the frame time; above **200 s** the path is set to −1. It is reset to 0 on every frame without `PAI_Stop` |
-| Against a one-way path | `TMovingMapObjInst.CalculatePath` 0x612f30..0x612f78 | `reverse` of the path is 0 and the vehicle drives against it, or 1 and it drives with it *(base-class method; whether road vehicles go through it, `TRoadVehicleInst` having its own `CalculatePath` 0x7df1f8, was not checked)* |
+| Against a one-way path | `TMovingMapObjInst.CalculatePath` 0x612f30..0x612f78 | `reverse` of the path is 0 and the vehicle drives against it, or 1 and it drives with it. Road vehicles go through it: `TRoadVehicleInst.CalculatePath` calls `TVehicleInst.CalculatePath` (0x7df6bc), which calls this method (0x61606d) |
+| After an accident | 0x7eaa98 | when the player has an accident settled (0x6e3ada..0x6e3aed, the code of the "police" messages), every vehicle of both lists with `PAI` set (+0x624) that the crash took off its path (`pathfixed` +0x2de clear) is put back on path driving with path −1 and `PAI_crashsum` 0 |
 
-Other writes of −1 to a vehicle's path (0x7d61c2, 0x7eaab0, 0x6fdd5b) were not traced; the
-last is in `AddMissingScheduledAIVehicles`.
+The write at 0x7d61c2 cannot run: it sits behind `vb_leading` (+0x4e2) being set (0x7d60d8)
+and clear (0x7d610e) for the same vehicle. 0x6fdd5b is in `AddMissingScheduledAIVehicles`
+(part 5).
+
+**A vehicle without a path is first offered a new one.** `TVehicleInst.CalculatePath` calls
+the base method with its flag set (0x616069), so the base method, before it moves a leading
+vehicle, calls `SetNewPath` (§2.6) when the path is −1 on entry (0x612eec) or has just been
+taken by the one-way test (0x612f8b), on maps of every version. What that means per case:
+
+- **Standing too long** and **against a one-way path**: the path is lost before the move of
+  the same tick (`CalculatePAI` runs first), so `SetNewPath` is tried at once. If it finds a
+  place the vehicle is not removed but stands at a path start with speed 0. Its
+  `PAI_waittime` is not reset by this: while `PAI_Stop` stays set (it is worked out from the
+  free distance of the last look ahead, which random traffic renews every eighth frame, §1.6)
+  the path is lost again the next frame, and `SetNewPath` then mostly refuses the same line
+  (its emission gap, §2.6).
+- **End of the network** and **off the near tiles**: `CheckPath` runs after those calls, the
+  path is still −1 at the next `KillNotNeededCars`, and the vehicle is removed.
+- **Tile unloaded** and **after an accident**: removed if `KillNotNeededCars` comes before
+  the vehicle's next move *(the order of the two in a frame was not read)*.
 
 **`CheckPath` (0x7207c8)** is the vehicle's check after it moves (called from 0x6131cd,
 0x7dd2f7, 0x7de2c1): with `z = pathPos.z`,
@@ -739,23 +802,57 @@ impose a stop *(inferred)*.
 
 **Stuck vehicles** also stop reserving before they are removed: the look ahead at 0x7da373
 reserves only while `PAI_waittime` < 100 s (§1.6). A random car that has stood 100 s lets
-others through the junction; at 200 s it is removed.
+others through the junction; at 200 s it loses its path (and is removed unless `SetNewPath`
+places it, above).
 
 **No other limit** was found: no distance from the player (beyond the 3 × 3 tiles), no time
 alive, no visibility test.
 
-### 2.6 Maps before version 11
+### 2.6 A new path for a vehicle without one: `SetNewPath`, and maps before version 11
 
-For `TMap.version` < 11 (`[version]` of the global file) neither `AddMissingUnscheduledAIVehicles`
-nor `KillNotNeededCars` runs. `TProgMan.SetAIVehicles` (0x709350) instead makes all
-`AIMaxCountRandom[0]` vehicles at map load (0x70953e..0x7095b7), without a path, from the
-AI list's `randomgroup` (`TAIList` +0x04, read at 0x709524). `TMovingMapObjInst.CalculatePath`
-(0x612ec0) gives a leading vehicle that has no path a new one with `SetNewPath(PathInfo, traffictype, onlyStartPnts = true, …)` (0x612f12):
-for `veh_type` 2, a random path start (uniform among `PathStarts[typ]`) when there are any,
-else a random road path without crossings on a new near tile, drawn by `AIDens` (0x7208b0,
-weighted by `AISum`), checked with `CheckIfAIVehTypeFits` (0x71e076). Such vehicles are
-never killed (no `KillNotNeededCars`); a vehicle whose path becomes −1 is put on a new start
-*(inferred from the same call)*.
+**`SetNewPath` for random road traffic** (0x71dd78; `veh_type` 2: 0x71de59..0x71e1d7,
+0x71e58f..0x71e6dd, 0x71ec69..0x71eebf), called by the base `CalculatePath` for a leading
+vehicle without a path (§2.5), with `typ` = the vehicle's `traffictype`. Pedestrians use the
+same code (§6.3).
+
+1. The parameter `onlyStartPnts` is overwritten with `AISum[uvg] = 0` (0x71dd9f): false only
+   in the frame tiles have become near (§2.2). If the vehicle still has a path, the line of
+   that path counts one vehicle less (0x71de4e). `Spurwechsel` is cleared.
+2. **Which path.** With `onlyStartPnts`: one of `PathStarts[typ]`, uniformly
+   (`Random(count)`, 0x71df00); none if there are no starts. Otherwise: `r = Random ×
+   AISum[uvg]` and 0x7208b0, which walks the paths of the tiles that have just become near, of
+   that `typ` and without crossings (on maps of version ≤ 10 also not those whose first rule
+   has density 0), adding up `AIDens[uvg]`, and returns the last path walked before the sum
+   passed `r` (the last of all when it never does).
+3. **Refusals** (the vehicle stays without a path):
+   - for `typ` 0, `CheckIfAIVehTypeFits` fails for the path (0x71e076);
+   - the path's line already carries its share: line `AIDensAct[uvg]` ≥ `share`, with
+     `share` = `act_trafficdensity_road` (`_passenger` for other types) × min(line
+     `AIDens[uvg]`, path `AIDens[uvg]`) (0x71dfb6..0x71e0da);
+   - with `onlyStartPnts`: the clock is before the line's `LastEmitTime` +
+     `Round(1000 × line length / (14 × share))` ms (0x71e0e0..0x71e171), the emission gap of
+     §2.3 for the whole line.
+   Otherwise `LastEmitTime` becomes the clock.
+4. **Where on it.** Lateral `startOffsetX`, speed 0. Direction: the path's own; on a two-way
+   path away from an end without links, at random when both ends or neither have links
+   (0x71e66e..0x71e6d9). Along the path: at a path start **1 m in** (half the path when it is
+   shorter than 2 m) from the end it enters by; on a path of a new near tile at that end
+   itself (0x71ec69..0x71ed3f; a random point is drawn at 0x71e631 but overwritten).
+5. If a `visible_logical` vehicle of the main or the random list is nearer than its `radius`
+   + 2 × this vehicle's `radius`, the path is taken away again (callback 0x71dc9c).
+6. The line's `AIDensAct[uvg]` counts one more, also when step 5 took the path away
+   (0x71eea2).
+
+No check looks along the path for other vehicles beyond step 5, and none asks where the
+player is.
+
+**Maps before version 11.** For `TMap.version` < 11 (`[version]` of the global file) neither
+`AddMissingUnscheduledAIVehicles` nor `KillNotNeededCars` runs. `TProgMan.SetAIVehicles`
+(0x709350) instead makes all `AIMaxCountRandom[0]` vehicles at map load
+(0x70953e..0x7095b7), without a path, from the AI list's `randomgroup` (`TAIList` +0x04, read
+at 0x709524). They come onto the road through `SetNewPath` alone, and a vehicle whose path
+becomes −1 (end of the network, off the near tiles, 200 s standing) is never killed: it waits
+without a path until `SetNewPath` places it again.
 
 ### 2.7 Pedestrians and parked cars
 
@@ -785,7 +882,7 @@ ClassicOMSI's population is `crates/omsi-app/src/traffic/population.rs` (`popula
 | Route | chosen fork by fork as it drives (emptiest path line among allowed `next`, §3.7) | `choose_after` at every fork (part 3) |
 | Dead end | taken off the frame its pivot passes the end of the last path, in view or not | `car.gone` at the end of its route, removed once it has stood 0.5 s at a lane with no `next` (`at_end`): it drives on past the end first — the Köln cars that tilt off the road |
 | Leaving the area | taken off the moment it is on a path outside the 3 × 3 tiles (not timetable buses or rail) | beyond 1.6 × the radius and out of sight; out-of-range cars go dormant instead |
-| Stuck | standing 200 s (`PAI_Stop`, any reason) → removed at once; stops reserving after 100 s | `GIVE_UP_STOOD` 200 s, never while a light holds it, then removed once out of sight; other rules for jams and phantom waits |
+| Stuck | standing 200 s (`PAI_Stop`, any reason) → loses its path at once: put at a path start if `SetNewPath` finds room, else removed; stops reserving after 100 s | `GIVE_UP_STOOD` 200 s, never while a light holds it, then removed once out of sight; other rules for jams and phantom waits |
 | Visibility | never consulted | removal and spawning wait until nobody sees the car (`out_of_sight`) |
 | Parked cars | object spots of type 7, filled with `AIMaxCountParked` % when the tile loads | `parked.rs` (not compared) |
 
@@ -873,7 +970,7 @@ signs `blinker` 3 (0x716e73); the lane change to `nextL` is `Spurwechsel` −1 (
 §1.6).
 
 **`TPathLine`** (size 0x1c, `TTrafficPathManager` +0x10, index `TPathSegment.pathline`):
-a chain of consecutive paths, with `AIDens`, `AIDensAct` (vehicles on it now), `AIDensRel`
+a stretch of paths without forks (§2.1), with `AIDens`, `AIDensAct` (vehicles on it now), `AIDensRel`
 (+0x10) and `AIDensRelMax`. `CalculatePathLineDensity(n, uvg)` (0x7239cc) sets
 `AIDensRel[uvg] = AIDensAct / (AIDens × act_trafficdensity_road)` (or `_passenger` by path
 type). The forks (§3.7) and lane changes (§3.8) go by it.
@@ -2827,8 +2924,14 @@ ClassicOMSI differs" section of each part lists them.
   emission at path starts with the 1/(14 x) s mean gap and the clearance rules; the cap
   `AIMaxCountRandom[0]` (§2.3).
 - The vehicle drawn from the AI list by weight (§2.4).
-- Removal only when the path is lost: end of the network, off the near tiles, tile
-  unloaded, 200 s standing (§2.5). No visibility rule.
+- A new vehicle has no direction of its own: on a lane driven against its path it loses the
+  path at its first move (§2.3).
+- Path lines and the counts on them (§2.1); `SetNewPath` for a vehicle without a path: a
+  path start (or a path of a tile just become near), unless the line is full or emitted too
+  recently or a visible vehicle is too near (§2.6).
+- Removal when the path is −1 at `KillNotNeededCars`: end of the network, off the near
+  tiles, tile unloaded, and 200 s standing or a one-way path the wrong way when `SetNewPath`
+  finds no place (§2.5). No visibility rule.
 - Parked cars by `AIMaxCountParked` % per spot (§2.7).
 
 **Part 3, driving and lane changes**
@@ -2887,7 +2990,7 @@ ClassicOMSI differs" section of each part lists them.
 | Part | Not read or not settled |
 |---|---|
 | 1 | which side the indicator values 2 and 3 stand for (§1.6, inferred) |
-| 2 | the values of the menu's density factors (§2.1); `AIMaxCountRandom[2..8]`; where a vehicle spawned on a `reverse` 1 path gets its direction (§2.3); three untraced writes of path −1 (§2.5); whether road vehicles go through the one-way test of the base `CalculatePath` (§2.5) |
+| 2 | the values of the menu's density factors (§2.1); `AIMaxCountRandom[2..8]`; the order of `KillNotNeededCars`, `AddMissingUnscheduledAIVehicles` and the vehicles' moves within a frame (§2.5); the write of path −1 at 0x6fdd5b (part 5) |
 | 3 | where `v_temp_max` is set (§3.2); where `renderMe` of a tile is set (§3.10); the weather grip table |
 | 4 | whether `dt` is 0 in pause (§4.4); `TPathGroup.ampel` |
 | 5 | the vehicle assignment file (`[onlytypes]`, `[types_prefered]`) and `MakeVehicle`'s use of `typ` (§5.3); the vehicle-file values at +0xcc and +0xd4 (§5.6); the rail shift callback 0x71dafc (§5.4) |
