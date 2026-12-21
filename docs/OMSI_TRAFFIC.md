@@ -1727,8 +1727,18 @@ Time lookups, all with `now = (date − StartDay) × 86400 + time`:
   StartTime)`, **the whole track at one even speed, whatever the stop times say**; the result is
   the entry before the first whose `dist` exceeds it (past the end: the last entry when the
   tour entry has a smooth transition, one beyond the last when not).
-- `GetStnLinkEntryAtTime` (0x73ab6c), `GetNextBusstopFromTime` (0x73a8d8): the same for
-  station link trips *(not read; inferred from their use)*.
+- `GetNextBusstopFromTime` (0x73a8d8): the first stop whose `dep_time` + 1 s is later than
+  `now − StartTime`; when every stop has gone, the last stop if the tour entry has a smooth
+  transition, one beyond the last when not.
+- `GetStnLinkEntryAtTime` (0x73ab6c), for station link trips, gives the next stop, the
+  station link and the entry on it. The next stop is `GetNextBusstopFromTime` (beyond the last
+  stop: no link, −1). The link is **the first link** of `StnLinkList` for the stop before it
+  (for stop 0, of stop 0, entry 0); a stop with no link gives −1. Between two stops the
+  vehicle runs the link at one even speed: distance = link length (`TTTStnLink` +0x04) /
+  (`arr_time` of the next stop − `dep_time` of the previous) × (`now` − `StartTime` −
+  that `dep_time`), and the entry is the one before the first whose `dist` exceeds it. From
+  the arrival time on (or when arrival is not after the previous departure) it is the link's
+  `busstop_end_trackentry`, or its last entry when that is not set.
 - `GetBusstopTime(.., busstop, departure)` (0x73b578): `StartTime` + the stop's `dep_time` or
   `arr_time`; for the **departure of the last stop of an entry with a smooth transition it is
   the `StartTime` of the next entry**.
@@ -1854,8 +1864,21 @@ So a timetable vehicle **appears at the start of a path, standing, on a loaded t
 the 3 × 3 tiles round the player, clear of other vehicles**; only the start of a trip may put
 it inside the 3 × 3 tiles, and then without the clearance test. It loses its path when its
 tile is unloaded (§2.5) or when it runs off the end of its track (§5.5); the rule that takes
-random traffic off outside the near tiles exempts it (`CheckPath`, §2.5). *Which tiles are
-loaded beyond the 3 × 3 (the neighbour tile setting) was not read here.*
+random traffic off outside the near tiles exempts it (`CheckPath`, §2.5).
+
+**Which tiles are loaded.** The tile thread (`TThreadTileLoadAndRefresh.Execute` 0x77c0f8,
+woken by `SetNewCenterkachel` 0x782e5c when the player's tile changes) loads every tile whose
+offset from the centre tile is at most `R` in x and in y (0x77c210..0x77c250), and
+`CheckKachelUnloading` (0x77d1d4) unloads those more than `R + 1` away in either. `R`
+(0x77bb38) is **max(2, the current number of neighbour tiles)** (`TMap.FDynTileIst` +0x1c;
+the whole map with `loadAllKacheln`). That number is the tile option, and
+`Dyn_Tile_Reduce_SetSoll` (0x7a6724) lowers it by one (not below 1) when the frame time is
+above 1000 / [0x8589DC] ms and raises it by one (not above [0x859458]) when it is below
+1000 / [0x859588] ms *(inferred: the minimum and target frame rates and the maximum tile
+count of the options; the names were not looked up)*. So **timetable vehicles live on a square
+of at least 5 × 5 tiles round the player, of which the inner 3 × 3 is closed to new
+arrivals**: they come in on the outer ring, one or more tiles away, and drive in. A tile
+counts once it is `loaded` and no longer `threadloading`.
 
 ### 5.5 Following the track and keeping the timetable
 
@@ -1965,9 +1988,15 @@ Each frame (0x7d9abb..0x7da268): the look ahead still runs and still reserves (�
 target speed is 0, and a road vehicle **indicates to the kerb**: right, or left on a
 left-hand map (`blinker` 3 / 2, 0x7d9d2e); rail none. `_AtStation` (`AI_Scheduled_AtStation`
 to the vehicle's script) is the door signal: 1 doors open, −1 close them, 0 closed. The code
-writes 1 and −1; **the 0 that lets the vehicle go is not written by the program** and must
-come from the vehicle's script when its doors are shut *(inferred: no writer of 0 was found
-outside the hand-over of §5.9)*.
+writes 1 and −1; **the 0 that lets the vehicle go is written by the vehicle's script.** The
+field is the script variable itself: when the vehicle is made, the variable named
+`AI_Scheduled_AtStation` in its script (index kept in the vehicle type at +0x1f4, looked up
+at 0x7eb4bc) is bound to the address of +0x6c4 (0x7d12d5, binder 0x7f67d4), like the other
+`AI_*` variables next to it. The stock door scripts open the doors while it is 1 and the
+speed is below a limit, close them while it is −1, and store 0 once the doors are shut and
+the stop brake is off (`door.osc`, section "AI-Ablauf"). A vehicle whose script never stores
+0 never leaves its stop; a script with no doors must store it itself (the stock AI lorry
+script does).
 
 - `smoothNext` (ebp−0x168): at the last track entry of an entry with a smooth transition that
   is not the tour's last. `willReverse` (ebp−0x169): that, for a rail vehicle whose next trip
@@ -2103,7 +2132,6 @@ against the Spandau files.
 For the rewrite: take over §5.2 (the tests and one bus per tour and day), §5.4 (placement and
 its two exceptions), §5.5 (the clock-driven advance off the map, the three ways a tour entry
 changes), the `mustStop` and arrival rules of §5.6, the dwell of §5.7 and the removal rules of
-§5.8 as they are. Still open: the door side of the script protocol (who writes
-`AI_Scheduled_AtStation` 0 is assumed, not read), the station link time lookups, the vehicle
-assignment file, which tiles are loaded beyond the 3 × 3, and the two vehicle-file values at
-+0xcc and +0xd4.
+§5.8 as they are, and keep the door protocol of §5.7: the service sets the variable to 1 and
+−1 and waits for the script's 0. Still open: the vehicle assignment file and the two
+vehicle-file values at +0xcc and +0xd4.
