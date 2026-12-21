@@ -8,7 +8,7 @@ does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 2. Spawning and despawning
 3. Driving, following and lane changes
 4. Traffic lights
-5. Timetable buses (to come)
+5. Timetable vehicles
 
 Addresses are virtual addresses in that build. Omsi.exe is a Delphi 2010+ program with
 extended RTTI: every class's VMT lists its methods by name with their parameters, and every
@@ -635,8 +635,8 @@ file and a count; `nonused_count` = that count (1 if none, 0x7811f9/0x781253) an
 
 `MakeVehicle` writes `PathInfo.veh_type` (0x70aafe..0x70ab3d): 2 when `AIRoadVehicle`,
 else 1 when `Scheduled`, else 0. These are the values of §1: **0 the player's vehicle, 1 a
-timetable bus, 2 random traffic**. A timetable bus whose trip is over becomes 2 (0x7dacc8,
-*(inferred)* from the test before it) and from then on is random traffic.
+timetable bus, 2 random traffic**. A timetable bus taken out of service becomes 2 (0x7dacc8,
+0x7da261; §5.9) and from then on is random traffic.
 `TMovingMapObjInst.traffictype` (+0x3f4) is something else: the path `typ` the vehicle uses,
 copied from its file's `[type]` (`TRoadVehicle.vehtype` +0x534, 0x7cf2d6); pedestrians set it
 to 1 (0x625a94).
@@ -1664,3 +1664,446 @@ left the original on purpose (clock from the time of day, time programs, `entry_
 and reservation rules of §1.6 some of those cases may not arise any more. The stop line (the
 start of the lit path, 1 to 2 m of margin from the pedal rule) and yellow as red should be
 taken over as they are.
+
+## 5. Timetable vehicles
+
+A timetable vehicle (`veh_type` 1) is an ordinary AI road vehicle: it drives with the look
+ahead, pedals and steering of part 3 and obeys lights and crossings like any other. What makes
+it a bus is a handful of fields (`AI_Scheduled_*`) and four pieces of code:
+
+- a thread that creates the vehicles of the tours running now (§5.2);
+- `SetNewPath` (0x71dd78), which puts it on the path of its present track entry (§5.4);
+- `TVehicleInst.CalculatePath` (0x616058), which keeps its place in the timetable (§5.5);
+- the stop logic inside `TRoadVehicleInst.CalculatePAI` (§5.6, §5.7).
+
+Globals: the timetable `TTimeTableMan` at [0x858ED4] (a second pointer at [0x8614E8]), the
+stations `TStationMan` at [0x859594], the main vehicle list [0x858D28] (the player's vehicles
+and the timetable vehicles), a temporary list [0x858A08] for vehicles being made, the time of
+day in seconds [0x858B50] (a `Single`), the date as a day number [0x859820], the simulation
+clock in ms [0x859EC8].
+
+### 5.1 The timetable in memory
+
+`TTimeTableMan` (VMT 0x72686c): `Tracks` +0x08, `Trips` +0x0c, `BusstopList` +0x10,
+`StnLinks` +0x14, `Lines` +0x18, `RVFiles` +0x20.
+
+| Record | Fields used here |
+|---|---|
+| `TTTTrack` (0x10) | `TrackEntrys` +0x08: `array of TTTTrackEntry`; `laenge` +0x0c |
+| `TTTTrackEntry` (0x28) | `IDCode` +0x00 and `PathIndexOnObject` +0x04 (the path as saved), `PathIndex: TPathID` +0x08 (resolved), `dist` +0x14 (metres from the start of the track) |
+| `TTTTrip` (0x28) | `target` +0x08, `linie` +0x0c, `trainrev` +0x10, `profiles` +0x14, `busstops` +0x18, `Trackindex` +0x20 (−1: the trip runs on station links), `StnLinkList` +0x24 (per stop, the station links leaving it) |
+| `TTTBusstop` (0x40) | `IDCode_real` +0x10, `index` +0x14 (the station), `pathindex` +0x24, `trackentry` +0x2c, `x_path` +0x34 (the stop's lateral place on its path) |
+| `TTTProfile` (0x14) | `time_all` +0x04 (the trip's running time), `stop_times` +0x08: `array of TTTStopTime` |
+| `TTTStopTime` (0x0c) | `arr_time` +0x00, `dep_time` +0x04 (seconds from the trip's start), `stopping` +0x0a (`[profile_otherstopping]` of the trip file, §5.6) |
+| `TTTStnLink` (0x44) | `TrackEntrys` +0x00, `busstop_end_trackentry` +0x34, `visible` +0x40 |
+| `TTTLine` (0x10) | `userallowed` +0x04, `priority` +0x05 (`[priority]`), `tours` +0x08 |
+| `TTTTour` (0x30) | `aigroup` +0x04, `aitype` +0x08, `aigroupindex` +0x0c, `vehicle_nr_reservation` +0x10, `vehicle_indizes` +0x14, `hasNormalVeh` +0x18, `TagErledigt` +0x1c, `validOn` +0x20 (`Mon`..`Sun`, `Hol` +0x27, `Hols` +0x28, `NoHols` +0x29), `invalide` +0x2a, `entrys` +0x2c |
+| `TTTTourEntry` (0x18) | `TripIndex` +0x04, `Profile` +0x08, `StartTime` +0x0c, `EndTime` +0x10 (seconds of the start day), `SmoothTrans` +0x14 |
+
+A trip follows either one **track** (`Trackindex` ≥ 0: a list of paths from its first to its
+last stop and beyond) or a chain of **station links** (`TTTStnLink`: the paths from one stop to
+the next). `RefreshAllLines` (0x736d8c, skimmed) resolves the tours: `EndTime` = `StartTime` +
+the profile's `time_all`, and `SmoothTrans` = `HaveSmoothTrans(this trip, next trip)`
+(0x73686c): for track trips the last track entry of one is the same path as the first of the
+next; for station link trips the last stop of one is the first stop of the next
+(`IDCode_real`). **A smooth transition means the next trip starts where this one ends.**
+
+The vehicle's fields (`TVehicleInst`): `AI_Scheduled_Info_Valid` +0x65c, `_Line` +0x660,
+`_Tour` +0x664, `_TourEntry` +0x668, `_Trip` +0x66c, `_amplifyer` +0x670, `_StartDay` +0x678,
+`_Profile` +0x67c, `_NextBusstop` +0x680, `_PrevBusstop` +0x684, `_NextBusstopDist` +0x688,
+`_NextBusstopDist_Min` +0x68c, `_NextBusstopRelHDG` +0x690, `_NextBusstopTime` +0x698
+(departure), `_NextBusstopArrTime` +0x69c, `_NextBusstop_TimeToDepart` +0x6a4,
+`_NextBusstopIndex` +0x6a8 (station), `_NextBusstopIDCode` +0x6b0,
+`_aussetzen_before_Tourentry` +0x6b4, `_aussetzen_betriebsfahrt` +0x6b8, `_NewTerminusSet`
++0x6c0, `_AtStation` +0x6c4. In its `TPathInfo`: `track` +0xf0, `trackEntry` +0xf4, `stnlink`
++0xf8, `next_stnlink` +0xfc, `SetPosOnNearTile` +0xd5, `PrevVisible_logical` +0x56.
+`AI_Scheduled_Info_Valid_Act` (0x6154d4) sets `Info_Valid` when line, tour, tour entry, trip,
+next stop, track and track entry are all inside their arrays.
+
+Time lookups, all with `now = (date − StartDay) × 86400 + time`:
+
+- `GetTourEntryAtTime` (0x73a804): the last entry whose `StartTime` ≤ `now`.
+- `GetTrackEntryAtTime` (0x73b038): the distance run is `laenge / time_all × (now −
+  StartTime)`, **the whole track at one even speed, whatever the stop times say**; the result is
+  the entry before the first whose `dist` exceeds it (past the end: the last entry when the
+  tour entry has a smooth transition, one beyond the last when not).
+- `GetStnLinkEntryAtTime` (0x73ab6c), `GetNextBusstopFromTime` (0x73a8d8): the same for
+  station link trips *(not read; inferred from their use)*.
+- `GetBusstopTime(.., busstop, departure)` (0x73b578): `StartTime` + the stop's `dep_time` or
+  `arr_time`; for the **departure of the last stop of an entry with a smooth transition it is
+  the `StartTime` of the next entry**.
+
+### 5.2 Creating them: the thread
+
+`TThreadCheckMissingScheduledAIVehicles.Execute` (0x6fdfd0; the thread is started by
+`InitializeScheduledAI` 0x70d160 through 0x6fe4a0) loops for as long as the map is open. Each
+pass goes through every line and tour and makes a vehicle for the first tour that passes all
+of these (0x6fe0aa..0x6fe385):
+
+| Test | Where |
+|---|---|
+| the line's `priority` ≤ the option `[AIPriorityScheduled]` ([0x859004]) | 0x6fe0c1 |
+| the tour is not `invalide` | 0x6fe132 |
+| the main list holds fewer vehicles than `[AIMaxCountScheduled]` ([0x859030]) | 0x6fe13d |
+| the tour has no vehicle yet (`hasNormalVeh`: a vehicle of the main list, AI or the player's, with this line and tour that is not an `amplifyer`; `RefreshAllVehicleIndizes` 0x738048) | 0x6fe185 |
+| `CheckTourActualValid(line, tour, 0, raum = true)` < 2 | 0x6fe19a |
+| `TagErledigt` < the start day (below) | 0x6fe1f7 |
+| the tour has an `aitype` and an `aigroupindex` (≥ 0) | 0x6fe28c, 0x6fe2c7 |
+
+**`CheckTourActualValid` (0x73bd04)** answers 0 when `time` lies between the `StartTime` of the
+tour's first entry and the `EndTime` of its last, 1 when `time + 86400` does (a tour of
+yesterday still running after midnight), 4 otherwise; the start day is today minus that
+answer. 2 is added when the start day's weekday is not ticked in `validOn` (on a holiday,
+[0x8589E0], only `Hol` counts), and when the school holiday flag [0x8597C0] does not match
+`Hols` / `NoHols`. With `raum` ("space") it then looks at **where the vehicle would be now**:
+the tour entry at this time, its trip, and the track entry from `GetTrackEntryAtTime` (for a
+station link trip the link leaving the previous stop, which must be `visible`). The answer
+becomes 5 unless the tile of that path is `loaded` (`TMapKachel` +0x38) and not being loaded
+(`threadloading` +0x3b) (0x73c3e8..0x73c494).
+
+So **a tour gets its vehicle once it has begun, at no lead time, and only while the place
+where the vehicle should be at this moment lies on a loaded tile**. A tour whose bus is
+elsewhere on the map has no vehicle at all; it is made when the player's loaded tiles reach
+the bus's timetable position, or the timetable position reaches them. Nothing looks at what
+the player can see.
+
+The vehicle is made with `PlaceRandomBus(aityp, group, line, tour, startday, scheduled =
+true, _typ = −1, instantcopy = false, thread = true, TTtime)` (0x708f8c), a wrapper that calls
+`MakeVehicle` (§2.4, `Scheduled` = true) into the temporary list under `CS_MakeVehicle`.
+One vehicle per pass: the thread then sets `readyToCopy` and suspends itself; with nothing
+to make it sleeps 500 ms (0x6fe40d). While a situation is loading ([0x858E88] > 0,
+`initializing`) a pass makes every missing vehicle at once.
+
+**`TProgMan.AddMissingScheduledAIVehicles` (0x6fdbcc)**, each frame from `Translate`
+(0x6f513a), is the main thread's half: when the thread is suspended with `readyToCopy`, it
+creates the driver (0x6fdb9c), drops the path of any new vehicle whose tile is no longer
+loaded (0x6fdd47), moves the temporary list into the main list (0x74a240), calls
+`RefreshAllVehicleIndizes` and `RefreshAllTagErledigt` and resumes the thread. During loading
+it waits for the thread instead (`isbuscreating`, +0x41; the same flag holds back the emission
+of random traffic, §2.3).
+
+**`TagErledigt`** ("day done"; `RefreshAllTagErledigt` 0x737ec4, callback 0x737e34): the
+latest `StartDay` of any vehicle that has been on the tour. A tour that has had its vehicle
+for a start day **is never given another for that day**, whatever became of the first.
+`ResetAllTagErledigt` (0x737dac) is called when the timetable is initialised.
+
+### 5.3 Which vehicle and number
+
+`MakeVehicle` with no file name and `grouphof` = the tour's `aigroupindex` (0x70a43a..0x70a56e)
+calls `AILists_Refresh(group)` and `TTimeTableMan.GetAIListVehAndNumberIndex(number_index,
+group, line, tour)` (0x73d538):
+
+- if the tour has a `vehicle_nr_reservation` and the AI group is a `fixedlist` (a depot group
+  with numbered vehicles, §2.4), the type and number whose `num` equals the reservation
+  (0x73d6bb..0x73d753);
+- otherwise `AILists_RandomVeh` (§2.4): a type drawn by the counts of the group, and for a
+  depot group one of its unused numbers. A number counts as used while a vehicle of either
+  list carries it or the timetable reserves it (`IsNumberReserved` 0x73c71c).
+
+So the vehicle comes from the AI list group named in the tour (`aigroup`), by reservation or
+by weighted draw. The tour's `aitype` is passed on as `typ`; its one use in `MakeVehicle`
+(0x70aec7) was not read. The files behind this were only located: the line file with
+`[newtour]`, `[addtrip]`, `[userallowed]`, `[priority]` (`LoadLine` 0x72bc3c) and the vehicle
+assignment file with `[valid]`, `[line]`, `[onlytypes]`, `[types_prefered]`, `[number_tour]`
+(`LoadRVFile` 0x72c938; records `TRVFile`, `TRVNumTour`, `TRVTypeTour`, `TRVTypesLine` with a
+`propability`). *How `[onlytypes]` and `[types_prefered]` narrow the draw was not traced.*
+
+`MakeVehicle` then sets, for a `Scheduled` vehicle: `veh_type` 1, `PAI` on, `PAI_Mode` 2
+(driving), `_Line`, `_Tour`, `_StartDay` (0x70ac9a, 0x70b62a), and calls
+**`AI_Scheduled_Initialize(time)`** (0x7e6f88, from 0x70a240): `_TourEntry` =
+`GetTourEntryAtTime`, its trip and profile, the train turned round if the trip's `trainrev`
+asks for it, `track` and `trackEntry` = `GetTrackEntryAtTime` (or the station link and its
+entry), `_NextBusstop` = the first stop whose `trackentry` ≥ `trackEntry` (0x7e73c0),
+`_AtStation` = −1, the stop distances 1 000 000, then `SetNewPath`, the destination display
+(`target`, `linie`), `Info_Valid_Act` and `Refresh_SetPosOnNearTile`. **The vehicle starts in
+the middle of its tour, on the path where the timetable has it now.**
+
+### 5.4 On and off the map: `SetNewPath` for `veh_type` 1
+
+A timetable vehicle is either on a path or it has none (`path.kachel` = −1). Without a path
+it is not moved and not `visible_logical` (the move clears the flag first, 0x612edd): it
+exists only as a place in the timetable. Each frame `TMovingMapObjInst.CalculatePath`
+(0x612eec) calls `SetNewPath` for a leading vehicle without a path. For `veh_type` 1
+(0x71e1e6..0x71e4cb, then 0x71e6dd..0x71ee61):
+
+1. The path is that of `Tracks[track].TrackEntrys[trackEntry]` (or of the station link's
+   entry, which must be `visible`); an index out of range gives no path.
+2. **If that path's tile is a near tile** (`isnearkachel`, the 3 × 3 tiles round the player,
+   §2.2) the vehicle gets no path, unless `SetPosOnNearTile` is set, or it was
+   `visible_logical` in the frame before (`PrevVisible_logical`) (0x71e3fd..0x71e42e; a third
+   exception, the integer [0x8614E4] > 0, is never written anywhere).
+3. `SetPosOnNearTile` is copied and cleared. The tile must be `loaded` and not
+   `threadloading`, else no path.
+4. Position: lateral `startOffsetX`, `veloc` 0, and **the start of the path**: `pathPos.z` 0
+   driving along it, or its length driving against it. For a two-way path the direction is
+   the one in which the next track entry lies among the path's links (0x71e6f9..).
+5. Unless `SetPosOnNearTile` was set: for every vehicle of the main list and of the random
+   list that is `visible_logical`, if its distance to the new position is less than its own
+   `radius` + 2 × the new vehicle's `radius`, the path is taken away again (callback 0x71dc9c).
+   Rail vehicles on the same path are first shifted clear of each other (callback 0x71dafc,
+   not read in full).
+6. `SetSoll` = 5.
+
+**`Refresh_SetPosOnNearTile` (0x616c74)** sets the flag when the vehicle is at the very
+beginning of a trip that does not continue smoothly from the one before: `trackEntry` = 0,
+`_NextBusstop` ≤ 1, and it is the tour's first entry or `HaveSmoothTrans` of the previous
+entry is false. It is called by `AI_Scheduled_Initialize` (after its own `SetNewPath`) and at
+every change of tour entry (§5.5).
+
+So a timetable vehicle **appears at the start of a path, standing, on a loaded tile outside
+the 3 × 3 tiles round the player, clear of other vehicles**; only the start of a trip may put
+it inside the 3 × 3 tiles, and then without the clearance test. It loses its path when its
+tile is unloaded (§2.5) or when it runs off the end of its track (§5.5); the rule that takes
+random traffic off outside the near tiles exempts it (`CheckPath`, §2.5). *Which tiles are
+loaded beyond the 3 × 3 (the neighbour tile setting) was not read here.*
+
+### 5.5 Following the track and keeping the timetable
+
+**At forks** `SwitchPath` (0x71f23b..0x71f50c) takes the link that leads to the path of the
+next entry (`trackEntry + 1`) of its station link or track and stores it as the choice; a
+link that is not in the list gives no choice. When there is no next entry (the list is used
+up) **the path becomes −1 and `trackEntry` goes one past the end** (0x71f4ed). The look ahead
+does the same on its copy (block S, §3) and the scheduled lane change steps `trackEntry` where
+the list moves to the neighbouring lane (§3.8). A vehicle never looks for its track: it is on
+it from the start and can only leave it at its end.
+
+**`TVehicleInst.CalculatePath` (0x616058)**, after the move, for `veh_type` 1 with valid
+data:
+
+1. **Without a path** (0x61608c..0x616248): `trackEntry` = max(itself,
+   `GetTrackEntryAtTime(now)`), and `_NextBusstop` moves on to the first stop at or beyond it;
+   for station link trips the link, entry and stop from `GetStnLinkEntryAtTime`. **A vehicle
+   off the map advances along its track by the clock**, and `SetNewPath` tries its new place
+   every frame.
+2. A 10 s timer after each change of stop refreshes the stop display (0x61624d).
+3. **Change of tour entry** (0x61629b..0x616890). The next entry is `_TourEntry + 1`, or 0
+   after the last. It is taken:
+   - at once, when the vehicle is on a path at the last track entry, has passed all its stops
+     (`_NextBusstop` beyond the last) and the entry has a smooth transition (0x6162d8..0x61636a,
+     0x616541);
+   - for a station link trip: when all stops are done (and, on a path, the transition is
+     smooth) and `now` ≥ the next entry's `StartTime` (0x6163a9..0x616502);
+   - when `trackEntry` is past the end of the track, or at the last entry without a path:
+     when `now` lies between the next entry's `StartTime` and `EndTime` (0x61654e..0x616604).
+
+   The change (0x61660a..0x616890): `_TourEntry`, `_Trip`, `_Profile`, `_NextBusstop` 0,
+   `_PrevBusstop` −1, the train reversed if `trainrev` differs, the first station link,
+   `track` and `trackEntry` 0, the new destination and line, `Info_Valid_Act`, `SetDepTime`,
+   `Refresh_SetPosOnNearTile`.
+4. **Passing a stop's place** (0x616895..0x61698b, track trips): once `trackEntry` is beyond
+   the next stop's `trackentry`, `_NextBusstop` moves on.
+
+`AI_Scheduled_SetDepTime` (0x616bac) stores the next stop's departure and arrival times and
+the previous stop's departure, and its station index, code and name
+(`GetBusstopIndex` 0x73b330). `TStationMan.StationsSearchBus` (callback 0x61f64c) gives each
+bus, each frame, `_NextBusstopDist` = **the straight distance from the vehicle to the
+station object** and `_NextBusstopRelHDG` = the stop's heading minus the vehicle's.
+`AI_Scheduled_Delay` (+0x6bc, written at 0x7d765c) is for scripts and displays; nothing in the
+AI reads it.
+
+### 5.6 Approaching a stop (driving, `PAI_Mode` 2)
+
+`CalculatePAI` first works out (0x7d9826..0x7d9a39):
+
+- `TimeToDepart` = `_NextBusstopTime` − `now`;
+- `NoScheduledSpurwechsel` = the vehicle is on the path of its next stop (0x7d9437);
+- **`holds`** (ebp−0x165), "this stop is held to the timetable": the data are valid, the
+  vehicle is not being taken out of service (§5.9), and one of: it is not `visible_logical`;
+  it is at the last stop of an entry with a smooth transition; the stop's `stopping` ≥ 3.
+
+The stop block (0x7da64b..0x7db2c6) runs after the look ahead. `stopping` is the stop's mode
+in the profile, as the code uses it: **0** stop on demand, **1** always stop, **2** never
+stop, **3** keep the departure time, **4** always stop and keep the departure time *(the names
+are inferred from these uses; the values are the file's)*.
+
+1. `stopping` 2: no stop.
+2. `_NextBusstopDist` += the vehicle file's `AI_brake_stoppointoffset` (rail: minus the file's
+   value at +0xd4, not identified). While the stop's heading is within 1.57 rad (90°) of the
+   vehicle's, `_NextBusstopDist_Min` = the least distance seen so far (0x7da7ac).
+3. `D` = the station's `Anschmiegdist` (`TStationInst` +0x7c, 30 m when unknown;
+   `GetAnschmiegdist` 0x61e1ac). **`mustStop`**:
+   - true while `Dist_Min` > max(50, `D`): the decision falls at that distance from the stop;
+   - `stopping` 1 or 4;
+   - `holds` and more than **120 s** early (`time + 120 < departure`, 0x7da9e7);
+   - `stopping` ≥ 3 and more than **20 s** early (0x7daae1);
+   - the first or the last stop of the trip (0x7dab39);
+   - a passenger: some human with state 5 whose vehicle is this train, or some human with
+     state 1, 2 or 3 whose station is this stop (`THumanBeing` +0x6c5 state, +0x6b4 vehicle,
+     +0x6bc station; 0x7dab8f..0x7daca5; *inferred:* 5 riding and wanting out, 1–3 waiting or
+     walking to the stop).
+4. **Not stopping** (0x7dacad): `AI_SetNextBusstop` at once (track trips; station link trips
+   when the vehicle is on the link's `busstop_end_trackentry`, or its last entry). A bus that
+   is early and has no one to pick up or set down drives through.
+5. **Stopping** (0x7dadc8):
+   - the target speed is capped at `3.6 × sqrt(ai_stdbrems × max(0, Dist_Min))` km/h (rail: at
+     least 1 km/h), the braking curve of §3.5 onto the stop point;
+   - once `Dist_Min` < `D` and the headings agree, `PAI_approaching_busstop` (+0x878) is set
+     and the lateral target becomes the stop's `x_path` moved inward by the vehicle file's
+     value at +0xcc less 0.3 m (*inferred:* half the body's width, so the side stands 0.3 m
+     over the stop's line), mirrored for left-hand traffic and for a path driven against
+     (0x7dafdb..0x7db0f1); rail keeps its lateral place;
+   - while approaching, **the right indicator is on and the left one off** (`blinker` = 3,
+     0x7db548..0x7db5ca; right also on left-hand maps, as read), and the steering takes the
+     lateral error and the target heading directly (0x7dc11d, 0x7dcabd; summarised).
+6. **Arrived** (0x7db108..0x7db1ca), one of:
+   - `Dist_Min` < **5 m**;
+   - `Dist_Min` < 0.9 × `D`, the lateral place within 2 m of the target, `freedist` ≤ 5 m and
+     `PAI_Stop` set: **standing behind something inside the stop's reach counts as arrived.**
+
+   Then `PAI_Mode` = 1, `PAI_Timer` = the clock, `_AtStation` = 1, and the script variable
+   named by `var_AI_station_side` (`TRoadVehicle` +0x51c) gets the station's `side`
+   (`GetSide` 0x61e11c), inverted for a vehicle running reversed or on a left-hand map.
+
+The stop point is thus the station object itself (the stop cube), reached to within 5 m less
+the vehicle's `AI_brake_stoppointoffset`. There is no bay logic and no test for a free berth:
+a second bus stops behind the first by the ordinary free distance of §3.4 and, if it is within
+0.9 × `Anschmiegdist` of the cube and in line with it, serves the stop from there.
+
+### 5.7 Standing at a stop (`PAI_Mode` 1)
+
+Each frame (0x7d9abb..0x7da268): the look ahead still runs and still reserves (§3.6), the
+target speed is 0, and a road vehicle **indicates to the kerb**: right, or left on a
+left-hand map (`blinker` 3 / 2, 0x7d9d2e); rail none. `_AtStation` (`AI_Scheduled_AtStation`
+to the vehicle's script) is the door signal: 1 doors open, −1 close them, 0 closed. The code
+writes 1 and −1; **the 0 that lets the vehicle go is not written by the program** and must
+come from the vehicle's script when its doors are shut *(inferred: no writer of 0 was found
+outside the hand-over of §5.9)*.
+
+- `smoothNext` (ebp−0x168): at the last track entry of an entry with a smooth transition that
+  is not the tour's last. `willReverse` (ebp−0x169): that, for a rail vehicle whose next trip
+  has the other `trainrev`.
+- **Engine**: off (`AI_Engine` −1) when `holds`, the vehicle has stood more than **6 s** and
+  either `willReverse` or the departure is more than **60 s** away (0x7d9da3). On again when
+  the departure is within **20 s** (rail **120 s**) and it will not reverse (0x7d9e4c); at
+  the same moment, with `smoothNext`, the destination and line of the next trip are shown
+  (`_NewTerminusSet`).
+- **`timeUp`** (ebp−0x166), all of: not (`holds` and `TimeToDepart` ≥ 0); more than **10 s**
+  since it stopped (`PAI_Timer` + 10000 < clock); and for rail, not a closed signal within
+  200 m (`kolltype` 2, `freedist` ≤ 200).
+- **`moveUp`** (ebp−0x167), road vehicles: `freedist` > 5 m and `Dist_Min` ≥ 5 m: it stopped
+  short of the stop point and the way ahead has cleared.
+- While `_AtStation` > 0 and (`timeUp` or `moveUp`): if the vehicle is `visible_logical`, look
+  for a human still using it (state 5 with one of the train's vehicles, or state 3 with this
+  stop and one of the train's vehicles; 0x7da0e7..0x7da1ea); if there is none,
+  `_AtStation` = −1.
+- When `_AtStation` = 0: `PAI_Mode` = 2. If `timeUp`, `AI_SetNextBusstop` (the stop is done);
+  after a mere `moveUp` the stop stays the next one and the vehicle drives up to it and stops
+  again. A vehicle marked to leave service becomes `veh_type` 2 here (0x7da261).
+
+**So the wait at a stop is**: at least 10 s; until nobody is getting on or off; and, only for
+a stop that is held to the timetable (`stopping` ≥ 3, the last stop before a smooth
+transition, any stop while the bus is out of sight), until the departure time. At an ordinary
+stop an early bus leaves early and a late bus gains nothing but the missing wait: there is no
+speeding up, no skipping, no other reaction to delay. The stuck-vehicle rules of §2.5 do not
+apply: `PAI_waittime` only counts for `veh_type` 2 (0x7dbae3), so a timetable vehicle is never
+removed for standing and never stops reserving.
+
+**`AI_SetNextBusstop` (0x615b80)**: `_PrevBusstop` = the stop (unless `stopping` 2),
+`_NextBusstop` + 1, `SetDepTime`, distances back to 1 000 000. On station links it switches to
+the link leaving the stop, finds the entry that is the present path, and failing that the
+entry whose path the vehicle stands on by position (`GetPosRelPath`), moving the vehicle onto
+it; if none fits, the path becomes −1 (0x615ce5..0x61601a).
+
+Leaving, the vehicle is in driving mode with its lateral target back on the lane; the
+indicator is whatever the look ahead gives (§3.1: left while its reference point is right of
+its lane, and the path's own `blinker`). There is no test for traffic coming from behind other
+than the look ahead's own.
+
+### 5.8 The end of a trip and of a tour
+
+| Case | What happens |
+|---|---|
+| Next trip starts where this one ends (smooth transition) | The bus stops at the last stop (always a stop), which is held to the timetable with departure = the next trip's `StartTime` (§5.1). **It stands there until then, however long**, engine off after 6 s if more than 60 s remain, the new destination shown 20 s before. Leaving, it counts its last stop as done and the tour entry changes at once (§5.5); it drives on along the new track from the same path |
+| Next trip starts elsewhere (track trips) | After the last stop the bus drives on to the end of its track list, where it **loses its path and is gone from the map** (§5.5). It waits unseen; when `now` enters the next entry's `StartTime`..`EndTime` the entry changes and `SetNewPath` puts it at the start of the first path of the new track, with `SetPosOnNearTile` (§5.4): in the player's tiles too, and without the clearance test |
+| End of the tour | `KillNotNeededBuses` (below) |
+
+**`TProgMan.KillNotNeededBuses` (0x6fe6f8)**, every frame (main loop 0x82ad74), runs the
+callback 0x6fe4d8 over the main list, then packs it and refreshes the tours' vehicle lists. A
+vehicle is removed (`DeleteReservation` 0x73c85c, `KillVeh`) when:
+
+- it was told to leave service (`_aussetzen_before_Tourentry` ≥ 0) and has no path; or
+- it is `veh_type` 1 with valid data, on the **last entry of its tour**, and either its
+  `trackEntry` is past the end of its track (it has run off the track's end), or it is a
+  station link trip with all stops done, or it is at the last track entry with all stops done
+  and a smooth transition flag (0x6fe526..0x6fe6b4); or
+- it is path-bound (`pathfixed` +0x2de), has no valid timetable data and no path.
+
+Nothing asks whether the player sees it. A track tour's last bus has already left the map at
+the end of its track when it is removed; a station link tour's bus is removed in the frame
+after it leaves its last stop.
+
+### 5.9 Out of service, and the player
+
+- **The player takes a tour that an AI bus is driving** (the timetable dialog, 0x67fe97..
+  0x67ff96, warning `WN_SetTT_Aussetzen`): that bus gets `_aussetzen_before_Tourentry` = the
+  entry the player starts with. From the moment its own `_TourEntry` reaches that number
+  (0x7d9334) it shows the depot destination of its vehicle file and sets
+  `_aussetzen_betriebsfahrt` (0x7da5a0), no stop is held to the timetable, and at its next
+  stop (passed or left) it becomes `veh_type` 2 (0x7dacc8, 0x7da261): random traffic, which
+  goes where its lane leads, is taken off its path outside the near tiles (§2.5) and is then
+  removed by the first rule above.
+- **The player hands the bus to the AI** (`TProgMan.VehicleCPU` 0x70d910): only on a path. If
+  the bus has a valid timetable and its path is one of the track entries at or before the next
+  stop's, `trackEntry` is set to it and, after a confirmation, the bus becomes `veh_type` 1,
+  `PAI` on, `PAI_Mode` 1, `_AtStation` −1, path-bound: it carries on as a timetable bus.
+  Otherwise (`WN_ReallyGiveAwayServiceTrip`) it shows the depot destination and drives as
+  `veh_type` 2. Taking it back (the same command with `PAI` on) clears `PAI`, `AI_Engine` and
+  `_AtStation` on every part of the train (0x70d8c8).
+- The player's own bus counts for `hasNormalVeh` when it has a timetable (`veh_type` ≤ 1, same
+  line and tour), so no AI bus is made for the player's tour.
+- **`[AIPriorityScheduled]`** is read in one place: the thread skips every line whose
+  `priority` is above it (§5.2). It changes which lines get AI buses, nothing else.
+
+### 5.10 Trains and trams
+
+Rail vehicles (`vehtype` 2) use the same code with these differences, all noted above: no
+lateral target and no indicator at stops; the stop distance correction; a minimum of 1 km/h
+on the approach; a closed signal within 200 m keeps them at the platform; the engine comes on
+120 s before departure; a trip with the other `trainrev` reverses the train
+(`ReverseTrain` 0x613b48) and switches the engine off for the wait; `SetNewPath` shifts rail
+vehicles on the same path clear of each other; they are not taken off outside the near tiles
+either (§2.5). Their look-ahead distance is 1500 m (§3.6).
+
+### 5.11 Where ClassicOMSI differs
+
+ClassicOMSI's timetable buses are `crates/omsi-sim/src/ai_traffic/bus_service.rs` and
+`berths.rs` (the stop), `crates/omsi-sim/src/timetable_run/` (tours and times) and
+`crates/omsi-app/src/traffic/` (creation). The comparison is by behaviour and by the named
+constants; the code was not read line by line.
+
+| Topic | Omsi.exe | ClassicOMSI |
+|---|---|---|
+| When a tour gets its bus | once the tour has begun and the bus's timetable position is on a loaded tile; one bus per tour and start day | its own dispatch (`timetable_run/sim/dispatch.rs`), with a layover limit `TOUR_LAYOVER_MAX` 30 min |
+| Where it appears | at the start of the path of its present track entry, standing; not inside the 3 × 3 tiles except at the start of a trip; clear of other vehicles by their radii | out of sight, by its own rules |
+| Position in the tour | track length / running time × time since the trip began (even speed, stops ignored) | not compared |
+| Off the map | a bus without a path keeps advancing by the clock and is put back when its place is loaded and allowed | dormant cars (part 2) |
+| Stop point | within 5 m (less `AI_brake_stoppointoffset`) of the station object, straight distance, heading within 90° | docking to a berth (`DOCK_LONG` 0.5 m, `DOCK_LAT` 0.25 m), bays (`BAY_REACH` 30 m) |
+| Lateral place | the stop's `x_path`, 0.3 m of the body over it; from `Anschmiegdist` on | the pull into the bay, timed lateral moves (part 3) |
+| A stop already occupied | stops behind by the free distance; serves the stop from there if within 0.9 × `Anschmiegdist`, in line and blocked within 5 m; moves up when 5 m are free | berths and queues (`QUEUE_STANDOFF`, `SERVE_QUEUED_REACH` 25 m, `SERVE_BEHIND_REACH` 40 m), going round a standing bus |
+| Whether to stop | by `stopping` (0 on demand, 1 always, 2 never, 3 timed, 4 always and timed), first and last stop, 120 s / 20 s early, a passenger for the stop or aboard | `SKIP_DECIDE` 50 m, `EARLY_STOP_SHORT` 20 s |
+| Dwell | ≥ 10 s, nobody boarding or alighting, and the departure time only at held stops | `REBOARD_MIN` 10 s, `CLOSE_MIN`/`CLOSE_MAX`, `HOLD_MAX` 60 s, `DOORS_GIVE_UP` 45 s, leaving up to `EARLY_LEAVE` 20 s early |
+| Engine | off after 6 s when > 60 s remain, on 20 s (rail 120 s) before | `ENGINE_OFF_AFTER` 6, `ENGINE_OFF_WAIT` 60, `ENGINE_ON_BEFORE` 20: the same |
+| Doors | `AI_Scheduled_AtStation` 1 / −1 from the program, 0 from the script | driven by the service |
+| Indicator | right on the approach; to the kerb while standing; leaving, only what the look ahead gives | blinker and pull-out rules (`PULL_OUT_BEHIND` 25 m and others) |
+| Late or stuck | no reaction; never removed, never stops reserving | `PHANTOM_WAIT` 90 s and the give-up rules of part 2 |
+| End of a trip, next starts at the same stop | stands at the stop until the next trip's start, however long | `LAYOVER_WAIT` 1800 s, `LAYOVER_BOARDING` 45 s |
+| End of a trip, next starts elsewhere | leaves the map at the end of its track, reappears at the start of the next track at the start time | drives or is carried to the next start (`DRIVE_UP_*`, `transit.rs`) |
+| End of the tour | removed at once, seen or not | not compared |
+| Route | the track or station link list, lane changes only where the list steps sideways (§3.8) | its own route and the lateral planner |
+
+**The Rathaus Spandau case.** Omsi.exe does the same: with a smooth transition the bus keeps
+the last stop until the next trip's start time, engine off, and every bus behind it queues,
+since nothing overtakes (§3.9). The differences that matter there are in what the queue does:
+the buses behind serve the stop from where they stand when they are within 0.9 ×
+`Anschmiegdist`, then wait in driving mode; and a tour whose next trip starts on another path
+does not stand at all but leaves the map. Whether the five minutes seen in ClassicOMSI were a
+smooth transition of the map's timetable or ClassicOMSI's own layover rule was not checked
+against the Spandau files.
+
+For the rewrite: take over §5.2 (the tests and one bus per tour and day), §5.4 (placement and
+its two exceptions), §5.5 (the clock-driven advance off the map, the three ways a tour entry
+changes), the `mustStop` and arrival rules of §5.6, the dwell of §5.7 and the removal rules of
+§5.8 as they are. Still open: the door side of the script protocol (who writes
+`AI_Scheduled_AtStation` 0 is assumed, not read), the station link time lookups, the vehicle
+assignment file, which tiles are loaded beyond the 3 × 3, and the two vehicle-file values at
++0xcc and +0xd4.
