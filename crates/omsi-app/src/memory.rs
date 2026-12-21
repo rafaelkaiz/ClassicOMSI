@@ -3,6 +3,7 @@
 use super::*;
 pub use omsi_platform::memory::release_free_memory;
 pub(crate) use omsi_platform::memory::{available_memory, physical_memory, process_memory};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(crate) use omsi_scene::memory_recovery::{
     keep_texture_budget_while_loading, react_to_out_of_memory,
@@ -29,10 +30,13 @@ pub(crate) fn texture_budget(video: u64) -> u64 {
             card
         };
         if limit > 0 && mb > limit * 5 / 4 {
-            log::warn!(
-                "texture memory {mb} MB is more than the graphics card holds: {} MB",
-                limit * 5 / 4
-            );
+            static TOLD: AtomicBool = AtomicBool::new(false);
+            if !TOLD.swap(true, Ordering::Relaxed) {
+                log::warn!(
+                    "texture memory {mb} MB is more than the graphics card holds: {} MB",
+                    limit * 5 / 4
+                );
+            }
             return limit * 5 / 4 * 1_000_000;
         }
         return mb * 1_000_000;
@@ -77,7 +81,8 @@ pub(crate) fn video_memory_limit(settings: &settings::Settings) -> u64 {
         .unwrap_or(settings.video_memory as u64);
     let requested = mb.saturating_mul(1_000_000);
     let limit = bounded_video_memory(requested, card);
-    if requested > limit && card > 0 {
+    static TOLD: AtomicBool = AtomicBool::new(false);
+    if requested > limit && card > 0 && !TOLD.swap(true, Ordering::Relaxed) {
         // (the "8 GB" choice on an 8 GB card: what it can hold, which is what was meant)
         log::info!(
             "video memory {mb} MB is more than the graphics card holds: {:.0} MB",

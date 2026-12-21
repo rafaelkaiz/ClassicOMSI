@@ -892,3 +892,28 @@ impl TrafficSim {
         car.state.lateral_target = target;
     }
 }
+
+/// Bring the lane change under way to its end before where the car is going to stop (`stop`,
+/// the distance to the point its front stops at, or a standing `lead`): it is not left
+/// standing across two lanes.
+pub fn end_change_within(st: &mut AiState, stop: Option<f32>, lead: Option<Lead>) {
+    let room = stop
+        .map(|x| x - st.front - 1.0)
+        .into_iter()
+        .chain(
+            lead.filter(|l| l.speed < 0.5)
+                .map(|l| l.gap - st.min_gap - 1.0),
+        )
+        .fold(f32::MAX, f32::min);
+    if let Some(c) = st.change.as_mut()
+        && c.wait <= 0.0
+        && !c.bypass
+        && c.t < 1.0
+        && (1.0 - c.t) * c.length > room
+    {
+        c.length = (room.max(0.0) / (1.0 - c.t)).max(MIN_CHANGE_LENGTH);
+    }
+}
+
+/// The shortest lane change (m).
+const MIN_CHANGE_LENGTH: f32 = 6.0;
