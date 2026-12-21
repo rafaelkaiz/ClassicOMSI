@@ -817,24 +817,6 @@ fn an_island_beginning_after_the_pull_out_forbids_the_pass() {
         !passes_parked(&mut t, me, 30.0),
         "it passed across the island"
     );
-    // an island the lanes do not show, a kerb in the scenery between the two lanes
-    let (mut t, me) = parked_scene(&f, two_way(3.5, None));
-    let island = Obb {
-        center: DVec2::new(-1.75, 125.0),
-        half: DVec2::new(0.4, 18.0),
-        heading: 0.0,
-        z0: 0.0,
-        z1: 0.3,
-        velocity: DVec2::ZERO,
-        mass: 0.0,
-        pole: None,
-        id: -1,
-    };
-    t.scenery_probe = Some(Arc::new(move |b: &Obb| b.overlaps(&island)));
-    assert!(
-        !passes_parked(&mut t, me, 30.0),
-        "it passed through the scenery"
-    );
 }
 
 #[test]

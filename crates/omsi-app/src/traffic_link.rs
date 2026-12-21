@@ -168,7 +168,6 @@ pub(crate) fn traffic_inputs(
     }
     let data = world.data.peek();
     t.occluders = Some(data.lists.collision.clone());
-    t.beside = Some(data.lists.beside.clone());
 }
 
 /// Posts (`[crashmode_pole]`) the vehicle knocked over this frame: laid on the ground from

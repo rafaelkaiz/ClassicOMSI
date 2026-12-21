@@ -43,9 +43,6 @@ pub const CHANGE_ROOM: f32 = 13.0;
 /// even where the two lanes no longer run side by side.
 pub const LATE_CHANGE_AFTER: f32 = 12.0;
 
-/// Is the box (with its heights) in a scenery object's way? See `TrafficSim::scenery_probe`.
-pub type SceneryProbe = Arc<dyn Fn(&Obb) -> bool + Send + Sync>;
-
 /// What a car remembers of its sideways moves from step to step.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Sideways {
@@ -534,7 +531,7 @@ impl TrafficSim {
 
     /// Begin car `i`'s change into lane `to` (side `dir`) if nothing speaks against it:
     /// the other changes of this step (`claim_free`), the gaps on that lane (`can_merge`)
-    /// and the whole way over against what stands there, the people on foot and the scenery
+    /// and the whole way over against what stands there and the people on foot
     /// (`ghost_blocked`; `skip`: what it pulls out round). True when it has begun.
     pub fn try_change(
         &mut self,

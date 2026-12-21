@@ -454,8 +454,8 @@ impl TrafficSim {
     /// Would car `i`, driven along `way(d)` (the point of its origin `d` metres on, for d
     /// in 0..`len`), run into anything there: the body of a vehicle standing (or of one
     /// moving that would still be in the way within the first second), the player's or a
-    /// LAN player's vehicle standing, the boxes `extra` (parked cars), somebody on foot,
-    /// the scenery (`scenery_blocks`)? In every place the body is the whole rectangle,
+    /// LAN player's vehicle standing, the boxes `extra` (parked cars), somebody on foot?
+    /// Like Omsi.exe's AI it does not look at the scenery. In every place the body is the whole rectangle,
     /// turned as the car will be turned there - along the line from where its rear axle
     /// will be - so the corner that swings out of an S-bend counts, not the middle of its
     /// way only. What touches the car where it stands now is not the manoeuvre's doing and
@@ -476,14 +476,6 @@ impl TrafficSim {
         let car = &self.cars[i];
         let st = &car.state;
         let (front, rear, hw) = (st.front as f64, st.rear as f64, car.half_width as f64);
-        let height = car
-            .vehicle
-            .ty
-            .def
-            .bounding_box
-            .map(|b| b[2] as f64)
-            .filter(|h| *h > 0.5)
-            .unwrap_or(1.5);
         let pivot = (st.rear * 0.6).clamp(1.0, 3.0);
         let h = car.vehicle.heading.to_radians();
         let heading_fwd = DVec2::new(h.sin(), h.cos());
@@ -550,7 +542,6 @@ impl TrafficSim {
             .collect();
         let v = st.speed.max(3.0);
         let mut d = 0.0f32;
-        let mut k = 0usize;
         while d <= len {
             let g = ghost(d);
             let t = d / v;
@@ -595,36 +586,9 @@ impl TrafficSim {
                     return Some(format!("somebody on foot {d:.1} m on"));
                 }
             }
-            if k.is_multiple_of(2) {
-                let p = way(d);
-                let mut b = Obb::vehicle(
-                    p.truncate(),
-                    g.fwd.x.atan2(g.fwd.y).to_degrees(),
-                    front,
-                    rear,
-                    hw,
-                );
-                b.z0 = p.z + 0.15;
-                b.z1 = p.z + height;
-                if self.scenery_blocks(&b) {
-                    return Some(format!("the scenery {d:.1} m on"));
-                }
-            }
             d += 1.0;
-            k += 1;
         }
         None
-    }
-
-    /// Does the box (with its heights) touch the scenery: the map's objects with a
-    /// collision box or mesh? Asked through `scenery_probe` where the game has set one,
-    /// else in the player's collision world (`occluders`); without either, no.
-    pub fn scenery_blocks(&self, b: &Obb) -> bool {
-        match (&self.scenery_probe, &self.occluders) {
-            (Some(probe), _) => probe(b),
-            (None, Some(world)) => world.hit(b).is_some(),
-            _ => false,
-        }
     }
 
     /// Where the player's vehicle is in car `i`'s way: the gap to it and how fast it moves

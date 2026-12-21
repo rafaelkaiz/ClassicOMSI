@@ -32,7 +32,7 @@ pub type Claims = HashMap<usize, Vec<usize>>;
 type RightOfWay = (Vec<(usize, f32)>, Option<f32>, Option<f32>);
 
 /// One car's share of `step_bodies`: its way, body, vehicle, plan of the step, rail trail,
-/// the seconds its body and scripts took the step before, its scenery guard.
+/// the seconds its body and scripts took the step before.
 type BodyWork<'a> = (
     &'a mut AiState,
     &'a mut AiBody,
@@ -40,7 +40,6 @@ type BodyWork<'a> = (
     &'a mut AiFrame,
     &'a mut std::collections::VecDeque<(f64, DVec3)>,
     &'a mut f32,
-    &'a mut super::scenery::SceneryGuard,
     &'a mut f32,
 );
 
@@ -50,8 +49,8 @@ pub const BODY_SECS_PER_HELPER: f64 = 0.5e-3;
 
 /// One car's body and scripts in a step (see `TrafficSim::step_bodies`).
 fn step_body(net: &Network, dt: f32, scripts: bool, profile: bool, w: &mut BodyWork) {
-    let (state, body, vehicle, frame, trail, secs, guard, owed) = (
-        &mut *w.0, &mut *w.1, &mut *w.2, &mut *w.3, &mut *w.4, &mut *w.5, &mut *w.6, &mut *w.7,
+    let (state, body, vehicle, frame, trail, secs, owed) = (
+        &mut *w.0, &mut *w.1, &mut *w.2, &mut *w.3, &mut *w.4, &mut *w.5, &mut *w.6,
     );
     let t0 = std::time::Instant::now();
     let ground = vehicle.ground.clone();
@@ -62,10 +61,9 @@ fn step_body(net: &Network, dt: f32, scripts: bool, profile: bool, w: &mut BodyW
     }
     let trail = &*trail;
     let behind = |d: f64| rail_behind(trail, state, net, d);
-    // (watched near the scenery, and where it got to for the planner's next step)
-    let link = guard.step(
-        body,
-        (state, net, dt),
+    body.step(
+        dt,
+        state.speed,
         &|d| {
             if rail && d < 0.0 {
                 behind(-d as f64)
@@ -78,6 +76,7 @@ fn step_body(net: &Network, dt: f32, scripts: bool, profile: bool, w: &mut BodyW
             .map(|g| g.as_ref() as &dyn Fn(f64, f64) -> Option<f64>),
         contact.as_deref(),
     );
+    let link = super::body_link::link(state, net, body);
     body.apply(vehicle);
     if rail && !vehicle.trailers.is_empty() {
         // the coupled cars (a train's, a tram's sections) on the track it
@@ -692,7 +691,6 @@ impl TrafficSim {
             self.stop_points(i, ts, &way, lead, light, yield_at, merge_wait, keep_back);
         let (stop_at, why) = self.service_and_park(i, ts, &way, kerb_swerve, park, stop_at, why);
         let (stop_at, why) = self.end_of_way(i, ts, &way, stop_at, why);
-        let (stop_at, why) = self.scenery_stop(i, ts, stop_at, why);
         self.drive_car(i, ts, lead, stop_at, why, light, yield_at, merge_wait)
     }
 
@@ -1727,7 +1725,6 @@ impl TrafficSim {
                     f,
                     &mut c.rail_trail,
                     &mut c.ai_secs,
-                    &mut c.guard,
                     &mut c.script_owed,
                 ))
             })

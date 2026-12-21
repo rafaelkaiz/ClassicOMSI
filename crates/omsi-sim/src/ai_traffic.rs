@@ -49,7 +49,6 @@ pub mod random;
 mod request_tests;
 #[cfg(test)]
 mod scenario_tests;
-pub mod scenery;
 #[cfg(test)]
 pub(crate) mod service_tests;
 pub mod setup;
@@ -245,9 +244,6 @@ pub struct TrafficSim {
     pub viewer: Option<Viewer>,
     /// Buildings that hide what is behind them (the player's collision world).
     pub occluders: Option<Arc<crate::collision::CollisionWorld>>,
-    /// What a car steers clear of where its lane has room, and never stops for: traffic
-    /// islands and posts that are not solid.
-    pub beside: Option<Arc<crate::collision::CollisionWorld>>,
     /// Pedestrians on the footpaths: (lane, distance along it, still waiting to cross), for giving way at crossings
     /// and for the pedestrian lights' request buttons.
     pub walkers: Vec<(usize, f32, bool)>,
@@ -368,9 +364,6 @@ pub struct TrafficSim {
     pub others_now: Vec<PlayerBox>,
     /// `OMSI_TRAFFIC_STATS`: the flow statistics of the run (see `stats`).
     pub stats: Option<Box<stats::TrafficStats>>,
-    /// The scenery the traffic drives through: what a car stood for, or could not steer
-    /// free of, for `scenery::PATIENCE` seconds (a path the map lays through an object).
-    pub scenery_through: Vec<Obb>,
     /// The frame time not yet run as a step (s, see `fixed_step`).
     pub sim_accum: f64,
     /// Whether the scripts and animations of the cars run in this call's last step (the
@@ -389,9 +382,6 @@ pub struct TrafficSim {
     /// The lane changes the cars' ways require and those begun this step (see
     /// `lateral::ChangeClaim`).
     pub change_claims: Vec<lateral::ChangeClaim>,
-    /// Asks whether a box touches the scenery, for the cars' manoeuvres (`ghost_blocked`);
-    /// None: the player's collision world (`occluders`) is asked.
-    pub scenery_probe: Option<lateral::SceneryProbe>,
     /// The stops' berths: which timetable bus holds which, who queues for it (`berths`).
     pub berths: berths::Berths,
     /// Cars taken off the road, by `Removal` (diagnostics).

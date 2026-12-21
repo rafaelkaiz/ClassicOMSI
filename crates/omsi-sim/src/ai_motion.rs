@@ -211,10 +211,6 @@ pub struct AiBody {
     /// How fast the body's rotation point went along its heading in the last step (m/s):
     /// the planner's speed, less what held the body back, plus its catching up.
     pub moved: f32,
-    /// How far ahead the driver looks along the way to steer, as a share of the usual
-    /// (`drive`): 1, or what a corner caught on something is worked free with
-    /// (`ai_traffic::scenery`).
-    pub look_scale: f32,
     /// Longitudinal and lateral acceleration (m/s², forward / right positive).
     pub a_long: f32,
     pub a_lat: f32,
@@ -377,7 +373,6 @@ impl AiBody {
             steer_cmd: 0.0,
             last_speed: 0.0,
             moved: 0.0,
-            look_scale: 1.0,
             a_long: 0.0,
             a_lat: 0.0,
             yaw_rate: 0.0,
@@ -554,7 +549,7 @@ impl AiBody {
         } else {
             (3.6 + 0.5 * (self.wheelbase - 3.0), 0.45)
         };
-        let look = (base + per_speed * speed.min(20.0)) * self.look_scale.clamp(0.25, 2.0);
+        let look = base + per_speed * speed.min(20.0);
         let g = way(self.rot_long + look).truncate() - self.rear;
         let alpha = (g.dot(right) as f32)
             .atan2(g.dot(fwd) as f32)
@@ -949,24 +944,6 @@ impl AiBody {
             if visit(x, &body) {
                 return;
             }
-        }
-    }
-
-    /// Take a step back: the pose before it (`before`), the wheels still turned as they
-    /// were turned in it. A body whose step ran into something stands where it was; had the
-    /// steering gone back with the pose, the next step turned the same corner into the same
-    /// thing again.
-    pub fn take_back(&mut self, before: AiBody) {
-        let (steer, steer_cmd, look_scale) = (self.steer, self.steer_cmd, self.look_scale);
-        *self = before;
-        self.steer = steer;
-        self.steer_cmd = steer_cmd;
-        self.look_scale = look_scale;
-        self.moved = 0.0;
-        // (pushed back out, it would slide into it again every step)
-        if self.loose {
-            self.impact_velocity = DVec2::ZERO;
-            self.impact_yaw_rate = 0.0;
         }
     }
 

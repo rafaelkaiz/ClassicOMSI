@@ -151,8 +151,6 @@ pub struct AiCar {
     pub yield_to: Option<u64>,
     /// Its sideways moves (`lateral`): what it wishes, its last lane change.
     pub sideways: super::lateral::Sideways,
-    /// Its body's watch over the scenery (see `scenery`).
-    pub guard: super::scenery::SceneryGuard,
     /// Chosen to end a circle of cars that all only give way to each other (`deadlock`):
     /// until this time the right of way does not hold it at its junction (bodies, people,
     /// lights still do).
@@ -1070,7 +1068,6 @@ impl TrafficSim {
             park: None,
             seed,
             scheme,
-            guard: Default::default(),
         });
         if kind == LaneKind::Rail && !self.cars[self.cars.len() - 1].vehicle.trailers.is_empty() {
             let net = &self.net;

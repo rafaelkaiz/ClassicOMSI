@@ -49,7 +49,6 @@ pub mod window_wipers;
 
 mod batching;
 mod cut_terrain;
-mod islands;
 mod lightmaps;
 mod open;
 mod parked_share;

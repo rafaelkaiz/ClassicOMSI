@@ -534,7 +534,6 @@ impl World {
         let mut stops = Vec::new();
         let mut waiting = Vec::new();
         let mut collision = omsi_sim::collision::CollisionWorld::default();
-        let mut beside = omsi_sim::collision::CollisionWorld::default();
         let mut parked = Vec::new();
         let mut coronas = Vec::new();
         let mut lights = Vec::new();
@@ -551,9 +550,6 @@ impl World {
             waiting.extend(s.waiting_places.iter().cloned());
             for b in &s.obstacles {
                 collision.add(*b);
-            }
-            for b in &s.beside {
-                beside.add(*b);
             }
             parked.extend(s.parked_boxes.iter().copied());
             for m in &s.mesh_obstacles {
@@ -575,7 +571,6 @@ impl World {
                 bus_stops: stops,
                 waiting_places: waiting,
                 collision: Arc::new(collision),
-                beside: Arc::new(beside),
                 parked_boxes: Arc::new(parked),
                 petrol_stations: petrol,
                 reverb_zones: reverb,

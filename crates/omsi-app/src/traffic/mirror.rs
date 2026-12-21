@@ -126,7 +126,6 @@ impl Traffic {
             holds: Vec::new(),
             horn: Default::default(),
             park: None,
-            guard: Default::default(),
         });
         self.looks.forget(id);
         self.events.push(TrafficEvent::Spawned {
