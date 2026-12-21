@@ -620,7 +620,9 @@ first path after any dead end in the driving direction.
 ### 2.3 Spawning: `TProgMan.AddMissingUnscheduledAIVehicles` (0x6fd2dc)
 
 Called once a frame from `TProgMan.Translate` (0x6f50b8), on maps of version ≥ 11 and unless
-two global flags are set ([0x859530], [0x8599f8]; *(inferred)* editor mode or pause). It has
+two global flags are set: [0x859530] is edit mode (0x862f30, set with the log line "OMSI is
+working in edit mode", 0x838941) and [0x8599f8] is the pause (0x861695, written at 0x6ff136 as
+the pause flag 0x861718 or the flag 0x861694 that skips the whole frame, 0x6f35e5). It has
 two phases. Both stop as soon as the cap is reached: `0x6fd2c4` returns true when the count of
 the random-vehicle list ([0x859d88] +0x2c) is ≥ `AIMaxCountRandom[0]`; it is checked after
 every vehicle and every loop.
@@ -1654,14 +1656,20 @@ splines 0x7a18dc).
 Ampeln <=> Kreuzungen" (0x77e058). For every object entry of the tile's file
 (`TMapKachel.objectsFromFile` +0x48, `TFileObject`):
 
-1. two pointers start at a shared dummy variable (0x8619a8; it reads 0, *inferred*: no
-   write to it was looked for);
+1. two pointers start at a shared dummy variable (0x8619a8, reached through [0x8596f4]: the
+   place every script variable points at until it is bound, 0x7d075d..0x7d096e, 0x67c7a6).
+   No code writes it by its address, so it reads 0 unless a script writes a variable that
+   was never bound;
 2. the entry's `[varparent]` (`myvarparent_kachel` +0x5c, `myvarparent_obj` +0x60, resolved
    from the parent's ID when the map loads) gives the parent object; if that has a light
    group (`ampel` ≥ 0) and the entry has a string variable, the **first string variable,
-   read as an integer, is the index of the light** (the object reader names a string
-   variable `nr_traffic_light` at 0x7b5aa1, *inferred* to be this one). The pointers become that light's `actphase` and
-   `anforderung`, and the group's **`running` is set to true** (0x77d978);
+   read as an integer, is the index of the light** (`StrToInt`, 0x77d86b → 0x42237c: text
+   that is not a whole number raises an error and the lamp stays untied; a negative number
+   is passed over, 0x77d879; the object reader names a string variable `nr_traffic_light`
+   at 0x7b5aa1, *inferred* to be this one). The pointers become that light's `actphase` and
+   `anforderung`, and the group's **`running` is set to true** (0x77d978). The index is
+   range checked against the junction's lights (0x77d8be..0x77d8cf); where that error is
+   caught was not traced, and the rewrite leaves such a lamp untied;
 3. the object's script variables **`TrafficLightPhase`** and **`TrafficLightApproach`** are
    bound to the two pointers (0x77da17, 0x77da34 → 0x7f67f0 on the instance's `publicvars`
    +0x23c): from then on the script reads the light's memory directly, nothing is copied each
@@ -1682,10 +1690,12 @@ Called once a frame from `TProgMan.CalcMovingObjects` (0x700bc9, before the occu
 cleared), for every tile that is `loaded` (+0x38) and not `threadloading` (+0x3b), every group
 with `running`:
 
-1. `t = ampeltime + dt` (`dt` = the frame's time step, [0x858bf4]). In the editor a
-   check box makes it `ampeltime + 5 dt` (0x688bee..0x688c62, the two flags 0x862f30 /
-   0x862f39 *(inferred to be the editor's: both are only read by the editor forms)*).
-   If `t > zyklus`, `t` = 0.
+1. `t = ampeltime + dt`. `dt` ([0x858bf4] → 0x8619b4) is the frame's real time in seconds
+   (0x6f3c18: the frame's milliseconds / 1000; those are measured by the main loop and
+   capped at 200, 0x82b2da..0x82b35e). When OMSI runs in edit mode (0x862f30) or in debug
+   mode (0x862f39, "OMSI is working in debug mode", 0x838a1b) and a control of the main form
+   (+0x6dc) is ticked, it is `ampeltime + 5 dt` (0x688bee..0x688c62); in the game proper
+   neither flag is set. If `t > zyklus`, `t` = 0.
 2. **Stops and jumps**, in file order. A stop is *reached* when the clock passes its time this
    frame (`ampeltime < stop.time ≤ t`; on the frame the clock wrapped: `t ≥ stop.time` or
    `ampeltime < stop.time`). A reached stop *fails* when
@@ -1714,7 +1724,12 @@ with `running`:
 
    and the request is dropped when it is old: if `anforderung_frame + 8 < frame`,
    `anforderung` = 0 (0x689954..0x6899bb). Eight frames is the look-ahead throttle of random
-   traffic (§1.6): a request lasts as long as somebody keeps making it.
+   traffic (§1.6): a request lasts as long as somebody keeps making it. A light without a
+   single phase is passed over whole (0x6892ed): it stays dark and open and keeps a request
+   for good.
+
+On a frame where `t` is not above `ampeltime` (the clock wrapped, or `dt` was 0) a stop counts
+as reached when `t ≥ stop.time` or `ampeltime < stop.time` (0x688f64..0x689049).
 
 The values inside a band (1, 2, 4, 5, 7, 8, 10, 11) mean the same to the traffic as the
 band's first; they exist for scripts (a pedestrian lamp, a green arrow, green with yellow).
@@ -1724,8 +1739,14 @@ was built, not the time of day. Two junctions with the same cycle are in step on
 tiles were built in the same frame and neither has been held by a stop since; a tile that is
 unloaded and loaded again starts its junctions at 0 again. **Nothing keeps neighbouring
 junctions in step**, and nothing can: the format has no offset. A "green wave" in OMSI exists
-only inside one object. Whether the clocks stand still while the game is paused depends on
-`dt` then, which was not traced.
+only inside one object. **In pause the clocks stand still**: `CalcMovingObjects` passes over
+the clock and everything after it down to 0x700ff1 while the pause flag [0x8599f8] is set
+(0x700b9f, §2.3). `dt` itself is not zeroed.
+
+Within a frame the order is: the clocks (0x700bc9), the vehicles with their look aheads
+(0x700dd7 → 0x6ff9fc), then `RefreshBlockings` (0x700e4d). A look ahead therefore reads the
+`blockiert` written the frame before, and its request reaches the light at the end of its own
+frame.
 
 ### 4.5 From the light to the path: `blockiert`
 
@@ -2992,6 +3013,6 @@ ClassicOMSI differs" section of each part lists them.
 | 1 | which side the indicator values 2 and 3 stand for (§1.6, inferred) |
 | 2 | the values of the menu's density factors (§2.1); `AIMaxCountRandom[2..8]`; the order of `KillNotNeededCars`, `AddMissingUnscheduledAIVehicles` and the vehicles' moves within a frame (§2.5); the write of path −1 at 0x6fdd5b (part 5) |
 | 3 | where `v_temp_max` is set (§3.2); where `renderMe` of a tile is set (§3.10); the weather grip table |
-| 4 | whether `dt` is 0 in pause (§4.4); `TPathGroup.ampel` |
+| 4 | where a lamp's light number out of range is caught (§4.3); which control of the main form speeds the clocks up in edit and debug mode (§4.4); `TPathGroup.ampel` |
 | 5 | the vehicle assignment file (`[onlytypes]`, `[types_prefered]`) and `MakeVehicle`'s use of `typ` (§5.3); the vehicle-file values at +0xcc and +0xd4 (§5.6); the rail shift callback 0x71dafc (§5.4) |
 | 6 | whether the look ahead writes the lateral target for `ped` (§6.4); the ×5 speed switch (§6.4); which preset the mean is stored in (§6.5); `FindPaxPath`'s choice of footpath (§6.5); `RefreshSchedule` 0x61cbc8 and how `Termini` is built (§6.5); the axes of the `near` test (§6.6); the unit of the vehicle speed field +0x1d4 (§6.7); the names of the script variables behind `entriesOpen`, `exitsOpen`, `entriesReq`, `exitsReq` and `target_index_int`; the collision test before 0x62dd40 (§6.10); the ticket sub-modes in detail and `SaySomething` (§6.8); the figure's animation (0x626b98..0x62a300) |
