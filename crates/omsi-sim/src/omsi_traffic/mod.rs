@@ -1,16 +1,20 @@
-//! AI traffic as Omsi.exe runs it (docs/OMSI_TRAFFIC.md): the path network, its crossings
-//! and the reservations of the look ahead. Independent of `ai_traffic` and `traffic`.
+//! AI traffic as Omsi.exe runs it (docs/OMSI_TRAFFIC.md): the path network, its crossings,
+//! the reservations of the look ahead, driving, and random traffic coming and going. Independent of `ai_traffic` and `traffic`.
 
+mod ailist;
 mod bodies;
 mod crossing;
+mod density;
 mod drive;
 mod lanes;
 mod lateral;
 mod look;
+mod near;
 mod network;
 mod path;
 mod place;
 mod rules;
+mod spawn;
 mod speed;
 mod vehicle;
 
@@ -23,8 +27,10 @@ mod network_tests;
 #[cfg(test)]
 mod scenario_tests;
 
+pub use ailist::{AiGroup, AiList, AiType};
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 pub use crossing::{CrossingSpan, calc_crossing};
+pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGroup};
 pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use lanes::{
     LaneRoom, TrackList, decide_change, execute_change, must_leave, neighbour, scheduled_change,
@@ -37,6 +43,7 @@ pub use lateral::{
 pub use look::{
     Koll, LookAhead, LookHooks, LookRequest, NoHooks, PathStep, due_this_frame, street_conditions,
 };
+pub use near::NearTiles;
 pub use network::{Network, ObjectPathSpec, SplinePathSpec, Tile, object_specs, spline_specs};
 pub use path::{
     GroupId, GroupKind, LightLink, Occupancy, PathCrossing, PathGroup, PathId, PathLink,
@@ -44,6 +51,7 @@ pub use path::{
 };
 pub use place::{ActorId, Actors, Driver, PathInfo, PathPos, Pose};
 pub use rules::PathRule;
+pub use spawn::{Frame, MainBody, Traffic, parked_spots, set_new_path};
 pub use speed::{
     Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
     kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,

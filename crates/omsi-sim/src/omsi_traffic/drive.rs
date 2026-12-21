@@ -59,6 +59,12 @@ pub enum Lost {
     WrongWay,
     /// Random traffic that stood 200 s.
     StoodTooLong,
+    /// On a path of a tile that is not near (`CheckPath`, §2.5).
+    OffNearTiles,
+    /// Its path's tile was unloaded (§2.5).
+    TileUnloaded,
+    /// It has no path yet, or `SetNewPath` found none for it (§2.6).
+    Unplaced,
 }
 
 /// The body in the world (§3.10 `GetGlobalPosition`); angles in radians.
@@ -113,6 +119,8 @@ pub struct Vehicle {
     pub visible: bool,
     /// A timetable vehicle's track (part 5).
     pub track: Option<TrackList>,
+    /// Which vehicle of the AI list it is (§2.4).
+    pub model: usize,
     pub pose: BodyPose,
     pub brake_light: bool,
     /// `PAI_lasthorn` (s) and whether the horn went this tick (§3.9).
@@ -290,6 +298,7 @@ impl Vehicle {
             set_soll: 0,
             visible: true,
             track: None,
+            model: 0,
             pose: BodyPose {
                 pos: DVec3::ZERO,
                 heading: 0.0,
@@ -519,7 +528,7 @@ impl Vehicle {
         );
     }
 
-    fn lose(&mut self, net: &mut Network, why: Lost) {
+    pub(super) fn lose(&mut self, net: &mut Network, why: Lost) {
         net.release(self.info.id);
         self.lost = Some(why);
     }
