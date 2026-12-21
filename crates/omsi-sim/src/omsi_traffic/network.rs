@@ -113,6 +113,10 @@ pub struct Network {
     held: HashMap<ActorId, Vec<PathId>>,
     /// `TMap.LHT`: left-hand traffic.
     pub lht: bool,
+    /// `TMap.ignore_truckflags` (§3.11).
+    pub ignore_truckflags: bool,
+    /// `TMap.maxspeed`: the speed limit without a `[rule]` (km/h, §3.2).
+    pub maxspeed: f32,
 }
 
 struct End {
@@ -126,7 +130,10 @@ struct End {
 
 impl Network {
     pub fn new() -> Network {
-        Network::default()
+        Network {
+            maxspeed: 50.0,
+            ..Network::default()
+        }
     }
 
     /// The index of the tile at `coord`, made (loaded and empty) if the network has none.

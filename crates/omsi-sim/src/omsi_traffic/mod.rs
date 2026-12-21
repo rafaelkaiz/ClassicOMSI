@@ -1,19 +1,37 @@
 //! AI traffic as Omsi.exe runs it (docs/OMSI_TRAFFIC.md): the path network, its crossings
 //! and the reservations of the look ahead. Independent of `ai_traffic` and `traffic`.
 
+mod bodies;
 mod crossing;
+mod drive;
+mod lanes;
+mod lateral;
 mod look;
 mod network;
 mod path;
 mod place;
 mod rules;
+mod speed;
+mod vehicle;
 
+#[cfg(test)]
+mod drive_tests;
 #[cfg(test)]
 mod look_tests;
 #[cfg(test)]
 mod network_tests;
 
+pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 pub use crossing::{CrossingSpan, calc_crossing};
+pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, step_all};
+pub use lanes::{
+    LaneRoom, TrackList, decide_change, execute_change, must_leave, neighbour, scheduled_change,
+    switch_path,
+};
+pub use lateral::{
+    Steering, curve_offset, curve_weight, einordnen, held_back, rel_pos_error, steer, target_x,
+    x_left_max, x_right_max,
+};
 pub use look::{
     Koll, LookAhead, LookHooks, LookRequest, NoHooks, PathStep, due_this_frame, street_conditions,
 };
@@ -24,3 +42,9 @@ pub use path::{
 };
 pub use place::{ActorId, Actors, Driver, PathInfo, PathPos, Pose};
 pub use rules::PathRule;
+pub use speed::{
+    Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
+    kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,
+    speed_ratio, stop_rule,
+};
+pub use vehicle::{DelphiRandom, Densities, RuleDensities, VehicleParams, type_fits};

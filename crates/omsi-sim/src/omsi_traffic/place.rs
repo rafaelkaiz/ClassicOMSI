@@ -69,6 +69,35 @@ pub struct PathInfo {
     pub siren: f32,
     /// `getrieben_von_einsatz`: ≥ 0 while an emergency vehicle behind pushes it on.
     pub pushed: f32,
+    /// §3.4: the clock (s) when it was last pushed on; it lapses 2 s later.
+    pub pushed_time: f64,
+    /// `waitmode`: 1 while the AI holds the vehicle still (§3.5).
+    pub waitmode: bool,
+    /// §3.3: −1 keep to the left of the lane, 0 middle, 1 right.
+    pub einordnen: i8,
+    /// §3.7: `nextpathID[5]` and `nextpath[5]`, the choice made at the forks ahead.
+    pub forks: [Option<(PathId, i32)>; 5],
+    /// `Spurwechsel`: −1 to `next_l`, +1 to `next_r`, 0 none (§3.8).
+    pub spurwechsel: i8,
+    /// `SpurwechselTime`: the clock (s) when the lane change was asked for.
+    pub spurwechsel_time: f64,
+    pub spurwechsel_auto: bool,
+    pub no_scheduled_spurwechsel: bool,
+    /// §3.4: room beside (m), lowered only for user vehicles.
+    pub leftfree: f32,
+    pub rightfree: f32,
+    /// §3.1: −1 left of its lane, +1 right of it, in the body's own frame.
+    pub rel_pos_error: i8,
+    pub rowdy_factor: f32,
+    /// §3.5: braking distance at the present speed plus a second.
+    pub normbrakedist: f32,
+    /// `drehpunkt`: the pivot along the body's axis.
+    pub drehpunkt: f32,
+    /// The body's bounding radius (§3.4, crossing paths).
+    pub radius: f32,
+    /// `vehtype`: the path `typ` it drives on; `ai_veh_type`: 0 car, 1 taxi, 2 bus, 3 truck.
+    pub vehtype: u8,
+    pub ai_veh_type: u8,
 }
 
 impl PathInfo {
@@ -97,6 +126,23 @@ impl PathInfo {
             emergency: false,
             siren: 0.0,
             pushed: -1.0,
+            pushed_time: 0.0,
+            waitmode: false,
+            einordnen: 0,
+            forks: [None; 5],
+            spurwechsel: 0,
+            spurwechsel_time: 0.0,
+            spurwechsel_auto: false,
+            no_scheduled_spurwechsel: false,
+            leftfree: 100.0,
+            rightfree: 100.0,
+            rel_pos_error: 0,
+            rowdy_factor: 0.0,
+            normbrakedist: 0.0,
+            drehpunkt: 0.0,
+            radius: 2.3,
+            vehtype: 0,
+            ai_veh_type: 0,
         }
     }
 
