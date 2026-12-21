@@ -38,6 +38,10 @@ mod look_tests;
 #[cfg(test)]
 mod network_tests;
 #[cfg(test)]
+mod passengers_tests;
+#[cfg(test)]
+mod people_tests;
+#[cfg(test)]
 mod scenario_tests;
 #[cfg(test)]
 mod spawn_tests;

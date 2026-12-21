@@ -7,15 +7,15 @@ use super::*;
 
 /// A crossroads object: path `a` runs north and `b` east, 20 m each, crossing in their
 /// middles; a 100 m spline path leads into each (`lead_a`, `lead_b`).
-struct Crossroads {
-    net: Network,
-    lead_a: PathId,
-    a: PathId,
-    lead_b: PathId,
-    b: PathId,
+pub(super) struct Crossroads {
+    pub(super) net: Network,
+    pub(super) lead_a: PathId,
+    pub(super) a: PathId,
+    pub(super) lead_b: PathId,
+    pub(super) b: PathId,
 }
 
-fn crossroads_of(typ_a: u8, typ_b: u8) -> Crossroads {
+pub(super) fn crossroads_of(typ_a: u8, typ_b: u8) -> Crossroads {
     let mut net = Network::new();
     let tile = net.tile((0, 0));
     let lane = |typ| SplinePathSpec {
@@ -66,13 +66,13 @@ const LOOK: LookRequest = LookRequest {
     ped: false,
 };
 
-fn body(net: &Network, id: u32, path: PathId, z: f32) -> PathInfo {
+pub(super) fn body(net: &Network, id: u32, path: PathId, z: f32) -> PathInfo {
     let mut b = PathInfo::new(ActorId(id), Driver::Random, path, z);
     b.place(net);
     b
 }
 
-fn look(net: &mut Network, all: &[PathInfo], me: usize) -> LookAhead {
+pub(super) fn look(net: &mut Network, all: &[PathInfo], me: usize) -> LookAhead {
     street_conditions(net, all, &all[me], &LOOK, &mut NoHooks)
 }
 
