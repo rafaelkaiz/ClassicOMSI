@@ -1255,15 +1255,17 @@ A vehicle on a path (`TPathInfo.path` ≥ 0, AI) is not on the physics the playe
 drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.CalculatePath`
 (0x7df1f8). In order:
 
-1. `CalculateMuePathFixed` (0x7e0810) gives `PAI_MaxMue`; then `CalculatePAI` (§3.5) for the
+1. `CalculateMuePathFixed` (0x7e0810) gives `PAI_MaxMue`: the grip `CalculateMue` (0x7e0368)
+   returns for the present weather (dry, damp, wet, snow, ice) on one fixed surface (code 0x30),
+   whatever the vehicle stands on; that weather table is the player's physics and is not
+   copied here; then `CalculatePAI` (§3.5) for the
    leading part with `PAI` on (else pedals 0 and `AI_Engine` −1).
 2. `CalculatePath_SetRaederFederungSchatten` (0x7dee4c): every axle's two spring deflections and
    `PathVOffset` are set to the vehicle file's `ai_deltaheight` (`TRoadVehicle` +0x510), ground
    contact is set true, and the wheels turn by the speed (`ω = 2 veloc / diameter`). **No wheel
    touches any ground: the body rides at a fixed height over the path.**
 3. **Speed** (0x7df2fb..0x7df622), leading part:
-   - `physical` = the first part's `PAI_Mode` is 1, or `visible_logical` (+0x2dc) *(by its name,
-     the vehicle is where it can be seen)*;
+   - `physical` = the first part's `PAI_Mode` is 1, or `visible_logical` (+0x2dc: on a tile that is being drawn, below);
    - over all parts of the train: `F_drive` += ± `rad_M_ab` × 2 / wheel diameter (the drive
      torque the vehicle's script computed last tick), `F_brake` += `wider_roll` (`TRoadVehicle`
      +0x290) + `bremskraft` + the positive brake forces of every wheel, `m` += `GetGrossMass`;
@@ -1296,7 +1298,7 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
    - the pose: `CalcBoogies` (0x7dd8b0, only for vehicles with `boogies_avl`, rail) or
      **`GetGlobalPosition` (0x714ee8)**: rotation about the vertical by the heading, roll by
      `−atan(cantOffset)` of the path (+0x160), at `pathPos` raised by `PathVOffset`, carried
-     through the path's `CoordSystem` (0x5ab57c: the curve and, *inferred*, its gradient) and
+     through the path's `CoordSystem` (`CircleToNormMat` 0x5ab57c: curve, gradient and cant, below) and
      the path's own place in the world, the object's origin `drehpunkt` behind that point.
      Position and rotation come from the path alone.
 5. Back in 0x7df1f8: `inv_lenkradius = PAI_invLenkR_ist`; accelerations for the view point
@@ -1304,6 +1306,41 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
    odometer and dirt; and, when `physical`, **the vehicle's script runs** (0x5d46d8: sound,
    engine, gearbox, brakes — it turns `throttle` and `bremspedal` into the `rad_M_ab` and brake
    forces of step 3 for the next tick). A vehicle that is not `physical` runs no script.
+
+**Visible** (`visible_logical`, 0x613576..0x6135da, at the end of the move): the model has
+`noDistanceCheck` (`TComplObj` +0xad), or the tile of the vehicle's path has `renderMe`
+(`TMapKachel` +0xd8: it is one of the tiles being drawn; set at 0x6dee50, not traced). A
+trailing part copies the part ahead. The move also sets `tacho` = ±3.6 × `veloc`.
+
+**The path's shape: `TCoordSystem`** (`TPathSegment.CoordSystem` +0x148; fields
+`invstartradius` +0x04, `steigungA/B/C` +0x14.., `neigungStart` +0x20, `neigungD` +0x24,
+`Neigungshalbbreite` +0x28). For a point (x, y, z) of the path (z along it):
+
+- height `h(z) = A z² + B z` (+ `C z³`) (0x5aafd8); gradient `SteigungAtPoint(z) = 2 A z + B`
+  (+ `3 C z²`) (0x5ab084); cant `NeigungAtPoint(z) = neigungStart + z × neigungD` (0x5ab19c),
+  which lowers the point by `clamp(x, ±Neigungshalbbreite) × cant` (0x5ab0e8);
+- `CircleToNorm` (0x5ab260): on a straight path (x, y + h + cant term, z); on a curve the point
+  (x − R, y + h + cant term, 0) turned about the vertical by `z / R` and moved back by R
+  (`R = 1/invstartradius`; the radius does not change along a path here);
+- `CircleToNormMat` (0x5ab57c), used for the pose: the same point, with the rotation of the
+  input turned by the curve's angle `z / R`, pitched by `−atan(SteigungAtPoint(z))` and, while
+  `|x| < Neigungshalbbreite`, rolled by `−atan(NeigungAtPoint(z))`.
+
+So the body takes the path's gradient and cant exactly, at its reference point; nothing is
+measured at the wheels.
+
+**`CalcBoogies` (0x7dd8b0)**, only for vehicles with `boogies_avl` (`TRoadVehicle` +0x588: rail
+vehicles on bogies; summarised). Each of the two bogies (`Boogies` +0x260) has a path position
+of its own, advances by `PAI_MovingDistance` and goes through `CheckPath` by itself, so the two
+can be on different paths; a bogie that runs off the network takes the vehicle off its path.
+On a near tile (`isnearkachel`) each bogie gets a lateral and a vertical offset from the path's
+`rail_enh` (+0x1e4: track irregularities `Gleislage_*` from a noise function, 0x7f1fec, faded at
+the path's ends) and a damped oscillation (`sinuslauf_omega`, `sinuslauf_d`, pulled outward in
+curves by `sinuslauf_ysoll_faktor`). On a drawn tile the body is put on the middle of the two
+bogies, headed along the line between them, rolled by the mean cant at the two, with three
+damped body motions (`wagenkasten_rotZphys`, `_rotXphys`, `_transZphys`) driven by its
+accelerations; else it returns false and `GetGlobalPosition` places the vehicle.
+
 
 `CalculatePathFollowing` (0x7dea08) places a trailing part (the rear of an articulated bus)
 from the part ahead: with `L1` from the leading part's pivot to its coupling and `L2` from the
