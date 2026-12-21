@@ -6,7 +6,7 @@ does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 
 1. Paths and reservations, pedestrians included
 2. Spawning and despawning
-3. Driving, following and lane changes (to come)
+3. Driving, following and lane changes
 4. Lights and signals (to come)
 5. Timetable buses (to come)
 
@@ -260,7 +260,7 @@ when a vehicle leaves the network (0x7d2496, 0x7d6f6d).
 ebp−0x1ad is set at 0x7170a0 and cleared at 0x71a8d9), `d` is the distance from the vehicle's
 front to the start of S (negative on the current path), and `freedist` starts at `maxDist`.
 
-**Lights** (0x717619, block H, and 0x717a85, block K). S is *closed* when `blockiert` is 2, or
+**Lights** (0x717619, block I, and 0x717a85, block L). S is *closed* when `blockiert` is 2, or
 when it is 1, 3 or 4 and either `d` > 0 (the front has not reached the path yet) or the
 vehicle's `veh_type` is 0. A closed path sets the free distance to `d` (less 20 m for a rail
 vehicle's route) and ends the walk, unless the vehicle is an emergency vehicle with its siren
@@ -271,7 +271,7 @@ S's `anforderung` is set (the light is asked for, §1.5).
 **Indicator** (0x71725f). With `setblinker`, a path ahead within 100 m (0x71c530) whose
 `blinker` is positive gives the vehicle that indicator value.
 
-**Crossings and reservations** (block L, 0x717d94..0x7186cd). For each path S ahead:
+**Crossings and reservations** (block N, 0x717d94..0x7186cd). For each path S ahead:
 
 1. *Where the crossing stretch starts*, `entry`: `crossing_min − 2 m` (0x71c448), at least 0;
    when driving against S, `length − crossing_max + 2 m`, at most the length.
@@ -645,8 +645,8 @@ to 1 (0x625a94).
 at forks is chosen as it goes, by `SwitchPath` (0x71ef1c), which the look ahead calls on a copy
 of the `PathInfo` (0x71a694, `real` = false) and which stores the choice per fork ahead in
 `PathInfo.nextpath[0..4]` (+0x58, indexed by the fork counter `weichencounter`); among the
-`next` links it draws one at random (`Random(count)`, 0x71f0f5 / 0x71fad0), with
-`CheckIfAIVehTypeFits` (0x71d7f0) filtering by the paths' rules. The details are part 3.
+`next` links it takes the emptiest path line, drawing at random (`Random(count)`, 0x71f7d3) only when none qualifies, with
+`CheckIfAIVehTypeFits` (0x71d7f0) filtering by the paths' rules (§3.7).
 
 ### 2.5 Taking off: `TProgMan.KillNotNeededCars` (0x6fe85c)
 
@@ -688,7 +688,7 @@ is then `z_F − drehpunkt` past the end: it does not drive on beyond that.
 
 Whether the look ahead slows a car down for the end of the network is part 3. What was seen:
 when `SwitchPath` on the look ahead's copy finds nothing (0x71a6aa), the following speed
-target stays at its 50 m/s default (0x71a8e0..0x71a8f1), so the end itself does not seem to
+target stays at its 50 km/h default (0x71a8e0..0x71a8f1; §3.2), so the end itself does not seem to
 impose a stop *(inferred)*.
 
 **Stuck vehicles** also stop reserving before they are removed: the look ahead at 0x7da373
@@ -736,7 +736,7 @@ ClassicOMSI's population is `crates/omsi-app/src/traffic/population.rs` (`popula
 | When | phase 1 on a tile change; phase 2 per start and group at random gaps of mean 1/(14 m/s × vehicles per m) | as needed to keep the count, out of view |
 | Clearance | phase 2 only: 10 m + radius from the player's and timetable buses, 8 m + radius along the same path from random cars; phase 1 none | `SPAWN_GAP` 14 m, `SPAWN_IN_LINE` 25 m, `spawn_clear` |
 | Vehicle choice | weighted by the counts of the AI list group (`AILists_RandomVeh`); fixed lists draw unused registrations | from the street groups (`street_groups`) |
-| Route | chosen fork by fork as it drives (random among `next`, type filter) | `choose_after` at every fork (part 3) |
+| Route | chosen fork by fork as it drives (emptiest path line among allowed `next`, §3.7) | `choose_after` at every fork (part 3) |
 | Dead end | taken off the frame its pivot passes the end of the last path, in view or not | `car.gone` at the end of its route, removed once it has stood 0.5 s at a lane with no `next` (`at_end`): it drives on past the end first — the Köln cars that tilt off the road |
 | Leaving the area | taken off the moment it is on a path outside the 3 × 3 tiles (not timetable buses or rail) | beyond 1.6 × the radius and out of sight; out-of-range cars go dormant instead |
 | Stuck | standing 200 s (`PAI_Stop`, any reason) → removed at once; stops reserving after 100 s | `GIVE_UP_STOOD` 200 s, never while a light holds it, then removed once out of sight; other rules for jams and phantom waits |
@@ -748,3 +748,460 @@ clearance rules, the path starts of §2.2, the emission interval, the weighted v
 and removal exactly at path = −1 (end of network, off the near tiles, tile unload, 200 s
 standing). Whether to keep any of ClassicOMSI's visibility rules on top (Omsi.exe has none) is
 a decision for the rewrite, not a matter of copying.
+
+## 3. Driving and lane changes
+
+This part covers how an AI road vehicle drives: the target speed, following the vehicle
+ahead, where it keeps across its lane, which way it takes at forks and when it changes lane.
+Most of it is the second half of `GetStreetConditions` (0x716a4c, §1.6) and the vehicle's AI
+tick `TRoadVehicleInst.CalculatePAI` (0x7d9398..0x7dce44).
+
+**Block letters.** The blocks of `GetStreetConditions` are named by the error text of the
+exception handler that *follows* each block (the `jmp 0x407c24` handler right after a block's
+body loads the text at 0x71c3e8..0x71cde4). Counted that way:
+
+| Block | Address | What |
+|---|---|---|
+| G | 0x7171d3..0x7172b8 | indicator from the path ahead (§1.6) |
+| H | 0x717310..0x7175b3 | how far the neighbouring lanes go on (§3.8) |
+| I, L | 0x717619, 0x717a85 | closed paths (lights, §1.6) |
+| N | 0x717d94..0x7186d7 | crossings and reservations (§1.6) |
+| O | 0x71873c..0x718abf | curve offset (§3.3) |
+| P | 0x718b54..0x71a534 | bodies on the path's group (§3.4) |
+| Q, R | 0x71a596..0x71a6ba | end of the path, `SwitchPath` on the copy (§3.7) |
+| S | 0x71a712..0x71a873 | timetable track entries on the copy (part 5) |
+| T | 0x71a8cd..0x71aa3d | speed limit of the next path (§3.2) |
+| U | 0x71aa97..0x71ab1d | end of the network (§3.2) |
+| V | 0x71ab98..0x71ac2b | the player's and timetable buses' bodies (§3.4) |
+| W | 0x71ac85..0x71b01d | scheduled lane change (§3.8) |
+| X | 0x71b077..0x71b0f8 | "this lane is not for me" (§3.8) |
+| Y | 0x71b160..0x71b5be | lane change decision (§3.8) |
+| Z | 0x71b618..0x71b83a | debug text only |
+| AA | 0x71b894..0x71be47 | lane change execution (§3.8) |
+| AB | 0x71bec4..0x71c095 | outputs (§3.3) |
+
+The walk over the paths ahead (§1.6) is the loop 0x7171d3..0x71ab90: it works on a local copy
+`L` of the `TPathInfo` (ebp−0x148) which `SwitchPath` moves on path by path, so
+`L.pathPos.z` is the vehicle's position relative to the path being looked at. It goes on while
+`|L.pathPos.z| − length(S) < maxDist` (0x71ab75), i.e. while the end of the path S is within
+`maxDist` of the vehicle; a closed path (`kolltype` 2, §1.6) ends it.
+
+### 3.1 The objects
+
+**`TPathSollwerte`** (record, size 0x10), the targets the look ahead writes; the vehicle's
+copy is `TMovingMapObjInst.PAI_soll` (+0x414):
+
+| Offset | Field | Meaning |
+|---|---|---|
+| +0x00 | `v` | target speed, **km/h** |
+| +0x04 | `x` | target lateral position on the path (m, x grows to the right, §3.3) |
+| +0x08 | `curve_x_offset` | lateral shift in curves (§3.3) |
+| +0x0c | `ai_stdbrems` | the deceleration the AI plans with (m/s², §3.5) |
+
+**`TPathInfo` fields** of this part (part 1 lists the rest):
+
+| Offset | Field | Meaning |
+|---|---|---|
+| +0x4c | `waitmode` | 1 while `PAI_Stop` (§3.5) |
+| +0x54 | `blinker` | 0 none, 1 *(not seen set by the AI)*, 2 left, 3 right, 4 both *(read as "2 or 4", "3 or 4")* |
+| +0x55 | `einordnen` | −1 keep to the left of the lane, 0 middle, 1 right (§3.3) |
+| +0x58 / +0x6c / +0x94 | `nextpath[5]`, `nextpathSeg`, `nextpathID[5]` | the choice made at up to five forks ahead (§3.7) |
+| +0xc0 | `Spurwechsel` | lane change asked for: −1 left (to `nextL`), +1 right (to `nextR`), 0 none |
+| +0xc4 | `SpurwechselTime` | simulation clock (ms, [0x859ec8]) when it was asked for |
+| +0xc8 | `SpurwechselAuto` | may change lane of its own choosing (§3.8) |
+| +0xc9 | `NoScheduledSpurwechsel` | no scheduled lane change now (§3.8) |
+| +0xcc / +0xd0 | `leftfree` / `rightfree` | room beside (m), reset to 100 by each look ahead (0x71aba7), lowered by the check boxes (§3.6) |
+| +0xd4 | `RelPosError` | −1 if the reference point is left of its lane (x < `startOffsetX` − width/2), +1 if right of it, 0 inside; mirrored when driving against the path (block C, 0x716c7a) |
+| +0xd8 | `rowdy_factor` | the driver's temper (from `rowdy_factor_min/max` of the vehicle file, `TRoadVehicle` +0x514/+0x518) |
+| +0xdc | `eilig` | in a hurry: copied from `einsatzfahrzeug` every tick (0x7d55fb) |
+| +0x104 | `normbrakedist` | braking distance at the present speed (§3.5) |
+| +0x108 | `allowhupen` | horn allowed (§3.9) |
+
+The "left/right" names: `Spurwechsel` < 0 or `RelPosError` > 0 give `blinker` 2, the other
+signs `blinker` 3 (0x716e73); the lane change to `nextL` is `Spurwechsel` −1 (0x71b545) and
+`GetXLeftMax` (x − width) is the target for `blinker` 2 (0x7da501). So x grows to the right,
+`nextL` is the lane to the left and **2 is left, 3 right** (which settles the *(inferred)* of
+§1.6).
+
+**`TPathLine`** (size 0x1c, `TTrafficPathManager` +0x10, index `TPathSegment.pathline`):
+a chain of consecutive paths, with `AIDens`, `AIDensAct` (vehicles on it now), `AIDensRel`
+(+0x10) and `AIDensRelMax`. `CalculatePathLineDensity(n, uvg)` (0x7239cc) sets
+`AIDensRel[uvg] = AIDensAct / (AIDens × act_trafficdensity_road)` (or `_passenger` by path
+type). The forks (§3.7) and lane changes (§3.8) go by it.
+
+**Vehicle fields** (`TVehicleInst`, `TRoadVehicleInst`; the `TPathInfo` is at +0x2e0):
+`PAI_Mode` +0x625, `PAI_Timer` +0x628, `PAI_soll` +0x414, `tacho` +0x424 (km/h),
+`throttle` +0x5dc, `bremspedal` +0x5e0, `PAI_hdg_soll/ist` +0x3f8/+0x3fc,
+`PAI_invLenkR_ist/soll` +0x40c/+0x860, `PAI_x_diff` +0x864, `PAI_MaxMue` +0x868,
+`PAI_lasthorn` +0x86c, `PAI_waittime` +0x870, `PAI_Stop` +0x85c, `freedist` +0x880,
+`kolltype` +0x884. From the vehicle file (`TRoadVehicle`, +0x710): `AI_brake_A_std` +0x520,
+`AI_brake_A_rowvar` +0x524, `AI_brake_mueExploit` +0x528, `AI_brake_final` +0x52c,
+`AI_brake_stoppointoffset` +0x530, `vehtype` +0x534, `inv_min_radius` +0x50c.
+
+### 3.2 The target speed
+
+**Path limit: `TPathSegment.GetMaxSpeed(_kurven_a_max, ignore_speed_limits)` (0x712010)**,
+km/h:
+
+1. Base: path `typ` 2 → 160; `typ` 3 → 360; else with `ignore_speed_limits` → 200; else the
+   map's `TMap.maxspeed` (+0x1b0).
+2. Unless `ignore_speed_limits`: if the path's first `[rule]` is a `TPathRule_Road`
+   (class at [0x5a58e4]) with `speedlimit` (+0x10) > 0, its `speedlimit_value` (+0x14)
+   replaces the base.
+3. Curve: `sqrt(_kurven_a_max) × v_phys_max_factor` (+0x198) if lower. `v_phys_max_factor`
+   is set in `PathSegmentPostCalc` (0x72245a..0x722585): `3.6 × sqrt(|radius|)` from the
+   helper spline's curvature, 10000 for a straight path. So the curve limit is
+   `3.6 × sqrt(a × r)` km/h, the speed with lateral acceleration `a`.
+4. `v_temp_max` (+0x19c), if > 0 and lower *(where it is set was not traced)*.
+
+`ignore_speed_limits` is passed for an emergency vehicle (`einsatzfahrzeug`) or one pushed on
+by it (`getrieben_von_einsatz` ≥ 0) (0x7170ad, 0x71a8f3).
+
+**In the look ahead.**
+
+- Current path (block E, 0x7170dd): `v = GetMaxSpeed(S) × 1.1 × (1 + 0.2 × rowdy_factor)`.
+  So AI vehicles plan 10 % above the limit, up to 30 % for the rowdiest.
+- Every further path S (block T, 0x71a8e0..0x71aa31): `v_S` the same way; when S's start is
+  ahead (`d` > 0), `v = min(v, 3.6 × sqrt((v_S/3.6)² + 2 × ai_stdbrems × d))` (a braking curve
+  down to `v_S` at its start); when it is not, `v = min(v, v_S)`.
+- **End of the network** (block U, 0x71aaa3): when `SwitchPath` finds no next path, `v_S` is
+  **50 km/h** (0x71a8e0, the default when S is nil): the vehicle slows to 50 km/h at the
+  end, no more. The free distance is *not* set to the end ("keine Folgespline", 0x71cb28):
+  if the end is ahead and nearer than the free distance, only `kolltype` becomes 0. The
+  vehicle drives off the end and is removed there (§2.5).
+
+`_kurven_a_max` is 1.5 m/s² for the standing look ahead (0x7d9ae6) and
+`min(0.3 × 9.81 × PAI_MaxMue, 1.5)` for the driving one (0x7da2c3, 2.943 × μ); 1.5 for the
+call at 0x7e5d58.
+
+### 3.3 Where it keeps across the lane
+
+**Curve offset** (block O, 0x71873c, road vehicles, not rail). For each path S of the walk,
+with `r` the signed radius of S (driving direction included; 0 for a straight path), only
+curves to one side count: right-hand traffic keeps `r ≥ 0`, left-hand traffic `r ≤ 0`
+(`TMap.LHT`). With the lever `L = 1.5 × z_F` (front of the body):
+
+    offset(S) = sign(r) × (sqrt(r² + L²) − |r|)
+    weight(S) = (a − b) × (1 − (a + b)/2),  a = min(dist to end of S / L, 1), b = the same for the previous path
+    curve_x_offset += weight(S) × offset(S)
+
+`weight` is the integral of `1 − u` over the part of S within `L` ahead: the curves just in
+front count most. `sqrt(r² + L²) − r` is how far the front corner at `L` swings out on the
+radius; the vehicle shifts by about that toward one side in curves to one side
+*(the physical meaning is inferred)*.
+
+**Lane edges: `GetXLeftMax` (0x71ce00) / `GetXRightMax` (0x71cf2c).** The leftmost (rightmost)
+position of the reference point that keeps the body 0.2 m inside the lane:
+`startOffsetX − width/2 − x_L + 0.2` (mirrored when driving against the path). When the
+body is too wide for that (half the lane < 0.2 m + the body's half), the lane centre.
+
+**`einordnen`** (block AB, 0x71bf39). The bodies check (§3.4) keeps four free distances: at the
+present x (`freedist`), at the lane centre, at `GetXLeftMax` and at `GetXRightMax`. Then:
+centre freer than present → 0; else left max freer → −1; else right max freer → +1; else 0.
+
+**The target x** (`CalculatePAI` 0x7da4c6..0x7da596): `blinker` 2 → `GetXLeftMax`; 3 →
+`GetXRightMax`; else `einordnen` −1/+1 → left/right max; else the lane centre
+(`startOffsetX`); then `+ curve_x_offset`. So a vehicle with its indicator on keeps to that
+edge of its lane, and **a vehicle blocked ahead moves to the side of its own lane where it
+sees further**, never beyond the lane's edge (less 0.2 m).
+
+**Outputs** (block AB): `kolltype`, `blinker` (with `setblinker`), the `nextpath*` choices made
+on the copy (§3.7), `freedist` and `einordnen` are written back to the vehicle.
+
+### 3.4 Bodies ahead (block P)
+
+For each path S of the walk, every `TPathBelegung` B of S's group (§1.5) with a live
+`PathInfo` on a valid path is looked at. Which:
+
+- **Spline group** (`platztest` 1) seen for the first time in this walk: all bodies, on any
+  lane of the spline. The group is then remembered (ebp−0x1ac, 0x71a5a2), so a second path of
+  the same spline only sees bodies on the vehicle's own path.
+- **Object group**: bodies on the same path as `L`; bodies on paths that cross S go to the
+  crossing check below.
+
+**Lateral overlap at four positions** (0x718ece..0x71912a). For x = present position,
+`GetXLeftMax`, `GetXRightMax` and the lane centre (`startOffsetX`), "B is in the way" when
+B's `xmin..xmax` overlaps the vehicle's `x + x_L .. x + x_R` (mirrored when driving against the
+path) and B is not the vehicle itself. Widening: when B goes the same way at less than
+20 km/h difference and is changing lane or off its lane (`Spurwechsel` ≠ 0 or `RelPosError` ≠
+0, or it is the player), its box is widened by its own width toward its indicator (2 or 4
+left, 3 or 4 right); the vehicle's own box is widened likewise toward its own lane change. A
+vehicle that changes lane thus fills both lanes for the others, and the vehicle sees what is
+in the lane it is moving into.
+
+**Beside the vehicle** (0x719426..0x71989e). If B's span along the path, widened by `z_F` at
+both ends, contains the vehicle's position (side by side or overlapping):
+
+- in the way at the present x → **"Kollision"**: `freedist` = 0, `kolltype` 1 (and the left,
+  right and centre free distances 0 where B is in the way there); the centre one is in fact
+  set when B is in the way at the *right* edge, which is tested twice (0x719709, a slip in
+  Omsi.exe);
+- otherwise (B beside, in the way only at another of the four positions): the flag "nothing
+  beside" (ebp−0x1db, used by lane changes, §3.8) is cleared, and the target speed becomes
+  `max(min(v, max(B.veloc − 10, 5)), (1 − dt × ai_stdbrems/1000) × veloc)` (0x719734..0x719893;
+  `v` is in km/h, `veloc` in m/s: the units are mixed as read). A vehicle alongside the space
+  it might use slows it a little, no faster than its planned deceleration.
+
+**Ahead on the lane** (0x7198a3..0x719e89). The gap is from the vehicle's front to B's rear
+(`B.zmin − z − z_F`, mirrored against the path). For an oncoming B (driving the other way) the
+gap is cut by B's length. The gap is then scaled by the closing factor
+`TTrafficPathManager` 0x7156e0 (below) and compared with the free distance:
+
+- gap > 0 and B in the way at the present x: `freedist` = gap, `kolltype` 1 (following).
+  The other three free distances are set to the gap where B is in the way there; the left one
+  also when B is not indicating right (3), the right one when B is not indicating left (2):
+  a vehicle ahead blocks moving round it on a side unless it is itself moving away from that
+  side.
+- −1 < gap ≤ 0 (overlapping already) → **"Parallel … Blockade!"**: `freedist` = −1, and
+  `kolltype` 1 if B's ID is lower than the vehicle's, else 0.
+
+**Closing factor `0x7156e0(myrev, otherrev, v_other, v_me)`.** With `s` = +1 for the same
+direction, −1 against: `closing = v_me − s × v_other`; `f = v_me / closing`, at most 10
+(when `closing ≤ 0.1 × v_me`); below 5 m/s of either speed `f` is blended toward 1
+(`f := (1 − v/5) + (v/5) × f`, first for `v_me`, then for `v_other`); `f` = 1 when either
+stands. The effective gap `gap × f` is the distance the vehicle covers before it catches B
+up: a vehicle ahead going nearly as fast is as good as far away; an oncoming one counts
+nearer.
+
+**Bodies on crossing paths** (0x719e8e..0x71a52a). For a body on a path that crosses S
+(`GetCrossing`) and is itself in the crossing stretch (`on_crossing`), not the vehicle
+itself: from both world matrices the relative position (`D3DX` calls). The gap is the
+distance minus B's `radius`, the vehicle's `drehpunkt` and its `z_F`. It is skipped when the
+vehicle is ahead of B in B's frame, or when B lies beyond the vehicle's left side + B's
+radius + 0.5 m (right side) and the vehicle is not indicating left (right). The gap is scaled
+by `0x7156e0` with B's speed toward the vehicle. If B is ahead (z > 0 in the vehicle's frame):
+`freedist` = gap and the others at most that, `kolltype` 1. If B is not ahead, the gap is < 0,
+B's ID is lower and they move toward each other: `freedist` = −1, `kolltype` 0.
+
+**Emergency vehicles push on** (0x719b84, 0x71a291). When an emergency vehicle is within
+50 m behind B, B's `getrieben_von_einsatz` = the gap and its time = now; a vehicle that is
+itself pushed passes it on to B within 30 m (`getrieben_von_einsatz` + gap), and sets its own
+`martinshorn` to 1. The pushed state lapses 2 s after its time (0x7d55c0). A pushed vehicle
+ignores speed limits (§3.2) and the right of way (§1.6) *(how it makes room was not
+traced)*.
+
+**The player's bus and timetable buses** (block V, 0x71ab98). After the walk, every vehicle
+of the main list [0x858d28] goes through 0x7157e0 with pointers to the four free distances and
+`kolltype`. It tests oriented boxes (`TD3DOBB`, 0x569fb4/0x56a0d8) built from the vehicle's
+dimensions, widened toward its indicator, and uses the same closing factor at its end
+(0x716655) *(not read in full)*.
+
+**Pedestrians** (`ped`): only bodies going their own way (0x719abc), and on crossing paths
+only bodies they are behind (normalised z < −0.5, 0x71a14c).
+
+### 3.5 From free distance to pedals
+
+**`ai_stdbrems`** (0x7d952a..0x7d978d), the planned deceleration, with `t = |tacho|/20 + 1`
+(km/h):
+
+- `eilig` (emergency): `min(9.81 × μ, min(t, 3) × AI_brake_A_std)`;
+- else, `r = max(rowdy_factor, 0)`:
+  `min(9.81 × μ × (AI_brake_mueExploit + (1 − AI_brake_mueExploit) × r), min(t, 1 + rowdy_factor × AI_brake_A_rowvar) × AI_brake_A_std)`.
+
+So the planned braking grows with speed, from `AI_brake_A_std` at a standstill.
+
+`normbrakedist = (tacho/3.6)² / ai_stdbrems + tacho/3.6` (0x7da277): braking distance plus a
+second.
+
+**Speed from the free distance** (driving mode, 0x7da3c8):
+
+    v = min(v, 3.6 × sqrt(max(freedist − 1, 0) × ai_stdbrems))
+
+(`v² = d × a`, not `2 d a`: it aims to stop 1 m short with half its planned deceleration).
+With `kolltype` 0 the target is at least 5 km/h (0x7da47e): a vehicle that has the right to
+be where it overlaps creeps on.
+
+**Stop** (0x7db6f9): `PAI_Stop` = 1 (and `waitmode` 1) when `freedist` < 2 m and `kolltype` ≥ 1,
+or the target is < 1.5 km/h; it is cleared when `freedist` > 3 m and the target > 4 km/h.
+While stopped: throttle 0, brake `AI_brake_final`, and for random traffic `PAI_waittime`
+counts up (100 s: no more reservations, 200 s: removed, §2.5).
+
+**Pedals** (0x7db8ce..0x7dc5a7, summarised; not every constant traced). AI vehicles drive the
+same physics as the player (`throttle`, `bremspedal`, `tacho`). The controller works on
+`q = tacho / v`: it brakes when `q` > 1.05 (pedal ∝ `2 (q − 1.05)`), and moves the throttle
+by the frame time toward a value set by `q` and `0.15 × rowdy_factor + 1` / 0.85. While the
+target x is more than 0.5 m away and limited by `leftfree`/`rightfree`, `q` is held at least
+0.9 (below 2 m/s) or 1.1: it slows while it cannot move across (0x7dbb54..0x7dc0d9).
+
+**Steering** (0x7dc0dc..0x7dcb18, summarised). `PAI_x_diff = x − pathPos.x` plus a term of
+the heading (`sin(hdg_ist)` × a length of the vehicle, `TRoadVehicle` +0xe8); a target
+heading from it and the speed, a target steering curvature `PAI_invLenkR_soll` limited by
+80° (0x7dc758), and the heading integrated from (steering − path curvature) × speed × frame
+time. The vehicle is not moved sideways directly: it steers.
+
+**Light and horn.** Brake light when `bremspedal` > 0.05; lights on when the ambient light
+[0x859448]+0xb0 < 0.75. The horn: §3.9.
+
+### 3.6 Modes and the callers
+
+`CalculatePAI` switches on `PAI_Mode` (+0x625, 0x7d9a3f):
+
+| Mode | What | Look ahead |
+|---|---|---|
+| 0 | off: target speed 0, x = `GetXRightMax`, `AI_Engine` −1 | none |
+| 1 | standing (timetable bus at a terminus or stop, engine on/off by the timetable; part 5) | 0x7d9b08: `maxDist`, `setblinker`, `reservepaths`, `_kurven_a_max` 1.5, no `realCheck`; then the target speed is set to 0 |
+| 2 | driving | 0x7da373: `maxDist`, `setblinker`, `reservepaths` while `PAI_waittime` < 100 s, `_kurven_a_max` as in §3.2, `realCheck` |
+
+`maxDist` (0x7d97c5) by `vehtype`: 0 → 500 m, 1 → 20 m, 2 → 1500 m, 3 → 5000 m; an
+emergency vehicle (`einsatzfahrzeug`, `TPathInfo` +0xdd = vehicle +0x3bd) 1000 m.
+
+`CalcAICheckBoxes` (0x7dd31c) runs before the driving look ahead; it builds `AI_OBB_Large`
+/ `AI_OBB_Small` and gives `leftfree`/`rightfree` *(inferred from the fields and their use at
+0x7dbb54; not read)*.
+
+The third caller, 0x7e5d58, is in `TRoadVehicleInst.CalculateFree` (0x7e2860): 500 m, no
+`kolltype`, no indicator, `reservepaths` = not `AI_Lichthupe` (+0x651), 1.5 m/s², after
+setting `blinker` 3 or 1 by a comparison not traced *(what vehicle state it serves was not
+traced)*.
+
+**Random traffic is looked at every eighth frame** (the throttle of §1.6): its targets,
+lane change decisions and executions only change on those frames.
+
+### 3.7 The way at forks: `SwitchPath` (0x71ef1c)
+
+The look ahead moves its copy on with `SwitchPath(L, next, nil, real = false, &counter, …)`
+(block R, 0x71a694) and writes the choices back (block AB), so the fork ahead is decided as
+soon as it comes within `maxDist`, and kept: `nextpathID[k]` holds the fork's path and
+`nextpath[k]` the chosen link, for the `k`-th fork ahead (`weichencounter`, at most five).
+When the vehicle reaches the fork (`CheckPath`, `real` = true) the remembered choice is
+taken if the path matches (0x71f169..0x71f236). Otherwise, among the path's `next` (or
+`previous`) links:
+
+| `veh_type` | Choice |
+|---|---|
+| 0 (player) | the link whose `blinker` matches the player's indicator (a link with `blinker` ≤ 1 for an indicator ≤ 1), else the first with `blinker` 0 (0x71f511..0x71f665) |
+| 1 (timetable) | the link that is the next entry of its track or station link (part 5); none → no choice (0x71f23b..0x71f50c) |
+| 2 (random) | among the links with `AIDens[uvg]` > 0 that `CheckIfAIVehTypeFits`, **the one whose path line has the lowest `AIDensRel[uvg]`** (0x71f66a..0x71f7f1); only if none qualifies, a random link (`Random(count)`, 0x71f7d3) |
+
+Rail paths with a switch (`switchdir`, object +0x260) follow the switch position instead
+(0x71f019..0x71f148). A vehicle only ever chooses among the links of the path it is on:
+**nothing makes it change lane to reach a turn**. It goes where its lane leads, and changes
+lane only for the reasons of §3.8.
+
+### 3.8 Lane changes
+
+**How far the neighbouring lanes go** (block H, 0x717310..0x7175a2, road vehicles, not
+pedestrians). Walking the paths ahead, `distL` and `distR` are the distance from the front
+to the start of the first path S where, on that side, there is no usable lane: `S.nextL`
+(`nextR`) has no tile (`kachel` ≤ 0), does not fit the vehicle type, or has
+`AIDens[uvg]` ≤ 0 (mirrored when driving against the path). **An object path ends both
+sides** (only spline paths have `nextL`/`nextR`, §1.3), so neither distance reaches beyond the
+next junction object.
+
+**"This lane is not for me"** (block X, 0x71b083): random traffic (`veh_type` 2) not changing
+lane whose current path has `AIDens[uvg]` ≤ 0 or does not fit its type must leave
+(`mustLeave`). (A second flag, ebp−0x1f8, is ORed in but only ever written 0.)
+
+**The decision** (block Y, 0x71b1a3..0x71b5ae), road vehicles, when
+
+- `mustLeave`, or `SpurwechselAuto` and no change asked for and more than **30 s** since the
+  last one (`SpurwechselTime`), and
+- `distL` > 20 m or `distR` > 20 m:
+
+with `D` and `R` the path line's `AIDensRel[uvg]` and the path's `AIDensRel[uvg]` here, and
+`DL`, `RL` (`DR`, `RR`) the same for the neighbour on that side (1000 if there is none; `2 D`,
+`2 R` if that side is ≤ 20 m long):
+
+- if `DL < DR`: change left (`Spurwechsel` = −1, `SpurwechselTime` = now) when
+  (`DL < D/2` and `RL < R`) or `mustLeave`;
+- else: change right (+1) when (`DR < D/2` and `RR < R`) or `mustLeave`.
+
+So a vehicle changes lane of its own accord only to a lane whose line is less than half as
+full (relative to its expected density) and whose present path is emptier, at most every 30 s.
+Neither the speed of the vehicle ahead nor a blocked lane enters the decision.
+`SpurwechselAuto` is set for every vehicle made with `AIRoadVehicle` (random traffic,
+`MakeVehicle` 0x70b681); timetable buses do not have it, and `mustLeave` is for random traffic
+only.
+
+**The execution** (block AA, 0x71b8a0..0x71be38). With `Spurwechsel` −1 and `distL` > 1 m (+1
+and `distR` mirrored):
+
+- if less than **1 s** has passed since the decision, or the bodies check saw something
+  beside (§3.4): wait. The free distance and the three others are capped at `distL − 5 m`:
+  the vehicle stops 5 m before the target lane ends rather than miss it.
+- otherwise: the old path line's `AIDensAct[uvg]` −1, the new one's +1 (both recomputed),
+  `PathInfo.path` becomes `nextL` (`nextR` when driving against the path), and `Spurwechsel`
+  goes back to 0.
+
+The change is a switch of path in one look ahead. The body is then off its new lane:
+`RelPosError` gives the indicator (§3.1), the target x is the near edge of the new lane
+(`GetXLeftMax`/`GetXRightMax`, §3.3), and the vehicle steers over (§3.5) until its
+reference point is inside the lane, then to the centre. There is no fixed duration: it
+lasts as long as the steering takes, from a 1 s wait after the decision. What is checked:
+the target lane exists for more than 20 m (decision) / 1 m (execution), and nothing is beside
+(bodies at the vehicle's position laterally in the way at one of the four positions, §3.4).
+Vehicles ahead or behind in the target lane are not checked, other than through the
+widened boxes in the next look aheads.
+
+**Scheduled lane change** (block W, 0x71ac91..0x71b013), timetable buses (`veh_type` 1, not
+rail) with a track or station link and not `NoScheduledSpurwechsel`: if the next entry of the
+track list (`trackEntry + 1`) is the current path's `nextL` or `nextR`, the path becomes that
+lane at once and `trackEntry` moves on. No check of anything beside, no wait.
+`NoScheduledSpurwechsel` is set when the bus is already on the path of its next stop
+(0x7d9437..0x7d9518). So **a timetable bus changes lane exactly where its track list steps to
+the neighbouring lane, and nowhere else.**
+
+### 3.9 Overtaking, stopped vehicles, horn
+
+- **Overtaking.** There is none as such. `overtaking_prohib` / `TPRIOvertake`
+  (`TPathRule_Road.overtakingprohib` +0x18) is read from the files and set by `SetRule`, but no
+  reader was found in the traffic code (searched: every `+0x1c8` rules access followed by
+  `+0x18`) *(inferred: it has no effect on the AI)*.
+- **Behind a stopped vehicle** (a bus at a stop): the vehicle brakes to stop 1 m behind it
+  (§3.5), moves to the side of its own lane that sees further (`einordnen`, §3.3) and passes
+  only if both fit in the lane (0.2 m margin). It does not go round through another lane:
+  the lane change decision ignores blockages. A random car may change lane later by the
+  density rule if the queue fills its own line (*inferred* from the rule), and stops reserving
+  after 100 s and is removed after 200 s (§2.5). A timetable bus behind another waits.
+- **Horn** (0x7db618..0x7db690): `ev_AI_Horn` when `tacho` > 10 km/h, `freedist /
+  normbrakedist` < 0.3, more than 1 s since `PAI_lasthorn`, and `allowhupen`. `allowhupen` is
+  cleared at the start of every look ahead (0x716c03) and no write of 1 was found
+  (searched `+0x108` and vehicle `+0x3e8`): **the AI never honks** in this build.
+- **Patience.** None beyond `PAI_waittime` (§2.5).
+
+### 3.10 The body on the path
+
+AI road vehicles are positioned by `TRoadVehicleInst.CalculatePath` (0x7df1f8),
+`CalculatePathFollowing` (0x7dea08) and `CalculatePath_SetRaederFederungSchatten` (0x7dee4c,
+"wheels, suspension, shadow"), and the pivot is projected on the path by `GetPosRelPath`
+(§2.5). They were not read for this part *(the names say the wheels and suspension are set
+from the path, not from a ground collision; to be checked)*.
+
+### 3.11 Corrections to parts 1 and 2
+
+- The block letters in §1.6 were one too early: the light checks are blocks I and L, the
+  crossing block is N (table above).
+- §2.4/§2.5: a random vehicle's fork is not drawn at random but goes to the emptiest path
+  line (§3.7); and the default following speed at the end of the network is 50 **km/h**, not
+  50 m/s (§3.2).
+
+### 3.12 Where ClassicOMSI differs
+
+ClassicOMSI's driving is `crates/omsi-sim/src/traffic/ai_state.rs` (speed, `choose_after`,
+`start_change`), `crates/omsi-sim/src/ai_traffic/lateral.rs` (every sideways move) and
+`horn.rs`.
+
+| Topic | Omsi.exe | ClassicOMSI |
+|---|---|---|
+| Speed control | pedals on the vehicle physics, `q = tacho / v`, brake above 1.05 | kinematic IDM/ACC acceleration (`interaction`, `MAX_BRAKE`) |
+| Target speed | path limit × 1.1 × (1 + 0.2 rowdy); braking curves with `ai_stdbrems` to each next path's limit | limits and bends with a deceleration of its own (`BEND_DECEL`) |
+| Curves | `3.6 sqrt(a r)`, `a = min(0.3 g μ, 1.5)` | `lat_accel` 2.8 m/s² |
+| Following | free distance to the rear of the body ahead × closing factor; `v = 3.6 sqrt((d − 1) a)`; stop 1 m short | IDM gap and headway (`min_gap`, `headway`) |
+| End of the network | eases to 50 km/h, drives off the end | stops at the end (`at_end`, part 2) |
+| Forks (random traffic) | emptiest path line among allowed links, chosen up to `maxDist` ahead | random among allowed lanes (`choose_after`) |
+| Lane choice for a turn | none: a vehicle goes where its lane leads | moves into the turn lane within 150 m (`TURN_LANE_LOOK`), route lane moves (`CHANGE_ROOM`, `LATE_CHANGE_AFTER`) |
+| Own lane changes | only by line density (target < half as full, path emptier), every ≥ 30 s; forced when the lane is closed to it | wishes (`WISH_HOLD`, `NO_SWING_BACK`), overtaking slow leaders |
+| Executing a change | 1 s wait and nothing beside, then a path switch; the steering carries it over | a timed move, 2–3.5 s and ≥ 12 m (`start_change`) |
+| Timetable buses | only scheduled changes where the track list steps to `nextL`/`nextR`, at once | the service's stop logic (`bus_service`) and the same lateral planner |
+| Behind a standing vehicle | waits; shifts inside its own lane only | goes round on the lane beside or the other half of the road (`lateral.rs`) |
+| Overtaking | none; `overtaking_prohib` unused | overtaking and keeping to its side |
+| Horn | dead (`allowhupen` never set) | sharp stops ahead and patience honks (`horn.rs`) — invented |
+| Emergency vehicles | push the vehicles ahead within 50 m / 30 m, which then ignore limits and right of way | `emergency.rs` (`WARN_GAP` 50 m), not compared in detail |
+
+The rewrite should take over §3.2–§3.8 as they are: the speed targets and braking curves,
+the bodies check with its four lateral positions and closing factor, the stop rules, the
+fork choice by path line density, and lane changes only by the density rule, the closed-lane
+rule and the timetable's scheduled changes. The late lane changes seen on several maps and the
+bus queues at Rathaus Spandau are therefore not Omsi.exe's behaviour to reproduce in the
+form ClassicOMSI has it: in Omsi.exe nothing prepares a turn, and a timetable bus leaves its
+lane exactly where its track list says *(the Spandau track lists were not checked)*.
