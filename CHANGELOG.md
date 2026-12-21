@@ -58,6 +58,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Pedestrians are spread as in OMSI 2**: they stood close round the player, several to a path. Up to half of the
   people now walk all over the player's tile and the eight round it: each path draws them by its density in the map and
   takes as many as that and the hour give, and nobody appears on a crossing.
+- **A bus waiting for its next trip no longer holds the stop**: a timetable bus whose trip ended at a stop stood there
+  for its next trip, and the buses of the other lines stood in a line behind it, unable to reach the stop (Rathaus
+  Spandau, five minutes). Once others have stood behind it for 25 s it goes, as a car at the end of the road does.
 - **The AI's buses pull right up to the kerb, as in OMSI 2**: they never left their lane at a stop, so where the stop has
   a bay beside it (the Altstädter Ring at Rathaus Spandau) they stood metres away and the passengers boarded from the road.
 - **The AI's buses get into the lane their route needs, as in OMSI 2**: a bus that had to move over beside a queue waited

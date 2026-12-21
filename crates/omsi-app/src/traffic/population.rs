@@ -380,14 +380,22 @@ impl Traffic {
                 // a timetable bus standing for minutes away from its stops and lights is in a
                 // jam that does not clear: it goes once nobody sees it, as one at the edge
                 // (kept for good, the jam behind it never cleared)
+                // (one waiting out its layover at the stop where its trip ended goes too, in
+                // view, once others stand behind it: at Rathaus Spandau the buses of the next
+                // lines stood in a line behind it for five minutes)
                 c.is_bus()
-                    && stuck_in_jam(
+                    && (stuck_in_jam(
                         c.stopped,
                         c.at_station(),
                         c.light_hold,
                         c.trip_done(),
                         || from_eye > 40.0 || self.out_of_sight(world, c, r),
-                    )
+                    ) || layover_in_the_way(
+                        c.trip_done(),
+                        c.stopped,
+                        queued.contains(&c.id),
+                        from_eye,
+                    ))
             } else if at_end
                 && (!c.is_bus()
                     || self.out_of_sight(world, c, r)
@@ -1064,9 +1072,27 @@ fn stuck_in_jam(
     stopped > 240.0 && !at_station && !light_hold && !trip_done && unseen()
 }
 
+/// A timetable bus waiting out its layover where its trip ended (`trip_done`), standing for
+/// `stopped` s with others standing behind it (`queued`): it goes, in view too, unless the
+/// viewer is right beside it (`from_eye`, m), as a car at the end of the network does.
+fn layover_in_the_way(trip_done: bool, stopped: f32, queued: bool, from_eye: f64) -> bool {
+    trip_done && queued && stopped > 25.0 && from_eye > 25.0
+}
+
 #[cfg(test)]
 mod stuck_bus_tests {
-    use super::stuck_in_jam;
+    use super::{layover_in_the_way, stuck_in_jam};
+
+    /// A bus on its layover with others standing behind it goes after 25 s, not before, not
+    /// with nobody behind it, and not with the viewer right beside it.
+    #[test]
+    fn a_bus_on_layover_with_a_queue_behind_it_goes() {
+        assert!(layover_in_the_way(true, 30.0, true, 60.0));
+        assert!(!layover_in_the_way(true, 20.0, true, 60.0));
+        assert!(!layover_in_the_way(true, 300.0, false, 60.0));
+        assert!(!layover_in_the_way(true, 300.0, true, 10.0));
+        assert!(!layover_in_the_way(false, 300.0, true, 60.0));
+    }
 
     /// A bus held in `TripDone` for its next trip past 240 s, with the camera far off, stays.
     #[test]
