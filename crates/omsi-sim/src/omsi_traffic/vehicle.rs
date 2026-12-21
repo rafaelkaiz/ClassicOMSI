@@ -31,6 +31,11 @@ pub struct VehicleParams {
     pub ai_brake_a_rowvar: f32,
     pub ai_brake_mue_exploit: f32,
     pub ai_brake_final: f32,
+    /// `AI_brake_stoppointoffset`: added to the distance to a stop (§5.6).
+    pub ai_brake_stoppointoffset: f32,
+    /// §5.6: how far the body's middle stands inside the stop's line plus 0.3 m (the file's
+    /// value at +0xcc, taken as half the body's width).
+    pub stop_inset: f32,
     /// Stand-ins for the vehicle's script (§3.10): the acceleration of full throttle, the
     /// deceleration of a full brake pedal and the rolling resistance (m/s²).
     pub accel_max: f32,
@@ -59,6 +64,8 @@ impl VehicleParams {
             ai_brake_a_rowvar: 0.5,
             ai_brake_mue_exploit: 0.5,
             ai_brake_final: 0.3,
+            ai_brake_stoppointoffset: 0.0,
+            stop_inset: 1.0,
             accel_max: 2.5,
             brake_max: 8.0,
             roll: 0.1,

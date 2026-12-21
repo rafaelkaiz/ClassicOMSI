@@ -116,9 +116,11 @@ pub struct Steering {
     pub inv_lenk_r_soll: f32,
     pub inv_lenk_r_ist: f32,
     pub x_diff: f32,
+    /// `PAI_approaching_busstop` (§5.6): steps 2, 5 and 7 differ.
+    pub approaching_busstop: bool,
 }
 
-/// §3.5 steering (0x7dc0dc..0x7dcb18), steps 2 to 8 without the bus stop approach.
+/// §3.5 steering (0x7dc0dc..0x7dcb18), steps 2 to 8.
 /// `v` is the target speed and `tacho` the present one (km/h), `veloc` m/s.
 #[allow(clippy::too_many_arguments)]
 pub fn steer(
@@ -133,7 +135,10 @@ pub fn steer(
 ) {
     let s = if me.reverse { -1.0 } else { 1.0 };
     let x = me.path_pos.x;
-    st.x_diff = (soll_x - x) - s * st.hdg_ist.to_radians().sin() * p.z_f;
+    st.x_diff = soll_x - x;
+    if !st.approaching_busstop {
+        st.x_diff -= s * st.hdg_ist.to_radians().sin() * p.z_f;
+    }
     st.hdg_soll = st.x_diff.signum()
         * s
         * (20.0 * st.x_diff.abs())
@@ -144,7 +149,11 @@ pub fn steer(
         return;
     }
     let d = (st.hdg_soll - st.hdg_ist).clamp(-80.0, 80.0);
-    let big_v = tacho.abs().max(v);
+    let big_v = if st.approaching_busstop {
+        tacho.abs()
+    } else {
+        tacho.abs().max(v)
+    };
     let k = if big_v == 0.0 {
         p.inv_min_radius
     } else {
@@ -155,5 +164,8 @@ pub fn steer(
     let curvature = if r == 0.0 { 0.0 } else { s / (r - x) };
     st.inv_lenk_r_soll += curvature;
     st.inv_lenk_r_ist = st.inv_lenk_r_soll;
+    if st.approaching_busstop && st.hdg_ist.abs() > 10.0 && d.abs() > 10.0 && st.hdg_ist * d < 0.0 {
+        st.hdg_ist = st.hdg_soll;
+    }
     st.hdg_ist += (st.inv_lenk_r_ist - curvature) * me.veloc * dt * 180.0 / std::f32::consts::PI;
 }

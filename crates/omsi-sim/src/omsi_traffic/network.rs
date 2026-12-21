@@ -168,6 +168,28 @@ impl Network {
         }
     }
 
+    /// The tile at `coord`, if the network has it.
+    pub fn tile_at(&self, coord: (i32, i32)) -> Option<u32> {
+        self.by_coord.get(&coord).copied()
+    }
+
+    /// `TMapKachel.loaded` (and not `threadloading`, which this network does not carry).
+    pub fn tile_loaded(&self, tile: u32) -> bool {
+        self.tiles.get(tile as usize).is_some_and(|t| t.loaded)
+    }
+
+    /// The path a timetable file names: `path` of the spline or object `parent_id` on `tile`.
+    pub fn find_path(&self, tile: u32, parent_id: i64, path: u32) -> Option<PathId> {
+        let t = self.tiles.get(tile as usize)?;
+        t.paths
+            .iter()
+            .position(|p| p.parent_id == parent_id && p.parent_path == path)
+            .map(|i| PathId {
+                tile,
+                path: i as u32,
+            })
+    }
+
     /// `TTrafficPathManager.PathSegment(TPathID)`: none for an index out of range.
     pub fn path(&self, id: PathId) -> Option<&PathSegment> {
         self.tiles

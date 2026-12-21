@@ -119,6 +119,8 @@ pub struct Vehicle {
     pub visible: bool,
     /// A timetable vehicle's track (part 5).
     pub track: Option<TrackList>,
+    /// `PAI_approaching_busstop` with its lateral target (§5.6).
+    pub approach_x: Option<f32>,
     /// Which vehicle of the AI list it is (§2.4).
     pub model: usize,
     pub pose: BodyPose,
@@ -298,6 +300,7 @@ impl Vehicle {
             set_soll: 0,
             visible: true,
             track: None,
+            approach_x: None,
             model: 0,
             pose: BodyPose {
                 pos: DVec3::ZERO,
@@ -424,10 +427,23 @@ impl Vehicle {
         env: &mut Env<'_, D>,
         actors: &(impl Actors + ?Sized),
     ) {
+        if let Some(last_soll_x) = self.pai_look(env, actors) {
+            self.pai_act(env, last_soll_x);
+        }
+    }
+
+    /// The first half of `CalculatePAI`: the mode's look ahead and target speed. Part 5's
+    /// stop logic runs between the halves (§5.6, §5.7). `None` when there is nothing more
+    /// to do this frame; else the lateral target of the last tick.
+    pub fn pai_look<D: Densities>(
+        &mut self,
+        env: &mut Env<'_, D>,
+        actors: &(impl Actors + ?Sized),
+    ) -> Option<f32> {
         self.horn = false;
         self.pushes.clear();
         if self.lost.is_some() || env.net.path(self.info.path).is_none() {
-            return;
+            return None;
         }
         if self.info.pushed >= 0.0 && env.now - self.info.pushed_time > PUSH_LAPSE {
             self.info.pushed = -1.0;
@@ -447,7 +463,7 @@ impl Vehicle {
                 self.soll.v = 0.0;
                 self.soll.x = x_right_max(seg, &self.info, self.info.reverse);
                 self.pedals = Pedals::default();
-                return;
+                return None;
             }
             PaiMode::Standing => {
                 self.look(env, actors, 1.5, true, false);
@@ -466,10 +482,20 @@ impl Vehicle {
                 self.soll.v = v;
             }
         }
+        Some(last_soll_x)
+    }
+
+    /// The second half of `CalculatePAI`: the stop rule, the pedals and the steering.
+    pub fn pai_act<D: Densities>(&mut self, env: &mut Env<'_, D>, last_soll_x: f32) {
+        let eilig = self.info.emergency;
         let Some(seg) = env.net.path(self.info.path) else {
             return;
         };
-        self.soll.x = target_x(seg, &self.info) + self.soll.curve_x_offset;
+        self.soll.x = match self.approach_x {
+            Some(x) => x,
+            None => target_x(seg, &self.info) + self.soll.curve_x_offset,
+        };
+        self.steering.approaching_busstop = self.approach_x.is_some();
         let nbd = self.info.normbrakedist;
         if self.tacho > 10.0
             && nbd > 0.0
@@ -623,11 +649,14 @@ impl Vehicle {
             );
             self.track = track.map(|t| TrackList { entry, ..t });
             self.info.forks = forks;
-            let Some(link) = choice.and_then(|i| links.get(i).copied()) else {
-                self.lose(env.net, Lost::EndOfNetwork);
-                return;
-            };
-            let Some(next) = env.net.path(link.path) else {
+            let next = choice
+                .and_then(|i| links.get(i).copied())
+                .and_then(|link| Some((link, env.net.path(link.path)?)));
+            let Some((link, next)) = next else {
+                // (0x7203be, 0x71f4ed: a timetable vehicle's `trackEntry` moves on with it)
+                if let (Driver::Timetable, Some(t)) = (self.info.veh_type, &mut self.track) {
+                    t.entry += 1;
+                }
                 self.lose(env.net, Lost::EndOfNetwork);
                 return;
             };

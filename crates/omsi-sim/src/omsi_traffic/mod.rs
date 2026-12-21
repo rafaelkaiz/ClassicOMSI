@@ -1,11 +1,13 @@
 //! AI traffic as Omsi.exe runs it (docs/OMSI_TRAFFIC.md): the path network, its crossings,
-//! the reservations of the look ahead, driving, random traffic coming and going, and the traffic lights. Independent of `ai_traffic` and `traffic`.
+//! the reservations of the look ahead, driving, random traffic coming and going, the traffic lights and the timetable vehicles. Independent of `ai_traffic` and `traffic`.
 
 mod ailist;
 mod bodies;
+mod bus;
 mod crossing;
 mod density;
 mod drive;
+mod fleet;
 mod lanes;
 mod lateral;
 mod lights;
@@ -15,8 +17,11 @@ mod network;
 mod path;
 mod place;
 mod rules;
+mod schedule;
 mod spawn;
 mod speed;
+mod timetable;
+mod timetable_build;
 mod vehicle;
 
 #[cfg(test)]
@@ -34,9 +39,14 @@ mod spawn_tests;
 
 pub use ailist::{AiGroup, AiList, AiType};
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
+pub use bus::{
+    Bus, Ctx, InstantDoors, NoPassengers, Passengers, ScriptVars, Station, VehicleScript,
+    driven_against,
+};
 pub use crossing::{CrossingSpan, calc_crossing};
 pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGroup};
 pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
+pub use fleet::{Fleet, RvFile};
 pub use lanes::{
     LaneRoom, TrackList, decide_change, execute_change, must_leave, neighbour, scheduled_change,
     switch_path,
@@ -61,10 +71,16 @@ pub use path::{
 };
 pub use place::{ActorId, Actors, Driver, PathInfo, PathPos, Pose};
 pub use rules::PathRule;
+pub use schedule::{SchedFrame, Schedule};
 pub use spawn::{Frame, MainBody, Traffic, parked_spots, set_new_path};
 pub use speed::{
     Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
     kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,
     speed_ratio, stop_rule,
 };
+pub use timetable::{
+    Busstop, Line, LinkPlace, NO_PATH, PathKey, Profile, StnLink, StopTime, Timetable, Today, Tour,
+    TourEntry, Track, TrackEntry, Trip, ValidOn, loaded_radius, tile_unwanted, tile_wanted,
+};
+pub use timetable_build::{ManualTime, build_timetable, profile_times};
 pub use vehicle::{DelphiRandom, Densities, RuleDensities, VehicleParams, type_fits};
