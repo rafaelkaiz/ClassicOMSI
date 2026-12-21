@@ -40,16 +40,32 @@ pub enum Koll {
     Crossing(PathId),
 }
 
-/// What the look ahead hands back; part 3 adds the targets.
+/// What the look ahead hands back.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LookAhead {
     /// From the body's front to the next reason to stop (m); `max_dist` when none.
     pub freedist: f32,
+    /// §3.3: the same with the body at its lane's left edge, right edge and centre.
+    pub free_left: f32,
+    pub free_right: f32,
+    pub free_centre: f32,
     pub koll: Koll,
+    /// `kolltype`: −1 nothing, 0 the body may creep on, 1 a body or a crossing, 2 a closed path.
+    pub kolltype: i32,
     /// The body drove through a closed path as an emergency vehicle: `martinshorn` = 1.
     pub siren: bool,
     /// The paths walked, the current one first.
     pub steps: Vec<PathStep>,
+}
+
+impl LookAhead {
+    /// Lowers all four free distances to `d` (0x718532..0x7185d4).
+    pub fn lower_all(&mut self, d: f32) {
+        self.freedist = self.freedist.min(d);
+        self.free_left = self.free_left.min(d);
+        self.free_right = self.free_right.min(d);
+        self.free_centre = self.free_centre.min(d);
+    }
 }
 
 /// One path of the walk.
@@ -67,6 +83,9 @@ pub struct PathStep {
 
 /// What part 3 adds to the walk.
 pub trait LookHooks {
+    /// Blocks G and H of §3: called for every path before its closed-path check.
+    fn enter_path(&mut self, _net: &Network, _me: &PathInfo, _step: &PathStep, _out: &LookAhead) {}
+
     /// §3.7 `SwitchPath` on the copy: which of `links` the body takes at the end of `from`.
     fn choose_link(
         &mut self,
@@ -78,9 +97,21 @@ pub trait LookHooks {
         (!links.is_empty()).then_some(0)
     }
 
-    /// Called for every path of the walk after its closed-path and crossing checks
-    /// (blocks O, P, T of §3); `out.freedist` may be lowered.
+    /// Blocks O and P of §3: called after the closed-path and crossing checks of every path
+    /// up to and including the first closed one; the free distances may be lowered.
     fn on_path(&mut self, _net: &Network, _me: &PathInfo, _step: &PathStep, _out: &mut LookAhead) {}
+
+    /// Blocks T and U of §3: `next` is the path chosen after `from`, none at the end of the
+    /// network.
+    fn next_path(
+        &mut self,
+        _net: &Network,
+        _me: &PathInfo,
+        _from: &PathStep,
+        _next: Option<&PathStep>,
+        _out: &mut LookAhead,
+    ) {
+    }
 }
 
 /// Takes the first link at every fork and adds nothing.
@@ -90,7 +121,9 @@ impl LookHooks for NoHooks {}
 
 /// §1.6: releases the body's reservations, walks the paths ahead of it up to
 /// `req.max_dist` and makes the reservations again. `me` is read as it stands; the caller
-/// writes the result back (free distance, siren).
+/// writes the result back (free distance, siren). Neither a closed path nor giving way
+/// ends the walk (§3.11): past a closed path only the indicator, the forks and the speeds
+/// are looked at.
 pub fn street_conditions(
     net: &mut Network,
     actors: &(impl Actors + ?Sized),
@@ -101,7 +134,11 @@ pub fn street_conditions(
     net.release(me.id);
     let mut out = LookAhead {
         freedist: req.max_dist,
+        free_left: req.max_dist,
+        free_right: req.max_dist,
+        free_centre: req.max_dist,
         koll: Koll::Free,
+        kolltype: -1,
         siren: false,
         steps: Vec::new(),
     };
@@ -117,40 +154,49 @@ pub fn street_conditions(
     };
     while out.steps.len() < MAX_STEPS {
         out.steps.push(step);
-        if closed_path(net, me, &step, &mut out)
-            || crossing_block(net, actors, me, req, &step, &mut out)
-        {
-            break;
+        hooks.enter_path(net, me, &step, &out);
+        if out.kolltype != 2 {
+            closed_path(net, me, &step, &mut out);
+            if out.kolltype != 2 {
+                crossing_block(net, actors, me, req, &step, &mut out);
+            }
+            hooks.on_path(net, me, &step, &mut out);
         }
-        hooks.on_path(net, me, &step, &mut out);
-        if step.d + step.length >= req.max_dist {
-            break;
-        }
-        let seg = net.path(step.id).unwrap();
-        let links = seg.links_ahead(step.reverse);
-        let Some(link) = hooks
+        let links = net.path(step.id).unwrap().links_ahead(step.reverse);
+        let next = hooks
             .choose_link(net, me, &step, links)
             .and_then(|i| links.get(i).copied())
-        else {
+            .and_then(|link| {
+                net.path(link.path).map(|seg| PathStep {
+                    id: link.path,
+                    reverse: step.reverse != link.rev,
+                    d: step.d + step.length,
+                    length: seg.length,
+                    first: false,
+                })
+            });
+        hooks.next_path(net, me, &step, next.as_ref(), &mut out);
+        let Some(next) = next else {
             break;
         };
-        let Some(next) = net.path(link.path) else {
+        step = next;
+        // (0x71ab75: the copy's z on the new path, less the path's length)
+        let z = if step.reverse {
+            step.length + step.d + me.z_f
+        } else {
+            -(step.d + me.z_f)
+        };
+        if z.abs() - step.length >= req.max_dist {
             break;
-        };
-        step = PathStep {
-            id: link.path,
-            reverse: step.reverse != link.rev,
-            d: step.d + step.length,
-            length: next.length,
-            first: false,
-        };
+        }
     }
     out
 }
 
-/// §1.6 lights (0x717619, 0x717a85): a closed path ends the walk at its near end, unless an
-/// emergency vehicle drives through. Also asks for the path's light.
-fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut LookAhead) -> bool {
+/// §1.6 lights (0x717619, 0x717a85): a closed path sets the free distance to its near end
+/// and `kolltype` 2, unless an emergency vehicle drives through. Also asks for the path's
+/// light.
+fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut LookAhead) {
     let seg = net.path_mut(step.id).unwrap();
     let asks = seg
         .light
@@ -162,17 +208,17 @@ fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut Look
     let closed = seg.blockiert == 2
         || (matches!(seg.blockiert, 1 | 3 | 4) && (step.d > 0.0 || me.veh_type == Driver::Player));
     if !closed {
-        return false;
+        return;
     }
     if me.emergency || me.pushed >= 0.0 {
         out.siren = true;
-        return false;
+        return;
     }
     if step.d < out.freedist {
         out.freedist = step.d;
         out.koll = Koll::Closed(step.id);
+        out.kolltype = 2;
     }
-    true
 }
 
 /// §1.6: does the body on `s` go before whoever holds the crossing path `p`? `rank`: 2 when
@@ -198,7 +244,7 @@ pub(super) fn right_of_way(
 }
 
 /// §1.6 block N (0x717d94..0x7186cd): the crossing check and the reservation of one path
-/// of the walk. True when the body gives way there, which ends the walk.
+/// of the walk; giving way lowers the four free distances and sets `kolltype` 1.
 fn crossing_block(
     net: &mut Network,
     actors: &(impl Actors + ?Sized),
@@ -206,7 +252,7 @@ fn crossing_block(
     req: &LookRequest,
     step: &PathStep,
     out: &mut LookAhead,
-) -> bool {
+) {
     let s = net.path(step.id).unwrap();
     let entry = if step.reverse {
         (s.length - s.crossing_max + STOP_BEFORE).min(s.length)
@@ -266,13 +312,14 @@ fn crossing_block(
         }
     }
     if step.d + entry >= out.freedist {
-        return false;
+        return;
     }
     let on = step.first && me.on_crossing;
     if !on && !pass {
-        out.freedist = step.d + entry;
+        out.lower_all(step.d + entry);
         out.koll = Koll::Crossing(step.id);
-        return true;
+        out.kolltype = 1;
+        return;
     }
     if check || near {
         let typ = match (check, on) {
@@ -282,5 +329,4 @@ fn crossing_block(
         };
         net.hold(me.id, step.id, req.reserve_paths.then_some(typ));
     }
-    false
 }
