@@ -20,6 +20,8 @@ mod drive_tests;
 mod look_tests;
 #[cfg(test)]
 mod network_tests;
+#[cfg(test)]
+mod scenario_tests;
 
 pub use bodies::{BodiesState, FlatBox, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 pub use crossing::{CrossingSpan, calc_crossing};
