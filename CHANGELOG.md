@@ -37,6 +37,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **A timetable bus moves over to its stop past the people waiting there**: the people at the kerb counted as
+  in the bus's way, so a bus that still had to change into the lane of its stop stood in the next lane for
+  minutes (Brunsbütteler Damm, Spandau). A bus now pulls in beside them, as it already did when braking for them.
 - **The AI's buses no longer stand for minutes at their stops, as in OMSI 2**: a bus ahead of its time waited at every
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting

@@ -472,6 +472,7 @@ impl TrafficSim {
         feet: &super::foot_grid::Feet,
         skip: &[usize],
         extra: &[Obb],
+        scenery: bool,
     ) -> Option<String> {
         let car = &self.cars[i];
         let st = &car.state;
@@ -584,13 +585,14 @@ impl TrafficSim {
             if parked.iter().any(|f| g.overlaps(f, margin)) {
                 return Some(format!("a parked car {d:.1} m on"));
             }
-            for (p, pv, _) in &people {
+            for (p, pv, waiting) in &people {
                 if (p.z - g.z).abs() > PEOPLE_LEVEL {
                     continue;
                 }
+                let side = if *waiting && car.is_bus() { -0.3 } else { 0.3 };
                 let rel = p.truncate() + *pv * t.min(2.0) as f64 - g.center;
                 if rel.dot(g.fwd).abs() <= g.half_len + 0.3
-                    && rel.dot(g.right).abs() <= g.half_w + 0.3
+                    && rel.dot(g.right).abs() <= g.half_w + side
                 {
                     return Some(format!("somebody on foot {d:.1} m on"));
                 }
