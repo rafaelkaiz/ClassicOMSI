@@ -9,6 +9,8 @@ does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 3. Driving, following and lane changes
 4. Traffic lights
 5. Timetable vehicles
+6. Pedestrians and passengers
+7. Summary for the rewrite
 
 Addresses are virtual addresses in that build. Omsi.exe is a Delphi 2010+ program with
 extended RTTI: every class's VMT lists its methods by name with their parameters, and every
@@ -459,7 +461,7 @@ spawned elsewhere (`PlaceRandomBus` 0x708f8c, `AddMissingScheduledAIVehicles` 0x
 | `[AIMaxCountRandom]` | 9 integers at [0x858a84] | [0]: the most random vehicles at once (§2.3); [1]: the number of pedestrians (§2.7); the rest not traced |
 | `[AIUnschedFactor]` | integer at [0x859e3c] | per cent: scales every traffic density (§2.2) |
 | `[AIMaxCountParked]` | integer at [0x859354] | per cent: the chance a parked-car spot gets a car (§2.7) |
-| `[AIPassFactor]` | [0x859c1c] | not traced (passengers) |
+| `[AIPassFactor]` | [0x859c1c] | the number of people wanted at a stop (§6.5) |
 | `[AIMaxCountScheduled]`, `[AIPriorityScheduled]` | [0x859030], [0x859004] | timetable buses, part 5 |
 | `[useLowAIList]` | byte at [0x858c94] | load `ailists_#low.cfg` instead of `ailists.cfg` |
 
@@ -2135,3 +2137,670 @@ changes), the `mustStop` and arrival rules of §5.6, the dwell of §5.7 and the 
 §5.8 as they are, and keep the door protocol of §5.7: the service sets the variable to 1 and
 −1 and waits for the script's 0. Still open: the vehicle assignment file and the two
 vehicle-file values at +0xcc and +0xd4.
+
+## 6. Pedestrians and passengers
+
+People walking the pavements, people waiting at a stop and people riding a bus are the same
+objects in three states. Omsi.exe makes a fixed number of them when the map is loaded and
+never makes or frees one afterwards: a stop that wants a passenger takes somebody out of that
+pool, and a passenger who has got off is a pedestrian again. The code is
+`THumanBeingInst` (0x625808..0x62f374), `TStationInst` and `TStationMan`
+(0x619ad4..0x621940), and for the footpaths the same `SetNewPath`, `GetStreetConditions`,
+`CheckPath` and `SwitchPath` the vehicles use (§1.7, §2.5, §3.7).
+
+Each frame `TProgMan.CalcMovingObjects` calls `THumanBeingInst.Calculate` (0x62a750) for
+every human (0x6ffdcf; the drivers' list at 0x6fffd6), then
+`TStationMan.StationsSearchBus` (0x61f9ec, at 0x701288) and `TStationMan.Calculate`
+(0x61fc40, at 0x701efe).
+
+### 6.1 The objects
+
+**`THumanBeing`** (VMT 0x62370c) is the figure's file (`.hum`: `age`, `height`, the joints,
+the walk animation values). **`THumanBeingInst`** (VMT 0x623a68, size 0x6d4, a
+`TMovingMapObjInst` like a vehicle, so it has the same `TPathInfo` at +0x2e0 and
+`traffictype` at +0x3f4) is one person:
+
+| Offset | Field | Meaning |
+|---|---|---|
+| +0x5b4 / +0x5b8 | `freedist`, `kolltype` | results of the look ahead (§6.4) |
+| +0x5bc | `renderme` | drawn this frame (§6.10) |
+| +0x5bd | `target` | the point walked to in the target modes (§6.9) |
+| +0x5cc..+0x5d2 | `target_x_min`, `_active`, `_on_z`, `_inv` | keeps the person outside the bus's side until level with the door (§6.7) |
+| +0x5d8 | `targetMat` | the frame the target is given in (the stop's or the bus's matrix) |
+| +0x5dc..+0x5e8 | `PathManager`, `PathPointTarget`, `PathPointNext`, `ActPathPoint` | the walk along the bus's own path points (`paths.cfg`) |
+| +0x5ec | `WaitBeforeEnd` | stop 0.7 m short of the target (a shut door) |
+| +0x5ef | `InWorld` | false while aboard: position relative to the bus |
+| +0x5f0 | `WayToGo` | km still to ride (§6.8) |
+| +0x5f4 / +0x5f8 | `Target_Station`, `Target_Station_Termini_Index` | the stop to get off at (a name), and its entry in the origin stop's `Termini` |
+| +0x5fc..+0x604 | `Pre_Target_Station`, `_reached`, `Dist_Pre_Target_Stn` | the stop before it and the distance between the two |
+| +0x60c | `EnterBusAt` | the bus's `kmcounter` when boarding |
+| +0x610 / +0x614 | `SeatNrBus`, `BusPartOffset` | the place reserved in the bus, and in which vehicle of the train |
+| +0x618 | `SeatNrStn` | the waiting place taken at the stop |
+| +0x61c..+0x629 | `Tickettype`, `Ticketindex`, `Ticket_soll`, `Ticket_gegeben`, `Ticket_badchange`, `Ticket_ready` | the ticket (§6.8) |
+| +0x62c..+0x634 | `fahrt_bew`, `fahrt_mecker`, `fahrt_mecker_grenzwerte` | the rating of the ride and the complaint level |
+| +0x640 | `myEntryExit` | index of the entry or exit used |
+| +0x644 | `lastMovedDist` | metres moved this frame |
+| +0x64c | `State` | 0 standing, 1 walking, 2 sitting (bound to the figure's script) |
+| +0x650 / +0x654 | `timer`, `dist_timer` | a countdown in seconds; a countdown in metres walked |
+| +0x69c..+0x6ac | `soll_hdg`, `soll_speed`, `act_speed`, `act_hdg`, `mymaxspeed` | walking |
+| +0x6b4 / +0x6b8 | `myBus`, `myBusCode` | the bus and its `IDCode`; `CheckMyBus` (0x62a308) drops a bus whose ID changed |
+| +0x6bc / +0x6c0 | `myStation`, `myStationIDCode` | the stop they count for |
+| +0x6c4 | `AIMode` | how they move (below) |
+| +0x6c5 | `AIModeEx` | what they are doing (below) |
+| +0x6c6 | `AISubMode` | the step of the ticket (§6.8) |
+| +0x6c7 / +0x6c8 | `KollisionState`, `KollisionFreeSide` | §6.9 |
+
+**`THumanAIModeEx`** (+0x6c5), set by `SetAIModeEx` (0x62e4dc), which also prepares the
+state:
+
+| Value | Name | What `SetAIModeEx` does on entry |
+|---|---|---|
+| 0 | `THAME_DoNothing` | nothing |
+| 1 | `THAME_WaitingForBus` | `AIMode` 0, placed exactly on the waiting place; `State` 2 on a sitting place (seat flag bit 0), else 0 (0x62eb12) |
+| 2 | `THAME_WalkingToBusPre` | gives the waiting place back; target = the stop's `gotopoint`; `AIMode` 1 (0x62ec1e) |
+| 3 | `THAME_WalkingToBus` | gives the waiting place back; target = the nearest entry of the bus (0x625c48); `AIMode` 1 (0x62ecd1) |
+| 4 | `THAME_WalkingInBusToPlace` | becomes a child of the bus (`InWorld` false, position converted), `EnterBusAt` = `kmcounter`, joins the bus's path points at the nearest one, `AIMode` 5; target by ticket (§6.8) (0x62ed40) |
+| 5 | `THAME_WalkingInBusToExit` | trigger `int_haltewunsch` on the bus, stands at the path point nearest the seat, `FindeAusgang`, `exitsReq[exit]` = 1, gives the seat back, `AIMode` 5 (0x62efd5) |
+| 6 | `THAME_WalkingToBusstop` | `WayToGo` = 1 + 19 × Random (km); takes a random free waiting place; target = that place; `AIMode` 1 (0x62e547) |
+| 7 | `THAME_SittingInBus` | `AIMode` 0, placed on the reserved place, `State` 2 or 0 by the seat's flag (0x62ee62) |
+| 8 | `THAME_WalkStreet` | `AIMode` 8, `State` 1, `InWorld` true, `myBus` nil (0x62f0bc) |
+| 9 | `THAME_DrivingBus` | the driver figure (`SetAsBusDriver` 0x6267ec; second list [0x859E58]); only copies the bus's matrix (0x62d2fe) |
+
+**`THumanAIMode`** (+0x6c4): 0 `Stop`, 1 `WalkToTarget`, 2 `WaitBeforeTarget`,
+3 `AtTarget`, 4 `TooFar` (tested at 0x62be29 and 0x62bf44, never written), 5
+`WalkToPathTarget`, 6 `WaitOnPath`, 7 `AtPathTarget`, 8 `WalkStreet`, 9 `Stand` (turn on the
+spot).
+
+**`THumanAISubMode`** (+0x6c6): 0 `none`, 1 `waitForStamper`, 2 `stamp`, 3
+`waitForTicketBuy`, 4 `waitForGeldabwurf`, 5 `waitForTicketAndChange`, 6
+`waitForTakingTicket`, 7 `waitForChange`, 8 `finishedBuyingTicket`.
+**`THumanKollision`** (+0x6c7): 0 `THK_Free`, 1 `THK_TooClose`, 2
+`THK_TooCloseFrontFront`, 3 `THK_TooCloseFront`, 4 `THK_TooCloseInside` (never written).
+
+**`TStationInst`** (VMT 0x6181d4, size 0xbc) is one bus stop: `index` +0x0c, `name` +0x14,
+`IDCode` +0x18, `kachel` +0x1c, `prev_active` / `active` +0x24 / +0x25, `refreshtimer`
++0x28, `passcount_soll` +0x30, `passcount_real` +0x34, `randomfactor` +0x38, `position`
++0x3c, `gotopoint` +0x48, `mykachelpnt` +0x68, `Preset_Einsteiger_Max/Min` +0x70/+0x74,
+`Preset_Aussteiger` +0x78, `Anschmiegdist` +0x7c, `nextBusses` +0x80 (`TNextBuses = (index,
+near)`), `passengerobjects` +0x84, `passcabin_allseats` +0x98 (`TSeat`), `mypaxpath` +0x9c,
+`side` +0xa4, `firstrun` +0xa5, `seatOccupancy` +0xa8, `Termini` +0xac (`TStationTermini =
+(target, pretarget, pretargetdist, termini: array of string)`), `Aussteiger` +0xb0
+(`TStationAussteiger = (target, probability, departure)`), `ArrList` +0xb4
+(`TStationArrList = (tourentry, shorttimefactor, timediff, departure, veh_index)`). The
+stops are kept by `TStationMan` (VMT 0x618aec, global [0x859594], `FStations` +0x28).
+
+On the vehicle: `seatOccupancy` +0x6d0, `PassCabin_useAlsoNextVeh/PrevVeh` +0x6d4/+0x6d5,
+`humans_count` +0x6d8, `entriesOpen` +0x6dc, `exitsOpen` +0x6e0, `entriesReq` +0x6e4,
+`exitsReq` +0x6e8 (arrays of Single, one per entry or exit; *inferred:* bound to the vehicle
+script's door variables like the `AI_*` ones of §5.7), `mystation` +0x7a0, `mystations`
++0x7a4, `ticket_passenger` +0x7a8, `target_index_int` +0x7b8, `target_int_string` +0x7bc,
+`target_int_string_passOff` +0x7c0, `betriebsfahrt` +0x7c4, `all_get_off` +0x7c5,
+`RL_ExitReq` (+0x4e8 of the leading vehicle). The vehicle type's **`TPassengerCabin`**
+(`TRoadVehicle` +0x190, VMT 0x5cdfe4) holds `Seats` (+0x04, `TSeat = (position, rotation,
+flag, height, …)`), `Entries` (+0x08), `EntriesProp` (+0x0c, `(noticketsale, withbutton)`),
+`Exits` (+0x10), `Stamper` (+0x14), `TicketSale` (+0x28) and `LinkToOtherVehicle` (+0x7c);
+`TRoadVehicle.PathManager` (+0x250) holds the vehicle's path points.
+
+### 6.2 The pool
+
+`TProgMan.SetAIVehicles` (0x709350), at map load, sets the length of the human list
+([0x858CD8]) to **`AIMaxCountRandom[1]`** and makes that many `THumanBeingInst`
+(0x7093cb..0x7094d3), each from a file drawn at random from `TMap.humans` (+0x19c, the map's
+`humans.txt`; `Random(count)`), and calls `SetWalkOnStreet` (0x6268c8) on each:
+`myStation` −1, `veh_type` 2, `path.kachel` −1, `SetAIModeEx(8)`. So everybody starts as a
+pedestrian without a path, which means not drawn and not anywhere (§6.3).
+
+`THumanBeingInst.Create` (0x625808) gives each: `traffictype` 1 (footpaths); the box
+`x_L` −0.35, `x_R` 0.35, `z_B` −0.25, `z_F` 0.25; **`mymaxspeed` = 1.1 ± 0.2 m/s**, uniform
+in 0.9..1.3 (0x625ade, kept for life); a random colour scheme; the complaint thresholds.
+
+That number is all the people there are: pedestrians, people at stops and passengers
+together. There is no other cap and no creation or deletion while the map runs. Two rules
+share the pool out:
+
+- **At most half of it walks the pavements.** Each frame 0x6fed40 counts the people in mode
+  8 that have a path into [0x858BCC]; 0x6246ec returns `count < AIMaxCountRandom[1] / 2`,
+  and only then does somebody without a path get one (§6.3).
+- **A stop takes whom it needs** (§6.5): first people who are in mode 8, later only people
+  who are not being drawn.
+
+### 6.3 Onto a footpath and off it
+
+**Getting a path** (0x62a7d2..0x62a81a). A person in `AIMode` 8 whose `path.kachel` is < 0,
+while fewer than half the pool walk, calls
+`SetNewPath(PathInfo, typ = 1, onlyStartPnts = false, PathSollwerte)` and sets `dist_timer`
+to 0. The move (`TMovingMapObjInst.CalculatePath` 0x612ec0, called at 0x62ac43 with the same
+"fewer than half" test as its argument) makes the same call. For `veh_type` 2
+(0x71de59..0x71e1d7, then 0x71e58f..0x71e6dd and 0x71ec69..0x71eebf):
+
+1. The parameter `onlyStartPnts` is overwritten on entry (0x71dd9f) with
+   `AISum[uvg] = 0`: true when no tile has just become near (§2.2; `AISum` is summed over
+   road paths only, 0x720f74, and a person's `uvg` is 0 *(inferred: the human code never
+   writes it)*).
+2. **No new near tile:** a path drawn uniformly from `PathStarts[1]` (`Random(count)`,
+   0x71df00): the footpaths' starts, which are the upstream ends of the footpath network
+   inside the 3 × 3 near tiles (§2.2: where a footpath comes in from a tile that is not
+   near, and after a dead end). No starts → no path.
+3. **Just after the centre tile changed:** a footpath without crossings on one of the tiles
+   that just became near, drawn by its `AIDens` (0x7208b0 with `typ` 1; the draw's range is
+   the road sum `AISum`, so when the footpaths' own sum is smaller the last candidate takes
+   the rest).
+4. The path is refused when its path line already carries its share:
+   `count[uvg] ≥ act_trafficdensity_passenger × min(line AIDens, path AIDens)`
+   (0x71dfb0..0x71e0e4; `TMap` +0x10c, the passenger density curve
+   `func_trafficdensity_passenger` at the present time, is the factor for every `typ` but 0).
+   For a path start it is also refused while the line's last placement is less than
+   `1000 × line length / (14 × that share)` ms ago (0x71e0e8..0x71e16b), the emission gap
+   of §2.3 applied to the line; a successful placement stamps the line's time.
+5. Position: lateral **`startOffsetX + (2R − 1) × (width − 0.35) / 2`**, a random place
+   across the path (0x71e5ae..0x71e5cc; `PathSollwerte.x` gets the same value); speed 0;
+   along the path the **start**: 0 walking with the path, its length walking against it,
+   and for a path start 1 m in (or half the path when it is shorter than 2 m)
+   (0x71ec69..0x71ed3c). A random point along the path is computed for case 3 (0x71e62b)
+   but overwritten by this. Direction: the path's own for a one-way path; for a two-way
+   path away from the end that has no links, else at random (0x71e66e..0x71e6d9).
+6. As for a timetable bus (§5.4 step 5): if a `visible_logical` vehicle of the main or the
+   random list is nearer than its `radius` + 2 × the person's, the path is taken away
+   again (callback 0x71dc9c).
+
+Nothing looks at where the player is or looks: people appear at the footpath starts on the
+edge of the 3 × 3 tiles, and on the three tiles that have just come into it. The one other
+way onto a footpath is getting off a bus (§6.8), which does not ask the count.
+
+**Losing the path** (`path.kachel` = −1):
+
+| Case | Where |
+|---|---|
+| The footpath ends and is one-way: no `next` (or no `previous`, walking against it) | `SwitchPath` 0x7202f9..0x7203c1 (§2.5) |
+| Its path lies on a tile that is no longer near | `CheckPath` 0x720865 (§2.5) |
+| Its tile is unloaded | `TMapKachel.Unload` 0x791e40 |
+| It walks a one-way path the wrong way | 0x612f30..0x612f78 (§2.5) |
+| It is run over | §6.10 |
+
+**A two-way footpath that ends turns the person round** instead (0x72035c: `typ` 1,
+`reverse` 2, not `nopingpong`): they walk back along the same path.
+
+A person in mode 8 without a path is not drawn (`renderme` false, 0x62ba16) and does
+nothing; they are the reserve the stops and step 2 draw from. Nobody is removed for being
+seen or unseen, for standing still or for any time limit.
+
+### 6.4 Walking a footpath (`AIMode` 8, 0x62a7d2..0x62adb6)
+
+Each frame:
+
+1. **Look ahead**: `GetStreetConditions` (0x62a857) with `maxDist` 10 m, `setblinker`
+   false, `reservepaths` true, `ped` true, `_kurven_a_max` 3.0; results in `freedist` and
+   `kolltype`. As `veh_type` 2 it runs every eighth frame (§1.6). What it sees for a
+   pedestrian: a closed footpath ahead (red light), a crossing path somebody else has
+   reserved (§1.7), and bodies on its own path **going its own way** ahead (§3.4). People
+   coming the other way on the same path are not seen at all.
+2. **Speed** (0x62a85c..0x62a927):
+   - `freedist` < 0.15 m and `kolltype` > 0 and `dist_timer` ≤ 0: `soll_speed` = 0; for
+     `kolltype` 2 (closed path) also `act_speed` = 0 and `State` = 0 (stands at once);
+     otherwise `State` stays 1 (the walk animation goes on while the speed runs down).
+   - otherwise `soll_speed` = `mymaxspeed`, `State` = 1. (A virtual call on the object at
+     [0x8593A8] +0x70c multiplies it by 5 when it returns true; not traced, *inferred:*
+     a time-lapse switch.)
+   - `act_speed` moves toward `soll_speed` by at most 5 m/s² × dt;
+     `lastMovedDist` = `act_speed` × dt.
+3. **Across the path** (0x62aa4b..0x62ab3e): `soll_hdg` = clamp(`PathSollwerte.x` −
+   `pathPos.x`, −1, 1) × the global at [0x85952C] / 4 (*inferred* to be π, so π/4),
+   negated walking against the path: the heading relative to the path leans up to 45°
+   toward the target offset, in proportion to the error in metres. `PathSollwerte.x` is the
+   random offset given at placement (§6.3 step 5); at a change of path `SwitchPath` keeps
+   it relative to the new path's `startOffsetX` (0x720752..0x72076c). **So each person
+   keeps the lateral place they were given, for the whole walk**: there is no keep-right
+   rule and no stepping aside *(the look ahead was not searched for writes to the target in
+   the `ped` case)*.
+4. **Turning**: `act_hdg` follows `soll_hdg` at no more than dt/150 ms rad (6.7 rad/s)
+   (0x62ab63..0x62ac2e).
+5. **Move**: `CalculatePath` advances `pathPos` and calls `CheckPath`; the way at a fork is
+   the `veh_type` 2 rule of §3.7 (the link whose path line is emptiest, else random).
+6. **Height** (0x62ac55..0x62adb6): the body is put on the surface of the path's parent, a
+   spline (0x7c41e0) or an object (0x5f92c8): the person walks at the height of the path's
+   own spline or object, stairs and bridges included.
+
+Pedestrians therefore queue behind a slower or standing one ahead (no overtaking), walk
+through each other when they meet head on, wait at a red light and at a reserved crossing,
+and never leave their path. The 10 m in `dist_timer` after getting off a bus (§6.8) switch
+the stopping rule off for the first ten metres.
+
+### 6.5 A stop and its people
+
+**The stop.** `TStationMan.InitStation` (0x620108) reads the stop object's text fields
+(`TFileObject` +0x4c): [0] the name, [1] and [2] the boarding presets
+(`Preset_Einsteiger_Max`, default 1.0, and `_Min`, default 0; 0x6204a5..0x6204c0 then
+stores the mean of two of these values back, *which one was not resolved*), [3]
+`Preset_Aussteiger` (not below 0), [4] `Anschmiegdist` (default 30 m), [5] `side`
+(default 0). `gotopoint` is (±1, 0, 1) m in the stop's frame, the sign by `side` and
+`TMap.LHT` (0x62098f..0x620a27): a metre to the kerb side and a metre along *(axes
+inferred)*.
+
+**Waiting places: `FindPassengerPositions` (0x620cbc).** Every object on the stop's tile
+and its eight neighbours whose type has a passenger cabin (`TComplMapObj` +0x190: shelters,
+benches, platform pieces with a cabin file) and whose position in the stop's frame lies
+within 10 m ahead of the stop and max(`Anschmiegdist`, 10) m behind it, and within 10 m to
+the stop's side only (`side`, mirrored for left-hand traffic), becomes one of the stop's
+`passengerobjects`; `RefreshMyPassengerCabin` (0x61c6b4) collects their seats into
+`passcabin_allseats`. **The waiting places are the seat entries of those objects' cabin
+files** (sitting or standing by the seat's flag), and their number is the most a stop can
+hold. A stop with no such object gets nobody (0x61be06). `GetRandomFreeSeat` (0x61c988)
+draws a free one at random and marks it taken.
+
+**The stop's footpath: `FindPaxPath` (0x621174)** stores in `mypaxpath` a path of `typ` 1
+near the stop (the selection among them was not transcribed); people who get off are put
+on it (§6.8).
+
+**How many: the station update (0x61c044, each frame for each stop).**
+
+1. `active` = not in the editor ([0x859530]) and the stop's tile is the centre tile or one
+   of its eight neighbours (0x61c05e..0x61c0b1): the same 3 × 3 area as the traffic.
+2. When it becomes active it draws its `randomfactor` = 1 + (2R − 1) × (Max − Min) /
+   (Max + Min) (0x61c11e..0x61c19b; no spread when Max is 0).
+3. `passcount_soll` = Trunc of
+
+       F × (Max + Min)/2 × randomfactor × AIPassFactor/100 × act_trafficdensity_passenger
+
+   (0x61c213..0x61c292), where `AIPassFactor` is the option at [0x859c1c] (the passenger
+   factor, a percentage) and `act_trafficdensity_passenger` (`TMap` +0x10c) the map's
+   passenger density curve at the present time. `F` is 1 on a map without timetable lines
+   ([0x859380], set at 0x6e622d when the line list is empty); otherwise
+   **`F` = min(1, Σ `ArrList[i].shorttimefactor`)**, below. The result is capped at the
+   number of waiting places (0x61c2de).
+4. `passcount_real` = the number of people whose `myStation` is this stop, whatever they
+   are doing: waiting, walking to the bus, or already aboard a bus that has not yet left
+   the stop's range (§6.8, release).
+5. On the frame it becomes active, `AddMissingPassenger(onlyone = false)` (0x61bdf4) fills
+   it at once. Afterwards, once `refreshtimer` (ms, running while active) exceeds
+   **10 000 + 5000 × Random** (drawn anew each frame, 0x61c2fe), it adds **one person per
+   frame** until `real` = `soll`, and only then restarts the timer.
+6. When it stops being active, `RemovePassenger` (0x61bf30): everybody of this stop in
+   mode 1 or 6 gives the place back and `SetWalkOnStreet` (back to the pool, not drawn);
+   the occupancy is cleared.
+
+**Whom it takes (`AddMissingPassenger`).** It runs through the human list in order and
+takes, while `real` < `soll`:
+
+- on the stop's very first run (`firstrun`): anybody in mode 8, walking in view or not;
+- afterwards: only people with `renderme` false who are in mode 8, or have no bus, or whose
+  bus is not the player's (index ≠ [0x8595F4]). That includes people sitting in an AI bus
+  on a tile that is not being drawn: they vanish from that bus.
+
+Each is handed to `SetHumanWaitAtMe` (0x61bb58) → `SetWaitForBus` (0x6260f4): any place
+held before is given back, `myStation` set, a random free waiting place taken, **the person
+put on that place at once** (position and rotation from the seat, in the object's frame),
+`myBus` nil, `SetAIModeEx(6)` and, being there already, mode 1 on the next frame. The
+tile of the waiting object must be loaded. Nobody walks up to a stop to wait: people
+waiting appear in place.
+
+**When: the arrivals list (0x61a118, from the update while active, and for all stops from
+`InitializeScheduledAI` 0x70d1bf).** `FTourEntrys` (+0x04, `TTourEntry = (line, tour,
+entry, busstop, time)`, built by `RefreshSchedule` 0x61fb34 → 0x61cbc8 when the timetable
+or the map changes) lists every call of every tour at this stop. For each call valid today
+(`CheckTourActualValid`), with `timediff` = its time − now (−86400 for a tour of the day
+before):
+
+    shorttimefactor = clamp(min(line through (900 s, 0) and (240 s, 1),
+                                line through (−2400 s, 0) and (−1200 s, 1)), 0, 1)
+
+(0x61a914..0x61aa01, helper 0x7f0aa0). A call counts fully from 4 min before its time until
+20 min after, fading in from 15 min before and out until 40 min after. Calls with factor 0
+are listed only when due within the next hour; a call that is the first stop of a trip
+already past is left out (0x61a55c). So on a map with a timetable **a stop has people only
+while some bus is due there, at most 15 min ahead**, and the number grows as the time comes
+near; two buses due together do not add beyond 1.
+
+**Where to: `Aussteiger`** (0x61ac15..0x61b426). For every listed call and every later stop
+of that trip, a weight
+
+    Preset_Aussteiger of that stop (TTBusstop +0x20) × shorttimefactor of the call
+      × clamp(line through (100 s, 0) and (1000 s, 1) at the ride time to that stop, 0, 1)
+
+and the weights are normalised to sum 1. `SetHumanWaitAtMe` draws the destination from that
+list (0x61bb85..0x61bc62): `Target_Station` = the stop's name and `SollDeparture` = the
+call's departure; when the draw runs past the list the person has no destination. The
+stop's `Termini` then give, for that destination, the index
+`Target_Station_Termini_Index`, the stop before it (`Pre_Target_Station`) and the distance
+(0x61bca6..0x61bde6). `Termini[i].termini` is the list of terminus texts of the trips that
+call at that destination *(inferred from its use in §6.6; 0x61cbc8 was not read)*.
+
+### 6.6 Which bus
+
+**`StationsSearchBus` (0x61f9ec), each frame.** Every vehicle first gets `mystation` −1,
+`mystations` empty and `all_get_off` false (0x61f2b0). Then for every stop and every
+vehicle (0x61f2e8), with `d` the distance from the train's leading vehicle to the stop:
+
+1. In range when `d` < **60 m** for a vehicle that is not `pathfixed`, or `d` < **30 m**
+   for one that is (0x61f365..0x61f39e).
+2. The stop is appended to the vehicle's `mystations`. `sameDir` = the bus's and the stop's
+   headings agree (dot product of their axes > 0). With `sameDir` the stop becomes the
+   vehicle's `mystation`.
+3. If the train is on a service run (`betriebsfahrt`) or the stop's name equals its
+   `target_int_string`: `all_get_off` = true, and it is **not** offered to the people
+   waiting.
+4. Otherwise, with `sameDir`, the stop lists it in `nextBusses` with `near` = its offset
+   from the stop is under 2 m on one axis and under max(`Anschmiegdist` − 5, 0) m on the
+   other (0x61f578..0x61f62e; *inferred:* across and along the stop).
+
+A second pass per vehicle (0x61f64c) writes the distances the bus AI uses (§5.6) and sets
+`all_get_off` when the vehicle is within 30 m of the stop it is heading for and that stop's
+name is its `target_int_string_passOff`.
+
+**The bus's destination.** `TRoadVehicleInst.Calculate` (0x7d704c..0x7d7289) each frame:
+`target_index_int` = Trunc of the bound script variable (+0x7b4); `betriebsfahrt` = true and
+`target_int_string` empty unless that index is a terminus of the vehicle's present hof file
+whose "all exit" flag (+0x14 of the entry) is clear, in which case `betriebsfahrt` = false
+and `target_int_string` = that terminus's stop name (+0x08). **The destination shown on the
+bus is what the people read**, for AI buses and for the player alike: with no valid
+terminus set, or one marked as a service run, nobody boards and everybody aboard gets off
+at the next stop in range.
+
+**`TStationInst.GetnextBus` (0x61c3ec)**, asked by each waiting person:
+
+- a person without a destination (index −1): the first bus in `nextBusses`;
+- otherwise a bus in `nextBusses` whose type has path points and a cabin with at least one
+  entry, and whose `target_int_string` equals one of `Termini[index].termini`. (The code
+  compares distances to pick the nearest but never stores the best one, so the last match
+  in the list wins, 0x61c5c4..0x61c5ff.)
+
+There is no check of the line number or of the timetable beyond that: the terminus text
+decides.
+
+### 6.7 Boarding (modes 1, 2, 3; 0x62ba99..0x62c5e2)
+
+**1, waiting.** Each frame `GetnextBus`. With a bus: `myBus`, `myBusCode`. A road vehicle
+sends the person to mode 2 when it is moving faster than 2 m/s, or when it is `near`
+(0x62bb52..0x62bb8d) *(the speed is the vehicle field +0x1d4; the unit is inferred)*. A
+rail vehicle (`vehtype` 2) under 3 m/s: a free place is reserved and the person goes
+straight to mode 3.
+
+**2, to the gather point.** Walks toward `gotopoint`, stopping 0.7 m short
+(`WaitBeforeEnd`). When the bus is under **3 m/s** and `near`
+(0x62bb97..0x62bbff): `TRoadVehicleInst.GetRandomFreeSeat` (0x7e93f8) → mode 3, and the
+ticket is decided (§6.8). If the bus is no longer in the stop's list
+(`GetIndexOfBusInMyList` < 0): back to mode 6, a waiting place.
+
+**The place: `GetRandomFreeSeat` (0x7e93f8).** Over the train's vehicles joined by
+`PassCabin_useAlsoNextVeh/PrevVeh`, every cabin seat that is not taken in `seatOccupancy`
+and whose flag has bit 1 clear is a candidate; one is drawn at random and taken. Sitting
+and standing places are in the same list (flag bit 0 tells them apart), so the draw does
+not prefer seats. **No free place: `SeatNrBus` stays −1 and the person does not board**;
+they stay at the gather point and go back to a waiting place when the bus leaves. That is
+the whole full-bus rule.
+
+**3, to the door** (0x62bcc4..0x62c5e2). Each frame, until arrived:
+
+- the target is the nearest entry (`GetNearestPoint` 0x725170 over `Entries`): only
+  entries whose `entriesOpen[i]` is not below 0.5 (the constant at 0x725374) or that have a button (`EntriesProp.withbutton`), and for
+  a ticket buyer only those without `noticketsale`; when none qualifies the ticket
+  condition is dropped, then entry 0 is taken;
+- `WaitBeforeEnd` = that entry's `entriesOpen` ≤ 0.5 (index capped at 7): the person stops
+  0.7 m before a shut door and goes in when its variable passes 0.5;
+- waiting there or standing in the door, they set `entriesReq[entry]` = 1 every frame (the
+  outside door button);
+- `target_x_min`: while more than 1 m short of the door along the bus they are kept 0.5 m
+  outside the bus's side (`x_L` − 0.5 or `x_R` + 0.5), so they walk along the bus and
+  not through it (0x62ae35..0x62afc1).
+
+They give up: back to mode 2 when a road vehicle rolls at 3 m/s or more; back to mode 6
+(a waiting place) when the bus is no longer `near`, has no path points, has `all_get_off`,
+or the place was lost. Arrived (`AIMode` 3): in the player's bus a greeting or a remark on
+the cabin temperature or the light (0x62bfc5..0x62c55e), then mode 4.
+
+There is no queue and no boarding order: every waiting person does this on their own, at
+their own walking speed, to their own nearest door, as soon as the bus stands. People
+walking to or in the bus stop behind somebody within 0.6 m ahead (§6.9).
+
+**What the bus does meanwhile** is in §5.6 and §5.7: a timetable bus stops for people in
+modes 1 to 3 at its next stop and for people in mode 5 aboard, and keeps its doors open
+while somebody in mode 3 for this stop or in mode 5 uses it.
+
+### 6.8 Aboard, and off again
+
+**4, to the place** (0x62c5e7..0x62d1bc). The ticket was decided by
+`TPassengerCabin.GetNewTicketType` (0x5ce590): with a stamper in the cabin and a random
+number under the ticket pack's stamping share → type 2; else, with a ticket sale point,
+under the pack's sale share and ticket selling switched on ([0x859368]) → type 3, with a
+ticket chosen for the person's age; else 0. The person walks the bus's path points
+(`GetNextPoint` 0x7240b0, 0.1 m arrival) to the stamper point, the sale point, or the point
+nearest their place (`ZumSitzplatzLaufen` 0x62a6d8); through `LinkToOtherVehicle` into the
+next vehicle when the place is there (`ZumNachbarfahrzeugWechseln` 0x62a408).
+
+- **In a train that is not the player's** (`usertrain` of the leading vehicle false) the
+  person is put on their place the moment they board (0x62edea): no walk inside, no ticket.
+- **In the player's train while the AI drives it** (`PAI` +0x624 set) the ticket is dropped
+  on reaching the point (0x62c5f4..0x62c623) and the person is put on their place.
+- **In the player's bus**: stamping takes 1 s and then they walk on. Buying holds the
+  person at the desk through sub-modes 3 to 8 and **one buyer at a time**: sub-mode 3
+  waits until the bus's `ticket_passenger` is free and `GetTicketReady` (0x7d2214), then
+  takes it; money, ticket and change follow with their timers and remarks, and
+  `ticket_passenger` is freed when they walk on (0x62ceac). Others behind stand still
+  because the buyer's `AISubMode` ≠ 0 makes them `THK_TooCloseFront` (§6.9). This is the
+  only place where one passenger holds up the rest.
+
+At the path point nearest the place: mode 7, placed on the seat.
+
+**7, riding** (0x62d1c1..0x62d2f9). Mode 5 when:
+
+- the bus has `all_get_off`; or
+- the bus's `mystation` is the person's `Target_Station` (by name); or
+- they have no destination, or have passed `Pre_Target_Station`, and the bus has driven
+  `WayToGo` km since `EnterBusAt`. Passing the stop before the destination sets
+  `EnterBusAt` anew and `WayToGo` = (0.2 + 0.6 R) × the distance between the two stops:
+  they get up somewhere between a fifth and four fifths of the way, which is when the stop
+  request comes. Without a destination `WayToGo` is the 1..20 km drawn in mode 6.
+
+**5, to the exit** (0x62d35c..0x62d7fd). On entry: the trigger `int_haltewunsch`,
+`FindeAusgang` (0x62a54c: the nearest vehicle of the train that has exits, then the nearest
+exit, `LaufZuAusgang` 0x62a658), `exitsReq[exit]` = 1, the seat given back. Then:
+
+- they walk the path points to the exit and stop 0.7 m short while not (in the right
+  vehicle, `exitsOpen[exit]` > 0.5, and the bus has a `mystation` or their complaint level
+  is 3);
+- each frame the trigger and `exitsReq` are repeated and `RL_ExitReq` of the leading
+  vehicle is set; at a stop, once the bus has stood for 1 s, the exit is chosen again
+  among the open ones;
+- **out** when at the exit point, the bus slower than 1 m/s, that exit's `exitsOpen` > 0.5
+  and the bus at a stop (or complaint level 3: they get off anywhere).
+
+Out (0x62d506..0x62d702): position converted to the world, removed from the bus. With a
+stop: `path` = the stop's `mypaxpath`, `pathPos` = where they stand relative to it
+(`GetPosRelPath`), direction at random on a two-way path (`Random(50) > 24`), a random
+lateral target across the path's width as in §6.3, `dist_timer` = 10 m; then mode 8:
+**they walk away along the stop's footpath as a pedestrian.** Without a stop, or when the
+stop has no footpath, the path is −1 and they are gone at once (back in the pool).
+
+*(At 0x62d685 a branch on two unrelated globals empties an array of the vehicle type and
+skips the change to mode 8; it reads like a tamper trap and is not behaviour to copy.)*
+
+**Release of the stop** (0x62d802..0x62d888): a person in mode 4, 5 or 7 keeps counting for
+the stop they boarded at until that stop is no longer in the bus's `mystations` (the bus
+is more than 60 m, or 30 m, away). Only then can the stop be filled again.
+
+### 6.9 Walking to a target, and people in each other's way
+
+In the target modes (`AIMode` 1 outside, 5 on a vehicle's path points; 0x62adbb..0x62ba16)
+the person walks straight at the target at `mymaxspeed`, with 5 m/s² and the turn rate of
+§6.4, standing still to turn while the heading is more than 1 rad off. Arrival is 0.1 m
+(0.7 m with `WaitBeforeEnd`). Outside, the feet follow the ground under them (0x7aed54),
+never below the stop's own height.
+
+**`Kollisionstest` (0x626910)** runs only in these two modes: pedestrians on a footpath do
+not use it. Against every other person who shares the bus or the stop, is moving
+(`AIMode` not 0 and not 3) and is within 0.6 m horizontally (and at about the same height):
+
+| The other is | Result |
+|---|---|
+| behind me | `THK_TooClose` (1): no effect |
+| ahead, walking the same way and facing away (headings' dot ≥ 0.2) | `THK_TooCloseFront` (3): stop |
+| ahead and busy with a ticket (`AISubMode` ≠ 0) | 3: stop |
+| ahead, otherwise, and not itself blocked (`KollisionState` 0) | `THK_TooCloseFrontFront` (2): stop; outside (`AIMode` 1) turn 100° (−1.745 rad) aside while standing |
+| ahead, otherwise, and itself blocked | no effect |
+
+A person going to the door ignores those still walking to the gather point (0x6269ae).
+`soll_speed` is 0 for state 2 and above (0x62b28e). That is all the avoidance there is:
+stop behind, and turn away from somebody face to face.
+
+### 6.10 When the bus, the stop or the tile goes; being run over
+
+- **A vehicle is taken off the map**: when the vehicle list is packed (0x74a8d5..0x74ab0b,
+  and the like at 0x74af8b, 0x74aff3) every person whose bus is gone gets `SeatNrBus` −1,
+  `SetWalkOnStreet` and `myBus` nil: back in the pool, not drawn. Passengers of a removed
+  bus do not get off anywhere.
+- **A stop's tile is unloaded**: `TMapKachel.Unload` → `RemovePassengersFromAllStnsOfKachel`
+  (0x6218b4, at 0x791bfa) → `RemovePassenger` for each stop of the tile (§6.5 step 6).
+- **A stop leaves the 3 × 3 tiles**: the same through `active` (§6.5).
+- **A pedestrian's tile**: §6.3.
+- **Run over** (0x62dd40..0x62de11, after a collision test that was not read): a
+  pedestrian loses the path, a waiting person the place, and both `SetWalkOnStreet`: they
+  disappear. When the vehicle is not AI-driven and above a speed threshold the hit is
+  counted in the driver's statistics.
+- **Drawn or not** (`renderme`, 0x62de89..0x62df6f): outside, when their tile is one of the
+  tiles being drawn (`TMapKachel.renderMe` +0xd8); aboard, when the bus's tile is.
+
+### 6.11 The player's bus and an AI bus
+
+| | Player's bus | AI bus |
+|---|---|---|
+| In range of a stop | 60 m (not `pathfixed`) | 30 m (`pathfixed`) *(inferred that AI vehicles are the `pathfixed` ones)* |
+| Destination | `target_int_string` from the terminus the script variable selects: set by the player on the display | the same field, from the trip's terminus through the same variable |
+| Doors | the person reads `entriesOpen`/`exitsOpen` and writes `entriesReq`/`exitsReq`; the player opens | the same variables; the door script opens them on `AI_Scheduled_AtStation` (§5.7) |
+| Whether it stops | the player's decision; `int_haltewunsch` and `RL_ExitReq` tell them | `mustStop` of §5.6 looks at the people's modes directly |
+| Inside | walk to the stamper, the desk or the place; ticket sale one buyer at a time | on the place at once |
+| Greetings, complaints, statistics | yes ([0x8595F4] = the player's vehicle index) | no |
+| Taken for another stop while riding | never | when the bus is on a tile not drawn |
+
+### 6.12 Where ClassicOMSI differs
+
+ClassicOMSI's people are `crates/omsi-sim/src/people/`. The passenger states (`pax.rs`,
+`pax_task.rs`, `pax_stops.rs`, `populate.rs`) were already written from this code and cite
+it by the addresses of another build (for example `sub_62a6a0` for 0x62a750): they follow
+§6.5 to §6.9 closely. The pedestrians (`pednet.rs`, `walk.rs`) are ClassicOMSI's own. The
+comparison is by the modules' descriptions and named constants, not line by line.
+
+| Topic | Omsi.exe | ClassicOMSI |
+|---|---|---|
+| The footpath network | the shared path network: ends joined at 0.2 m and 66°, same `typ` (§1.4); a pavement corner that does not meet that is not joined | `PedNet`: path ends closer than 1 m are one junction whatever their heading (`pednet.rs`) |
+| Where a pedestrian can go | only along joined paths; at a fork the emptiest path line; a two-way dead end turns them round, a one-way end takes them off | a stroll over the junction graph, at random when the legs run out, not back the way they came unless it is a dead end |
+| Crossing a road | the reservation rule of §1.6/§1.7 on the footpath's crossings inside an object, and the footpath's own traffic light as a closed path; footpaths on splines cross nothing | its own rule (`walk.rs`): green and enough time left on a pedestrian light, or no car about to pass; cars stop for people near a crossing (§1.10) |
+| Placing pedestrians | at footpath starts on the edge of the 3 × 3 tiles and on newly near tiles, limited by the path line's density × passenger density, half the pool at most | the same half-pool and density draw are cited (`populate.rs`), plus out-of-sight tests (`SEEN_REACH` 230 m) |
+| Taking pedestrians off | path lost (one-way end, off the near tiles, tile unloaded, run over); never by time or sight | also after walking in place 120 s (`STUCK_GONE_S`), and people who got off with no pavement in reach walk 3 s and go after 10 s (Omsi.exe: at once) |
+| Lateral place | a random offset across the path, kept for life | a keep-right offset |
+| People meeting | pedestrians ignore each other except a body ahead going the same way | a crowd step moves people apart; walls and scenery stop them |
+| Speed | 0.9..1.3 m/s per person, 5 m/s² | not compared |
+| People late for the bus | none: nobody walks up to a stop | `runners.rs` puts people on the pavement who run for the bus, and a timetable bus waits for them |
+| People at stops | appear on their waiting place; 10..15 s then one per frame | the same rule is cited; stops in view fill with people walking up |
+| Free drive | a map without timetable lines fills by the presets alone; with lines only stops where a bus is due | fills also on a free drive or when no trip is due anywhere (`free_drive.rs`), by a setting |
+| Collisions inside walls | none | checked (`OMSI_CHECK_WALLS`) |
+
+**The Beijing junction** (people crossing on the road where Omsi.exe's use the footbridge)
+is most likely the first two rows: Omsi.exe's pedestrians cannot leave the chain of joined
+footpaths, and they walk at the height of the path's own spline or object, so the bridge's
+paths carry them over; a junction made of every end within a metre gives them ways the
+original network does not have *(inferred; the map's paths were not checked)*.
+
+**One passenger boarding** has several candidate causes in the rules above, each of which
+Omsi.exe applies per person: the count wanted at the stop (§6.5: presets × factor ×
+density × the time factor, capped by the waiting places), the terminus text the bus shows
+against the destinations drawn (§6.6), a free place for each (§6.7), and the door variable
+of the nearest entry above 0.5. Which of them ClassicOMSI got wrong in the reported case
+was not investigated here.
+
+For the rewrite: keep the passenger states as they are and re-check them against this part;
+replace the pedestrians by §6.2 to §6.4 on the shared network of §1, which also gives them
+the crossings and lights of §1.7 and §4.
+
+## 7. Summary for the rewrite
+
+The rules the new traffic has to implement, by part. Everything here is Omsi.exe's
+behaviour as documented above; where ClassicOMSI adds rules of its own today, the "where
+ClassicOMSI differs" section of each part lists them.
+
+**Part 1, paths and reservations**
+
+- One network for roads, footpaths and rails, told apart by `typ`; ends joined at 0.2 m
+  and 66° between paths of the same `typ` on the same or neighbouring tiles (§1.4).
+- Neighbouring lanes: consecutive spline paths of the same type and direction (§1.3).
+- Crossings only inside objects: the overlap of the paths' outlines, one
+  `crossing_min..crossing_max` stretch per path (§1.4).
+- Occupancy lists per path group, rebuilt every frame (§1.5).
+- The look ahead releases all reservations and makes them again: reach max(5 s × v, 50 m),
+  types 0/1/2, a reservation counted by relative position, the right-of-way table, stop
+  2 m before the crossing stretch (§1.6). No deadlock breaking.
+- `veh_type` 2 looks ahead every eighth frame (§1.6).
+- `[blockpath]` has no effect (§1.8).
+
+**Part 2, spawning and despawning**
+
+- Density per path and vehicle group: `AIDens` × the hour's curve × `AIUnschedFactor` ×
+  the menu factor (§2.1).
+- Traffic lives on the 3 × 3 tiles round the player's tile (§2.2).
+- Phase 1: newly near tiles filled at random points of paths without crossings; phase 2:
+  emission at path starts with the 1/(14 x) s mean gap and the clearance rules; the cap
+  `AIMaxCountRandom[0]` (§2.3).
+- The vehicle drawn from the AI list by weight (§2.4).
+- Removal only when the path is lost: end of the network, off the near tiles, tile
+  unloaded, 200 s standing (§2.5). No visibility rule.
+- Parked cars by `AIMaxCountParked` % per spot (§2.7).
+
+**Part 3, driving and lane changes**
+
+- Target speed from the path's limit, the curve and the vehicle (§3.2).
+- Lateral position: lane centre, curve offset, the lane's edges, `einordnen` (§3.3).
+- Bodies ahead with four lateral positions and the closing factor (§3.4).
+- From free distance to pedals, the stop rule, steering (§3.5).
+- The fork choice by path line density, kept once made (§3.7).
+- Lane changes only by the density rule, a closed lane, or the timetable's track list
+  (§3.8). Nothing prepares a turn.
+- No overtaking; emergency vehicles push the traffic ahead (§3.9).
+- The body's pose from the path (§3.10).
+
+**Part 4, traffic lights**
+
+- The program as written in the `.sco`, one clock per object in frame time, stops and
+  jumps on requests (§4.2 to §4.4).
+- A junction whose lamps are not tied to it never runs and stays open (§4.3).
+- Phase bands to `blockiert`; yellow closes like red (§4.5).
+- Requests from the look ahead within `approachdist`, dropped after 8 frames (§4.6).
+- A closed path stops only what has not reached it yet (§4.7).
+
+**Part 5, timetable vehicles**
+
+- One bus per tour and day, made by the thread when the tour has begun and its present
+  place is on a loaded tile (§5.2); the vehicle and number by the assignment rules (§5.3).
+- On the map at the start of the present track entry's path, not on a near tile except at
+  the very start of a tour or when it was visible the frame before (§5.4).
+- Off the map it advances by the clock (§5.5).
+- `mustStop`, the approach and the stop point (§5.6); the dwell, the door variable
+  1 / −1 / 0 with the vehicle's script, engine off on long waits (§5.7).
+- End of trip and tour, removal (§5.8); out of service (§5.9).
+
+**Part 6, pedestrians and passengers**
+
+- A fixed pool of `AIMaxCountRandom[1]` people for everything; at most half walk (§6.2).
+- Pedestrians placed at footpath starts and on newly near tiles by the passenger density
+  per path line; taken off only when the path is lost; a two-way dead end turns them
+  round (§6.3).
+- Walking: 0.9..1.3 m/s, the shared look ahead with 10 m, a fixed random lateral offset,
+  the fork rule of §3.7, height from the path (§6.4).
+- Stops: waiting places from the cabin files of objects round the stop, the wanted count,
+  the 10..15 s refill, the time factor of the arrivals, destinations by
+  `Preset_Aussteiger` (§6.5).
+- A bus is offered to a stop within 60 m / 30 m heading its way; the terminus text decides
+  who takes it (§6.6).
+- Boarding needs a reserved place and the nearest entry's open variable above 0.5; no
+  queue (§6.7). Tickets only in the player's bus, one buyer at a time (§6.8).
+- Getting off at the destination, by distance, or when the bus empties; then away along
+  the stop's footpath as a pedestrian (§6.8).
+- People in a removed bus or at a removed stop go back to the pool (§6.10).
+
+**Still open**
+
+| Part | Not read or not settled |
+|---|---|
+| 1 | which side the indicator values 2 and 3 stand for (§1.6, inferred) |
+| 2 | the values of the menu's density factors (§2.1); `AIMaxCountRandom[2..8]`; where a vehicle spawned on a `reverse` 1 path gets its direction (§2.3); three untraced writes of path −1 (§2.5); whether road vehicles go through the one-way test of the base `CalculatePath` (§2.5) |
+| 3 | where `v_temp_max` is set (§3.2); where `renderMe` of a tile is set (§3.10); the weather grip table |
+| 4 | whether `dt` is 0 in pause (§4.4); `TPathGroup.ampel` |
+| 5 | the vehicle assignment file (`[onlytypes]`, `[types_prefered]`) and `MakeVehicle`'s use of `typ` (§5.3); the vehicle-file values at +0xcc and +0xd4 (§5.6); the rail shift callback 0x71dafc (§5.4) |
+| 6 | whether the look ahead writes the lateral target for `ped` (§6.4); the ×5 speed switch (§6.4); which preset the mean is stored in (§6.5); `FindPaxPath`'s choice of footpath (§6.5); `RefreshSchedule` 0x61cbc8 and how `Termini` is built (§6.5); the axes of the `near` test (§6.6); the unit of the vehicle speed field +0x1d4 (§6.7); the names of the script variables behind `entriesOpen`, `exitsOpen`, `entriesReq`, `exitsReq` and `target_index_int`; the collision test before 0x62dd40 (§6.10); the ticket sub-modes in detail and `SaySomething` (§6.8); the figure's animation (0x626b98..0x62a300) |
