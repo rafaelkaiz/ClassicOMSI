@@ -322,6 +322,7 @@ pub fn run() -> Result<()> {
         return launcher::run_service();
     }
     let args = Args::parse();
+    omsi_sim::omsi_traffic::ask(args.omsi_traffic);
     // (before the content and the graphics device are looked for: it must work without them)
     if let Some(out) = &args.export_diagnostics {
         let value = support_bundle::snapshot(None, &settings::Settings::load(), None, None, "cli");

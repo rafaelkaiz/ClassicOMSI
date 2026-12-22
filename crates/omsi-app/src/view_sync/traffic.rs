@@ -358,6 +358,7 @@ impl Traffic {
         scene: &mut Scene,
     ) {
         self.settle_parked(world);
+        self.make_omsi_cars(world);
         apply_traffic(self, view, world, renderer, scene);
         for r in std::mem::take(&mut view.released) {
             world.release_vehicle(renderer, scene, r);

@@ -13,6 +13,9 @@ impl Traffic {
             return;
         }
         self.sim.mirror = on;
+        if on && self.sim.omsi.take().is_some() {
+            log::warn!("omsi traffic: a network session - the old traffic runs from now on");
+        }
         self.sim.accident_session_changed();
         if !on {
             let day_time = self.sim.day_time;
@@ -72,62 +75,8 @@ impl Traffic {
         }
         vehicle.position = pos;
         vehicle.heading = heading;
-        let (front, rear, half_width) = extents(&ty, 4.5);
-        let mut state = AiState::new(0, 0.0, id);
-        state.front = front;
-        state.rear = rear;
-        state.length = front + rear;
-        let body = AiBody::new(&ty.def, MotionKind::Road);
-        self.sim.cars.push(AiCar {
-            id,
-            state,
-            vehicle,
-            body,
-            stopped: 0.0,
-            lead_car: None,
-            ignore_lead: None,
-            crawl: 0.0,
-            progress: (0.0, 0.0),
-            bus: (context.active > 0.5).then(|| Box::new(BusService::new(Vec::new()))),
-            half_width,
-            yielding: false,
-            light_hold: false,
-            since_player_at_light: f32::MAX,
-            reserved: Vec::new(),
-            amber: None,
-            passing: None,
-            gone: false,
-            fresh: 0.0,
-            merge_after: None,
-            holding: None,
-            why: ("", 0.0),
-            held: false,
-            geo_block: None,
-            lead_info: None,
-            junction_why: String::new(),
-            wait_at: None,
-            seed: 0,
-            scheme: None,
-            squeeze: None,
-            pass_room: 0.0,
-            pass_retry: 0.0,
-            light_at: None,
-            pull_out: 0.0,
-            rail_trail: Default::default(),
-            ai_secs: 0.0,
-            script_owed: 0.0,
-            consist_reversed: false,
-            waits_on: None,
-            yield_to: None,
-            sideways: Default::default(),
-            yield_pass: f32::MIN,
-            tail_claims: Vec::new(),
-            tail: 0.0,
-            holds: Vec::new(),
-            horn: Default::default(),
-            park: None,
-            guard: Default::default(),
-        });
+        let bus = (context.active > 0.5).then(|| Box::new(BusService::new(Vec::new())));
+        self.sim.push_outside_car(id, vehicle, bus);
         self.looks.forget(id);
         self.events.push(TrafficEvent::Spawned {
             id,

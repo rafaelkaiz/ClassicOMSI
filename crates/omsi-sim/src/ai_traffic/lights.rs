@@ -454,6 +454,9 @@ impl TrafficSim {
     /// The `TrafficLightPhase` and `TrafficLightApproach` values of light `li` of
     /// controller `c` (for scenery scripts).
     pub fn light_vars(&self, c: usize, li: usize) -> (f32, f32) {
+        if let Some(run) = &self.omsi {
+            return run.light_vars(c, li);
+        }
         self.lights
             .get(c)
             .map(|ctl| {

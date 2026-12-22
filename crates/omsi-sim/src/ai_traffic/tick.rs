@@ -139,6 +139,10 @@ impl TrafficSim {
             self.mirror_tick(dt);
             return;
         }
+        if self.omsi.is_some() {
+            self.omsi_tick(dt, player);
+            return;
+        }
         let t_start = std::time::Instant::now();
         self.time += dt;
         self.day_time += dt as f64 * self.time_scale;

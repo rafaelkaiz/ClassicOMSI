@@ -257,6 +257,7 @@ impl TrafficSim {
             berths: Default::default(),
             removals: [0; Removal::COUNT],
             admission: Default::default(),
+            omsi: None,
         };
         // (the lanes' spawn density from what the map makes of each group, and the weight of
         // the street lanes with it)

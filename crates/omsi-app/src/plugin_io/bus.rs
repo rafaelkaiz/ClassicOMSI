@@ -345,8 +345,8 @@ pub(crate) fn traffic_spawn_on_trip(
     ) else {
         return Err("the map is not ready".into());
     };
-    if traffic.is_mirror() {
-        return Err("AI traffic is mirrored from the host".into());
+    if traffic.placed_from_outside() {
+        return Err("AI traffic is not this traffic's own".into());
     }
     let id = sch.spawn_plugin_trip(world, traffic, day_time, line, tour, trip)?;
     crate::view_sync::apply_traffic(

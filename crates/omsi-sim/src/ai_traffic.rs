@@ -40,6 +40,7 @@ mod livery_tests;
 pub mod mirror;
 pub mod model;
 pub mod obstacles;
+pub mod omsi_run;
 pub mod parked;
 pub mod planning;
 #[cfg(test)]
@@ -398,4 +399,7 @@ pub struct TrafficSim {
     pub removals: [u64; Removal::COUNT],
     /// The requests to put vehicles on the road, and their answers (`admission`).
     pub admission: admission::Admission,
+    /// `--omsi-traffic`: the traffic that follows Omsi.exe runs in place of this one's own
+    /// step (`omsi_run`).
+    pub omsi: Option<Box<omsi_run::OmsiRun>>,
 }

@@ -38,7 +38,7 @@ impl Source {
 
     /// The first trolleybus makes the map's wires available to all local AI.
     pub(crate) fn prepare_ai(traffic: &mut crate::traffic::Traffic, world: &omsi_scene::World) {
-        if traffic.is_mirror() {
+        if traffic.placed_from_outside() {
             return;
         }
         let Some(source) = traffic.trolley_source.as_mut() else {

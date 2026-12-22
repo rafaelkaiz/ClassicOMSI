@@ -281,7 +281,7 @@ impl Traffic {
     /// it (far away and out of view, or behind a building), and new ones appear only there.
     /// `facing` (a unit vector) stands in for the viewer when none has been set.
     pub fn populate_seen(&mut self, world: &World, center: DVec3, facing: Option<DVec3>) {
-        if self.sim.mirror {
+        if self.sim.mirror || self.sim.omsi.is_some() {
             return;
         }
         if self.sim.viewer.is_none() {
@@ -813,24 +813,22 @@ impl Traffic {
         }
     }
 
-    /// Put a random car of type `ty` on `lane` at `s` metres into it and return its id:
-    /// `scheme` Some = that paint scheme (a car coming back from out of range keeps its
-    /// looks), `id` Some = that id, `speed` Some = at about that speed.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn create_car(
+    /// A vehicle of type `ty` for the traffic, its scripts started and its paint, number and
+    /// plate drawn by `seed`, not yet on the road: `scheme` Some = that paint scheme. With it
+    /// its paint and the parts coupled to it, for its renders.
+    pub(super) fn fresh_vehicle(
         &mut self,
         world: &World,
-        center: DVec3,
         kind: LaneKind,
-        lane: usize,
-        s: f32,
-        ty: Arc<VehicleType>,
+        ty: &Arc<VehicleType>,
         seed: u64,
         scheme: Option<Option<usize>>,
-        id: Option<u64>,
-        speed: Option<f32>,
-        bus: Option<BusSetup>,
-    ) -> u64 {
+        bus: Option<&BusSetup>,
+    ) -> (
+        VehicleInstance,
+        Option<usize>,
+        Vec<(Arc<VehicleType>, Option<usize>)>,
+    ) {
         let mut host = omsi_sim::VehicleHost::new(omsi_sim::SimClock::default());
         host.font_lib = Some(world.fonts.clone());
         if let Some(environment) = &self.script_environment {
@@ -878,7 +876,7 @@ impl Traffic {
         vehicle.apply_paint_vars(scheme);
         // (its renders, and those of the parts its `[couple_back]` chain couples to it, are
         // made by the view: `TrafficEvent::Spawned`)
-        let (body_ty, trailers) = (ty.clone(), self.attach_trailers(&mut vehicle, scheme));
+        let trailers = self.attach_trailers(&mut vehicle, scheme);
         if !ty.model.text_textures.is_empty() || bus.is_some() {
             vehicle.init_text_textures(&mut world.fonts.lock(), &|p| {
                 omsi_texture::decode_file(p)
@@ -896,6 +894,30 @@ impl Traffic {
                     .map(|i| (i.width, i.height, i.rgba))
             });
         }
+        (vehicle, scheme, trailers)
+    }
+
+    /// Put a random car of type `ty` on `lane` at `s` metres into it and return its id:
+    /// `scheme` Some = that paint scheme (a car coming back from out of range keeps its
+    /// looks), `id` Some = that id, `speed` Some = at about that speed.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn create_car(
+        &mut self,
+        world: &World,
+        center: DVec3,
+        kind: LaneKind,
+        lane: usize,
+        s: f32,
+        ty: Arc<VehicleType>,
+        seed: u64,
+        scheme: Option<Option<usize>>,
+        id: Option<u64>,
+        speed: Option<f32>,
+        bus: Option<BusSetup>,
+    ) -> u64 {
+        let (vehicle, scheme, trailers) =
+            self.fresh_vehicle(world, kind, &ty, seed, scheme, bus.as_ref());
+        let body_ty = ty.clone();
         let id = self.place_car(vehicle, kind, lane, s, ty, seed, scheme, id, speed, bus);
         if self.sim.debug_population && kind == LaneKind::Street {
             let v = self.sim.viewer;

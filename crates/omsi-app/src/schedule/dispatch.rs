@@ -16,7 +16,7 @@ impl Schedule {
     /// early or late: buses queued at stops, waiting there for their time (#1607, #1455).
     /// (The renders of the buses taken off go with `view_sync::apply_traffic` after it.)
     pub fn restart(&mut self, traffic: &mut Traffic, day_time: f64) {
-        if traffic.is_mirror() {
+        if traffic.placed_from_outside() {
             return;
         }
         let gone: Vec<u64> = self.sim.car_ids();
@@ -122,7 +122,7 @@ impl Schedule {
         day_time: f64,
         window: f64,
     ) -> Option<bool> {
-        if traffic.is_mirror() {
+        if traffic.placed_from_outside() {
             return None;
         }
         for id in self.sim.begin_tick(day_time) {

@@ -60,7 +60,7 @@ impl TrafficSim {
     /// collected holds (see `advance_fixed_clock`). Returns how many ran. A LAN client's
     /// traffic is the host's and only follows it, frame by frame.
     pub fn advance(&mut self, frame_dt: f32, player: Option<PlayerBox>) -> u32 {
-        if self.mirror {
+        if self.mirror || self.omsi.is_some() {
             self.step_scripts = true;
             self.tick(frame_dt, player);
             self.frame_split = self.tick_split;
