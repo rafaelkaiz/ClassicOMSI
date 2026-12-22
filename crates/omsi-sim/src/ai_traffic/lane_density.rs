@@ -1,9 +1,10 @@
 //! Lane changes as Omsi.exe's random traffic makes them (docs/OMSI_TRAFFIC.md §3.7, §3.8):
 //! nothing prepares a turn and nobody overtakes; a vehicle moves over of its own accord
-//! only to a lane whose line is less than half as full as its own and that is emptier
+//! only to a lane whose chain is less than half as full as its own and that is emptier
 //! where it is, at most every 30 s (`OMSI_TRAFFIC_LANES`).
 
 use super::*;
+use crate::traffic::{Lane, NO_DENSITY_FILL, load_group};
 
 /// A vehicle changes lane of its own accord at most this often (s).
 pub const CHANGE_EVERY: f32 = 30.0;
@@ -33,21 +34,22 @@ pub fn side_to_take(own: Fullness, left: Option<Fullness>, right: Option<Fullnes
 }
 
 impl TrafficSim {
-    /// The lane and what follows it up to the next fork: the vehicles on that over its
-    /// density, and the same for the lane alone. `extra` vehicles are counted on top.
-    fn fullness(&self, lane: usize, by_lane: &ByLane, extra: f32) -> Fullness {
-        let on = |l: usize| by_lane.get(&l).map_or(0, |v| v.len()) as f32;
-        let own = (on(lane) + extra) / self.net.lanes[lane].density.max(1e-3);
-        let (mut cars, mut density, mut l) = (extra, 0.0, lane);
-        for _ in 0..32 {
-            cars += on(l);
-            density += self.net.lanes[l].density;
-            match self.net.lanes[l].next.as_slice() {
-                [n] if *n != lane => l = *n,
-                _ => break,
-            }
-        }
-        (cars / density.max(1e-3), own)
+    /// How full `lane` is for car state `st`'s traffic group: its chain (the run of road
+    /// between two forks, as the choice at a fork counts it, `chain_load`) and the lane alone.
+    fn fullness(&self, st: &AiState, lane: usize) -> Fullness {
+        let pool = st.traffic_pool.as_ref();
+        let group = load_group(pool.map(|p| p.0));
+        let density = |l: &Lane| match pool {
+            Some((p, defaults)) => l.pool_density(defaults, *p),
+            None => l.density,
+        };
+        let d = density(&self.net.lanes[lane]);
+        let own = if d > 0.0 {
+            self.net.lane_load(lane, group) as f32 / d
+        } else {
+            NO_DENSITY_FILL
+        };
+        (self.net.chain_fill(lane, group, &density), own)
     }
 
     /// The lane change car `i` makes of its own accord by Omsi.exe's rule: (lane, side,
@@ -72,12 +74,8 @@ impl TrafficSim {
             (self.net.lanes[l].length() - s > SIDE_AT_LEAST).then(|| (l, s))
         };
         let (left, right) = (beside(lane.left), beside(lane.right));
-        let full = |side: Option<(usize, f32)>| side.map(|(l, _)| self.fullness(l, by_lane, 0.0));
-        let dir = side_to_take(
-            self.fullness(st.lane, by_lane, 0.0),
-            full(left),
-            full(right),
-        )?;
+        let full = |side: Option<(usize, f32)>| side.map(|(l, _)| self.fullness(st, l));
+        let dir = side_to_take(self.fullness(st, st.lane), full(left), full(right))?;
         let (to, s) = if dir == 1 { left? } else { right? };
         self.lane_clear(i, to, s, 20.0, 50.0, by_lane)
             .then_some((to, dir, false))

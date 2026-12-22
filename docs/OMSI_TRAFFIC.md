@@ -1563,7 +1563,7 @@ ClassicOMSI's driving is `crates/omsi-sim/src/traffic/ai_state.rs` (speed, `choo
 | Curves | `3.6 sqrt(a r)`, `a = min(0.3 g μ, 1.5)` | `lat_accel` 2.8 m/s² |
 | Following | free distance to the rear of the body ahead × closing factor; `v = 3.6 sqrt((d − 1) a)`; stop 1 m short | IDM gap and headway (`min_gap`, `headway`) |
 | End of the network | eases to 50 km/h, drives off the end | stops at the end (`at_end`, part 2) |
-| Forks (random traffic) | emptiest path line among allowed links, chosen up to `maxDist` ahead | random among allowed lanes (`choose_after`) |
+| Forks (random traffic) | emptiest path line among allowed links, chosen up to `maxDist` ahead | the same: the least filled chain among allowed lanes (`choose_after`, `chain_load`) |
 | Lane choice for a turn | none: a vehicle goes where its lane leads | moves into the turn lane within 150 m (`TURN_LANE_LOOK`), route lane moves (`CHANGE_ROOM`, `LATE_CHANGE_AFTER`) |
 | Own lane changes | only by line density (target < half as full, path emptier), every ≥ 30 s; forced when the lane is closed to it | wishes (`WISH_HOLD`, `NO_SWING_BACK`), overtaking slow leaders |
 | Executing a change | 1 s wait and nothing beside, then a path switch; the steering carries it over | a timed move, 2–3.5 s and ≥ 12 m (`start_change`) |
