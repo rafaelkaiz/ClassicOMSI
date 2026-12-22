@@ -563,6 +563,9 @@ impl TrafficSim {
         book: &mut ClaimBook,
         walkers: &HashMap<usize, Vec<f32>>,
     ) -> Option<f32> {
+        if self.reservations {
+            return self.reserve_way(i, jn, way, book, walkers);
+        }
         self.cars[i].holds.clear();
         let car = &self.cars[i];
         let st = &car.state;
@@ -809,7 +812,7 @@ impl TrafficSim {
 
     /// Somebody on a footpath crossing junction lane `l` (`dl` m from the car's origin)
     /// within 30 m of the car's front: the car stops 2.5 m before the crossing.
-    fn people_crossing(
+    pub(super) fn people_crossing(
         &self,
         l: usize,
         dl: f32,

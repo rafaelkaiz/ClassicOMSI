@@ -48,6 +48,7 @@ mod population_tests;
 pub mod random;
 #[cfg(test)]
 mod request_tests;
+pub mod reservations;
 #[cfg(test)]
 mod scenario_tests;
 pub mod scenery;
@@ -402,4 +403,6 @@ pub struct TrafficSim {
     /// `--omsi-traffic`: the traffic that follows Omsi.exe runs in place of this one's own
     /// step (`omsi_run`).
     pub omsi: Option<Box<omsi_run::OmsiRun>>,
+    /// The right of way at junctions goes by reservations as in Omsi.exe (`reservations`).
+    pub reservations: bool,
 }
