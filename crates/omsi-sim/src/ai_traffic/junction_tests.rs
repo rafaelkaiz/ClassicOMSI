@@ -440,9 +440,12 @@ fn plain(f: &Fixture, mut net: Network) -> TrafficSim {
     with_lights(f, net, 0)
 }
 
+/// Lane of the crossroads (`crossroads`): 0..4 in, 4..8 the junction's paths (24 m), 8..12
+/// out (`exit` m).
 #[test]
-fn a_standing_queue_beyond_the_line_does_not_hold_a_car_at_it() {
-    // as in Omsi.exe, which looks for crossing paths only
+fn nobody_follows_a_standing_queue_into_a_junction() {
+    // the car ahead stands in the junction's path just past the middle, 20 m in: a car
+    // following it would stand with its rear across the east-west paths
     let f = Fixture::new();
     let mut t = plain(&f, crossroads(150.0));
     let ahead = car(&mut t, &f, 4, 20.0, 0x41, 0.0);
@@ -453,11 +456,11 @@ fn a_standing_queue_beyond_the_line_does_not_hold_a_car_at_it() {
     }
     let c = get(&t, me);
     assert_eq!(
-        c.state.lane, 4,
-        "it stayed at the line (s {:.1})",
+        c.state.lane, 0,
+        "it followed into the junction (s {:.1})",
         c.state.s
     );
-    assert!(c.state.s + c.state.front < 20.0 - get(&t, ahead).state.rear);
+    assert!(c.state.speed < 0.1);
 }
 
 #[test]
@@ -476,6 +479,107 @@ fn a_queue_with_room_beyond_the_junction_is_followed() {
         c.state.lane, 8,
         "it stayed at the line (lane {} s {:.1})",
         c.state.lane, c.state.s
+    );
+}
+
+#[test]
+fn a_blocked_exit_is_never_granted_by_waiting_and_traffic_resumes_after_the_blocker_leaves() {
+    let f = Fixture::new();
+    let mut t = plain(&f, crossroads(14.0));
+    let front = car(&mut t, &f, 8, 10.0, 0x77, 0.0);
+    let second = car(&mut t, &f, 8, 3.0, 0x78, 0.0);
+    let me = car(&mut t, &f, 0, 90.0, 0x79, 8.0);
+    // (two minutes: long past the 45 s after which the car used to squeeze in)
+    for _ in 0..(120.0 / super::fixed_step::SIM_DT) as usize {
+        hold_still(&mut t, front);
+        hold_still(&mut t, second);
+        t.tick(super::fixed_step::SIM_DT, None);
+        let c = get(&t, me);
+        assert_eq!(
+            c.state.lane, 0,
+            "it drove into the junction after {:.0} s",
+            t.time
+        );
+    }
+    t.cars.retain(|c| c.id == me);
+    ticks(&mut t, 20.0);
+    assert!(
+        t.cars
+            .iter()
+            .find(|c| c.id == me)
+            .is_none_or(|c| c.state.lane == 8),
+        "it did not go on once the exit was free"
+    );
+}
+
+/// A junction where a straight path (west to east, lane 2) and a right turn from the south
+/// (lane 3) both lead onto one exit (lane 4), with roads in (0 from the west, 1 from the
+/// south); priorities as a main road and its side road.
+fn shared_exit() -> Network {
+    let west = street(DVec3::new(-110.0, 0.0, 0.0), 90.0, 100.0);
+    let south = street(DVec3::new(10.0, -110.0, 0.0), 0.0, 100.0);
+    let mut main = object(street(DVec3::new(-10.0, 0.0, 0.0), 90.0, 20.0), 7, 0);
+    main.priority = 192.0;
+    // from (10, -10) heading north, a right turn of radius 10 ends at (20, 0) heading east:
+    // that is not where the exit starts - turn into it at its start, 10 m east of the line
+    let mut turn = object(
+        LaneBuilder::arc(
+            DVec3::new(0.0, -10.0, 0.0),
+            0.0,
+            10.0 * std::f64::consts::FRAC_PI_2,
+            10.0,
+            0.0,
+            LaneKind::Street,
+            3.0,
+        ),
+        7,
+        1,
+    );
+    turn.priority = 64.0;
+    turn.turn = 2;
+    let mut lanes = vec![west, south, main, turn];
+    // (the side road's approach ends where the turn starts)
+    lanes[1] = street(DVec3::new(0.0, -110.0, 0.0), 0.0, 100.0);
+    lanes.push(street(DVec3::new(10.0, 0.0, 0.0), 90.0, 200.0));
+    let mut net = Network {
+        lanes,
+        ..Default::default()
+    };
+    net.link(1.5);
+    net
+}
+
+#[test]
+fn the_room_on_an_exit_is_promised_once() {
+    // a queue stands on the exit with room for one car; two cars come along the main road
+    // one behind the other: the first is let in, the second - its leader not on the exit
+    // yet, the exit's room looking free - is not promised the same room and waits at the
+    // line, not in the junction
+    let f = Fixture::new();
+    let mut t = plain(&f, shared_exit());
+    assert!(
+        t.net.crossings[2].iter().any(|c| c.other == 3 && c.merge),
+        "the two paths run into one exit"
+    );
+    let blocker = car(&mut t, &f, 4, 0.0, 0x51, 0.0);
+    let room = get(&t, blocker).state.rear + 9.0;
+    t.cars.iter_mut().find(|c| c.id == blocker).unwrap().state.s = room;
+    let a = car(&mut t, &f, 0, 75.0, 0x52, 6.0);
+    let b = car(&mut t, &f, 0, 64.0, 0x53, 6.0);
+    for _ in 0..(30.0 / super::fixed_step::SIM_DT) as usize {
+        hold_still(&mut t, blocker);
+        t.tick(super::fixed_step::SIM_DT, None);
+    }
+    assert!(
+        matches!(get(&t, a).state.lane, 2 | 4),
+        "the first car is let in (lane {})",
+        get(&t, a).state.lane
+    );
+    let c = get(&t, b);
+    assert_eq!(
+        c.state.lane, 0,
+        "the second car went into the junction for the first one's room (s {:.1})",
+        c.state.s
     );
 }
 
@@ -1271,6 +1375,22 @@ fn the_car_that_cannot_stop_goes_first() {
         !too_close_to_pull_out(1.7, 2.6, &o, false, 3.0, 1.0, 4.0),
         "slow enough to stop"
     );
+}
+
+#[test]
+fn a_driver_letting_in_a_car_that_waits_for_his_queue_takes_his_right_of_way_back() {
+    use super::deadlock::Hold;
+    // car 0 lets car 1 in, car 1 waits for room on its exit held by car 2, car 2 and
+    // car 3 queue behind car 0: the one letting in goes, nobody else is pushed
+    let f = Fixture::new();
+    let mut t = circle_of_four(&f, Hold::Lead, [3.0; 4]);
+    t.cars[0].holds[0].1 = Hold::Courtesy;
+    t.cars[1].holds[0].1 = Hold::Exit;
+    t.cars[2].holds = vec![(t.cars[3].id, Hold::Lead)];
+    t.cars[3].holds = vec![(t.cars[0].id, Hold::Lead)];
+    t.resolve_waits();
+    let going: Vec<usize> = (0..4).filter(|&k| t.cars[k].yield_pass > t.time).collect();
+    assert_eq!(going, vec![0]);
 }
 
 #[test]

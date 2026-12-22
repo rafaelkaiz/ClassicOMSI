@@ -234,7 +234,7 @@ impl TrafficSim {
 
     /// Where every car is: its lane with its lateral place (and the lane a passing car is
     /// over on, where it counts for the oncoming traffic), the cars coming to each junction
-    /// lane and the junction lanes each has claimed.
+    /// lane, the junction lanes each has claimed and the room promised on the exits.
     fn occupancy(&self) -> (ByLane, Coming, ClaimBook) {
         let mut by_lane: HashMap<usize, Vec<(usize, f32, f32, bool)>> = HashMap::new();
         // cars coming to a junction lane: (car, distance from its origin to the lane start)
@@ -1099,6 +1099,7 @@ impl TrafficSim {
                 walkers,
             ),
             None => {
+                self.cars[i].exit_wait = false;
                 self.cars[i].holds.clear();
                 self.keep_tail_claims(i, &way);
                 let old = std::mem::take(&mut self.cars[i].reserved);

@@ -10,14 +10,23 @@ use super::deadlock::Hold;
 /// that neither does, and their claims decide.
 pub const FIRST_COME_MARGIN: f32 = 0.5;
 
-/// A car asks for its way through a junction this many metres before it (Omsi.exe
-/// FUN_00716a4c), or `CLAIM_SECONDS` before it at its speed, whichever is further.
-pub const CLAIM_METRES: f32 = 50.0;
-pub const CLAIM_SECONDS: f32 = 5.0;
+/// Seconds a driver has stood first at a side road's line before a slow queue on the road
+/// it gives way to lets it in (see `lets_in`).
+pub const COURTESY_WAIT: f32 = 20.0;
+/// A driver on the road with the right of way lets a long waiter in only while slower than
+/// this (m/s): in a queue, not in flowing traffic.
+pub const COURTESY_SPEED: f32 = 6.0;
 
-/// How far before a junction a car at `v` m/s asks for its way through it (m).
-pub fn claim_reach(v: f32) -> f32 {
-    (CLAIM_SECONDS * v).max(CLAIM_METRES)
+/// A driver at `v` m/s, `room` m before a meeting place, who would let a car that has
+/// waited long at its line go first there: slow, and able to stop before it braking
+/// comfortably (`decel`). Both sides judge it from the same speed and distance, so the
+/// one waiting goes only where the other really holds back. This takes the place of the
+/// claim a long waiter used to put in after 25 s, which the cars not yet decided had to
+/// stop for whatever their speed: what lets a side road's car into a queue that never
+/// leaves a gap (Spandau) is now the queue's drivers' courtesy (StVO §11(3) lets the
+/// driver with the right of way give it up), and nobody is asked to brake hard for it.
+pub fn lets_in(v: f32, decel: f32, room: f32) -> bool {
+    v < COURTESY_SPEED && room > v * v / (2.0 * decel.max(0.5)) + 1.0
 }
 
 /// Of two decided cars, does the other one (its arrival in s, its room to the meeting
@@ -85,10 +94,15 @@ pub fn stops_before(v: f32, room: f32) -> bool {
 /// Below this speed (m/s) a driver counts as standing for `stops_before`.
 const STANDING: f32 = 0.3;
 
-/// The junction lanes each car has claimed this step (by car index).
+/// The junction lanes each car has claimed this step (by car index) and the room on the
+/// exits promised to the cars admitted: (car, metres, odometer reading at the exit) per
+/// exit lane. A car admitted into a
+/// junction is promised the room it needs on its exit, so that two are not let in for the
+/// same space (15 m behind a standing queue take one 10 m bus, not two cars and the bus).
 #[derive(Debug, Default)]
 pub struct ClaimBook {
     pub lanes: HashMap<usize, Vec<usize>>,
+    pub exits: HashMap<usize, Vec<(usize, f32, f32)>>,
 }
 
 impl ClaimBook {
@@ -102,17 +116,28 @@ impl ClaimBook {
         }
     }
 
-    /// Car `i` lets its claims of `lanes` go.
+    /// Car `i` lets its claims of `lanes` and its room on any exit go.
     pub fn release(&mut self, i: usize, lanes: &[usize]) {
         for l in lanes {
             if let Some(list) = self.lanes.get_mut(l) {
                 list.retain(|&c| c != i);
             }
         }
+        for list in self.exits.values_mut() {
+            list.retain(|e| e.0 != i);
+        }
+    }
+
+    /// Car `i` is promised `need` metres on `exit`.
+    pub fn promise(&mut self, i: usize, exit: usize, need: f32, at: f32) {
+        for list in self.exits.values_mut() {
+            list.retain(|e| e.0 != i);
+        }
+        self.exits.entry(exit).or_default().push((i, need, at));
     }
 
     /// What car `i` (`c`) holds as the step begins: its claims, those its tail still
-    /// keeps.
+    /// keeps, the room on its exit while it is not on it yet.
     pub fn add_car(&mut self, i: usize, c: &AiCar) {
         for &l in c.reserved.iter().chain(c.tail_claims.iter().map(|t| &t.0)) {
             let list = self.lanes.entry(l).or_default();
@@ -120,6 +145,35 @@ impl ClaimBook {
                 list.push(i);
             }
         }
+        // (only a car still holding its claims is going there: one queued or waiting at a
+        // line far back promised nothing)
+        if let Some((exit, need, at)) = c
+            .exit_claim
+            .filter(|e| e.0 != c.state.lane && !c.reserved.is_empty())
+        {
+            self.exits.entry(exit).or_default().push((i, need, at));
+        }
+    }
+
+    /// The room on `exit` promised to cars other than `i` that get there first: closer to
+    /// it than `before` metres (`odometer` of a car by index). A claim from further back
+    /// takes nobody's room who is there before it.
+    pub fn promised(
+        &self,
+        i: usize,
+        exit: usize,
+        before: f32,
+        odometer: impl Fn(usize) -> f32,
+    ) -> f32 {
+        self.exits
+            .get(&exit)
+            .map(|l| {
+                l.iter()
+                    .filter(|e| e.0 != i && e.2 - odometer(e.0) < before)
+                    .map(|e| e.1)
+                    .sum()
+            })
+            .unwrap_or(0.0)
     }
 }
 
@@ -168,6 +222,8 @@ pub struct Weighing {
     stop_at: Option<f32>,
     /// The first vehicle (by id) found in the way or with the right of way.
     by: Option<u64>,
+    /// A driver who has waited long at a side road's line goes, and this car lets him in.
+    courtesy: bool,
     /// Whom it waits for and why (the waits-for graph).
     holds: Vec<(u64, Hold)>,
     /// Somebody on a footpath holds it.
@@ -180,6 +236,8 @@ pub struct Weighing {
     nearest: Option<f32>,
     /// It gives up an early claim to traffic it gives way to by a sign.
     sign_yield: bool,
+    /// It goes because a slow queue lets it in (`lets_in`).
+    let_in: bool,
 }
 
 /// Where a vehicle meets a crossing lane on its way: its lane in the sequence, the distance
@@ -253,6 +311,52 @@ pub fn crossing_arrival(
     } else {
         time_to(distance, 0.0, st.accel) + st.reaction
     }
+}
+
+/// Metres of room beyond what it needs that a car waiting for a full exit wants before it
+/// goes (see `TrafficSim::junction_stop`).
+pub const EXIT_HYSTERESIS: f32 = 3.0;
+
+/// Comfortable braking of a vehicle on a junction's exit, for where it will have stopped
+/// (m/s², see `queued_exit_vehicle`).
+pub const EXIT_BRAKE: f32 = 2.0;
+
+/// The nearest vehicle in the part of the chosen exit that must be clear for this car:
+/// (the room left before its rear, its speed, its lane).
+///
+/// `way` distances are measured from the car's present lane origin; `rear` is measured
+/// from the occupied lane's start. Combining both lets a queue be found across short,
+/// consecutive path objects instead of only on the first lane after a junction.
+/// A vehicle that is still moving counts where it would have stopped braking gently now
+/// (its speed² / 2 `EXIT_BRAKE` further on): a queue crawling along the exit leaves no
+/// more room than one standing there. Counted only once it stood (below 1.5 m/s), a queue
+/// creeping on at walking pace let car after car into a junction they could not leave;
+/// the queue stopped and they stood in the crossing traffic's way, which in its turn
+/// queued back into the junctions before - on Spandau's big junctions the rings of cars
+/// waiting on each other never cleared.
+pub fn queued_exit_vehicle(
+    way: &[(usize, f32)],
+    exit: (usize, f32),
+    need: f32,
+    occupied: impl IntoIterator<Item = (usize, f32, f32)>,
+) -> Option<(f32, f32, usize)> {
+    let start = way
+        .iter()
+        .position(|&(lane, distance)| lane == exit.0 && (distance - exit.1).abs() < 0.01)?;
+    occupied
+        .into_iter()
+        .filter_map(|(lane, rear, speed)| {
+            let offset = way[start..]
+                .iter()
+                .take_while(|&&(_, distance)| distance - exit.1 < need)
+                .find(|&&(candidate, _)| candidate == lane)
+                .map(|&(_, distance)| distance - exit.1)?;
+            let space = offset + rear;
+            let will = space + speed.max(0.0).powi(2) / (2.0 * EXIT_BRAKE);
+            (will < need).then_some((will, space, speed, lane))
+        })
+        .min_by(|a, b| a.0.total_cmp(&b.0))
+        .map(|(_, space, speed, lane)| (space, speed, lane))
 }
 
 /// A vehicle the AI does not drive, put onto the lanes for the right of way: the street
@@ -402,7 +506,8 @@ pub enum Verdict {
 /// `dm` m from its centre) at the meeting place `c` of the car's junction lane, `point` m
 /// from the car's origin: the rules the cars keep among themselves. `inside`: the car is
 /// in the junction already; `committed`: it has claimed it; `me_prio`: it has priority by
-/// its script; `must_yield`: its lane gives way to the vehicle's. Also when the vehicle arrives (s) and when the car
+/// its script; `must_yield`: its lane gives way to the vehicle's; `patience` shrinks the
+/// gap it wants after a long wait. Also when the vehicle arrives (s) and when the car
 /// would be through (s).
 #[allow(clippy::too_many_arguments)]
 pub fn way_user_verdict(
@@ -415,6 +520,7 @@ pub fn way_user_verdict(
     committed: bool,
     me_prio: bool,
     (must_yield, equals): (bool, bool),
+    patience: f32,
 ) -> (Verdict, f32, f32) {
     let (v, a_me) = (st.speed, st.accel);
     // (its centre to the meeting point, and its front to the meeting place)
@@ -471,7 +577,7 @@ pub fn way_user_verdict(
         return (Verdict::Free, t_j, t_clear);
     }
     // the gap a driver takes in the main road's traffic (as for the cars)
-    let verdict = if t_j < (st.accept_gap + 2.0).max(t_clear + 1.0) {
+    let verdict = if t_j < (st.accept_gap + 2.0).max(t_clear + 1.0) * patience {
         Verdict::Ruled
     } else {
         Verdict::Free
@@ -539,12 +645,13 @@ impl TrafficSim {
     }
 
     /// Right of way at the junction ahead of car `i`: where it has to wait (distance from
-    /// its origin), or None when it may go - in which case it claims the junction's lanes.
-    /// It gives way to anyone already in the junction on a crossing path, to anyone who has
-    /// claimed a crossing path and arrives before it could be through, to traffic with the
-    /// right of way that is near enough to ask for its own way (`claim_reach`), and to
-    /// pedestrians on a crossing. A full road beyond the junction does not hold it, as in
-    /// Omsi.exe. A driver who has decided
+    /// its origin), or None when it may go - in which case it claims the junction's lanes
+    /// and is promised the room it needs on the exit. It gives way to anyone already in the
+    /// junction on a crossing path, to anyone who has claimed a crossing path and arrives
+    /// before it could be through, to traffic with the right of way that is close enough in
+    /// time (its `accept_gap`), to pedestrians on a crossing, and it does not drive into a
+    /// junction it could not leave (no room on the exit, or the queue ahead standing where
+    /// the car would stop behind it in a meeting place of its way). A driver who has decided
     /// to go keeps to it (the claim stands, until its tail has left the junction's lanes)
     /// unless someone is actually in the way: weighing the gap again every step made two
     /// cars take turns at stopping and going, a hard brake every other step. Only a driver
@@ -567,7 +674,7 @@ impl TrafficSim {
         let st = &car.state;
         let v = st.speed;
         let entry = jn.lanes[0].1;
-        let decide = claim_reach(v);
+        let decide = (v * v / (2.0 * st.decel) + 12.0).clamp(20.0, 70.0);
         if !jn.inside && entry - st.front > decide {
             // too far to decide; a claim made just inside that distance stands (slowing
             // down moves the line, and letting go and claiming again in turns made the
@@ -575,7 +682,12 @@ impl TrafficSim {
             if entry - st.front > decide + 20.0 {
                 let old = std::mem::take(&mut self.cars[i].reserved);
                 book.release(i, &old);
+                self.cars[i].courtesy = false;
             }
+            // (no room on the exit is kept for a car that has not got to deciding)
+            self.cars[i].exit_claim = None;
+            book.release(i, &[]);
+            self.cars[i].exit_wait = false;
             return None;
         }
         // queued behind someone who is not through the junction yet: no claim
@@ -588,12 +700,15 @@ impl TrafficSim {
         let committed = car.reserved.contains(&jn.lanes[0].0);
         // a junction kept for an emergency vehicle: wait at the entry (unless too close to
         // stop there)
-        if let Some(owner) = self.emergency_entry_hold(i, jn) {
+        if let Some(owner) = self.emergency_entry_hold(i, jn, committed) {
             let room = entry - st.front - 0.6;
             if v <= 1.0 || room >= v * v / (2.0 * MAX_BRAKE * 0.7) {
                 let old = std::mem::take(&mut self.cars[i].reserved);
                 book.release(i, &old);
                 let c = &mut self.cars[i];
+                c.exit_claim = None;
+                c.courtesy = false;
+                c.exit_wait = false;
                 c.yield_to = Some(owner);
                 c.holds = vec![(owner, Hold::Claim)];
                 return Some(entry);
@@ -604,7 +719,14 @@ impl TrafficSim {
         let explain = omsi_cfg::flags::OMSI_DEBUG_JUNCTION.is_set()
             || omsi_cfg::flags::OMSI_DEBUG_STUCK.is_set();
         let stop_at = if jn.inside { None } else { Some(entry) };
+        // A driver who has waited long accepts a shorter gap (the critical gap shrinks with
+        // the wait, by up to a third after forty seconds): a bus that needed twelve seconds
+        // of a busy main road stood at the mouth of its side road for minutes.
         let wait = self.cars[i].state.yield_time;
+        let patience = 1.0 - (wait / 40.0).min(1.0) / 3.0;
+        // (a driver let in keeps counting on it while he holds his claim)
+        let long_waiter =
+            (!jn.inside && !queued && wait > COURTESY_WAIT) || (self.cars[i].courtesy && committed);
         let w = self.weigh_crossings(
             i,
             jn,
@@ -614,6 +736,8 @@ impl TrafficSim {
             &book.lanes,
             walkers,
             committed,
+            patience,
+            long_waiter,
             explain,
             stop_at,
         );
@@ -624,10 +748,12 @@ impl TrafficSim {
             mut why,
             stop_at,
             by,
+            mut courtesy,
             mut holds,
             people,
             only_oncoming,
             oncoming_meet,
+            let_in,
             nearest,
             sign_yield,
         } = w;
@@ -656,17 +782,54 @@ impl TrafficSim {
         // and the car standing there used to count as one that could not stop any more)
         let cannot_stop = !jn.inside && v > 1.0 && room < v * v / (2.0 * MAX_BRAKE * 0.7);
         let cannot_stop_gently = !jn.inside && v > 1.0 && room < v * v / (2.0 * st.decel * 1.5);
+        // (what is only courtesy - room for the car on the exit, a driver who has waited
+        // long - is given only braking no harder than the driver likes)
+        let cannot_stop_comfortably = !jn.inside && v > 1.0 && room < v * v / (2.0 * st.decel);
+        // (nor, a queue on the exit that only will stand, to a driver who has decided and is
+        // rolling off his line: stopped again for it, the car crept off and stood by turns,
+        // a jolt every few seconds)
+        let started = committed && v > 0.3 && line_room < 3.0;
         // the circle of cars that only give way to each other this one has been chosen to
-        // end (`deadlock`): the right of way does not hold it (bodies, people and
-        // the lights still do)
+        // end (`deadlock`): the right of way does not hold it (bodies, people, the lights
+        // and a full exit still do)
+        // (and a driver who let somebody in that way takes his right of way back)
         if self.cars[i].yield_pass > self.time {
             ruled = false;
             soft.clear();
-            holds.retain(|h| h.1 != Hold::Rule);
+            courtesy = false;
+            holds.retain(|h| !matches!(h.1, Hold::Rule | Hold::Courtesy));
         }
-        let mut blocked =
-            (hard && !cannot_stop) || ((ruled || !soft.is_empty()) && !cannot_stop_gently);
-        if !hard && !ruled && !soft.is_empty() && wait > 2.5 + st.reaction {
+        let need = st.front
+            + self.cars[i].tail
+            + st.min_gap
+            + if self.cars[i].exit_wait {
+                EXIT_HYSTERESIS
+            } else {
+                0.0
+            };
+        let (exit_full, exit_car) = if jn.inside {
+            (false, None)
+        } else {
+            self.exit_room(
+                i,
+                jn,
+                way,
+                lead,
+                on_lane,
+                book,
+                need,
+                committed,
+                started || cannot_stop_comfortably,
+                &mut why,
+            )
+        };
+        if let Some(id) = exit_car {
+            holds.push((id, Hold::Exit));
+        }
+        let mut blocked = (hard && !cannot_stop)
+            || ((ruled || exit_full || !soft.is_empty()) && !cannot_stop_gently)
+            || (courtesy && !cannot_stop_comfortably && !started);
+        if !hard && !ruled && !exit_full && !soft.is_empty() && wait > 2.5 + st.reaction {
             // everybody is waiting for somebody: the longest waiter goes
             let wins = soft.iter().all(|&j| {
                 let o = &self.cars[j];
@@ -696,7 +859,7 @@ impl TrafficSim {
                 });
             }
         }
-        if let Some(meet) = pull_in.filter(|_| blocked) {
+        if let Some(meet) = pull_in.filter(|_| blocked && !exit_full) {
             stop_at = Some(meet - 0.3);
             if explain {
                 why.push(format!(
@@ -741,11 +904,13 @@ impl TrafficSim {
             };
         }
         let yield_to = if blocked {
-            by.or_else(|| soft.first().map(|&j| self.cars[j].id))
+            by.or(exit_car)
+                .or_else(|| soft.first().map(|&j| self.cars[j].id))
         } else {
             None
         };
         self.cars[i].yield_to = yield_to;
+        self.cars[i].exit_wait = blocked && exit_full;
         if blocked {
             for &j in &soft {
                 holds.push((self.cars[j].id, Hold::Rule));
@@ -753,13 +918,16 @@ impl TrafficSim {
             self.cars[i].holds = holds;
         }
         // Waiting at the line, a driver keeps his claim only for a body that is going
-        // through (it will be gone, and he goes then): for the rules or
+        // through (it will be gone, and he goes then): for the rules, a full exit or
         // somebody on foot he lets it go, and those who have not decided yet go first.
-        let keeps = committed && hard && !ruled && !people && soft.is_empty();
+        let keeps =
+            committed && hard && !ruled && !exit_full && !people && soft.is_empty() && !courtesy;
         if blocked && !jn.inside {
             if !keeps {
                 let old = std::mem::take(&mut self.cars[i].reserved);
                 book.release(i, &old);
+                self.cars[i].exit_claim = None;
+                self.cars[i].courtesy = false;
             }
             return stop_at;
         }
@@ -769,9 +937,11 @@ impl TrafficSim {
         if queued && !jn.inside {
             let old = std::mem::take(&mut self.cars[i].reserved);
             book.release(i, &old);
+            self.cars[i].exit_claim = None;
+            self.cars[i].courtesy = false;
             return None;
         }
-        // claim the way through
+        // claim the way through, and the room on the exit
         book.claim(i, &lanes);
         let car = &mut self.cars[i];
         for l in lanes {
@@ -779,7 +949,142 @@ impl TrafficSim {
                 car.reserved.push(l);
             }
         }
+        if let Some(exit) = jn.exit.filter(|_| !jn.inside || car.exit_claim.is_some()) {
+            let at = car.state.odometer + exit.1;
+            book.promise(i, exit.0, need, at);
+            car.exit_claim = Some((exit.0, need, at));
+        }
+        car.courtesy = let_in || (car.courtesy && committed);
         None
+    }
+
+    /// Is there room for car `i` beyond junction `jn`? None in the way: (false, None).
+    /// Otherwise (true, the vehicle it waits for). The exit must take the whole car (`need`)
+    /// besides what has been promised to the cars let in before it, up to the first
+    /// vehicle standing or crawling there; and with the traffic ahead on its way standing,
+    /// the car must not stop behind it with its body in a meeting place of its way through
+    /// ("don't block the box", StVO §11(1)). `late`: the car has started off
+    /// its line or could not stop comfortably any more - a queue that only will stand does
+    /// not stop it then.
+    #[allow(clippy::too_many_arguments)]
+    fn exit_room(
+        &self,
+        i: usize,
+        jn: &Junction,
+        way: &[(usize, f32)],
+        lead: Option<Lead>,
+        on_lane: &HashMap<usize, Vec<(usize, f32, f32, bool)>>,
+        book: &ClaimBook,
+        need: f32,
+        committed: bool,
+        late: bool,
+        why: &mut Vec<String>,
+    ) -> (bool, Option<u64>) {
+        let st = &self.cars[i].state;
+        let entry = jn.lanes[0].1;
+        let explain = omsi_cfg::flags::OMSI_DEBUG_JUNCTION.is_set()
+            || omsi_cfg::flags::OMSI_DEBUG_STUCK.is_set();
+        if let Some(exit) = jn.exit {
+            // (a car holding its claim keeps the room promised to it: only the cars let in
+            // before a newcomer count against him)
+            let promised = if committed {
+                0.0
+            } else {
+                book.promised(i, exit.0, exit.1, |j| {
+                    self.cars.get(j).map_or(0.0, |c| c.state.odometer)
+                })
+            };
+            let need_all = need + promised;
+            // A map often builds the road immediately beyond a crossing from several short
+            // path objects. Looking only at the first exit lane then calls the exit empty
+            // while a queue stands on the next 2 m piece, and a car enters the box with
+            // nowhere to put its body. Follow this car's chosen way until there is enough
+            // clear road for all of it.
+            let all_cars = &self.cars;
+            let occupied = on_lane.iter().flat_map(|(&lane, cars)| {
+                cars.iter().filter_map(move |&(j, s, _, passing)| {
+                    // (one standing aside for this emergency vehicle is no queue to it)
+                    (!passing && j != i && !self.aside_for(j, i)).then_some((
+                        lane,
+                        s - all_cars[j].tail,
+                        all_cars[j].state.speed,
+                    ))
+                })
+            });
+            if let Some((space, speed, lane)) = queued_exit_vehicle(way, exit, need_all, occupied) {
+                // (a car within its distance to decide looks across the junction however
+                // long it is: with the exit taken only within 40 m of the car, a big
+                // junction's exit came into view when the car could no longer stop for it,
+                // and it stood in the middle behind the queue)
+                // (a queue that stands near the junction, at any braking a driver calls
+                // gentle; one that is about to stand, only if the car can stop for it
+                // comfortably)
+                let standing = speed < 1.5 && space < need_all && exit.1 < 40.0;
+                let will_stand =
+                    space + speed.powi(2) / (2.0 * EXIT_BRAKE) < need_all && exit.1 - entry < 60.0;
+                if standing || (will_stand && !late) {
+                    // (the last car of that queue on that lane)
+                    let last = on_lane
+                        .get(&lane)
+                        .and_then(|v| {
+                            v.iter().filter(|e| !e.3 && e.0 != i).min_by(|a, b| {
+                                (a.1 - self.cars[a.0].tail).total_cmp(&(b.1 - self.cars[b.0].tail))
+                            })
+                        })
+                        .map(|e| self.cars[e.0].id);
+                    if explain {
+                        why.push(format!(
+                            "exit {} full on lane {lane} ({space:.1} m, {promised:.1} m promised)",
+                            exit.0
+                        ));
+                    }
+                    return (true, last);
+                }
+            }
+        }
+        // don't block the box: the queue ahead stands beyond the line and the car would
+        // stop behind it in a meeting place of its way through
+        if late {
+            return (false, None);
+        }
+        let Some(l) = lead.filter(|l| l.speed < 1.5 && l.acc < 0.5) else {
+            return (false, None);
+        };
+        let lead_rear = st.front + l.gap;
+        if lead_rear < entry + 0.5 {
+            return (false, None); // queued before the line: that is `queued`
+        }
+        // Where its body would stand behind that car (from its rear to its front), and the
+        // meeting places of its way through that body would cover. It is kept out of those
+        // only: the rule used to be that its rear had to be clear of the last meeting place
+        // of its whole way, and on a big crossing object (a divided road, crosswalks inside
+        // it, the turns joining the way out at the object's far end) that place is 50 m in.
+        // Behind a car standing anywhere inside - pulled in to turn, at a light further in,
+        // queued from the road out - every car then stopped at the object's edge and left
+        // the junction empty (#2592), and the queue it formed held the junctions behind it
+        // (#2373). Omsi.exe has no such rule at all: its cars drive in up to the first path
+        // somebody else has reserved.
+        let front_at_stop = lead_rear - st.min_gap;
+        let rear_at_stop = front_at_stop - st.front - self.cars[i].tail;
+        let covered = jn
+            .lanes
+            .iter()
+            .flat_map(|&(lane, dl)| {
+                self.net.crossings[lane]
+                    .iter()
+                    .filter(|c| !way.iter().any(|w| w.0 == c.other))
+                    .map(move |c| (dl + c.at - c.before, dl + c.at + c.after))
+            })
+            .filter(|&(from, to)| from < front_at_stop && to > rear_at_stop)
+            .map(|(_, to)| to)
+            .fold(f32::MIN, f32::max);
+        if covered > f32::MIN {
+            if explain {
+                why.push(format!("the queue ahead stands {:.1} m into the junction, behind it the car would stand in a meeting place (to {:.1} m)", lead_rear - entry, covered - entry));
+            }
+            return (true, self.cars[i].lead_info.map(|x| x.0));
+        }
+        (false, None)
     }
 
     /// Does a car waiting at the line for the oncoming traffic only pull into junction `jn`
@@ -803,7 +1108,8 @@ impl TrafficSim {
 
     /// Car `i` drives off the lanes it has claimed: the claims of those its tail is still on
     /// are kept until it has left them (an articulated bus's rear section holds the
-    /// junction until it is out), the others go.
+    /// junction until it is out), the others go. The room promised on an exit no longer on
+    /// its way goes too.
     pub fn keep_tail_claims(&mut self, i: usize, way: &[(usize, f32)]) {
         let car = &mut self.cars[i];
         let on_way = |l: usize| way.iter().any(|w| w.0 == l);
@@ -817,6 +1123,15 @@ impl TrafficSim {
         let tail = car.tail;
         car.tail_claims
             .retain(|&(l, left)| !on_way(l) && odo - left < tail + 0.3);
+        if car
+            .exit_claim
+            .is_some_and(|(e, _, _)| !way.iter().skip(1).any(|w| w.0 == e))
+        {
+            car.exit_claim = None;
+        }
+        if car.reserved.is_empty() {
+            car.courtesy = false;
+        }
     }
 
     /// Somebody on a footpath crossing junction lane `l` (`dl` m from the car's origin)
@@ -893,6 +1208,8 @@ impl TrafficSim {
         reservations: &HashMap<usize, Vec<usize>>,
         walkers: &HashMap<usize, Vec<f32>>,
         committed: bool,
+        patience: f32,
+        long_waiter: bool,
         explain: bool,
         mut stop_at: Option<f32>,
     ) -> Weighing {
@@ -901,7 +1218,7 @@ impl TrafficSim {
         let v = st.speed;
         let a_me = st.accel;
         let mut hard = false;
-        // a matter of the rules (right of way), not of someone in the way
+        // a matter of the rules (right of way, a full exit), not of someone in the way
         let mut ruled = false;
         let mut soft: Vec<usize> = Vec::new();
         let mut why: Vec<String> = Vec::new();
@@ -916,7 +1233,9 @@ impl TrafficSim {
         // decided to go: not for those that stand for it)
         let reserved = me_prio && self.emergency.holds_movement(me_id, jn.lanes[0].0);
         let mut by: Option<u64> = None;
+        let mut courtesy = false;
         let mut people = false;
+        let mut let_in = false;
         let mut only_oncoming = true;
         let mut oncoming_meet: Option<f32> = None;
         let mut nearest: Option<f32> = None;
@@ -1016,11 +1335,12 @@ impl TrafficSim {
                     // stood for a few seconds, and again after every metre it crept on.
                     let held_short = o.light_hold
                         && o.light_at.is_some_and(|at| at <= dj - c.other_before + 0.5);
+                    // (one going into a slow queue that lets it in keeps its claim standing)
                     let claimed = reservations
                         .get(&m)
                         .map(|r| r.contains(&j))
                         .unwrap_or(false)
-                        && !stalled
+                        && (!stalled || o.courtesy)
                         && !held_short;
                     if reserved && !is_on && !claimed {
                         continue;
@@ -1074,6 +1394,45 @@ impl TrafficSim {
                         }
                         continue;
                     }
+                    // A driver going into a slow queue that lets him in, and the driver of
+                    // that queue letting him: both judge it by `lets_in` of the queue's car.
+                    // (between equals as well: the one who waits gave way by coming later)
+                    let ring_entry = self.net.lanes[l].ring != self.net.lanes[m].ring;
+                    let other_lets_in = long_waiter
+                        && !ring_entry
+                        && (must_yield || equals)
+                        && !o_prio
+                        && lets_in(o.state.speed, o.state.decel, theirs);
+                    if other_lets_in {
+                        let_in = true;
+                        continue;
+                    }
+                    let waiter = (o.courtesy && claimed)
+                        || (o.yielding
+                            && o.state.yield_time > COURTESY_WAIT
+                            && !queued
+                            && o.wait_at.is_some_and(|w| w - o.state.front < 3.0));
+                    if waiter
+                        && !ring_entry
+                        && !must_yield
+                        && (self.net.must_yield(m, l) || equals)
+                        && !me_prio
+                        && lets_in(v, st.decel, my_room)
+                    {
+                        courtesy = true;
+                        by = by.or(Some(o.id));
+                        hold(false, o.id, Hold::Courtesy, &mut holds, &mut stop_at);
+                        if jn.inside {
+                            stop_at = Some(stop_at.unwrap_or(f32::MAX).min(point - c.before));
+                        }
+                        if explain {
+                            why.push(format!(
+                                "lets car {} in from its line at {l}/{m} (it has waited {:.0} s)",
+                                o.id, o.state.yield_time
+                            ));
+                        }
+                        continue;
+                    }
                     // An early claim of a driver who gives way to this one by a sign does not
                     // take the right of way while he can still stop (he judges it alike).
                     // (with a margin: judged from its last step, a car right at the limit has
@@ -1097,7 +1456,7 @@ impl TrafficSim {
                                 (t_j, theirs, o.state.speed, o.id),
                                 (t_mine, my_room, v, me_id),
                             );
-                        if first && t_j < t_clear + 1.0 {
+                        if first && t_j < t_clear * if me_decided { 1.0 } else { patience } + 1.0 {
                             hard = true;
                             by = by.or(Some(o.id));
                             hold(
@@ -1134,13 +1493,18 @@ impl TrafficSim {
                         && !self.net.lanes[l].ring
                         && o.state.speed < 0.3
                         && theirs < 10.0;
-                    // it has asked for its way, and follows nobody short of the meeting place
-                    let behind = o.lead_info.is_some_and(|(_, gap)| o.state.front + gap < dj);
-                    let asks = !is_on
-                        && !waits_short
-                        && !behind
-                        && dj - o.state.front < claim_reach(o.state.speed);
-                    if ring_queue || asks {
+                    // the gap a driver takes in the main road's traffic: the critical gap of
+                    // 5 to 7.5 s (by driver), and time enough to be through
+                    // (where the two run into one lane the other only has to be able to
+                    // follow this car in: it need not be clear of the joint first, it must be
+                    // there well ahead of the other - the gap a driver takes to turn into a
+                    // road's traffic, not the one to cross it)
+                    let gap = if c.merge {
+                        st.accept_gap.max(t_mine + 3.0)
+                    } else {
+                        (st.accept_gap + 2.0).max(t_clear + 1.0)
+                    };
+                    if ring_queue || t_j < gap * patience {
                         if !ring_queue && (t_j == f32::MAX || o.state.speed < 0.3) {
                             soft.push(j);
                             hold(false, o.id, Hold::Rule, &mut Vec::new(), &mut stop_at);
@@ -1172,6 +1536,7 @@ impl TrafficSim {
                         me_decided,
                         me_prio,
                         (must_yield, equals),
+                        patience,
                     );
                     // (in the way, or only having the right of way)
                     let by_rule = match verdict {
@@ -1214,10 +1579,12 @@ impl TrafficSim {
             why,
             stop_at,
             by,
+            courtesy,
             holds,
             people,
             only_oncoming,
             oncoming_meet,
+            let_in,
             nearest,
             sign_yield,
         }

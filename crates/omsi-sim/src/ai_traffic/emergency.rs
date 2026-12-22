@@ -749,10 +749,10 @@ impl TrafficSim {
 
     /// Car `i` at junction `jn`: does a junction kept for an emergency vehicle hold it at its
     /// entry? Only where its way meets the emergency vehicle's (`Reservation::blocks`); not
-    /// when it is in the junction already, leads the emergency vehicle through, or drives on
-    /// a ring. The owner's id.
-    pub fn emergency_entry_hold(&self, i: usize, jn: &Junction) -> Option<u64> {
-        if self.emergency.reservations.is_empty() || jn.inside {
+    /// when it is in the junction already or has claimed its way through, leads the
+    /// emergency vehicle through, or drives on a ring. The owner's id.
+    pub fn emergency_entry_hold(&self, i: usize, jn: &Junction, committed: bool) -> Option<u64> {
+        if self.emergency.reservations.is_empty() || jn.inside || committed {
             return None;
         }
         let c = &self.cars[i];

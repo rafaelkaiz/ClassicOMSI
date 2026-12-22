@@ -83,6 +83,8 @@ pub struct AiCar {
     pub half_width: f32,
     /// Waiting at a junction for someone with the right of way this frame.
     pub yielding: bool,
+    /// It waited at its junction's line last frame for room on the exit.
+    pub exit_wait: bool,
     /// Stopped by a red light this frame.
     pub light_hold: bool,
     pub since_player_at_light: f32,
@@ -155,7 +157,7 @@ pub struct AiCar {
     pub guard: super::scenery::SceneryGuard,
     /// Chosen to end a circle of cars that all only give way to each other (`deadlock`):
     /// until this time the right of way does not hold it at its junction (bodies, people,
-    /// lights still do).
+    /// lights and a full exit still do).
     pub yield_pass: f32,
     /// Junction lanes it has driven off whose claim it keeps while its tail is still on
     /// them: (lane, odometer reading when its origin left the lane).
@@ -163,9 +165,15 @@ pub struct AiCar {
     /// How far its body reaches back from its origin (m): `AiState::rear`, or the rear of
     /// its last section for an articulated bus or a car with a trailer.
     pub tail: f32,
+    /// The room it has been promised on its junction's exit: (exit lane, metres, the
+    /// odometer reading at which it gets to the exit).
+    pub exit_claim: Option<(usize, f32, f32)>,
     /// Everybody it waits for at its junction this step, and why (the waits-for graph of
     /// `deadlock`).
     pub holds: Vec<(u64, super::deadlock::Hold)>,
+    /// It goes from a side road's line into a slow queue that lets it in (`junctions`):
+    /// the queue holds back for it while it holds its claim.
+    pub courtesy: bool,
     /// Its horn (`horn`): presentation only.
     pub horn: super::horn::Horn,
     /// Making way for an emergency vehicle coming up behind (`emergency`).
@@ -1037,6 +1045,7 @@ impl TrafficSim {
             bus: bus.map(|b| Box::new(BusService::new(b.stops))),
             half_width,
             yielding: false,
+            exit_wait: false,
             light_hold: false,
             since_player_at_light: f32::MAX,
             reserved: Vec::new(),
@@ -1067,7 +1076,9 @@ impl TrafficSim {
             yield_pass: f32::MIN,
             tail_claims: Vec::new(),
             tail: 0.0,
+            exit_claim: None,
             holds: Vec::new(),
+            courtesy: false,
             horn: Default::default(),
             make_way: None,
             park: None,
