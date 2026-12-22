@@ -41,9 +41,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
-- **No bus left standing across two lanes at a red light**: a lane change begun as the vehicle braked for a red
-  light or a queue went on only as it moved, so it stood half in each lane until it drove on. The change is now over
-  where the vehicle stops.
 - **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
   car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
   one that starts right at its end, as in OMSI 2.
