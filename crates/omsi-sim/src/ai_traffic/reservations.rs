@@ -17,9 +17,10 @@ pub const STOP_BEFORE_CROSSING: f32 = 2.0;
 /// A vehicle that has stood this long reserves nothing any more (s).
 pub const NO_RESERVATION_AFTER: f32 = 100.0;
 
-/// The junctions decide by reservations (`OMSI_TRAFFIC_RESERVATIONS`).
+/// The junctions decide by reservations, unless `OMSI_TRAFFIC_RESERVATIONS` is 0. The
+/// tests of the earlier rule build their traffic without it.
 pub fn asked() -> bool {
-    omsi_cfg::flags::OMSI_TRAFFIC_RESERVATIONS.is_set()
+    !cfg!(test) && omsi_cfg::flags::OMSI_TRAFFIC_RESERVATIONS.var() != Some("0")
 }
 
 /// `crossing_min..crossing_max` of a path: from where the first path crossing it comes

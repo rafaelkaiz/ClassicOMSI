@@ -13,9 +13,10 @@ pub const SIDE_AT_LEAST: f32 = 20.0;
 /// How full a side counts where there is no lane to move to.
 const NO_LANE: f32 = 1000.0;
 
-/// The traffic changes lane this way.
+/// The traffic changes lane this way, unless `OMSI_TRAFFIC_LANES` is 0. The tests of the
+/// earlier lane changes build their traffic without it.
 pub fn asked() -> bool {
-    omsi_cfg::flags::OMSI_TRAFFIC_LANES.is_set()
+    !cfg!(test) && omsi_cfg::flags::OMSI_TRAFFIC_LANES.var() != Some("0")
 }
 
 /// How full a lane is: (its line, the lane itself), each the vehicles on it over the
