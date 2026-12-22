@@ -9,6 +9,7 @@ mod crossing;
 mod density;
 mod drive;
 mod fleet;
+mod game;
 mod lanes;
 mod lateral;
 mod lights;
@@ -22,6 +23,7 @@ mod place;
 mod rail;
 mod rules;
 mod schedule;
+mod select;
 mod spawn;
 mod speed;
 mod stops;
@@ -34,6 +36,8 @@ mod vehicle;
 mod bus_tests;
 #[cfg(test)]
 mod drive_tests;
+#[cfg(test)]
+mod game_tests;
 #[cfg(test)]
 mod lights_tests;
 #[cfg(test)]
@@ -68,6 +72,10 @@ pub use crossing::{CrossingSpan, calc_crossing};
 pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGroup};
 pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use fleet::{Fleet, RvFile};
+pub use game::{
+    FrameChanges, Game, ListedGroup, ListedVehicle, ObjectInput, OnPath, PLAYER_ID, PlayerBody,
+    Setup, SplineInput, TILE, Tick, TileChange, TileInput, lists, locate,
+};
 pub use lanes::{
     LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, neighbour,
     scheduled_change, switch_path,
@@ -101,6 +109,7 @@ pub use rail::{
 };
 pub use rules::PathRule;
 pub use schedule::{SchedFrame, Schedule};
+pub use select::{ask, asked, runs};
 pub use spawn::{
     Frame, MainBody, Placement, Traffic, draw_place, parked_spots, set_new_path, too_near,
 };

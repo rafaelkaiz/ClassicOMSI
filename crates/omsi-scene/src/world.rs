@@ -73,6 +73,9 @@ pub struct World {
     /// numbered, and their lanes and parked cars when a tile is placed the first time (the
     /// traffic takes them at its step; see `omsi_sim::world_data::TrafficArrival`).
     pub traffic_inbox: Arc<omsi_sim::handover::Inbox<omsi_sim::world_data::TrafficArrival>>,
+    /// What the tiles bring the traffic that follows Omsi.exe each time they are placed, and
+    /// which went (filled only while that traffic is asked for, `omsi_sim::omsi_traffic::asked`).
+    pub omsi_traffic_inbox: Arc<omsi_sim::handover::Inbox<omsi_sim::omsi_traffic::TileChange>>,
     /// The number of each crossing's light program, by the map object that owns it: the
     /// loader numbers the programs as it makes them (the programs go to `traffic_inbox`).
     pub controller_of_object: Mutex<HashMap<i64, usize>>,

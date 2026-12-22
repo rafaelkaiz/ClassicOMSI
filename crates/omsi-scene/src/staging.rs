@@ -965,6 +965,8 @@ pub struct StagedTile {
     pub(super) drive: Vec<(MeshData, [f64; 4], Option<omsi_geometry::SurfFaces>)>,
     /// Lanes, taken when the tile is loaded for the first time.
     pub(super) lanes: Mutex<Vec<Lane>>,
+    /// The splines' paths for the traffic that follows Omsi.exe, kept while it is asked for.
+    pub(super) omsi_splines: Vec<omsi_sim::omsi_traffic::SplineInput>,
     /// The street lanes' points of the tile's splines, kept for good (what an object's box
     /// is checked against: a road through it makes it no wall).
     pub(super) street_points: Vec<DVec3>,

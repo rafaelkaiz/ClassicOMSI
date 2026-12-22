@@ -1,0 +1,651 @@
+//! The traffic as the game runs it: the network built from the tiles the world loads, the
+//! lights, the random road traffic and the player's vehicle, stepped once a frame in
+//! Omsi.exe's order (docs/OMSI_TRAFFIC.md §4.4, §2.3, §3.6, §4.5).
+
+use glam::{DVec2, DVec3};
+use hashbrown::HashMap;
+use omsi_geometry::SplineCurve;
+use omsi_map::MapRule;
+use omsi_scenery::{SceneryObject, Spline};
+
+use super::ailist::{AiGroup, AiList, AiType};
+use super::bodies::UserVehicle;
+use super::density::{DayKind, Settings, VehGroup};
+use super::drive::{Env, Vehicle, player_look};
+use super::lights::{LampLink, LampVars, LightProgram, Lights};
+use super::network::{Network, ObjectPathSpec, SplinePathSpec, object_specs, spline_specs};
+use super::path::{PathId, TYP_ROAD};
+use super::place::{ActorId, Driver, PathInfo, Pose};
+use super::spawn::{Frame, MainBody, Traffic};
+use super::vehicle::{DelphiRandom, VehicleParams};
+
+/// The edge of a map tile (m).
+pub const TILE: f64 = 300.0;
+/// The `IDCode` the player's vehicle has on the network; random traffic counts from 1.
+pub const PLAYER_ID: ActorId = ActorId(0);
+/// How far beside a path's edge, and above or below it, a body still counts as on it (m).
+const ON_PATH_SIDE: f32 = 0.5;
+const ON_PATH_HEIGHT: f64 = 4.0;
+
+/// One spline segment of a tile, as the network takes it (§1.3).
+#[derive(Debug, Clone)]
+pub struct SplineInput {
+    pub id: i64,
+    pub curve: SplineCurve,
+    pub mirror: bool,
+    pub paths: Vec<SplinePathSpec>,
+    pub rules: Vec<MapRule>,
+}
+
+impl SplineInput {
+    /// The segment `s` of spline type `def` on a tile whose corner is `origin`.
+    pub fn new(s: &omsi_map::MapSpline, def: &Spline, origin: DVec2) -> SplineInput {
+        SplineInput {
+            id: s.id as i64,
+            curve: SplineCurve::from_map(s, origin).with_sli(def),
+            mirror: s.mirror,
+            paths: spline_specs(def),
+            rules: s.rules.clone(),
+        }
+    }
+}
+
+/// One placed object of a tile: its paths, its light program (§4.3) and, for a lamp, the
+/// object its `[varparent]` names with its first string variable.
+#[derive(Debug, Clone)]
+pub struct ObjectInput {
+    pub id: i64,
+    pub pos: DVec3,
+    pub heading_deg: f64,
+    pub paths: Vec<ObjectPathSpec>,
+    pub rules: Vec<MapRule>,
+    pub program: Option<LightProgram>,
+    pub lamp: Option<(i64, String)>,
+}
+
+impl ObjectInput {
+    /// None for an object the traffic has no use for.
+    pub fn new(
+        id: i64,
+        sco: &SceneryObject,
+        pos: DVec3,
+        heading_deg: f64,
+        rules: &[MapRule],
+        var_parent: Option<i64>,
+        strings: &[String],
+    ) -> Option<ObjectInput> {
+        let lamp = var_parent.zip(strings.first().cloned());
+        let program = LightProgram::from_sco(sco);
+        if sco.paths.is_empty() && lamp.is_none() && program.is_none() {
+            return None;
+        }
+        Some(ObjectInput {
+            id,
+            pos,
+            heading_deg,
+            paths: object_specs(sco),
+            rules: rules.to_vec(),
+            program,
+            lamp,
+        })
+    }
+}
+
+/// What a tile brings the traffic each time the world places it.
+#[derive(Debug, Clone, Default)]
+pub struct TileInput {
+    pub coord: (i32, i32),
+    /// The tile's south-west corner in the world.
+    pub origin: DVec2,
+    pub splines: Vec<SplineInput>,
+    pub objects: Vec<ObjectInput>,
+}
+
+/// A tile came or went.
+#[derive(Debug, Clone)]
+pub enum TileChange {
+    Loaded(TileInput),
+    Unloaded((i32, i32)),
+}
+
+/// One vehicle file of the random traffic and the group of `ailists.cfg` it is listed in.
+#[derive(Debug, Clone)]
+pub struct ListedVehicle {
+    pub params: VehicleParams,
+    /// The number written behind the file in the list.
+    pub count: f32,
+    pub group: usize,
+}
+
+/// One group of the random traffic: its place in `unsched_vehgroups.txt` (None on a map
+/// without the file), and its `unsched_trafficdens.txt` entry.
+#[derive(Debug, Clone, Default)]
+pub struct ListedGroup {
+    pub uvg: Option<usize>,
+    /// The factor the file's curves are multiplied with.
+    pub factor: f32,
+    /// (`[set_day_of_week]` mask: 0 every day, +1 weekdays, +2 Saturday, +4 Sunday; points).
+    pub curves: Vec<(i32, Vec<(f32, f32)>)>,
+}
+
+/// §2.1, §2.4: the AI list and the vehicle groups of a map. `defaults` are the numbers of
+/// `unsched_vehgroups.txt` in file order (empty without the file: the one group of the
+/// list is then group 0). `AiList::all_veh` is parallel to `vehicles`.
+pub fn lists(
+    vehicles: &[ListedVehicle],
+    groups: &[ListedGroup],
+    defaults: &[i32],
+) -> (AiList, Vec<VehGroup>) {
+    let mut ai = AiList {
+        all_veh: vehicles.iter().map(|v| v.params.clone()).collect(),
+        groups: vec![AiGroup::default(); groups.len()],
+        random_group: 0,
+    };
+    for (i, v) in vehicles.iter().enumerate() {
+        if let Some(g) = ai.groups.get_mut(v.group) {
+            g.types.push(AiType {
+                vehicle: i,
+                nonused_count: v.count.round().max(0.0) as u32,
+            });
+        }
+    }
+    let curve = |g: &ListedGroup, bit: i32| {
+        g.curves
+            .iter()
+            .rev()
+            .find(|(mask, _)| *mask == 0 || mask & bit != 0)
+            .map(|(_, points)| points.iter().map(|(h, v)| (*h, v * g.factor)).collect())
+            .unwrap_or_default()
+    };
+    let veh_group = |index: usize, g: Option<&ListedGroup>, default: i32| {
+        let mut out = VehGroup::new(index);
+        out.default_density = default.max(0) as u32;
+        if let Some(g) = g {
+            out.weekday = curve(g, 1);
+            out.saturday = curve(g, 2);
+            out.sunday = curve(g, 4);
+        }
+        out
+    };
+    if defaults.is_empty() {
+        let vg = (0..groups.len().min(1))
+            .map(|i| veh_group(i, groups.get(i), 0))
+            .collect();
+        return (ai, vg);
+    }
+    let mut vg = Vec::with_capacity(defaults.len());
+    for (u, default) in defaults.iter().enumerate() {
+        match groups.iter().position(|g| g.uvg == Some(u)) {
+            Some(i) => vg.push(veh_group(i, groups.get(i), *default)),
+            None => {
+                ai.groups.push(AiGroup::default());
+                vg.push(veh_group(ai.groups.len() - 1, None, *default));
+            }
+        }
+    }
+    (ai, vg)
+}
+
+impl VehicleParams {
+    /// §3.1: the values of a vehicle file. `front`, `rear` and `half_width` are the body's
+    /// box from its origin; `pivot` and `lever` the `[rot_pnt_long]` line and the distance
+    /// from it to the front axle.
+    pub fn from_file(
+        def: &omsi_vehicle::Vehicle,
+        (front, rear, half_width): (f32, f32, f32),
+        (pivot, lever): (f32, f32),
+    ) -> VehicleParams {
+        let car = VehicleParams::car();
+        let brake = def.ai_brake_performance;
+        let (rowdy_min, rowdy_max) = def.rowdy_factor.unwrap_or((0.0, 0.0));
+        VehicleParams {
+            vehtype: match def.kind {
+                omsi_vehicle::VehicleKind::Bus => 0,
+                omsi_vehicle::VehicleKind::Other(t) => t.clamp(0, 255) as u8,
+            },
+            ai_veh_type: def.ai_veh_type.clamp(0, 255) as u8,
+            x_l: -half_width,
+            x_r: half_width,
+            z_b: -rear,
+            z_f: front,
+            drehpunkt: pivot,
+            lenkhebel: lever,
+            radius: front.max(rear).hypot(half_width),
+            ai_deltaheight: def.ai_delta_height,
+            inv_min_radius: if def.inv_min_turn_radius > 0.0 {
+                def.inv_min_turn_radius
+            } else {
+                car.inv_min_radius
+            },
+            rowdy_factor_min: rowdy_min,
+            rowdy_factor_max: rowdy_max,
+            ai_brake_a_std: brake.map_or(car.ai_brake_a_std, |b| b[0]),
+            ai_brake_a_rowvar: brake.map_or(car.ai_brake_a_rowvar, |b| b[1]),
+            ai_brake_mue_exploit: brake.map_or(car.ai_brake_mue_exploit, |b| b[2]),
+            ai_brake_final: brake.map_or(car.ai_brake_final, |b| b[3]),
+            ai_brake_stoppointoffset: brake.map_or(0.0, |b| b[4]),
+            stop_inset: half_width,
+            ..car
+        }
+    }
+}
+
+/// What the map and the options give the traffic when it is made.
+#[derive(Debug, Clone)]
+pub struct Setup {
+    pub lht: bool,
+    pub map_version: u32,
+    pub settings: Settings,
+    /// `[trafficdensity_road]` and `[trafficdensity_passenger]` of the map: (hour, factor).
+    pub road_curve: Vec<(f32, f32)>,
+    pub passenger_curve: Vec<(f32, f32)>,
+    pub ailist: AiList,
+    pub groups: Vec<VehGroup>,
+    pub seed: u32,
+}
+
+/// The vehicle the player drives, as the traffic takes it each frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PlayerBody {
+    /// The middle of its box.
+    pub centre: DVec3,
+    pub heading_deg: f64,
+    pub half_length: f32,
+    pub half_width: f32,
+    /// Forward speed (m/s).
+    pub speed: f32,
+    /// 0 none, 1 left, 2 right, 3 both.
+    pub blinker: u8,
+    /// The headlights are flashed (§3.6).
+    pub light_horn: bool,
+}
+
+/// The clock of one frame.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Tick {
+    /// The simulation clock (s) and the frame's time (s).
+    pub now: f64,
+    pub dt: f32,
+    /// The time of day (hours) and the kind of day (§2.1).
+    pub hour: f32,
+    pub day: DayKind,
+    /// `PAI_MaxMue`.
+    pub mue: f32,
+}
+
+/// What a frame changed in the list of random vehicles.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct FrameChanges {
+    pub made: Vec<ActorId>,
+    pub gone: Vec<ActorId>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Game {
+    pub net: Network,
+    pub lights: Lights,
+    pub traffic: Traffic,
+    pub rng: DelphiRandom,
+    pub frame: u32,
+    road_curve: Vec<(f32, f32)>,
+    passenger_curve: Vec<(f32, f32)>,
+    origins: HashMap<(i32, i32), DVec2>,
+    object_tile: HashMap<i64, u32>,
+    lamps: HashMap<u32, Vec<(i64, String)>>,
+    tied: usize,
+    changed: bool,
+    /// Tiles placed again while loaded.
+    pub repeats: u32,
+    /// Where the traffic lives round: the player's vehicle, or the camera without one.
+    pub centre: Option<DVec3>,
+    pub player: Option<PathInfo>,
+    known: hashbrown::HashSet<ActorId>,
+}
+
+impl Game {
+    pub fn new(setup: Setup) -> Game {
+        let mut net = Network::new();
+        net.lht = setup.lht;
+        Game {
+            net,
+            lights: Lights::new(),
+            traffic: Traffic::new(
+                setup.settings,
+                setup.map_version,
+                setup.groups,
+                setup.ailist,
+            ),
+            rng: DelphiRandom::new(setup.seed),
+            frame: 0,
+            road_curve: setup.road_curve,
+            passenger_curve: setup.passenger_curve,
+            origins: HashMap::new(),
+            object_tile: HashMap::new(),
+            lamps: HashMap::new(),
+            tied: 0,
+            changed: false,
+            repeats: 0,
+            centre: None,
+            player: None,
+            known: Default::default(),
+        }
+    }
+
+    /// §1.3, §4.3: a tile's paths and light programs come, or go with it (§2.5). A tile the
+    /// world places again while it is loaded brings nothing new: its vehicles and the
+    /// clocks of its lights stay.
+    pub fn apply(&mut self, change: TileChange) {
+        match change {
+            TileChange::Loaded(input) => {
+                let loaded = self.net.tile_at(input.coord);
+                if loaded.is_some_and(|t| self.net.tile_loaded(t)) {
+                    self.repeats += 1;
+                    return;
+                }
+                self.load(input);
+            }
+            TileChange::Unloaded(coord) => self.unload(coord),
+        }
+        self.changed = true;
+    }
+
+    fn load(&mut self, input: TileInput) {
+        let tile = self.net.tile(input.coord);
+        self.origins.insert(input.coord, input.origin);
+        self.lights.clear_tile(tile);
+        for s in input.splines {
+            self.net
+                .add_spline(tile, s.id, s.curve, s.mirror, &s.paths, &s.rules);
+        }
+        let mut lamps = Vec::new();
+        for o in input.objects {
+            if let Some(p) = &o.program {
+                self.lights.add_object(tile, o.id, p);
+                self.object_tile.insert(o.id, tile);
+            }
+            self.net.add_object(
+                tile,
+                o.id,
+                o.pos,
+                o.heading_deg,
+                &o.paths,
+                &o.rules,
+                o.program.as_ref(),
+            );
+            lamps.extend(o.lamp);
+        }
+        self.lamps.insert(tile, lamps);
+    }
+
+    fn unload(&mut self, coord: (i32, i32)) {
+        let Some(tile) = self.net.tile_at(coord) else {
+            return;
+        };
+        if !self.net.tile_loaded(tile) {
+            return;
+        }
+        self.traffic.tile_unloading(&mut self.net, tile);
+        self.net.unload_tile(tile);
+        self.lights.clear_tile(tile);
+        self.lamps.remove(&tile);
+        self.object_tile.retain(|_, t| *t != tile);
+    }
+
+    /// §1.4, §4.3 after tiles came or went: the paths are joined again, the densities and
+    /// path starts follow, and every lamp is tied to its light. Returns whether it ran.
+    pub fn settle(&mut self) -> bool {
+        if !std::mem::take(&mut self.changed) {
+            return false;
+        }
+        self.net.post_calc();
+        self.traffic.network_changed(&self.net);
+        self.tied = 0;
+        for (parent, first) in self.lamps.values().flatten() {
+            let Some(&tile) = self.object_tile.get(parent) else {
+                continue;
+            };
+            let link: Option<LampLink> = self.lights.tie_lamp(tile, *parent, Some(first));
+            self.tied += link.is_some() as usize;
+        }
+        true
+    }
+
+    /// The tile `pos` lies on, by the corner of any tile the network has.
+    pub fn tile_of(&self, pos: DVec3) -> Option<(i32, i32)> {
+        let (coord, origin) = self.origins.iter().next()?;
+        Some((
+            coord.0 + ((pos.x - origin.x) / TILE).floor() as i32,
+            coord.1 + ((pos.y - origin.y) / TILE).floor() as i32,
+        ))
+    }
+
+    /// §4.3: what the lamps of light `light` of the object `object` read.
+    pub fn lamp(&self, object: i64, light: usize) -> LampVars {
+        let link = self.object_tile.get(&object).map(|&tile| LampLink {
+            tile,
+            object,
+            light,
+        });
+        self.lights.lamp(link)
+    }
+
+    pub fn vehicle(&self, id: ActorId) -> Option<&Vehicle> {
+        self.traffic.vehicles.iter().find(|v| v.info.id == id)
+    }
+
+    pub fn vehicle_mut(&mut self, id: ActorId) -> Option<&mut Vehicle> {
+        self.traffic.vehicles.iter_mut().find(|v| v.info.id == id)
+    }
+
+    /// One frame, not in pause: the lights' clocks, the player's place and look ahead, the
+    /// random traffic, then the lights' states onto the paths.
+    pub fn step(&mut self, tick: &Tick, player: Option<&PlayerBody>) -> FrameChanges {
+        self.settle();
+        let centre = player.map(|p| p.centre).or(self.centre);
+        let Some(centre_tile) = centre.and_then(|c| self.tile_of(c)) else {
+            return FrameChanges::default();
+        };
+        self.frame = self.frame.wrapping_add(1);
+        self.lights.calculate(&self.net, tick.dt, self.frame);
+        self.traffic.dens.set_time(
+            &self.traffic.settings,
+            &self.road_curve,
+            &self.passenger_curve,
+            tick.day,
+            tick.hour,
+        );
+        let users: Vec<UserVehicle> = player.map(user_vehicle).into_iter().collect();
+        let mut main: Vec<MainBody> = Vec::new();
+        if let Some(p) = player {
+            self.net.release(PLAYER_ID);
+            let on = locate(&self.net, centre_tile, p.centre, p.heading_deg);
+            self.player = on.map(|at| player_info(p, at));
+            if let Some(info) = self.player.clone() {
+                main.push(MainBody {
+                    info,
+                    visible: true,
+                });
+                let mut env = Env {
+                    net: &mut self.net,
+                    dens: &mut self.traffic.dens,
+                    rng: &mut self.rng,
+                    users: &[],
+                    now: tick.now,
+                    dt: tick.dt,
+                    frame: self.frame,
+                    mue: tick.mue,
+                };
+                let others: &[MainBody] = &[];
+                player_look(&mut env, others, &mut main[0].info, p.light_horn);
+            }
+        } else if self.player.take().is_some() {
+            self.net.release(PLAYER_ID);
+        }
+        let users = users
+            .into_iter()
+            .map(|mut u| {
+                u.on_spline_path = main.first().is_some_and(|m| {
+                    self.net
+                        .path(m.info.path)
+                        .and_then(|s| self.net.group(s.group))
+                        .is_some_and(|g| g.kind == super::path::GroupKind::Spline)
+                });
+                u
+            })
+            .collect::<Vec<_>>();
+        let f = Frame {
+            centre: centre_tile,
+            now: tick.now,
+            dt: tick.dt,
+            frame: self.frame,
+            mue: tick.mue,
+            users: &users,
+        };
+        let net = &mut self.net;
+        let loaded: Vec<bool> = net.tiles.iter().map(|t| t.loaded).collect();
+        let drawn = |tile: u32| loaded.get(tile as usize).copied().unwrap_or(false);
+        let gone = self
+            .traffic
+            .frame(net, &mut self.rng, &mut main, &f, &drawn);
+        self.lights.refresh_blockings(&mut self.net, self.frame);
+        let gone: Vec<ActorId> = gone
+            .into_iter()
+            .filter(|id| self.known.remove(id))
+            .collect();
+        let mut made = Vec::new();
+        for v in &self.traffic.vehicles {
+            if self.known.insert(v.info.id) {
+                made.push(v.info.id);
+            }
+        }
+        FrameChanges { made, gone }
+    }
+
+    /// Figures for the log: tiles, paths, joined ends, crossings, lit paths, programs
+    /// running, lamps tied, vehicles (standing), path starts.
+    pub fn report(&self) -> String {
+        let loaded = self.net.tiles.iter().filter(|t| t.loaded).count();
+        let (mut paths, mut road, mut joined, mut crossing, mut lit, mut closed) =
+            (0, 0, 0, 0, 0, 0);
+        for id in self.net.path_ids() {
+            let s = self.net.path(id).unwrap();
+            paths += 1;
+            road += (s.typ == TYP_ROAD) as usize;
+            joined += (!s.next.is_empty() || !s.previous.is_empty()) as usize;
+            crossing += (!s.crossings.is_empty()) as usize;
+            lit += s.light.is_some() as usize;
+            closed += (s.blockiert != 0) as usize;
+        }
+        let v = &self.traffic.vehicles;
+        let standing = v.iter().filter(|v| v.info.veloc.abs() < 0.1).count();
+        let waiting = v.iter().filter(|v| v.waittime > 30.0).count();
+        let mean = v.iter().map(|v| v.info.veloc.abs()).sum::<f32>() / v.len().max(1) as f32;
+        format!(
+            "{loaded} tiles ({} placed again), {paths} paths ({road} road, {joined} joined, {crossing} crossing, {lit} lit of which {closed} closed), {} light programs ({} running, {} lamps tied), {} vehicles ({standing} standing, {waiting} over 30 s, mean {:.1} km/h), {} road starts, densities road {:.2} groups {:?}",
+            self.repeats,
+            self.lights.groups.len(),
+            self.lights.groups.iter().filter(|g| g.running).count(),
+            self.tied,
+            v.len(),
+            mean * 3.6,
+            self.traffic.near.starts[TYP_ROAD as usize].len(),
+            self.traffic.dens.act_road,
+            self.traffic
+                .dens
+                .groups
+                .iter()
+                .map(|g| (g.act_trafficdensity * 100.0).round() / 100.0)
+                .collect::<Vec<_>>(),
+        )
+    }
+}
+
+fn blinker_of(player: u8) -> u8 {
+    match player {
+        1 => 2,
+        2 => 3,
+        3 => 4,
+        _ => 1,
+    }
+}
+
+fn pose_of(p: &PlayerBody) -> Pose {
+    Pose {
+        pos: p.centre,
+        heading: p.heading_deg.to_radians(),
+    }
+}
+
+fn user_vehicle(p: &PlayerBody) -> UserVehicle {
+    UserVehicle {
+        pose: pose_of(p),
+        x_l: -p.half_width,
+        x_r: p.half_width,
+        z_b: -p.half_length,
+        z_f: p.half_length,
+        veloc: p.speed,
+        blinker: blinker_of(p.blinker),
+        on_spline_path: false,
+    }
+}
+
+/// Where a body is on the network: path, `pathPos.x`, `pathPos.z`, against the path.
+pub type OnPath = (PathId, f32, f32, bool);
+
+fn player_info(p: &PlayerBody, (path, x, z, reverse): OnPath) -> PathInfo {
+    let mut info = PathInfo::new(PLAYER_ID, Driver::Player, path, z);
+    info.path_pos.x = x;
+    info.reverse = reverse;
+    info.veloc = p.speed;
+    info.x_l = -p.half_width;
+    info.x_r = p.half_width;
+    info.z_b = -p.half_length;
+    info.z_f = p.half_length;
+    info.radius = p.half_length.hypot(p.half_width);
+    info.pose = pose_of(p);
+    info.blinker = blinker_of(p.blinker);
+    info
+}
+
+/// The road path under a body at `pos` heading `heading_deg`, among the paths of the tile
+/// `centre` and its neighbours: the one whose lane middle is nearest, within its width.
+/// (Omsi.exe's `GetPathInfo`, 0x714cec, was not read: this is the same question answered
+/// from the paths' geometry.)
+pub fn locate(net: &Network, centre: (i32, i32), pos: DVec3, heading_deg: f64) -> Option<OnPath> {
+    let mut best: Option<(f32, OnPath)> = None;
+    for (ti, tile) in net.tiles.iter().enumerate() {
+        let near = (tile.coord.0 - centre.0).abs() <= 1 && (tile.coord.1 - centre.1).abs() <= 1;
+        if !tile.loaded || !near {
+            continue;
+        }
+        for (pi, seg) in tile.paths.iter().enumerate() {
+            if seg.typ != TYP_ROAD {
+                continue;
+            }
+            let z = seg.project(pos.truncate());
+            let axis = seg.point_at(z, 0.0);
+            let h = seg.heading(z);
+            let right = DVec2::new(h.cos(), -h.sin());
+            let along = DVec2::new(h.sin(), h.cos());
+            let d = pos.truncate() - axis.truncate();
+            let x = d.dot(right) as f32;
+            let off = (x - seg.offset_x).abs();
+            if off > seg.width / 2.0 + ON_PATH_SIDE
+                || d.dot(along).abs() > ON_PATH_SIDE as f64
+                || (pos.z - axis.z).abs() > ON_PATH_HEIGHT
+            {
+                continue;
+            }
+            if best.as_ref().is_none_or(|b| off < b.0) {
+                let against = super::path::wrap_pi(heading_deg.to_radians() - h).abs()
+                    > std::f64::consts::FRAC_PI_2;
+                let id = PathId {
+                    tile: ti as u32,
+                    path: pi as u32,
+                };
+                best = Some((off, (id, x, z, against)));
+            }
+        }
+    }
+    best.map(|b| b.1)
+}

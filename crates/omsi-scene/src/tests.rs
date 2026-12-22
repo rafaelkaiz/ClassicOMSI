@@ -1806,6 +1806,7 @@ fn a_crossing_far_over_the_ground_is_draped_by_its_height_field() {
         meshes: Mutex::new(Some(Vec::new())),
         drive: Vec::new(),
         lanes: Mutex::new(Vec::new()),
+        omsi_splines: Vec::new(),
         street_points: Vec::new(),
         sound_lines: Vec::new(),
         islands: Vec::new(),

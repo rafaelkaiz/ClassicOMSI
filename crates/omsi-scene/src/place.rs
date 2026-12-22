@@ -277,6 +277,8 @@ impl World {
             Vec::new()
         };
         let mut parked_cars: Vec<(DVec3, f64)> = Vec::new();
+        let omsi_traffic = omsi_sim::omsi_traffic::asked();
+        let mut omsi_objects = Vec::new();
         let mut objects: Vec<PlacedObject> = Vec::new();
         let mut trees = Vec::new();
         let debug_objects = omsi_cfg::flags::OMSI_DEBUG_OBJECTS.is_set();
@@ -319,6 +321,17 @@ impl World {
             }
             let ot = o.ot.clone();
             let heading = Pose { pos, rot: xf }.heading();
+            if omsi_traffic {
+                omsi_objects.extend(omsi_sim::omsi_traffic::ObjectInput::new(
+                    o.id,
+                    &ot.sco,
+                    pos,
+                    heading,
+                    &o.rules,
+                    o.lamp_parent,
+                    &o.extra,
+                ));
+            }
             // (a spline attachment row's first object stands for the row: an entry point or a
             // stop put on a road is found by its id)
             if o.map_object || o.instance == 0 {
@@ -542,6 +555,16 @@ impl World {
                     lanes,
                     parked: parked_cars,
                 });
+        }
+        if omsi_traffic {
+            let input = omsi_sim::omsi_traffic::TileInput {
+                coord: key,
+                origin: st.origin.truncate(),
+                splines: st.omsi_splines.clone(),
+                objects: omsi_objects,
+            };
+            self.omsi_traffic_inbox
+                .push(omsi_sim::omsi_traffic::TileChange::Loaded(input));
         }
         note_place_stats(stats, &st, &res, objects.len());
         self.tile_state.lock().insert(key, state);
