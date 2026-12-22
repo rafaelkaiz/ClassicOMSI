@@ -8,7 +8,7 @@ use glam::DVec2;
 
 use super::deadlock::Hold;
 use super::emergency::Rank;
-use super::junctions::{ClaimBook, Junction, claim_reach};
+use super::junctions::{ClaimBook, Junction, WayUser, claim_reach};
 use super::*;
 use crate::traffic::{Crossing, Lane};
 
@@ -89,6 +89,21 @@ pub fn crossing_body_gap(me: &Looker, body: (DVec2, f32), radius: f32, speed: f3
     let away = if dist > 0.0 { speed * -mz / dist } else { 0.0 };
     let gap = dist - radius - me.front;
     Some(gap * crate::omsi_traffic::closing_factor(true, away, me.speed))
+}
+
+/// Does a vehicle the AI does not drive (the player's) reserve path `p`, whose crossing
+/// stretch is `stretch`? Some(it is in that stretch now) when it does: as an AI vehicle,
+/// the paths of its way within reach, and nothing once it has stood 100 s.
+pub fn user_reservation(u: &WayUser, p: usize, stretch: (f32, f32)) -> Option<bool> {
+    let &(_, to_start) = u.lanes.iter().find(|x| x.0 == p)?;
+    if u.still > NO_RESERVATION_AFTER {
+        return None;
+    }
+    let on_it = to_start < 0.0;
+    let (front, rear) = (-to_start + u.half_len, -to_start - u.half_len);
+    let entry = (stretch.0 - STOP_BEFORE_CROSSING).max(0.0);
+    let near = entry - front < claim_reach(u.speed) && (!on_it || rear <= stretch.1);
+    near.then_some(on_it && front > stretch.0 && rear < stretch.1)
 }
 
 /// Has a vehicle of rank `mine` on path `s` the right of way over path `p`, on which the
@@ -197,6 +212,23 @@ impl TrafficSim {
                         break;
                     }
                 }
+                for u in &self.way_users {
+                    let Some(inside) = user_reservation(u, p, stretch) else {
+                        continue;
+                    };
+                    let at = self.place_on(u.lanes[0].0, -u.lanes[0].1);
+                    if !reservation_counts(me, at, problem) {
+                        continue;
+                    }
+                    counted = counted.or(Some(super::stats::WAITS_ON_PLAYER));
+                    if u.prio {
+                        rank = Rank::Siren;
+                    }
+                    if inside {
+                        taken = true;
+                        by = by.or(Some(super::stats::WAITS_ON_PLAYER));
+                    }
+                }
                 let lanes = &self.net.lanes;
                 if counted.is_some()
                     && !right_of_way(my_rank, rank, &lanes[l], &lanes[p], self.net.left_hand)
@@ -221,7 +253,10 @@ impl TrafficSim {
         let st_front = st.front;
         let car = &mut self.cars[i];
         car.yield_to = stop.and(by);
-        if let Some(id) = car.yield_to {
+        if let Some(id) = car
+            .yield_to
+            .filter(|&id| id != super::stats::WAITS_ON_PLAYER)
+        {
             car.holds.push((id, Hold::Rule));
         }
         let stop = match body {
@@ -298,6 +333,51 @@ mod tests {
         assert!(crossing_body_gap(&indicating, (DVec2::new(8.0, 6.0), 90.0), 2.5, 0.0).is_some());
         let leaving = crossing_body_gap(&me, (DVec2::new(1.0, 20.0), 90.0), 2.5, 8.0).unwrap();
         assert!(leaving >= standing);
+    }
+
+    fn user(lanes: Vec<(usize, f32)>, speed: f32, still: f32) -> WayUser {
+        WayUser {
+            lanes,
+            speed,
+            half_len: 6.0,
+            still,
+            prio: false,
+        }
+    }
+
+    #[test]
+    fn the_players_vehicle_reserves_the_paths_it_comes_to() {
+        let stretch = (10.0, 20.0);
+        let coming = user(vec![(7, -30.0), (4, 20.0)], 8.0, 0.0);
+        assert_eq!(user_reservation(&coming, 4, stretch), Some(false));
+        assert_eq!(user_reservation(&coming, 9, stretch), None);
+        let far = user(vec![(7, -30.0), (4, 200.0)], 8.0, 0.0);
+        assert_eq!(user_reservation(&far, 4, stretch), None);
+        let inside = user(vec![(4, -12.0)], 3.0, 0.0);
+        assert_eq!(user_reservation(&inside, 4, stretch), Some(true));
+        let past = user(vec![(4, -30.0)], 3.0, 0.0);
+        assert_eq!(user_reservation(&past, 4, stretch), None);
+        let parked = user(vec![(4, -12.0)], 0.0, 101.0);
+        assert_eq!(user_reservation(&parked, 4, stretch), None);
+    }
+
+    #[test]
+    fn a_car_at_the_side_road_waits_for_the_players_bus() {
+        let f = Fixture::new();
+        let mut t = sim(&f, side_road());
+        let side = car(&mut t, &f, 3, 85.0, 0x61, 0.0);
+        let mut at = t.net.lanes[0].length() - 45.0;
+        let mut waited = false;
+        for _ in 0..(3.0 / SIM_DT) as usize {
+            let (pos, heading) = t.net.lanes[0].at(at);
+            t.tick(SIM_DT, Some((pos, heading as f64, 6.0, 1.25, 10.0)));
+            at += 10.0 * SIM_DT;
+            let c = t.cars.iter().find(|c| c.id == side).unwrap();
+            waited |= c.yield_to == Some(crate::ai_traffic::stats::WAITS_ON_PLAYER);
+        }
+        let c = t.cars.iter().find(|c| c.id == side).unwrap();
+        assert_eq!(c.state.lane, 3, "it went in front of the bus");
+        assert!(waited);
     }
 
     fn lane(priority: f32, turn: i32, kind: LaneKind) -> Lane {
