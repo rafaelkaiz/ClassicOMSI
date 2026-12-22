@@ -122,10 +122,13 @@ pub struct AiState {
     /// progress as `lateral_ramp`, (from, to, odometer at its start, its length in m). It
     /// bends only the way the body steers along, not the lateral place the planners see.
     pub nudge_ramp: (f32, f32, f32, f32),
-    /// An emergency vehicle on an active drive (`ai_traffic::emergency`).
+    /// An emergency vehicle on an active drive (`ai_traffic::emergency`): it may go over the
+    /// limit (`EMERGENCY_LIMIT_FACTOR`, at most `EMERGENCY_LIMIT_PLUS` km/h more), within its
+    /// own top speed.
     pub priority_drive: bool,
-    /// Such a vehicle, or one it urges on: no speed limit but its own and the bends'.
-    pub over_limit: bool,
+    /// At most this speed for now (m/s): rolling aside at walking pace for an emergency
+    /// vehicle, or one crossing against a red light on the junction kept for it.
+    pub speed_cap: Option<f32>,
     /// A rail vehicle's traction as power over mass (W/kg): its acceleration falls with speed as
     /// `P / (m v)` once the starting effort is no longer what limits it. None for a road vehicle.
     pub rail_power: Option<f32>,
@@ -141,6 +144,11 @@ pub struct BendCache {
     next: f32,
     samples: std::collections::VecDeque<(f32, Option<f32>)>,
 }
+
+/// An emergency vehicle on an active drive takes the speed limit times this ...
+pub const EMERGENCY_LIMIT_FACTOR: f32 = 1.5;
+/// ... but at most this many km/h over it.
+pub const EMERGENCY_LIMIT_PLUS: f32 = 30.0;
 
 /// How the body stood after the last step, seen from the planner's way: how far the planner
 /// is ahead of the body's own place on that way (m, negative behind it), how fast the body
@@ -431,7 +439,7 @@ impl AiState {
             body: BodyLink::default(),
             nudge_ramp: (0.0, 0.0, 0.0, 1.0),
             priority_drive: false,
-            over_limit: false,
+            speed_cap: None,
             rail_power: None,
             bend: BendCache::default(),
         }
@@ -876,12 +884,12 @@ impl AiState {
     }
 
     fn bend_reach(&self) -> f32 {
-        let most = if self.over_limit { 340.0 } else { 130.0 };
-        (self.speed * self.speed / (2.0 * BEND_DECEL) + 12.0).min(most)
+        (self.speed * self.speed / (2.0 * BEND_DECEL) + 12.0).min(130.0)
     }
 
     fn bend_lat(&self) -> f32 {
-        self.lat_accel
+        // (an emergency vehicle on its drive takes the bends harder)
+        self.lat_accel * if self.priority_drive { 1.5 } else { 1.0 }
     }
 
     fn bend_at(net: &Network, q: &LaneSeq, s: f32, d: f32, lat: f32) -> Option<f32> {
@@ -1081,14 +1089,20 @@ impl AiState {
         // a rail vehicle's pull falls with speed at constant power (and its adhesion with it)
         let a = power_limited(a, self.rail_power, v);
         let limit = |l: &Lane| {
-            let wanted = if self.over_limit {
-                f32::MAX
+            // (the bonus is the driver's whole margin: his own liking for speed on top of it
+            // would take him past it)
+            let wanted = if self.priority_drive {
+                (l.speed_limit_kmh * EMERGENCY_LIMIT_FACTOR)
+                    .min(l.speed_limit_kmh + EMERGENCY_LIMIT_PLUS)
             } else {
                 l.speed_limit_kmh * self.desire
             };
             wanted.min(self.max_speed_kmh).max(3.0) / 3.6
         };
         let mut v0 = limit(lane);
+        if let Some(cap) = self.speed_cap {
+            v0 = v0.min(cap.max(0.3));
+        }
         // a lower limit on the lanes ahead (a junction's turning lanes, a 30 zone) is
         // reached at that speed, slowing gently (1.2 m/s²) from where it has to: taken only
         // on entering the lane, the new limit threw the model into a -3 m/s² stop at every

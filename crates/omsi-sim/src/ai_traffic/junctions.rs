@@ -4,7 +4,6 @@
 use super::*;
 
 use super::deadlock::Hold;
-use super::emergency::Rank;
 
 /// Between two of equal rank (no sign, no turn across the other) the one that gets to the
 /// meeting place this many seconds later than the other gives way to it (s); closer than
@@ -587,6 +586,19 @@ impl TrafficSim {
         // decided already (a claim from the steps before), or past the point where it could
         // still stop without an emergency brake
         let committed = car.reserved.contains(&jn.lanes[0].0);
+        // a junction kept for an emergency vehicle: wait at the entry (unless too close to
+        // stop there)
+        if let Some(owner) = self.emergency_entry_hold(i, jn) {
+            let room = entry - st.front - 0.6;
+            if v <= 1.0 || room >= v * v / (2.0 * MAX_BRAKE * 0.7) {
+                let old = std::mem::take(&mut self.cars[i].reserved);
+                book.release(i, &old);
+                let c = &mut self.cars[i];
+                c.yield_to = Some(owner);
+                c.holds = vec![(owner, Hold::Claim)];
+                return Some(entry);
+            }
+        }
         // (a stop line is kept 0.6 m off)
         let line_room = entry - st.front - 0.6;
         let explain = omsi_cfg::flags::OMSI_DEBUG_JUNCTION.is_set()
@@ -813,27 +825,22 @@ impl TrafficSim {
         &self,
         l: usize,
         dl: f32,
-        st: &AiState,
+        front: f32,
         walkers: &HashMap<usize, Vec<f32>>,
         why: Option<&mut Vec<String>>,
         stop_at: &mut Option<f32>,
     ) -> bool {
-        let reach = if st.over_limit {
-            (st.speed * st.speed / 5.0 + st.speed + 14.0).clamp(30.0, LOOK_AHEAD_MAX)
-        } else {
-            30.0
-        };
         let mut found = false;
         let mut why = why;
         for &(w, at, w_at) in &self.net.walks[l] {
             let point = dl + at;
-            if point < st.front - 1.0 {
+            if point < front - 1.0 {
                 continue;
             }
             if walkers
                 .get(&w)
                 .is_some_and(|ps| ps.iter().any(|&p| (p - w_at).abs() < 3.0))
-                && point - st.front < reach
+                && point - front < 30.0
             {
                 found = true;
                 if let Some(why) = why.as_deref_mut() {
@@ -900,10 +907,14 @@ impl TrafficSim {
         let mut why: Vec<String> = Vec::new();
         let mut holds: Vec<(u64, Hold)> = Vec::new();
         let me_id = car.id;
-        // (an emergency vehicle takes a junction ahead of everybody but those already in its
-        // way, the vehicles it urges on ahead of the rest: `emergency`)
-        let my_rank = self.emergency.rank(me_id);
-        let me_prio = my_rank != Rank::Normal;
+        // (Omsi.exe: a vehicle whose script sets `TrafficPriority` takes a junction ahead of
+        // any reservation but one of a vehicle already on the path, FUN_00716970; here an
+        // emergency vehicle on an active drive, `emergency`)
+        let prio = |c: &AiCar| self.emergency.is_siren(c.id);
+        let me_prio = prio(car);
+        // (on the movement kept for it, it waits only for who is in the junction or has
+        // decided to go: not for those that stand for it)
+        let reserved = me_prio && self.emergency.holds_movement(me_id, jn.lanes[0].0);
         let mut by: Option<u64> = None;
         let mut people = false;
         let mut only_oncoming = true;
@@ -1011,6 +1022,9 @@ impl TrafficSim {
                         .unwrap_or(false)
                         && !stalled
                         && !held_short;
+                    if reserved && !is_on && !claimed {
+                        continue;
+                    }
                     // it waits for someone else before this meeting place (a car that gives
                     // way further on still rolls through here on its way to its line)
                     let waits_short = o.light_hold
@@ -1039,17 +1053,14 @@ impl TrafficSim {
                         }
                         continue;
                     }
-                    let rank = self.emergency.rank(o.id);
-                    let (i_outrank, outranked) = (my_rank > rank, rank > my_rank);
-                    let me_decided =
-                        me_decided && (!outranked || jn.inside || !stops_before(v, my_room));
+                    let o_prio = prio(o);
                     // (see `too_close_to_pull_out`)
                     if jn.inside
                         && !committed
                         && !car.reserved.contains(&l)
                         && !waiting_inside
                         && (must_yield || equals)
-                        && !i_outrank
+                        && !me_prio
                         && !waits_short
                         && too_close_to_pull_out(
                             v, my_room, &o.state, o.yielding, theirs, t_j, t_clear,
@@ -1067,14 +1078,14 @@ impl TrafficSim {
                     // take the right of way while he can still stop (he judges it alike).
                     // (with a margin: judged from its last step, a car right at the limit has
                     // gone on by now, and both went)
-                    let they_yield =
-                        ((signed && !must_yield && self.net.must_yield(m, l) && !outranked)
-                            || (i_outrank && !is_on))
-                            && (theirs > firm_stop(o.state.speed) + 0.5 * o.state.speed + 2.0
-                                || (o.state.speed < STANDING
-                                    && stops_before(o.state.speed, theirs)));
+                    let they_yield_by_sign = signed
+                        && !must_yield
+                        && self.net.must_yield(m, l)
+                        && !o_prio
+                        && (theirs > firm_stop(o.state.speed) + 0.5 * o.state.speed + 2.0
+                            || (o.state.speed < STANDING && stops_before(o.state.speed, theirs)));
                     if claimed || (is_on && o.state.speed > 0.5 && !waits_short) {
-                        if they_yield {
+                        if they_yield_by_sign {
                             continue;
                         }
                         // Both have decided (or this one is in the junction already): the one
@@ -1110,8 +1121,8 @@ impl TrafficSim {
                     // one without gives way to it
                     let later = equals && t_j + FIRST_COME_MARGIN < t_mine;
                     if (me_decided && !waiting_inside)
-                        || i_outrank
-                        || (!must_yield && !later && !outranked)
+                        || (me_prio && !o_prio)
+                        || (!must_yield && !later && !(o_prio && !me_prio))
                     {
                         continue;
                     }
@@ -1159,7 +1170,7 @@ impl TrafficSim {
                         point,
                         jn.inside && !waiting_inside,
                         me_decided,
-                        my_rank == Rank::Siren || (me_prio && !u.prio),
+                        me_prio,
                         (must_yield, equals),
                     );
                     // (in the way, or only having the right of way)
@@ -1187,7 +1198,7 @@ impl TrafficSim {
             if self.people_crossing(
                 l,
                 dl,
-                st,
+                st.front,
                 walkers,
                 explain.then_some(&mut why),
                 &mut stop_at,
