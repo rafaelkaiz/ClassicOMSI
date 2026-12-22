@@ -51,50 +51,7 @@ pub fn player_reach_ahead(
 /// waited, before the car drives on (`TrafficSim::break_lead_pairs`).
 const MOVE_OVER_PATIENCE: f32 = 8.0;
 
-/// The room (m) behind a timetable vehicle waiting to move over that a car leaves it.
-const JOIN_ROOM: f32 = 0.5;
-
 impl TrafficSim {
-    pub fn joining(&self) -> Vec<(usize, usize)> {
-        self.cars
-            .iter()
-            .enumerate()
-            .filter(|(_, c)| !c.state.route.is_empty())
-            .filter_map(|(j, c)| {
-                let (lane, at) = c.sideways.waiting?;
-                (self.time - at < 0.5 && c.state.change.is_none()).then_some((lane, j))
-            })
-            .collect()
-    }
-
-    /// The timetable vehicle waiting to move over into car `i`'s lane ahead of it: the car
-    /// keeps behind it. Omsi.exe counts it on that lane from the start (0x71ad1e).
-    pub fn lets_join(&self, i: usize, joining: &[(usize, usize)]) -> Option<(Lead, usize)> {
-        if joining.is_empty() {
-            return None;
-        }
-        let st = &self.cars[i].state;
-        let way = self.way_lanes(st, LOOK_AHEAD);
-        let braking = st.speed * st.speed / (2.0 * st.decel.max(1.0));
-        joining
-            .iter()
-            .filter(|e| e.1 != i)
-            .filter_map(|&(lane, j)| {
-                let &(_, d) = way.iter().find(|w| w.0 == lane)?;
-                let o = &self.cars[j].state;
-                let gap = d + self.net.beside_s(o.lane, lane, o.s) - o.rear - st.front;
-                (gap > JOIN_ROOM + braking).then_some((
-                    Lead {
-                        gap,
-                        speed: o.speed,
-                        acc: 0.0,
-                    },
-                    j,
-                ))
-            })
-            .min_by(|a, b| a.0.gap.total_cmp(&b.0.gap))
-    }
-
     /// Where car `i` has to stop for somebody on foot (the distance of its front from its
     /// origin, as the other stops): anybody standing in the strip it is about to sweep, or
     /// stepping into it by the time the car gets there. Only the zebras and signalled
@@ -224,8 +181,6 @@ impl TrafficSim {
                 && c.stopped > MOVE_OVER_PATIENCE
                 && wait.signalled > MOVE_OVER_PATIENCE
                 && waits_for_this_lane
-                && (self.cars[a].state.route.is_empty()
-                    || c.lead_info.is_none_or(|(_, gap)| gap < JOIN_ROOM))
                 && c.ignore_lead
                     .is_none_or(|(_, until)| until < self.time as f64)
             {

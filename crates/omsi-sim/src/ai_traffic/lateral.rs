@@ -537,17 +537,6 @@ impl TrafficSim {
                 near
             );
         }
-        // (with its nose over the end of the lane already it is too late for the move: it
-        // keeps the car beside it from driving off, and that car keeps it from moving over.
-        // It drives on and gets onto its way in the junction)
-        let st = &self.cars[i].state;
-        if r.need == Need::Route
-            && self.cars[i].sideways.signalled > LATE_CHANGE_AFTER
-            && self.net.lanes[st.lane].length() - st.s < st.front
-            && st.route_goes_on_beside(&self.net)
-        {
-            return None;
-        }
         Some(wait.max(0.0))
     }
 

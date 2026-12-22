@@ -619,37 +619,28 @@ impl AiState {
         best.0
     }
 
-    /// The lanes of the route from entry `k` on, after `lane`, less the ones beside the lane
-    /// before them: a step onto such a lane is a lane change, not the way on.
-    fn route_plan(&self, net: &Network, mut lane: usize, k: usize) -> Vec<usize> {
-        let mut plan = Vec::new();
-        for &next in self.route.iter().skip(k) {
-            if plan.len() > PLAN_LANES {
-                break;
-            }
-            if !net.parallel(lane, next) {
-                plan.push(next);
-            }
-            lane = next;
-        }
-        plan
-    }
-
-    /// Does the route go on beside the way this lane leads into, though the car never got over
-    /// to the lane it leaves from?
-    pub fn route_goes_on_beside(&self, net: &Network) -> bool {
-        self.planned_next.is_some_and(|next| {
-            !self.route.is_empty() && beside_successor(net, self.lane, next).is_some()
-        })
-    }
-
     /// Decide the way on: the lane after the current one and enough lanes after it to
     /// cover `PLAN_AHEAD` metres (a timetable route simply is that plan).
     pub fn plan_next(&mut self, net: &Network) {
         if !self.route.is_empty() {
-            let plan = self.route_plan(net, self.lane, self.route_index + 1);
-            self.planned_next = plan.first().copied();
-            self.ahead = plan.into_iter().skip(1).collect();
+            // a route step onto a lane beside this one is a lane change, not the way on
+            let mut k = self.route_index + 1;
+            if self
+                .route
+                .get(k)
+                .map(|&b| net.parallel(self.lane, b))
+                .unwrap_or(false)
+            {
+                k += 1;
+            }
+            self.planned_next = self.route.get(k).copied();
+            self.ahead = self
+                .route
+                .iter()
+                .skip(k + 1)
+                .take(PLAN_LANES)
+                .copied()
+                .collect();
             return;
         }
         if self.planned_next.is_none() {
@@ -723,7 +714,13 @@ impl AiState {
         if self.route.is_empty() {
             self.extend_plan(net, to, rest, &mut plan);
         } else {
-            plan = self.route_plan(net, to, self.route_index + 2);
+            plan.extend(
+                self.route
+                    .iter()
+                    .skip(self.route_index + 2)
+                    .take(PLAN_LANES)
+                    .copied(),
+            );
         }
         self.change_plan = plan;
     }
@@ -1434,16 +1431,11 @@ impl AiState {
                     Some(self.ahead.remove(0))
                 };
             } else {
-                // the plan may have stepped over lane-change entries of the route
+                // the plan may have stepped over a lane-change entry of the route
                 let from = self.route_index + 1;
-                self.route_index = (from..(from + 6).min(self.route.len()))
+                self.route_index = (from..(from + 3).min(self.route.len()))
                     .find(|&k| self.route[k] == next)
                     .unwrap_or(from);
-                // (its offset counts from the route's lane behind it as well, or the rear axle
-                // followed a way as far out on the other side)
-                if side_step.is_some() && self.route_index > from {
-                    self.prev_lane = Some(self.route[self.route_index - 1]);
-                }
             }
             self.plan_next(net);
         }
@@ -1465,7 +1457,7 @@ fn beside_successor(net: &Network, lane: usize, next: usize) -> Option<f32> {
     let right = DVec3::new(h.cos() as f64, -h.sin() as f64, 0.0);
     from.next.iter().map(|&n| &net.lanes[n]).find(|n| {
         let d = (to.start() - n.start()).truncate().length();
-        d < 8.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
+        d < 5.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
     })?;
     Some((from.end() - to.start()).dot(right) as f32)
 }
