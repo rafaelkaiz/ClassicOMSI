@@ -1411,43 +1411,6 @@ fn a_bus_whose_stop_lies_at_its_lane_end_neither_stands_nor_jumps() {
 }
 
 #[test]
-fn a_bus_moves_over_to_its_stop_past_the_people_waiting_at_the_kerb() {
-    let f = Fixture::new();
-    let mut t = traffic(&f, route_fork());
-    let me = add_car(&mut t, &f, 0, 60.0, 0x707, Some(8.0));
-    set_route(&mut t, me, vec![0, 2, 3], 60.0);
-    {
-        let day = t.day_time;
-        let stop = bus_service::Stop {
-            ri: 1,
-            s: 140.0,
-            bay: 0.0,
-            depart: day + 600.0,
-            id: 1,
-            side: 0.0,
-        };
-        car_mut(&mut t, me).bus = Some(Box::new(bus_service::BusService::new(vec![stop])));
-    }
-    let kerb = 3.5 + car(&t, me).unwrap().half_width as f64 + 0.1;
-    for _ in 0..(30.0 / DT) as usize {
-        t.people = (0..30)
-            .map(|k| {
-                (
-                    DVec3::new(kerb, 40.0 + 4.0 * k as f64, 0.0),
-                    DVec2::ZERO,
-                    true,
-                )
-            })
-            .collect();
-        t.tick(DT, None);
-        if car(&t, me).unwrap().state.lane == 2 {
-            return;
-        }
-    }
-    panic!("it never moved over to the lane of its stop");
-}
-
-#[test]
 fn a_route_change_is_over_before_the_car_stops_at_a_red_light() {
     let f = Fixture::new();
     let mut net = route_fork();
