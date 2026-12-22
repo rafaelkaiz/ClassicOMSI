@@ -564,32 +564,6 @@ fn split_crossroads() -> Network {
     net
 }
 
-/// A car that stands right behind another one and waits for it does not hold it, although
-/// its rear is still on a path the first one crosses (Spandau, Breite Strasse);
-/// a rear that is in fact in the way still does.
-#[test]
-fn a_car_waiting_behind_another_one_does_not_hold_it() {
-    let f = Fixture::new();
-    for (at, goes) in [(19.0, true), (16.0, false)] {
-        let mut t = plain(&f, crossroads(150.0));
-        let first = car(&mut t, &f, 3, 146.0, 0x91, 0.0);
-        let behind = car(&mut t, &f, 4, at, 0x92, 0.0);
-        let mut through = false;
-        for _ in 0..(20.0 / super::fixed_step::SIM_DT) as usize {
-            hold_still(&mut t, behind);
-            let c = t.cars.iter_mut().find(|c| c.id == behind).unwrap();
-            c.lead_info = Some((first, 2.5));
-            t.tick(super::fixed_step::SIM_DT, None);
-            through |= t
-                .cars
-                .iter()
-                .find(|c| c.id == first)
-                .is_none_or(|c| c.state.lane == 11);
-        }
-        assert_eq!(through, goes, "the rear {at} m on");
-    }
-}
-
 #[test]
 fn a_long_vehicles_rear_holds_the_junction_until_it_is_out() {
     // a 22 m long vehicle (its rear section) goes north; a car from the east waits at

@@ -967,10 +967,7 @@ impl TrafficSim {
                     }
                     let o = &self.cars[j];
                     // it waits behind this car's body: it will not come before this one moves
-                    let follows_me = o.stopped > 4.0
-                        && o.lead_info
-                            .is_some_and(|(id, gap)| id == me_id && gap < 5.0);
-                    if follows_me || self.geo_prev.get(j).copied().flatten() == Some(me_id) {
+                    if self.geo_prev.get(j).copied().flatten() == Some(me_id) {
                         continue;
                     }
                     if dj + c.other_after < -o.tail - 0.3 {
