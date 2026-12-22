@@ -270,7 +270,6 @@ impl World {
             terrain.sample(lx, ly) as f64
         };
         let mut state = TileState::default();
-        state.beside.extend(st.islands.iter().copied());
         let mut lanes: Vec<Lane> = if first_load {
             std::mem::take(&mut *st.lanes.lock())
         } else {
@@ -633,7 +632,6 @@ impl World {
         // the line plates and name signs hanging off bus stop poles, and any bridge or
         // gantry of a mod map not marked `[fixed]` - an invisible wall under it.
         // (a parked car is a vehicle: it is hit as the traffic is)
-        let shapes = state.obstacles.len() + state.mesh_obstacles.len();
         let solid = ot.sco.fixed || ot.sco.crash_mode_pole.is_some() || o.parked;
         // (Not a `[surface]` object, although Omsi.exe makes it `[fixed]` and puts its
         // collision mesh into the tile's static ODE space like any other (0x7af0a4, the
@@ -770,13 +768,6 @@ impl World {
                         );
                     }
                 }
-            }
-        }
-        if shapes == state.obstacles.len() + state.mesh_obstacles.len() && !o.parked {
-            if let Some(bb) = *ot.beside.get_or_init(|| super::islands::beside_box(ot)) {
-                let mut obb = omsi_sim::collision::Obb::from_box(bb, pos, heading);
-                obb.id = o.key;
-                state.beside.push(obb);
             }
         }
     }
@@ -1368,7 +1359,6 @@ mod map_light_tests {
             collision_materials: Vec::new(),
             paint: false,
             collision_shape: Default::default(),
-            beside: Default::default(),
         }
     }
 
@@ -1468,7 +1458,6 @@ mod hidden_script_tests {
             collision_materials: Vec::new(),
             paint: false,
             collision_shape: Default::default(),
-            beside: Default::default(),
         })
     }
 
@@ -1578,7 +1567,6 @@ mod script_lamp_tests {
             collision_materials: Vec::new(),
             paint: false,
             collision_shape: Default::default(),
-            beside: Default::default(),
         }
     }
 

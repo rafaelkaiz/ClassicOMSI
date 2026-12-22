@@ -76,7 +76,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             fog,
             &*cx.clock.clock,
             cx.people.humans.as_ref(),
-            w,
+            cx.player.player.as_ref(),
             &r.options,
         );
         steps::traffic_day(t, w, &*cx.clock.clock);

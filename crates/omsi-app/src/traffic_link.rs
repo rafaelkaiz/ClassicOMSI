@@ -137,7 +137,7 @@ pub(crate) fn traffic_inputs(
     fog: f64,
     clock: &omsi_sim::SimClock,
     humans: Option<&humans::Humans>,
-    world: &World,
+    player: Option<&Player>,
     render: &omsi_render::RenderOptions,
 ) {
     if let Some(c) = cam {
@@ -166,9 +166,9 @@ pub(crate) fn traffic_inputs(
             t.people.clear();
         }
     }
-    let data = world.data.peek();
-    t.occluders = Some(data.lists.collision.clone());
-    t.beside = Some(data.lists.beside.clone());
+    // the player's obstacle boxes follow the streamed tiles; without a player the world's
+    // own are asked
+    t.occluders = player.and_then(|p| p.vehicle.collision.clone());
 }
 
 /// Posts (`[crashmode_pole]`) the vehicle knocked over this frame: laid on the ground from

@@ -66,9 +66,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
   are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as
   "Maximum cars" and is taken over from its options; it was ignored.
-- **The traffic steers clear of traffic islands and thin posts**: cars drove over the islands of London and through posts
-  that are not solid; they now move over within their lane where there is room, and never stop for them. The traffic sees
-  the scenery without a bus of the player's as well.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **The video memory warning is written once**: with more video memory set than the graphics card holds, the game

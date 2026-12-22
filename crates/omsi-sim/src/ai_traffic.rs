@@ -245,9 +245,6 @@ pub struct TrafficSim {
     pub viewer: Option<Viewer>,
     /// Buildings that hide what is behind them (the player's collision world).
     pub occluders: Option<Arc<crate::collision::CollisionWorld>>,
-    /// What a car steers clear of where its lane has room, and never stops for: traffic
-    /// islands and posts that are not solid.
-    pub beside: Option<Arc<crate::collision::CollisionWorld>>,
     /// Pedestrians on the footpaths: (lane, distance along it, still waiting to cross), for giving way at crossings
     /// and for the pedestrian lights' request buttons.
     pub walkers: Vec<(usize, f32, bool)>,

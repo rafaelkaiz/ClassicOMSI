@@ -110,7 +110,6 @@ fn staged(path: PathBuf, ot: Arc<ObjectType>, pose: Pose) -> StagedTile {
         lanes: Mutex::new(Vec::new()),
         street_points: Vec::new(),
         sound_lines: Vec::new(),
-        islands: Vec::new(),
         objects: vec![StagedObject {
             ot,
             id: 1,
