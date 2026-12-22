@@ -126,6 +126,8 @@ pub struct AiState {
     pub priority_drive: bool,
     /// Such a vehicle, or one it urges on: no speed limit but its own and the bends'.
     pub over_limit: bool,
+    /// Brakes and follows as Omsi.exe's AI does (`omsi_braking`).
+    pub omsi_braking: bool,
     /// A rail vehicle's traction as power over mass (W/kg): its acceleration falls with speed as
     /// `P / (m v)` once the starting effort is no longer what limits it. None for a road vehicle.
     pub rail_power: Option<f32>,
@@ -432,6 +434,7 @@ impl AiState {
             nudge_ramp: (0.0, 0.0, 0.0, 1.0),
             priority_drive: false,
             over_limit: false,
+            omsi_braking: super::omsi_braking::asked(),
             rail_power: None,
             bend: BendCache::default(),
         }
@@ -1128,6 +1131,11 @@ impl AiState {
                 s0 + (v * headway + v * (v - lead_speed) / (2.0 * (a * b).sqrt())).max(0.0);
             -a * (s_star / gap.max(0.05)).powi(2)
         };
+        if self.omsi_braking {
+            let free = super::omsi_braking::free_distance(v, self.front, lead, stop);
+            let acc = free.map_or(acc, |d| super::omsi_braking::accel(v, acc, a, d));
+            return acc.clamp(-MAX_BRAKE, a);
+        }
         let mut out = acc;
         if let Some(l) = lead {
             let idm = acc + interaction(l.gap, l.speed.max(0.0), self.min_gap, self.headway);

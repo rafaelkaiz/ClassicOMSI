@@ -124,6 +124,7 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | `OMSI_STORM` | `activity[,azimuth]` | A thunderstorm of this activity (0..1) whatever the weather. With an azimuth (degrees, 0 east, 90 north) the flash stays frozen there at its first stroke, for checks. |
 | `OMSI_IGNORE_TRANSPORT` | flag | Run a vehicle on a map built for other transport modes (the log still says so). |
 | `OMSI_TRAFFIC_ALL_GROUPS` | flag | Let restricted AI groups (aircraft, depot fleets) drive everywhere. |
+| `OMSI_TRAFFIC_BRAKING` | flag | The AI traffic brakes and follows as Omsi.exe's does ([OMSI traffic](OMSI_TRAFFIC.md) §3.4, §3.5): a target speed from the free distance ahead, the pedals from the speed against it. |
 | `OMSI_TRAFFIC_OMSI` | flag | Run the AI traffic that follows Omsi.exe's rules ([OMSI traffic](OMSI_TRAFFIC.md)) instead of ClassicOMSI's own, as `--omsi-traffic` does. Random road traffic and traffic lights so far; a LAN session keeps the old traffic. |
 | `OMSI_TRAFFIC_RESERVATIONS` | flag | The AI traffic decides the right of way at junctions by Omsi.exe's reservations ([OMSI traffic](OMSI_TRAFFIC.md) §1.6): no arrival times, no ring rule, nobody let go out of a circle of waiting cars. |
 | `OMSI_TRACKIR_NATIVE` | `0`; default on | `0` turns the native TrackIR interface off. |
