@@ -505,6 +505,7 @@ flags! {
     OMSI_TRACKIR_NATIVE: Text, Switch, Use, "on", "0 turns the native TrackIR interface off.";
     OMSI_TRAFFIC_ALL_GROUPS: Bool, Switch, Use, "off", "Let restricted AI groups (aircraft, depot fleets) drive everywhere.";
     OMSI_TRAFFIC_BRAKING: Bool, Switch, Use, "off", "The AI traffic brakes and follows as Omsi.exe's does (docs/OMSI_TRAFFIC.md 3.4, 3.5): a target speed from the free distance ahead, the pedals from the speed against it.";
+    OMSI_TRAFFIC_LANES: Bool, Switch, Use, "off", "The random traffic changes lane as Omsi.exe's does (docs/OMSI_TRAFFIC.md 3.7, 3.8): nothing prepares a turn, nobody overtakes, and a car moves over only to a lane less than half as full, at most every 30 s.";
     OMSI_TRAFFIC_OMSI: Bool, Switch, Use, "off", "Run the AI traffic that follows Omsi.exe's rules (docs/OMSI_TRAFFIC.md) instead of ClassicOMSI's own, as --omsi-traffic does; not in LAN play.";
     OMSI_TRAFFIC_RESERVATIONS: Bool, Switch, Use, "off", "The AI traffic decides the right of way at junctions by Omsi.exe's reservations (docs/OMSI_TRAFFIC.md 1.6): no arrival times, no ring rule, nobody let go out of a circle of waiting cars.";
     OMSI_TRAFFIC_STATS: Text, Debug, Use, "-", "CSV: the traffic's flow every minute (standing cars, waits-for cycles, junction entries, red runs, overlaps), a summary at the end.";
