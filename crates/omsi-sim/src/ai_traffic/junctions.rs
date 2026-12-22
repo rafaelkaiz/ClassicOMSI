@@ -564,7 +564,7 @@ impl TrafficSim {
         walkers: &HashMap<usize, Vec<f32>>,
     ) -> Option<f32> {
         if self.reservations {
-            return self.reserve_way(i, jn, way, book, walkers);
+            return self.reserve_way(i, jn, way, book, on_lane, walkers);
         }
         self.cars[i].holds.clear();
         let car = &self.cars[i];

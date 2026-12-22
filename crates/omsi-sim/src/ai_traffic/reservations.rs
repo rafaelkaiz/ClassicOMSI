@@ -51,6 +51,46 @@ pub fn reservation_counts(me: (DVec2, f32), other: (DVec2, f32), problem: bool) 
     other_z > 0.0 && my_z >= -my_x.abs()
 }
 
+/// A vehicle as the body check sees it: its place, half its width, how far its front is
+/// ahead of its origin, its speed (m/s) and its indicator (1 left, 2 right, 3 both).
+#[derive(Debug, Clone, Copy)]
+pub struct Looker {
+    pub place: (DVec2, f32),
+    pub half_width: f32,
+    pub front: f32,
+    pub speed: f32,
+    pub blinker: i32,
+}
+
+/// The free distance (m, from the front) a body in the crossing stretch of a path that
+/// crosses this vehicle's way leaves it (§3.4): None when the vehicle is ahead of the body
+/// as the body sees it, when the body is off to a side it is not indicating to, or behind.
+/// `radius` is the body's, `speed` its speed along its heading.
+pub fn crossing_body_gap(me: &Looker, body: (DVec2, f32), radius: f32, speed: f32) -> Option<f32> {
+    let seen_from = |from: (DVec2, f32), p: DVec2| {
+        let h = (from.1 as f64).to_radians();
+        let d = p - from.0;
+        (
+            d.dot(DVec2::new(h.cos(), -h.sin())) as f32,
+            d.dot(DVec2::new(h.sin(), h.cos())) as f32,
+        )
+    };
+    let (bx, bz) = seen_from(me.place, body.0);
+    let (_, mz) = seen_from(body, me.place.0);
+    if mz > 0.0 || bz <= 0.0 {
+        return None;
+    }
+    let (left, right) = (matches!(me.blinker, 1 | 3), matches!(me.blinker, 2 | 3));
+    let beside = me.half_width + radius + 0.5;
+    if (bx < -beside && !left) || (bx > beside && !right) {
+        return None;
+    }
+    let dist = (bx * bx + bz * bz).sqrt();
+    let away = if dist > 0.0 { speed * -mz / dist } else { 0.0 };
+    let gap = dist - radius - me.front;
+    Some(gap * crate::omsi_traffic::closing_factor(true, away, me.speed))
+}
+
 /// Has a vehicle of rank `mine` on path `s` the right of way over path `p`, on which the
 /// highest rank that reserved is `theirs`?
 pub fn right_of_way(mine: Rank, theirs: Rank, s: &Lane, p: &Lane, left_hand: bool) -> bool {
@@ -79,6 +119,7 @@ impl TrafficSim {
         jn: &Junction,
         way: &[(usize, f32)],
         book: &mut ClaimBook,
+        on_lane: &HashMap<usize, Vec<(usize, f32, f32, bool)>>,
         walkers: &HashMap<usize, Vec<f32>>,
     ) -> Option<f32> {
         let old = std::mem::take(&mut self.cars[i].reserved);
@@ -93,6 +134,14 @@ impl TrafficSim {
             .map_or((DVec2::ZERO, 0.0), |w| self.place_on(w.0, -w.1));
         let mut stop: Option<f32> = None;
         let mut people: Option<f32> = None;
+        let mut body: Option<(f32, u64)> = None;
+        let looker = Looker {
+            place: me,
+            half_width: car.half_width,
+            front: st.front,
+            speed: st.speed,
+            blinker: st.blinker,
+        };
         let mut by: Option<u64> = None;
         let mut mine: Vec<usize> = Vec::new();
         for (k, &(l, dl)) in jn.lanes.iter().enumerate() {
@@ -109,6 +158,25 @@ impl TrafficSim {
                 let problem =
                     self.net.lanes[l].crossing_problem || self.net.lanes[p].crossing_problem;
                 let stretch = crossing_stretch(&self.net.crossings[p]).unwrap_or((0.0, 0.0));
+                for &(j, ..) in on_lane.get(&p).map(|r| r.as_slice()).unwrap_or(&[]) {
+                    let o = &self.cars[j];
+                    let (o_front, o_rear) = (o.state.s + o.state.front, o.state.s - o.tail);
+                    if j == i
+                        || o.gone
+                        || o.state.lane != p
+                        || o_front <= stretch.0
+                        || o_rear >= stretch.1
+                    {
+                        continue;
+                    }
+                    let radius = o.half_width.hypot(o.state.front.max(o.tail));
+                    let place = self.place_on(p, o.state.s);
+                    if let Some(gap) = crossing_body_gap(&looker, place, radius, o.state.speed)
+                        && body.is_none_or(|b| gap < b.0)
+                    {
+                        body = Some((gap, o.id));
+                    }
+                }
                 let mut counted: Option<u64> = None;
                 let mut rank = Rank::Normal;
                 for &j in book.lanes.get(&p).map(|r| r.as_slice()).unwrap_or(&[]) {
@@ -150,11 +218,20 @@ impl TrafficSim {
             (Some(a), Some(b)) => Some(a.min(b)),
             (a, b) => a.or(b),
         };
+        let st_front = st.front;
         let car = &mut self.cars[i];
         car.yield_to = stop.and(by);
         if let Some(id) = car.yield_to {
             car.holds.push((id, Hold::Rule));
         }
+        let stop = match body {
+            Some((gap, id)) if stop.is_none_or(|s| st_front + gap < s) => {
+                car.holds.push((id, Hold::Body));
+                car.yield_to = Some(id);
+                Some(st_front + gap)
+            }
+            _ => stop,
+        };
         if car.stopped <= NO_RESERVATION_AFTER {
             book.claim(i, &mine);
             car.reserved = mine;
@@ -201,6 +278,26 @@ mod tests {
         assert!(reservation_counts(me, behind_me, true));
         let i_follow_it = (DVec2::new(0.0, 12.0), 0.0);
         assert!(!reservation_counts(me, i_follow_it, false));
+    }
+
+    #[test]
+    fn a_body_in_the_crossing_ahead_leaves_the_way_up_to_it_free() {
+        let me = Looker {
+            place: (DVec2::ZERO, 0.0),
+            half_width: 1.0,
+            front: 3.0,
+            speed: 8.0,
+            blinker: 0,
+        };
+        let standing = crossing_body_gap(&me, (DVec2::new(1.0, 20.0), 90.0), 2.5, 0.0).unwrap();
+        assert!((standing - (401.0f32.sqrt() - 5.5)).abs() < 0.01);
+        assert!(crossing_body_gap(&me, (DVec2::new(0.0, -5.0), 90.0), 2.5, 0.0).is_none());
+        assert!(crossing_body_gap(&me, (DVec2::new(-1.0, 20.0), 90.0), 2.5, 0.0).is_none());
+        assert!(crossing_body_gap(&me, (DVec2::new(8.0, 6.0), 90.0), 2.5, 0.0).is_none());
+        let indicating = Looker { blinker: 2, ..me };
+        assert!(crossing_body_gap(&indicating, (DVec2::new(8.0, 6.0), 90.0), 2.5, 0.0).is_some());
+        let leaving = crossing_body_gap(&me, (DVec2::new(1.0, 20.0), 90.0), 2.5, 8.0).unwrap();
+        assert!(leaving >= standing);
     }
 
     fn lane(priority: f32, turn: i32, kind: LaneKind) -> Lane {
