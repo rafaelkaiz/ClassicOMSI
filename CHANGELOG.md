@@ -3,7 +3,11 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
-## Unreleased
+## 1.0.4 (1.0 beta 5)
+
+The fifth beta of ClassicOMSI 1.0: drops run over the windows, the water has waves, the traffic options are sliders
+with OMSI 2's schedule priority and reduced AI list, random cars and pedestrians are spread as each map gives them,
+and several settings OMSI 2 does not have are gone.
 
 ### Changes
 
