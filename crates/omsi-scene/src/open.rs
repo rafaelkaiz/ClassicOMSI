@@ -602,7 +602,6 @@ impl World {
                 paint,
                 // (worked out on first use)
                 collision_shape: Default::default(),
-                beside: Default::default(),
             }))
         })();
         // the other season's look: its own copy of the type (its own textures on the GPU),

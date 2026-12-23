@@ -49,8 +49,6 @@ pub struct ObjectType {
     pub paint: bool,
     /// The collision mesh as the vehicles meet it (built on first use).
     pub collision_shape: std::sync::OnceLock<Arc<omsi_sim::collision::MeshShape>>,
-    /// The AI steers clear of this box of it (`islands::beside_box`, built on first use).
-    pub beside: std::sync::OnceLock<Option<[f32; 6]>>,
 }
 
 /// One scenery texture selector and its indexed replacement sets.
@@ -971,8 +969,6 @@ pub struct StagedTile {
     /// What sounds along the tile's splines: its road lanes and railway tracks (with their
     /// speed limit), its overhead wires and tunnels - world points every few metres.
     pub(super) sound_lines: Vec<(omsi_geometry::LineKind, f32, Vec<DVec3>)>,
-    /// The boxes of its traffic islands (see `islands`).
-    pub(super) islands: Vec<omsi_sim::collision::Obb>,
     pub(super) objects: Vec<StagedObject>,
     /// The spline attachment rows `[attachObj]` records can hang on: (row id, where its first
     /// object stands, the row's own type - a car park row's, not its car's).
@@ -1182,8 +1178,6 @@ pub struct TileState {
     pub parked_boxes: Vec<omsi_sim::collision::Obb>,
     /// Objects that collide with their `[collision_mesh]`.
     pub mesh_obstacles: Vec<omsi_sim::collision::MeshObstacle>,
-    /// What only the AI steers clear of: traffic islands and posts that are not solid.
-    pub beside: Vec<omsi_sim::collision::Obb>,
     pub coronas: Vec<StaticCorona>,
     pub lights: Vec<omsi_render::PointLight>,
     pub light_objects: Vec<LightObject>,
