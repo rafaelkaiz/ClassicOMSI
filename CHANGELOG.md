@@ -31,6 +31,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The traffic options are sliders, as in OMSI 2**: the amount of traffic, the most cars, timetable vehicles and people,
   the schedule priority and the parked cars take any value instead of a few fixed ones; so does the share of
   standing passengers. The number of passengers is among the game's passenger options too.
+- **The AI traffic of openOMSI's current version**: the traffic follows openOMSI's work since ClassicOMSI split off.
+  The AI's buses pull into their bay and stop short of the kerb, wait for their time at the first stop, vehicles that
+  got stuck back out, streets fill up by how much traffic they can carry, and cars make room for a bus that sounds its
+  horn. ClassicOMSI keeps its own rules, taken from OMSI 2, for how many random cars a street has, where an early bus
+  waits and traffic not waiting for people who wait themselves. openOMSI's reckless drivers, double parking and queue
+  styles are not included.
 
 ### Fixes
 

@@ -14,8 +14,6 @@ mod police;
 mod population;
 mod setup;
 #[cfg(test)]
-pub(crate) use setup::apply_settings;
-pub(crate) use setup::drive_through_parked;
 mod table;
 mod trains;
 
