@@ -191,6 +191,8 @@ pub struct TrafficSim {
     pub root: std::path::PathBuf,
     /// Car-frames spent waiting for a red light (statistics).
     pub held_at_red: usize,
+    /// The weather on the ground, for the grip of the traffic that follows Omsi.exe.
+    pub ground_weather: Option<crate::vehicle::GroundWeather>,
     /// Who wants a timetable bus to stop (`Humans::stop_wishes`): the buses somebody
     /// aboard wants to get off, the stops where somebody waits. None without passengers:
     /// every bus then serves every stop.

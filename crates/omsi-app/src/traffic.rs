@@ -168,6 +168,7 @@ impl Traffic {
 
     /// Refresh shared script inputs even while paused, and keep them for new vehicles.
     pub(crate) fn set_script_environment(&mut self, host: &omsi_sim::VehicleHost) {
+        self.sim.ground_weather = Some(omsi_sim::vehicle::GroundWeather::of(host));
         let environment = ScriptEnvironment {
             values: host.system_values(),
             wind: host.wind,

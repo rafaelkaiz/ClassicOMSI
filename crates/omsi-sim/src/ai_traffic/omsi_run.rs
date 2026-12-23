@@ -12,8 +12,15 @@ use crate::omsi_traffic::{
 
 /// Seconds between two lines of figures in the log.
 const REPORT_EVERY: f32 = 10.0;
-/// `PAI_MaxMue` on a dry road (the weather's grip table is not carried over, §3.10).
-const DRY_MUE: f32 = 1.0;
+/// §3.10 step 1, `PAI_MaxMue` (0x7e0810): the grip of the weather on the one surface Omsi.exe
+/// takes for every AI vehicle, whatever it stands on; a mild dry day without a weather.
+pub fn path_grip(weather: Option<crate::vehicle::GroundWeather>) -> f32 {
+    let mild = crate::vehicle::GroundWeather {
+        temperature: 15.0,
+        ..Default::default()
+    };
+    crate::vehicle::omsi_body_mu(&weather.unwrap_or(mild))
+}
 
 /// What the map and the options give the traffic of Omsi.exe when a session starts.
 pub struct OmsiStart {
@@ -214,7 +221,7 @@ impl TrafficSim {
             dt: dt.min(0.2),
             hour: (self.day_time / 3600.0).rem_euclid(24.0) as f32,
             day: day_kind(self.weekday, self.holidays.0),
-            mue: DRY_MUE,
+            mue: path_grip(self.ground_weather),
         };
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
@@ -338,7 +345,8 @@ impl TrafficSim {
             log::info!(
                 "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
                 self.time,
-                run.game.measure(DRY_MUE, self.time as f64),
+                run.game
+                    .measure(path_grip(self.ground_weather), self.time as f64),
                 run.crossed,
                 run.lived / run.gone.max(1) as f64
             );
@@ -488,5 +496,24 @@ mod tests {
         assert_eq!(script_blinker(0), 0);
         assert_eq!(script_blinker(2), 1);
         assert_eq!(script_blinker(3), 2);
+    }
+}
+
+#[cfg(test)]
+mod grip_tests {
+    use super::path_grip;
+    use crate::vehicle::GroundWeather;
+
+    #[test]
+    fn the_traffic_s_grip_is_the_weather_s_on_omsi_s_fixed_surface() {
+        assert_eq!(path_grip(None), 0.85);
+        let soaked = GroundWeather {
+            temperature: 15.0,
+            raining: true,
+            ground_moisture: 255.0,
+            standing_water: 255.0,
+            snow_on_road: false,
+        };
+        assert_eq!(path_grip(Some(soaked)), 0.73);
     }
 }

@@ -172,6 +172,7 @@ impl TrafficSim {
             coupled_chains: HashMap::new(),
             root: root.to_path_buf(),
             held_at_red: 0,
+            ground_weather: None,
             stop_wishes: None,
             bus_loads: hashbrown::HashMap::new(),
             player_still: 0.0,

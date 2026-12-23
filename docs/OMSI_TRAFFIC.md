@@ -1471,9 +1471,9 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
 (0x7df1f8). In order:
 
 1. `CalculateMuePathFixed` (0x7e0810) gives `PAI_MaxMue`: the grip `CalculateMue` (0x7e0368)
-   returns for the present weather (dry, damp, wet, snow, ice) on one fixed surface (code 0x30),
-   whatever the vehicle stands on; that weather table is the player's physics and is not
-   copied here; then `CalculatePAI` (§3.5) for the
+   returns for the present weather (dry, damp, wet, snow, ice) on one fixed surface (code 0x30, puddle depth −3 =
+   none, 0x7e0819..0x7e082d), whatever the vehicle stands on: 0.85 dry, 0.73 soaked
+   (`omsi_body_mu`, the same table the player's tyres use); then `CalculatePAI` (§3.5) for the
    leading part with `PAI` on (else pedals 0 and `AI_Engine` −1).
 2. `CalculatePath_SetRaederFederungSchatten` (0x7dee4c): every axle's two spring deflections and
    `PathVOffset` are set to the vehicle file's `ai_deltaheight` (`TRoadVehicle` +0x510), ground
