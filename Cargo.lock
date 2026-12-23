@@ -4216,6 +4216,7 @@ dependencies = [
  "omsi-geometry",
  "omsi-map",
  "omsi-model",
+ "omsi-net",
  "omsi-o3d",
  "omsi-scenery",
  "omsi-script",

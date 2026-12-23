@@ -103,7 +103,10 @@ impl TrafficSim {
                     let (d, v) = if foreign {
                         (offset + (os - s_from) - o.state.front, 0.0)
                     } else {
-                        (offset + (os - s_from) - o.state.rear, o.state.speed)
+                        (
+                            offset + (os - s_from) - o.state.rear,
+                            o.state.signed_speed(),
+                        )
                     };
                     if best.map(|b| d < b.0).unwrap_or(true) {
                         best = Some((d.max(0.0), v, j));
@@ -504,7 +507,13 @@ impl TrafficSim {
                 // it (not the head of a queue that waits for a light, a junction or a car),
                 // or the end of a queue standing behind a bus at its stop
                 o.standing_for(self.day_time) > 4.0
-                    || (o.stopped > 25.0 && !o.held && self.cars[i].stopped > 6.0)
+                    || (long_stopped_car_can_be_passed(
+                        o.stopped,
+                        o.held,
+                        o.light_hold,
+                        o.yielding,
+                        o.why.0,
+                    ) && self.cars[i].stopped > 6.0)
                     || (o.stopped > 3.0 && self.standing_queue(j).1)
             }
             Some(_) => player_standing.min(self.cars[i].since_player_at_light) > 10.0,
@@ -730,6 +739,9 @@ impl TrafficSim {
             .filter(|s| s.ri >= at)
         {
             stop.ri = if added { stop.ri + 2 } else { stop.ri - 2 };
+        }
+        if let Some((ri, _)) = car.police.as_mut().filter(|p| p.0 >= at) {
+            *ri = if added { *ri + 2 } else { *ri - 2 };
         }
     }
 
@@ -1486,7 +1498,7 @@ impl TrafficSim {
         self.ghost_blocked(
             i,
             &way,
-            until + back + st.front,
+            (until + back + st.front, 1.0),
             feet,
             plan.who.as_slice(),
             extra,
@@ -1535,3 +1547,19 @@ pub struct PullOut {
     pub until: f32,
     pub back: f32,
 }
+
+/// A long-stopped vehicle is only an obstacle to pass when it is not part of a traffic
+/// queue. Otherwise every car behind a queue member reserves passing room, spreading the
+/// queue out even when the road ahead is simply waiting at a junction.
+fn long_stopped_car_can_be_passed(
+    stopped: f32,
+    held: bool,
+    light_hold: bool,
+    yielding: bool,
+    why: &str,
+) -> bool {
+    stopped > 25.0 && !held && !light_hold && !yielding && why != "lead" && why != "keep_back"
+}
+
+#[cfg(test)]
+mod standing_obstacle_tests;

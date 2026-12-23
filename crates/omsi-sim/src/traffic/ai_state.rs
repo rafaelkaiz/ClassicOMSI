@@ -2,6 +2,8 @@
 //! it wants (curves, leads, lights, stops) and the command it gives its body.
 
 use super::*;
+mod forks;
+mod reversing;
 
 /// How far ahead (m) a car decides which way it goes: far enough to signal a turn in good
 /// time and for the steering to look beyond the junction.
@@ -22,9 +24,15 @@ pub struct AiState {
     /// The vehicle's `[ai_veh_type]` (0 car, 1 taxi, 2 bus, 3 truck; -1 a timetable bus):
     /// which lanes it may take, see [`Lane::allows`].
     pub veh_type: i32,
+    /// Set once at placement so the script pedals need no vehicle path lookup per tick.
+    pub is_bicycle: bool,
     pub lane: usize,
     pub s: f32,
     pub speed: f32,
+    /// Reverse speed target (m/s, positive magnitude); None means normal forward driving.
+    pub reverse_target: Option<f32>,
+    /// How far back the car may still go while reversing (m), whatever its speed.
+    pub reverse_limit: f32,
     pub max_speed_kmh: f32,
     pub accel: f32,
     pub decel: f32,
@@ -33,6 +41,8 @@ pub struct AiState {
     pub blinker: i32,
     /// Seconds of hazard flashes left, a thank-you to the player who let it go (#3437).
     pub thanks: f32,
+    /// Hazards on while it stands in the road (`ai_traffic::double_park`).
+    pub hazards: bool,
     pub braking: bool,
     /// Seconds the brake lights have been on (they stay on at least `BRAKE_LIGHT_MIN`).
     pub brake_lamp: f32,
@@ -48,6 +58,8 @@ pub struct AiState {
     pub change_plan: Vec<usize>,
     /// The lane the car came from (the way behind it, for the rear axle).
     pub prev_lane: Option<usize>,
+    /// The lanes driven over the last `forks::DRIVEN_MEMORY` metres, oldest first.
+    driven: Vec<usize>,
     /// Seconds spent waiting to enter a crossing (deadlock breaker).
     pub yield_time: f32,
     /// Fixed lane sequence (timetable track); empty = wander randomly.
@@ -83,6 +95,8 @@ pub struct AiState {
     /// away and `decel` how hard they like to brake.
     pub desire: f32,
     pub headway: f32,
+    /// How the road holds them back: 1 dry, less on a wet or snowy road (slower, further back).
+    pub caution: f32,
     pub min_gap: f32,
     pub accept_gap: f32,
     pub reaction: f32,
@@ -277,7 +291,7 @@ const STANDSTILL_SLACK: f32 = 0.75;
 /// maximum again: right at the boundary the channel went on and off every step.
 const EMERGENCY_HYSTERESIS: f32 = 0.5;
 /// Gap a car leaves before a stop line or a stop point (m).
-const STOP_LINE_GAP: f32 = 0.6;
+pub const STOP_LINE_GAP: f32 = 0.6;
 /// The brake lights go on when the driver brakes harder than this (m/s²) and off again only
 /// once he brakes less than `BRAKE_LIGHT_OFF`, after `BRAKE_LIGHT_MIN` seconds at least: easing
 /// off a little is the throttle let go, not the brake. Lit at every -0.6 the command crossed,
@@ -389,9 +403,12 @@ impl AiState {
         AiState {
             traffic_pool: None,
             veh_type: 0,
+            is_bicycle: false,
             lane,
             s,
             speed: 0.0,
+            reverse_target: None,
+            reverse_limit: f32::INFINITY,
             max_speed_kmh: 50.0,
             accel: 1.2,
             decel: 3.0,
@@ -399,6 +416,7 @@ impl AiState {
             rng: seed | 1,
             blinker: 0,
             thanks: 0.0,
+            hazards: false,
             braking: false,
             brake_lamp: 0.0,
             odometer: 0.0,
@@ -406,6 +424,7 @@ impl AiState {
             ahead: Vec::new(),
             change_plan: Vec::new(),
             prev_lane: None,
+            driven: Vec::new(),
             yield_time: 0.0,
             route: Vec::new(),
             route_index: 0,
@@ -420,6 +439,7 @@ impl AiState {
             lat_accel: 2.8,
             desire: 1.0,
             headway: 1.4,
+            caution: 1.0,
             min_gap: 2.0,
             accept_gap: 4.0,
             reaction: 0.7,
@@ -461,11 +481,17 @@ impl AiState {
             .chain(self.ahead.iter().copied())
     }
 
-    /// A random way on from the end of `lane`. Lanes the map closes to this vehicle ([rule]
-    /// no_cars, bus, trucks: `Lane::allows`) and lanes whose traffic density is zero are not driven
-    /// into - filtering them only at spawn still let cars turn into a pedestrian street or a
-    /// depot yard from next door. A car that has taken a turn lane takes the turn.
-    pub(super) fn choose_after(&mut self, net: &Network, lane: usize) -> Option<usize> {
+    /// The way on from the end of `lane`, after the lanes `plan` chosen already.
+    /// Lanes the map closes to this vehicle ([rule] no_cars, bus, trucks: `Lane::allows`) and
+    /// lanes whose traffic density is zero are not driven into - filtering them only at spawn
+    /// still let cars turn into a pedestrian street or a depot yard from next door. A car that
+    /// has taken a turn lane takes the turn.
+    pub(super) fn choose_after(
+        &mut self,
+        net: &Network,
+        lane: usize,
+        plan: &[usize],
+    ) -> Option<usize> {
         let l = &net.lanes[lane];
         // (a car of a traffic pool - the trucks of a map that keeps them to its port roads -
         // takes only the ways its pool may go, as it was put on one. A forbidden exit
@@ -583,6 +609,9 @@ impl AiState {
                 self.turn_wish = 0;
             }
         }
+        if l.kind == LaneKind::Street {
+            choices = self.not_driven(choices, plan); // (before the detours: a ring's exit may be one)
+        }
         if matches!(veh_type, 0 | 1 | 3) && l.kind == LaneKind::Street {
             choices = super::detour::not_detours(net, choices, veh_type); // (past a bus bay, #4632)
         }
@@ -597,26 +626,6 @@ impl AiState {
         } else {
             Some(self.least_filled(net, &choices))
         }
-    }
-
-    /// Of the ways on from a fork, the one whose chain has the fewest of the car's traffic
-    /// group for its density, the first of them on a tie (Omsi.exe FUN_0071ee40,
-    /// 0x71f584..0x71f6c4: `fill < best || best == -1`; see `chain_load`).
-    fn least_filled(&self, net: &Network, choices: &[usize]) -> usize {
-        let pool = self.traffic_pool.as_ref();
-        let group = load_group(pool.map(|p| p.0));
-        let density = |l: &Lane| match pool {
-            Some((p, defaults)) => l.pool_density(defaults, *p),
-            None => l.density,
-        };
-        let mut best = (choices[0], f32::INFINITY);
-        for &n in choices {
-            let fill = net.chain_fill(n, group, &density);
-            if fill < best.1 {
-                best = (n, fill);
-            }
-        }
-        best.0
     }
 
     /// Decide the way on: the lane after the current one and enough lanes after it to
@@ -665,7 +674,7 @@ impl AiState {
         let mut dist = rest + plan.iter().map(|&l| net.lanes[l].length()).sum::<f32>();
         while dist < PLAN_AHEAD && plan.len() <= PLAN_LANES {
             let last = plan.last().copied().unwrap_or(from);
-            match self.choose_after(net, last) {
+            match self.choose_after(net, last, plan) {
                 Some(n) => {
                     dist += net.lanes[n].length();
                     plan.push(n);
@@ -885,8 +894,8 @@ impl AiState {
     }
 
     fn bend_lat(&self) -> f32 {
-        // (an emergency vehicle on its drive takes the bends harder)
-        self.lat_accel * if self.priority_drive { 1.5 } else { 1.0 }
+        let grip = self.caution.clamp(0.3, 1.0); // (wet or snow: OMSI scales bends by the grip)
+        self.lat_accel * if self.priority_drive { 1.5 } else { 1.0 } * grip * grip
     }
 
     fn bend_at(net: &Network, q: &LaneSeq, s: f32, d: f32, lat: f32) -> Option<f32> {
@@ -1035,7 +1044,7 @@ impl AiState {
             let within = (self.speed * 4.0).clamp(25.0, 60.0);
             self.turn_ahead(net, within).map(|t| t.0).unwrap_or(0)
         };
-        if self.thanks > 0.0 {
+        if self.thanks > 0.0 || self.hazards {
             self.blinker = 3;
         }
     }
@@ -1094,7 +1103,7 @@ impl AiState {
             } else {
                 l.speed_limit_kmh * self.desire
             };
-            wanted.min(self.max_speed_kmh).max(3.0) / 3.6
+            wanted.min(self.max_speed_kmh).max(3.0) / 3.6 * self.caution
         };
         let mut v0 = limit(lane);
         if let Some(cap) = self.speed_cap {
@@ -1141,7 +1150,13 @@ impl AiState {
         };
         let mut out = acc;
         if let Some(l) = lead {
-            let idm = acc + interaction(l.gap, l.speed.max(0.0), self.min_gap, self.headway);
+            let idm = acc
+                + interaction(
+                    l.gap,
+                    l.speed.max(0.0),
+                    self.min_gap,
+                    self.headway / self.caution,
+                );
             // The constant-acceleration heuristic (the "ACC" variant of the model): how hard
             // the driver has to brake if the car ahead keeps doing what it does. A car that
             // has just cut in close ahead but drives almost as fast calls for a firm brake
@@ -1188,7 +1203,7 @@ impl AiState {
             ordinary_brake: self.ordinary_brake,
             emergency_brake: self.emergency_brake,
             jerk: self.jerk,
-            headway: self.headway,
+            headway: self.headway / self.caution,
             standstill_gap: self.min_gap,
             reaction: self.reaction,
         }
@@ -1257,6 +1272,9 @@ impl AiState {
     /// Advance along the network with the car ahead (`lead`) and a stop point (`stop`,
     /// distance from the car's origin). False at a dead end.
     pub fn drive(&mut self, net: &Network, dt: f32, lead: Option<Lead>, stop: Option<f32>) -> bool {
+        if let Some(target) = self.reverse_target {
+            return self.drive_reverse(net, dt, target);
+        }
         self.change_cooldown = (self.change_cooldown - dt).max(0.0);
         self.signal_time = (self.signal_time - dt).max(0.0);
         if self.signal_time <= 0.0 {
@@ -1365,6 +1383,7 @@ impl AiState {
                 if self.route.get(self.route_index + 1) == Some(&c.to) {
                     self.route_index += 1;
                 }
+                self.note_driven(net);
                 self.lane = c.to;
                 self.s = c.s_to.min(to_len);
                 self.change = None;
@@ -1423,6 +1442,7 @@ impl AiState {
             }
             self.s -= l.length();
             self.prev_lane = Some(self.lane);
+            self.note_driven(net);
             self.lane = next;
             if self.route.is_empty() {
                 self.planned_next = if self.ahead.is_empty() {
@@ -1472,20 +1492,4 @@ pub(crate) fn power_limited(a: f32, power: Option<f32>, v: f32) -> f32 {
 }
 
 #[cfg(test)]
-mod power_tests {
-    use super::power_limited;
-
-    #[test]
-    fn a_road_vehicle_is_not_limited() {
-        assert_eq!(power_limited(1.4, None, 30.0), 1.4);
-    }
-
-    #[test]
-    fn the_pull_falls_with_speed_at_constant_power() {
-        // 12 W/kg: 1.2 m/s² at 10 m/s, 0.6 at 20, the start effort at a crawl
-        assert!((power_limited(1.5, Some(12.0), 10.0) - 1.2).abs() < 1e-5);
-        assert!((power_limited(1.5, Some(12.0), 20.0) - 0.6).abs() < 1e-5);
-        assert_eq!(power_limited(1.0, Some(12.0), 0.2), 1.0);
-        assert_eq!(power_limited(1.0, Some(12.0), 500.0), 0.08);
-    }
-}
+mod power_tests;

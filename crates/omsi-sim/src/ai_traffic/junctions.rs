@@ -17,6 +17,12 @@ pub const COURTESY_WAIT: f32 = 20.0;
 /// this (m/s): in a queue, not in flowing traffic.
 pub const COURTESY_SPEED: f32 = 6.0;
 
+mod courtesy;
+use courtesy::{is_long_waiter, long_waiter_may_be_let_in, ring_queue_blocks};
+
+#[cfg(test)]
+mod long_waiter_tests;
+
 /// A driver at `v` m/s, `room` m before a meeting place, who would let a car that has
 /// waited long at its line go first there: slow, and able to stop before it braking
 /// comfortably (`decel`). Both sides judge it from the same speed and distance, so the
@@ -93,6 +99,10 @@ pub fn stops_before(v: f32, room: f32) -> bool {
 
 /// Below this speed (m/s) a driver counts as standing for `stops_before`.
 const STANDING: f32 = 0.3;
+
+/// A driver standing within this distance (m) of a stop sign's line has halted there
+/// (#1941): queued behind somebody already at it, he moves up and halts again.
+const SIGN_HALT_REACH: f32 = 2.0;
 
 /// The junction lanes each car has claimed this step (by car index) and the room on the
 /// exits promised to the cars admitted: (car, metres, odometer reading at the exit) per
@@ -421,11 +431,11 @@ pub fn way_user_on(
 /// joint first goes first (a near tie to the bus), and the car keeps behind the bus as
 /// if it were ahead in its own lane. Before, the car only saw the bus once its box was in
 /// the car's way, and pulled out in front of it.
-pub fn merging_lead(net: &Network, me: &AiState, users: &[WayUser]) -> Option<Lead> {
+pub fn merging_lead(net: &Network, me: &AiState, users: &[WayUser]) -> Option<(Lead, f32)> {
     if users.is_empty() || me.change.is_some() {
         return None;
     }
-    let mut best: Option<Lead> = None;
+    let mut best: Option<(Lead, f32)> = None;
     let mut before = net.lanes[me.lane].length() - me.s;
     let mut from = me.lane;
     for next in me.upcoming().take(2) {
@@ -479,8 +489,8 @@ pub fn merging_lead(net: &Network, me: &AiState, users: &[WayUser]) -> Option<Le
                         acc: 0.0,
                     }
                 };
-                if best.map(|b| l.gap < b.gap).unwrap_or(true) {
-                    best = Some(l);
+                if best.map(|b| l.gap < b.0.gap).unwrap_or(true) {
+                    best = Some((l, u.half_len * 2.0));
                 }
             }
         }
@@ -698,22 +708,12 @@ impl TrafficSim {
         // decided already (a claim from the steps before), or past the point where it could
         // still stop without an emergency brake
         let committed = car.reserved.contains(&jn.lanes[0].0);
-        // a junction kept for an emergency vehicle: wait at the entry (unless too close to
-        // stop there)
-        if let Some(owner) = self.emergency_entry_hold(i, jn, committed) {
-            let room = entry - st.front - 0.6;
-            if v <= 1.0 || room >= v * v / (2.0 * MAX_BRAKE * 0.7) {
-                let old = std::mem::take(&mut self.cars[i].reserved);
-                book.release(i, &old);
-                let c = &mut self.cars[i];
-                c.exit_claim = None;
-                c.courtesy = false;
-                c.exit_wait = false;
-                c.yield_to = Some(owner);
-                c.holds = vec![(owner, Hold::Claim)];
-                return Some(entry);
-            }
+        // a junction kept for an emergency vehicle, or a stop sign not halted at yet
+        // (#1941): wait at the entry
+        if self.entry_hold(i, jn, committed, book) {
+            return Some(entry);
         }
+        let st = &self.cars[i].state;
         // (a stop line is kept 0.6 m off)
         let line_room = entry - st.front - 0.6;
         let explain = omsi_cfg::flags::OMSI_DEBUG_JUNCTION.is_set()
@@ -725,8 +725,7 @@ impl TrafficSim {
         let wait = self.cars[i].state.yield_time;
         let patience = 1.0 - (wait / 40.0).min(1.0) / 3.0;
         // (a driver let in keeps counting on it while he holds his claim)
-        let long_waiter =
-            (!jn.inside && !queued && wait > COURTESY_WAIT) || (self.cars[i].courtesy && committed);
+        let long_waiter = is_long_waiter(queued, wait, self.cars[i].courtesy, committed);
         let w = self.weigh_crossings(
             i,
             jn,
@@ -958,6 +957,57 @@ impl TrafficSim {
         None
     }
 
+    /// Must car `i` wait at the entry of junction `jn`, whatever the traffic? For an
+    /// emergency vehicle the junction is kept for (unless too close to stop there), and at
+    /// a stop sign (#1941) until it has halted at the line - whether anybody comes or not;
+    /// then the right of way holds, as for any side road (`waits_for_first_to_stop`). Not a
+    /// car too close to stop without braking hard (in under a claim, the sign found late).
+    /// Waiting, it lets go of its claims.
+    fn entry_hold(
+        &mut self,
+        i: usize,
+        jn: &Junction,
+        committed: bool,
+        book: &mut ClaimBook,
+    ) -> bool {
+        let st = &self.cars[i].state;
+        let (v, decel) = (st.speed, st.decel);
+        // (a stop line is kept 0.6 m off)
+        let line_room = jn.lanes[0].1 - st.front - 0.6;
+        let owner = self.emergency_entry_hold(i, jn, committed);
+        let sign = jn.lanes[0].0;
+        let hold = if owner.is_some() {
+            v <= 1.0 || line_room >= v * v / (2.0 * MAX_BRAKE * 0.7)
+        } else if !self.net.lanes[sign].stop_sign || jn.inside {
+            false
+        } else if self.cars[i].sign_halted.is_some_and(|(l, _)| l == sign) {
+            self.waits_for_first_to_stop(i, jn)
+        } else if v < STANDING && line_room < SIGN_HALT_REACH {
+            self.cars[i].sign_halted = Some((sign, self.time));
+            false
+        } else {
+            !committed && (v < STANDING || line_room >= v * v / (2.0 * decel))
+        };
+        // (another junction ahead: a stop sign is halted at again the next time it comes)
+        if !self.net.lanes[sign].stop_sign {
+            self.cars[i].sign_halted = None;
+        }
+        if !hold {
+            return false;
+        }
+        let old = std::mem::take(&mut self.cars[i].reserved);
+        book.release(i, &old);
+        let c = &mut self.cars[i];
+        c.exit_claim = None;
+        c.courtesy = false;
+        c.exit_wait = false;
+        if let Some(owner) = owner {
+            c.yield_to = Some(owner);
+            c.holds = vec![(owner, Hold::Claim)];
+        }
+        true
+    }
+
     /// Is there room for car `i` beyond junction `jn`? None in the way: (false, None).
     /// Otherwise (true, the vehicle it waits for). The exit must take the whole car (`need`)
     /// besides what has been promised to the cars let in before it, up to the first
@@ -1072,7 +1122,13 @@ impl TrafficSim {
             .flat_map(|&(lane, dl)| {
                 self.net.crossings[lane]
                     .iter()
-                    .filter(|c| !way.iter().any(|w| w.0 == c.other))
+                    .filter(|c| {
+                        !way.iter().any(|w| w.0 == c.other)
+                            && book
+                                .lanes
+                                .get(&c.other)
+                                .is_some_and(|cars| cars.iter().any(|&j| j != i))
+                    })
                     .map(move |c| (dl + c.at - c.before, dl + c.at + c.after))
             })
             .filter(|&(from, to)| from < front_at_stop && to > rear_at_stop)
@@ -1398,11 +1454,11 @@ impl TrafficSim {
                     // that queue letting him: both judge it by `lets_in` of the queue's car.
                     // (between equals as well: the one who waits gave way by coming later)
                     let ring_entry = self.net.lanes[l].ring != self.net.lanes[m].ring;
-                    let other_lets_in = long_waiter
-                        && !ring_entry
-                        && (must_yield || equals)
-                        && !o_prio
-                        && lets_in(o.state.speed, o.state.decel, theirs);
+                    let other_lets_in =
+                        long_waiter_may_be_let_in(long_waiter, ring_entry, jn.inside)
+                            && (must_yield || equals)
+                            && !o_prio
+                            && lets_in(o.state.speed, o.state.decel, theirs);
                     if other_lets_in {
                         let_in = true;
                         continue;
@@ -1489,10 +1545,14 @@ impl TrafficSim {
                     // the meeting place as well: it does not squeeze in ahead of a ring that
                     // queues (one standing farther back is a stalled queue it may go past),
                     // and its long wait does not outrank a ring car briefly stopped.
-                    let ring_queue = self.net.lanes[m].ring
-                        && !self.net.lanes[l].ring
-                        && o.state.speed < 0.3
-                        && theirs < 10.0;
+                    let ring_queue = ring_queue_blocks(
+                        self.net.lanes[m].ring,
+                        self.net.lanes[l].ring,
+                        o.state.speed,
+                        theirs,
+                        jn.inside,
+                        long_waiter,
+                    );
                     // the gap a driver takes in the main road's traffic: the critical gap of
                     // 5 to 7.5 s (by driver), and time enough to be through
                     // (where the two run into one lane the other only has to be able to
@@ -1592,7 +1652,7 @@ impl TrafficSim {
 
     // (the car ahead by the step's index, not a search of every car for every
     // car at every meeting place; one it does not know is looked for as before)
-    fn car_by_id(&self, id: u64) -> Option<&AiCar> {
+    pub(super) fn car_by_id(&self, id: u64) -> Option<&AiCar> {
         self.index_of
             .get(&id)
             .and_then(|&k| self.cars.get(k))
@@ -1602,7 +1662,7 @@ impl TrafficSim {
 }
 
 // vehicles on the other lane, or coming to it
-fn vehicles_toward<'a>(
+pub(super) fn vehicles_toward<'a>(
     on_lane: &'a HashMap<usize, Vec<(usize, f32, f32, bool)>>,
     coming: &'a HashMap<usize, Vec<(usize, f32)>>,
     lane: usize,

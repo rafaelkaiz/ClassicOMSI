@@ -21,32 +21,48 @@ pub mod control;
 pub mod deadlock;
 pub mod density;
 pub mod dormant;
+pub mod double_park;
 pub mod emergency;
 #[cfg(test)]
 mod emergency_tests;
 pub mod fixed_step;
 pub mod foot_grid;
+#[cfg(test)]
+mod give_way_tests;
 pub mod horn;
+pub mod horn_room;
+#[cfg(test)]
+mod horn_room_tests;
 #[cfg(test)]
 mod junction_tests;
 pub mod junctions;
 pub mod lateral;
 #[cfg(test)]
 mod lateral_tests;
+pub mod laws;
 pub mod light_paths;
 pub mod lights;
 #[cfg(test)]
 mod livery_tests;
+pub mod manners;
+#[cfg(test)]
+mod manners_tests;
 pub mod mirror;
 pub mod model;
 pub mod obstacles;
 pub mod parked;
 pub mod planning;
+pub mod police;
+#[cfg(test)]
+mod police_tests;
 #[cfg(test)]
 mod population_tests;
 pub mod random;
 #[cfg(test)]
+mod reckless_tests;
+#[cfg(test)]
 mod request_tests;
+pub mod reversing;
 #[cfg(test)]
 mod scenario_tests;
 pub mod scenery;
@@ -55,6 +71,7 @@ pub(crate) mod service_tests;
 pub mod setup;
 #[cfg(test)]
 mod signal_tests;
+mod signals;
 pub mod stats;
 #[cfg(test)]
 mod tests;
@@ -95,6 +112,9 @@ use viewer::*;
 /// each and a minute of stutter after loading Spandau.
 pub const AI_SCHEMES: usize = 4;
 
+/// The street population's neighbourhood radius at the default target (m).
+pub const BASE_SPAWN_RADIUS: f64 = 400.0;
+
 fn spread_schemes(n: usize, h: u64) -> Vec<usize> {
     let gcd = |mut a: usize, mut b: usize| {
         while b != 0 {
@@ -134,6 +154,9 @@ pub struct TrafficSim {
     /// of a stop changes to a free neighbouring lane at once, instead of stopping and
     /// letting the bus out (OMSI's behaviour). Off by default.
     pub yield_out_lane_change: bool,
+    /// The rules of the map's country that OMSI's traffic does not keep
+    /// (`[openomsi_traffic]`); none by default.
+    pub laws: laws::TrafficLaws,
     /// Tiles whose lanes the network has (lanes stay once they are in).
     pub lane_tiles: hashbrown::HashSet<(i32, i32)>,
     /// Counts the times tiles brought their lanes: whoever resolved something against the
@@ -161,6 +184,12 @@ pub struct TrafficSim {
     pub trolley_wires: Option<Arc<omsi_trolley::WireNet>>,
     /// The random cars out of range (see `DormantCar`).
     pub dormant: Vec<DormantCar>,
+    /// Seconds dormant random cars have been away from the populated area. A bounded
+    /// lifetime is applied only to those that were jammed when they went dormant.
+    pub dormant_age: HashMap<u64, f32>,
+    /// Which dormant cars were already jammed when they went out of range. Only these
+    /// cars receive the bounded dormant lifetime.
+    pub dormant_stuck: HashMap<u64, bool>,
     /// `time` when the dormant cars last moved on.
     pub dormant_time: f32,
     /// The street lanes' weights summed in lane order, for placing the map's dormant cars
@@ -224,12 +253,25 @@ pub struct TrafficSim {
     pub first_passer: Option<(u64, f32)>,
     /// `[trafficdensity_road]` curve of the map: (hour, factor).
     pub density_curve: Vec<(f32, f32)>,
+    /// The player's multiplier over the map's traffic curve, with both endpoints at midnight.
+    /// Empty means the neutral factor of 1.
+    pub player_density_curve: Vec<(f32, f32)>,
     /// The options' `[AIUnschedFactor]`: the share of the random traffic.
     pub unsched_factor: f32,
     /// The options' `[AIMaxCountRandom]`, its first line (None: no limit).
     pub max_random: Option<u32>,
     /// The options' `[AIMaxCountScheduled]` (0 = no limit).
     pub max_scheduled: u32,
+    /// Where an early timetable bus waits for its departure: the `ai_wait_timed_stops_only`
+    /// setting (`timed_only`, off by default: at every stop it serves, as Omsi.exe, where the
+    /// 20 s check 0x7d9bdc runs against every station's time) and the `ai_never_wait_early`
+    /// setting (`never`, #4557: at none on its way). See `bus_service::EarlyWaits`.
+    pub early_waits: bus_service::EarlyWaits,
+    /// The `ai_queue_styles` setting (#4680): each timetable bus driver waits for the berth
+    /// as long as their patience (`bus_service::queue_patience`), then serves the stop from
+    /// the queue. Off: as before, only right behind the bus at the berth or when the berth
+    /// is taken for long.
+    pub queue_styles: bool,
     /// The `ai_reaction` setting: a factor on every AI driver's reaction time (1.0: as
     /// `model::personality` draws it, about 0.8 s). Below 1.0 a queue pulls away closer
     /// together; `model::scale_reaction` keeps it from going under `PULL_OUT_WAIT`.
@@ -306,6 +348,17 @@ pub struct TrafficSim {
     pub player_signalling: f32,
     pub player_beam_on: f32,
     pub player_waved: f32,
+    /// How often cars stop in the road with their hazards on (0 never, 1 the most;
+    /// `double_park`).
+    pub double_parking: f32,
+    /// How often random AI drivers take a reckless action (0 preserves ordinary driving).
+    pub recklessness: f32,
+    /// The horns of the buses people drive, one stream for whoever answers them (the people
+    /// waiting at stops, the double-parked cars; fed by the app each step), the last press
+    /// the cars have heard, and the presses this step's cars hear (`fixed_step`).
+    pub horns: crate::horn_events::HornEvents,
+    pub horn_heard: u64,
+    pub honks_now: Vec<crate::horn_events::HornPress>,
     /// The cars a flash of the player's high beam let go, and how long ago (`waving::Thanks`).
     pub thanks: waving::Thanks,
     /// The player's vehicle and the LAN players' as the junctions see them (`way_user_on`),
@@ -357,6 +410,7 @@ pub struct TrafficSim {
     /// for the game to let go (see omsi-app's `Traffic::tick`).
     pub retired: Vec<u64>,
     pub accident: accident::Accidents,
+    pub police: police::Police,
     /// The cars that honked since the game last asked (`horn`): id and whether it is a heavy
     /// vehicle. The stock cars' sounds have nothing on `ev_AI_Horn`, so the game plays
     /// OMSI's own AI horn for them.

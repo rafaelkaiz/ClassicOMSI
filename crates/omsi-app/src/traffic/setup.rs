@@ -203,10 +203,11 @@ impl Traffic {
         let settings = crate::settings::Settings::load();
         sim.max_random =
             (settings.ai_max_random != 0).then(|| settings.ai_max_random.max(0) as u32);
-        sim.reaction_factor = settings.ai_reaction;
-        sim.honk_factor = settings.ai_honk_factor;
+        apply_settings(&mut sim, &settings);
         sim.extended = extended;
-        Ok(Traffic::with_sim(sim, root))
+        let mut traffic = Traffic::with_sim(sim, root);
+        traffic.sim.police.available = traffic.has_police();
+        Ok(traffic)
     }
 
     /// Take in what the tiles loaded since the last call handed over (`inbox`): their lanes
@@ -253,6 +254,29 @@ impl Traffic {
 /// What the tiles placed since the last call handed to the traffic: their lanes, their
 /// parked cars, which tiles they were (see `TrafficArrival::Tile`) and the new light programs.
 #[allow(clippy::type_complexity)]
+/// The player's `ai_*` settings on the traffic, here for every way it is built (a session in a
+/// window, `--offscreen`): the command line can only turn `drive_through_parked` on as well.
+pub(crate) fn apply_settings(sim: &mut TrafficSim, settings: &crate::settings::Settings) {
+    sim.double_parking = 0.0;
+    sim.recklessness = 0.0;
+    sim.queue_styles = false;
+    sim.drive_through_parked = false;
+    sim.reaction_factor = settings.ai_reaction;
+    sim.honk_factor = settings.ai_honk_factor;
+}
+
+/// Whether the AI drives through parked cars (`TrafficSim::drive_through_parked`) with the
+/// launcher's setting `saved` (on the traffic from `apply_settings`): a dedicated server's
+/// `server.cfg` decides alone (its `ai_drive_through_parked = 0` holds against the host's
+/// launcher), elsewhere the command line can only turn it on as well.
+pub(crate) fn drive_through_parked(saved: bool, args: &crate::Args) -> bool {
+    if args.server.is_some() {
+        args.ai_drive_through_parked
+    } else {
+        saved || args.ai_drive_through_parked
+    }
+}
+
 pub(super) fn take_from_tiles(
     inbox: &Inbox<TrafficArrival>,
 ) -> (

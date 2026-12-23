@@ -43,7 +43,9 @@ pub fn bay_offset(lat: f32) -> f32 {
 /// where traffic keeps left), from the box's offset `lat` off the path (right positive);
 /// a railway vehicle keeps to its track. OMSI clamps it only to the room beside other
 /// vehicles, not to a kerb: the bus pulls into the bay whether or not a path leads there
-/// (#241).
+/// (#241). The box's offset says nothing about where the kerb is, though: on ordinary
+/// stops whose pole stands behind the pavement the bus climbed the kerb (#3728). The bus
+/// keeps this alignment unless it finds a kerb in its way (`bus_service::kerb`).
 pub(crate) fn bay_for(
     lat: f32,
     ty: &crate::VehicleType,
@@ -78,8 +80,30 @@ pub(crate) fn bay_for(
     }
 }
 
+/// How far a docking bus keeps its body off the lane's edge, or off a kerb (m).
+pub(crate) const KERB_CLEARANCE: f32 = 0.2;
+
+/// How far the bus's flank facing a bay of `bay` lies from its origin, and how far its
+/// origin can move that way before that flank comes within `KERB_CLEARANCE` of the lane's
+/// edge (infinite without a usable lane width; 0 on a lane narrower than the vehicle).
+pub(crate) fn flank_and_room(bay: f32, ty: &crate::VehicleType, lane_width: f32) -> (f32, f32) {
+    let bb = ty
+        .def
+        .bounding_box
+        .unwrap_or([2.5, 0.0, 0.0, 0.0, 0.0, 0.0]);
+    let hw = bb[0] * 0.5;
+    // The bounding box's lateral centre shifts the flank on the bay's side.
+    let flank = (if bay < 0.0 { hw - bb[3] } else { hw + bb[3] }).max(0.0);
+    if !lane_width.is_finite() || lane_width <= 0.0 {
+        return (flank, f32::INFINITY);
+    }
+    let room = lane_width * 0.5 - flank - KERB_CLEARANCE;
+    (flank, if room.is_finite() { room.max(0.0) } else { 0.0 })
+}
+
 /// The stops' raw box offsets (see `bay_offset`) made the vehicle's bay offsets, and the
-/// stops moved to where its origin comes to rest (`shift_stops`).
+/// stops moved to where its origin comes to rest (`shift_stops`). A bay is kept within its
+/// lane only when the bus finds a kerb in its way there (`bus_service::kerb`).
 pub fn place_stops(
     net: &Network,
     route: &[usize],

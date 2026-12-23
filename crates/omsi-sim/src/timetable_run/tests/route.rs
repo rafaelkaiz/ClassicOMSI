@@ -114,11 +114,13 @@ fn bays() {
 }
 
 #[test]
-fn a_bus_docks_at_the_kerb_of_a_bay_beside_its_lane() {
+fn a_docking_bus_stops_short_of_a_kerb_but_pulls_into_a_bay() {
+    use crate::ai_traffic::bus_service::{Stop, kerb::fit_stop};
     use crate::traffic::{LaneBuilder, LaneKind, Network};
     use glam::DVec3;
 
     let bus = script_test_vehicle("{frame}\n{end}\n", "", "");
+    let ty = &bus.ty;
     let net = Network {
         lanes: vec![LaneBuilder::polyline(
             vec![DVec3::ZERO, DVec3::new(100.0, 0.0, 0.0)],
@@ -127,9 +129,50 @@ fn a_bus_docks_at_the_kerb_of_a_bay_beside_its_lane() {
         )],
         ..Default::default()
     };
+    // The box 4 m off a 3 m lane: Omsi.exe's alignment puts the bus's flank 0.3 m past it.
     let mut stops = [(0, 50.0, 4.0, 0.0, 42, 0.0)];
-    place_stops(&net, &[0], 0, &mut stops, &bus.ty, false);
-    assert!((stops[0].2 + 1.25 - 4.3).abs() < 1e-5, "{:.2}", stops[0].2);
+    place_stops(&net, &[0], 0, &mut stops, ty, false);
+    assert!((stops[0].2 - 3.05).abs() < 1e-5, "bay {:.2}", stops[0].2);
+    let stop = Stop::from_tuple(stops[0]);
+    // The pole behind the pavement, the kerb at the lane's edge: the bus's 2.5 m body
+    // stays on the lane instead of climbing the kerb (#3728).
+    let kerb_at = |edge: f64| {
+        move |_x: f64, y: f64, _top: f64| crate::rigid::GroundProbe {
+            below: Some(if y.abs() > edge { 0.12 } else { 0.0 }),
+            above: None,
+        }
+    };
+    let room = 1.5 - 1.25 - 0.2;
+    let bay = fit_stop(&stop, &[0], &net, ty, &kerb_at(1.5)).unwrap();
+    assert!(
+        (bay - room).abs() < 1e-5,
+        "the bus docked {bay:.2} m off its lane"
+    );
+    // A bay at road level beside the lane: the bus pulls into it (#4911).
+    let bay = fit_stop(&stop, &[0], &net, ty, &kerb_at(4.7)).unwrap();
+    assert!(
+        (bay - 3.05).abs() < 1e-5,
+        "the bus stopped {bay:.2} m off its lane"
+    );
+}
+
+#[test]
+fn the_room_in_the_lane_is_measured_from_the_flank_facing_the_stop() {
+    let bus = script_test_vehicle("{frame}\n{end}\n", "", "");
+    // A lane too narrow for the bus leaves no room; without a usable width there is no limit.
+    assert_eq!(flank_and_room(3.05, &bus.ty, 2.0).1, 0.0);
+    assert_eq!(flank_and_room(3.05, &bus.ty, 0.0).1, f32::INFINITY);
+    let mut bus = bus;
+    std::sync::Arc::get_mut(&mut bus.ty)
+        .unwrap()
+        .def
+        .bounding_box = Some([2.5, 12.0, 3.0, 0.6, 0.0, 1.5]);
+    // On a 5 m lane the right flank (1.85 m from the origin) has 0.45 m of room,
+    // the left flank (0.65 m) has 1.65 m, after the kerb clearance.
+    let (flank, room) = flank_and_room(3.65, &bus.ty, 5.0);
+    assert!((flank - 1.85).abs() < 1e-5 && (room - 0.45).abs() < 1e-5);
+    let (flank, room) = flank_and_room(-3.65, &bus.ty, 5.0);
+    assert!((flank - 0.65).abs() < 1e-5 && (room - 1.65).abs() < 1e-5);
 }
 
 #[test]
