@@ -40,6 +40,10 @@ pub struct OmsiRun {
     report_in: f32,
     made: u64,
     gone: u64,
+    /// Vehicles that left a crossing's paths, and the seconds all vehicles lived.
+    crossed: u64,
+    on_crossing: HashMap<u64, bool>,
+    lived: f64,
 }
 
 impl OmsiRun {
@@ -53,6 +57,9 @@ impl OmsiRun {
             report_in: 0.0,
             made: 0,
             gone: 0,
+            crossed: 0,
+            on_crossing: HashMap::new(),
+            lived: 0.0,
         }
     }
 
@@ -73,6 +80,7 @@ impl OmsiRun {
         self.gone += changes.gone.len() as u64;
         let gone: Vec<u64> = changes.gone.iter().map(|id| id.0 as u64).collect();
         self.wanted.retain(|w| !gone.contains(&w.0));
+        self.on_crossing.retain(|id, _| !gone.contains(id));
         for id in &gone {
             self.odometer.remove(id);
         }
@@ -103,7 +111,7 @@ pub fn script_blinker(blinker: u8) -> i32 {
 
 /// What a car's scripts and pictures read of its vehicle on the path (§3.5, §3.10).
 fn ai_frame(v: &OmsiVehicle, odometer: f32, lights: bool) -> AiFrame {
-    let axle = (v.params.z_f - v.params.drehpunkt).max(0.5);
+    let axle = v.params.lenkhebel.abs().max(0.5);
     AiFrame {
         speed: v.info.veloc,
         odometer,
@@ -126,11 +134,7 @@ impl TrafficSim {
             .types
             .iter()
             .map(|(ty, count, _, group)| ListedVehicle {
-                params: VehicleParams::from_file(
-                    &ty.def,
-                    extents(ty, 4.5),
-                    crate::ai_motion::rotation_point(&ty.def),
-                ),
+                params: VehicleParams::from_file(&ty.def, extents(ty, 4.5)),
                 count: *count,
                 group: *group,
             })
@@ -246,6 +250,7 @@ impl TrafficSim {
                 let near: Vec<String> = near.into_iter().take(4).map(|n| n.1).collect();
                 log::debug!("omsi traffic: nearest to the centre {}", near.join(", "));
                 let mut off: Vec<(f64, String)> = Vec::new();
+                let mut level = 0;
                 for c in &self.cars {
                     let Some(v) = run.game.vehicle(ActorId(c.id as u32)) else {
                         continue;
@@ -260,12 +265,14 @@ impl TrafficSim {
                         .net
                         .path(v.info.path)
                         .is_some_and(|s| !s.crossings.is_empty());
+                    let dz = p.z - q.z - c.vehicle.ai_rest_offset().0 as f64;
+                    level += (dz.abs() <= 0.15) as usize;
                     off.push((
                         d,
                         format!(
                             "{:.1} m (dz {:.2}, x {:.2}, rev {}, crossing {object}, heading {:.0} lane {:.0} {})",
                             d,
-                            p.z - q.z,
+                            dz,
                             v.info.path_pos.x,
                             v.info.reverse,
                             c.vehicle.heading,
@@ -277,7 +284,8 @@ impl TrafficSim {
                 off.sort_by(|a, b| b.0.total_cmp(&a.0));
                 let within = |m: f64| off.iter().filter(|o| o.0 <= m).count();
                 log::debug!(
-                    "omsi traffic: off the old lanes: {} within 0.3 m, {} within 1 m, {} within 2.5 m of {}; worst {}",
+                    "omsi traffic: off the old lanes: {} within 15 cm of their height, {} within 0.3 m, {} within 1 m, {} within 2.5 m of {}; worst {}",
+                    level,
                     within(0.3),
                     within(1.0),
                     within(2.5),
@@ -297,6 +305,16 @@ impl TrafficSim {
                 run.gone,
                 self.cars.len()
             );
+            if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
+                log::debug!("omsi traffic: {}", run.game.loose_ends());
+            }
+            log::info!(
+                "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
+                self.time,
+                run.game.measure(DRY_MUE),
+                run.crossed,
+                run.lived / run.gone.max(1) as f64
+            );
         }
         self.omsi = Some(run);
     }
@@ -307,13 +325,28 @@ impl TrafficSim {
         let lights = self.night;
         let scripts = self.step_scripts;
         for c in &mut self.cars {
+            let on = run
+                .game
+                .vehicle(ActorId(c.id as u32))
+                .and_then(|v| run.game.net.path(v.info.path))
+                .is_some_and(|s| !s.crossings.is_empty());
+            if run.on_crossing.insert(c.id, on) == Some(true) && !on {
+                run.crossed += 1;
+            }
+            run.lived += dt as f64;
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
             let car = &mut c.vehicle;
-            car.position = v.pose.pos;
+            let (lift, delta) = car.ai_rest_offset();
+            let up = (lift - v.params.ai_deltaheight) as f64;
+            car.position = v.pose.pos + DVec3::new(0.0, 0.0, up);
+            for axle in &mut car.physics.wheels {
+                axle[0].suspension = delta;
+                axle[1].suspension = delta;
+            }
             car.heading = v.pose.heading.to_degrees().rem_euclid(360.0);
             car.pitch = v.pose.pitch.to_degrees() as f32;
             car.bank = v.pose.roll.to_degrees() as f32;

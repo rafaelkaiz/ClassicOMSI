@@ -264,7 +264,7 @@ impl Bogies {
             if tile.near {
                 b.hunt(net, &spec, s, ds, reset);
             }
-            if !check_path(net, dens, rng, &mut b.info, &mut b.track) {
+            if !check_path(net, dens, rng, &mut b.info, &mut b.track, None) {
                 return Err(());
             }
         }

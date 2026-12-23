@@ -173,7 +173,7 @@ fn over_the_end(j: &Junction, w: &mut World, track: &[PathId]) -> PathId {
         entry: 0,
     });
     assert!(check_path(
-        &w.net, &w.dens, &mut w.rng, &mut info, &mut list
+        &w.net, &w.dens, &mut w.rng, &mut info, &mut list, None
     ));
     info.path
 }
@@ -203,7 +203,7 @@ fn under_realrail_the_track_entry_moves_on_only_when_the_switch_agrees_with_the_
             entries: track,
             entry: 0,
         });
-        check_path(&w.net, &w.dens, &mut w.rng, &mut info, &mut list);
+        check_path(&w.net, &w.dens, &mut w.rng, &mut info, &mut list, None);
         assert_eq!(list.unwrap().entry, entry);
     }
 }

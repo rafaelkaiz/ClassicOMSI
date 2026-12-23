@@ -751,12 +751,45 @@ fn the_body_takes_height_pitch_and_bank_from_the_path_at_its_reference_point() {
     v.place(&net);
     assert!((v.pose.pos - DVec3::new(40.0, -1.0, 10.0 + 2.0 + 0.3 - 0.04)).length() < 1e-6);
     assert!((v.pose.heading - std::f64::consts::FRAC_PI_2).abs() < 1e-9);
-    assert!((v.pose.pitch + 0.05f64.atan()).abs() < 1e-9);
-    assert!((v.pose.roll + 0.04f64.atan()).abs() < 1e-9);
+    assert!((v.pose.pitch - 0.05f64.atan()).abs() < 1e-9);
+    assert!((v.pose.roll - 0.04f64.atan()).abs() < 1e-9);
+    v.params.drehpunkt = 2.0;
+    v.place(&net);
+    assert!((v.pose.pos - DVec3::new(38.0, -1.0, 12.26 - 0.1)).length() < 1e-6);
+    v.params.drehpunkt = 0.0;
     v.info.reverse = true;
     v.place(&net);
-    assert!((v.pose.pitch - 0.05f64.atan()).abs() < 1e-9);
+    assert!((v.pose.pitch + 0.05f64.atan()).abs() < 1e-9);
+    assert!((v.pose.roll + 0.04f64.atan()).abs() < 1e-9);
     assert_eq!(v.info.pose.pos, v.pose.pos);
+}
+
+/// §3.10
+#[test]
+fn a_curve_turns_the_other_way_under_a_body_driving_against_its_path() {
+    let mut net = Network::new();
+    let tile = net.tile((0, 0));
+    let curve = SplineCurve {
+        radius: 50.0,
+        ..line(0.0, 0.0, 0.0, 100.0)
+    };
+    let both = SplinePathSpec {
+        reverse: 2,
+        ..lane(0.0)
+    };
+    let p = net.add_spline(tile, 1, curve, false, &[both], &[])[0];
+    net.post_calc();
+    let mut w = World::new(net);
+    let mut all = [car(&w.net, 8, p, 50.0), car(&w.net, 16, p, 50.0)];
+    all[1].info.reverse = true;
+    for v in &mut all {
+        v.info.veloc = 10.0;
+        v.mode = PaiMode::Off;
+        v.calculate_path(&mut w.env(0.05));
+    }
+    assert!(all[0].lost.is_none() && all[1].lost.is_none());
+    assert!(all[0].wagenwinkel.abs() > 1e-3);
+    assert!(close(all[1].wagenwinkel, -all[0].wagenwinkel));
 }
 
 /// §3.10
@@ -1126,4 +1159,53 @@ fn the_players_vehicle_reserves_like_any_other_unless_it_flashes_its_headlights(
     player_look(&mut w.env(0.05), &none[..], &mut me, true);
     assert_eq!(w.net.reservation(ActorId(8), f.ahead), None);
     assert!(w.net.held_by(ActorId(8)).contains(&f.ahead));
+}
+
+/// §3.7
+#[test]
+fn the_place_across_the_lane_is_carried_onto_the_next_path() {
+    let mut net = Network::new();
+    let tile = net.tile((0, 0));
+    let a = net.add_spline(tile, 1, line(0.0, 0.0, 0.0, 50.0), false, &[lane(2.0)], &[])[0];
+    let b = net.add_spline(
+        tile,
+        2,
+        line(3.0, 50.0, 0.0, 50.0),
+        false,
+        &[lane(-1.0)],
+        &[],
+    )[0];
+    net.post_calc();
+    let mut w = World::new(net);
+    let mut v = car(&w.net, 8, a, 49.9);
+    v.info.path_pos.x = 2.3;
+    v.soll.x = 2.0;
+    v.info.veloc = 10.0;
+    v.mode = PaiMode::Off;
+    v.calculate_path(&mut w.env(0.05));
+    assert_eq!(v.info.path, b);
+    assert!(close(v.info.path_pos.x, -0.7));
+    assert!(close(v.soll.x, -1.0));
+}
+
+/// §1.5, §3.4
+#[test]
+fn a_body_driving_against_its_path_lies_behind_its_point_on_the_far_side() {
+    let mut net = Network::new();
+    let tile = net.tile((0, 0));
+    let both = SplinePathSpec {
+        reverse: 2,
+        ..lane(0.0)
+    };
+    let p = net.add_spline(tile, 1, line(0.0, 0.0, 0.0, 1000.0), false, &[both], &[])[0];
+    net.post_calc();
+    let mut w = World::new(net);
+    let mut all = [car(&w.net, 8, p, 150.0), car(&w.net, 16, p, 100.0)];
+    for v in &mut all {
+        v.info.reverse = true;
+        v.info.z_b = -3.5;
+        v.info.z_f = 1.0;
+    }
+    w.pai(&mut all, 0);
+    assert_eq!((all[0].freedist, all[0].kolltype), (45.5, 1));
 }

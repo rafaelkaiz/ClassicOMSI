@@ -281,7 +281,7 @@ impl Train {
                 let gap = to_front + state.to_rear();
                 veh.info.path_pos.z += s * gap;
                 state.train_pos = train_pos + gap;
-                if !check_path(net, dens, rng, &mut veh.info, &mut veh.track) {
+                if !check_path(net, dens, rng, &mut veh.info, &mut veh.track, None) {
                     self.lose(net, lead, Lost::EndOfNetwork);
                     return false;
                 }

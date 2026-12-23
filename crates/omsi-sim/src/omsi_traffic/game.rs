@@ -13,10 +13,13 @@ use super::bodies::UserVehicle;
 use super::density::{DayKind, Settings, VehGroup};
 use super::drive::{Env, Vehicle, player_look};
 use super::lights::{LampLink, LampVars, LightProgram, Lights};
-use super::network::{Network, ObjectPathSpec, SplinePathSpec, object_specs, spline_specs};
+use super::network::{
+    Network, ObjectGround, ObjectPathSpec, SplinePathSpec, deform_specs, object_specs, spline_specs,
+};
 use super::path::{PathId, TYP_ROAD};
 use super::place::{ActorId, Driver, PathInfo, Pose};
 use super::spawn::{Frame, MainBody, Traffic};
+use super::speed::{kurven_a_max_driving, max_speed, planned};
 use super::vehicle::{DelphiRandom, VehicleParams};
 
 /// The edge of a map tile (m).
@@ -64,7 +67,8 @@ pub struct ObjectInput {
 }
 
 impl ObjectInput {
-    /// None for an object the traffic has no use for.
+    /// None for an object the traffic has no use for. `ground` is what the object's paths
+    /// are laid on (§1.3): its height deformation mesh and the tilt the map places it with.
     pub fn new(
         id: i64,
         sco: &SceneryObject,
@@ -73,17 +77,22 @@ impl ObjectInput {
         rules: &[MapRule],
         var_parent: Option<i64>,
         strings: &[String],
+        ground: Option<ObjectGround<'_>>,
     ) -> Option<ObjectInput> {
         let lamp = var_parent.zip(strings.first().cloned());
         let program = LightProgram::from_sco(sco);
         if sco.paths.is_empty() && lamp.is_none() && program.is_none() {
             return None;
         }
+        let mut paths = object_specs(sco);
+        if let Some(ground) = ground {
+            deform_specs(&mut paths, ground);
+        }
         Some(ObjectInput {
             id,
             pos,
             heading_deg,
-            paths: object_specs(sco),
+            paths,
             rules: rules.to_vec(),
             program,
             lamp,
@@ -169,7 +178,7 @@ pub fn lists(
     };
     if defaults.is_empty() {
         let vg = (0..groups.len().min(1))
-            .map(|i| veh_group(i, groups.get(i), 0))
+            .map(|i| veh_group(i, groups.get(i), 1))
             .collect();
         return (ai, vg);
     }
@@ -187,14 +196,23 @@ pub fn lists(
 }
 
 impl VehicleParams {
-    /// §3.1: the values of a vehicle file. `front`, `rear` and `half_width` are the body's
-    /// box from its origin; `pivot` and `lever` the `[rot_pnt_long]` line and the distance
-    /// from it to the front axle.
+    /// §3.1: the values of a vehicle file as `TRoadVehicleInst` sets them up
+    /// (0x7cf2f4..0x7cf642). `front`, `rear` and `half_width` are the body's box from its
+    /// origin. The point that follows the path is the file's first axle (the origin for a
+    /// vehicle on bogies or without axles), the box is measured from it and is 0.1 m wider
+    /// on either side, and the radius is taken about `[rot_pnt_long]` with its sign as read.
     pub fn from_file(
         def: &omsi_vehicle::Vehicle,
         (front, rear, half_width): (f32, f32, f32),
-        (pivot, lever): (f32, f32),
     ) -> VehicleParams {
+        let pivot = match def.axles.first() {
+            Some(axle) if def.boogies.is_none() => axle.long,
+            _ => 0.0,
+        };
+        let rot = def.rot_pnt_long;
+        let side = half_width + 0.1;
+        let (z_b, z_f) = (-rear - pivot, front - pivot);
+        let radius = side.hypot(z_b + rot).max(side.hypot(z_f + rot));
         let car = VehicleParams::car();
         let brake = def.ai_brake_performance;
         let (rowdy_min, rowdy_max) = def.rowdy_factor.unwrap_or((0.0, 0.0));
@@ -204,13 +222,15 @@ impl VehicleParams {
                 omsi_vehicle::VehicleKind::Other(t) => t.clamp(0, 255) as u8,
             },
             ai_veh_type: def.ai_veh_type.clamp(0, 255) as u8,
-            x_l: -half_width,
-            x_r: half_width,
-            z_b: -rear,
-            z_f: front,
+            x_l: -side,
+            x_r: side,
+            z_b,
+            z_f,
             drehpunkt: pivot,
-            lenkhebel: lever,
-            radius: front.max(rear).hypot(half_width),
+            lenkhebel: pivot - rot,
+            front,
+            rot_pnt_long: rot,
+            radius,
             ai_deltaheight: def.ai_delta_height,
             inv_min_radius: if def.inv_min_turn_radius > 0.0 {
                 def.inv_min_turn_radius
@@ -300,6 +320,7 @@ pub struct Game {
     pub centre: Option<DVec3>,
     pub player: Option<PathInfo>,
     known: hashbrown::HashSet<ActorId>,
+    closed_before: HashMap<PathId, u8>,
 }
 
 impl Game {
@@ -322,6 +343,7 @@ impl Game {
             origins: HashMap::new(),
             object_tile: HashMap::new(),
             lamps: HashMap::new(),
+            closed_before: HashMap::new(),
             tied: 0,
             changed: false,
             repeats: 0,
@@ -556,6 +578,145 @@ impl Game {
                 .iter()
                 .map(|g| (g.act_trafficdensity * 100.0).round() / 100.0)
                 .collect::<Vec<_>>(),
+        )
+    }
+
+    /// The road paths that end without a following path although another path's end lies
+    /// within 3 m: how many, how many of them only differ in height, and the first few
+    /// (tile, path, parent, distance on the ground, difference in height).
+    pub fn loose_ends(&self) -> String {
+        let mut ends: Vec<(PathId, DVec3)> = Vec::new();
+        for id in self.net.path_ids() {
+            let s = self.net.path(id).unwrap();
+            if s.typ == TYP_ROAD {
+                ends.push((id, s.point_at(0.0, s.offset_x)));
+                ends.push((id, s.point_at(s.length, s.offset_x)));
+            }
+        }
+        let (mut loose, mut by_height) = (0, 0);
+        let mut first = Vec::new();
+        for id in self.net.path_ids() {
+            let s = self.net.path(id).unwrap();
+            if s.typ != TYP_ROAD {
+                continue;
+            }
+            for (links, z) in [(&s.next, s.length), (&s.previous, 0.0)] {
+                if !links.is_empty() {
+                    continue;
+                }
+                let at = s.point_at(z, s.offset_x);
+                let near = ends
+                    .iter()
+                    .filter(|e| e.0 != id)
+                    .map(|e| ((e.1 - at).truncate().length(), e.1.z - at.z, e.0))
+                    .filter(|e| e.0 < 3.0)
+                    .min_by(|a, b| a.0.total_cmp(&b.0));
+                if let Some((d, dz, other)) = near {
+                    loose += 1;
+                    by_height += (d <= 0.2) as usize;
+                    if first.len() < 12 {
+                        first.push(format!(
+                            "tile {} path {} of {} ({}) at {:.0}: {:.2} m, {:+.2} m up to path {} of {} [start {:.2} grads {:.2} {:.2} rise {:?} cant {:.2} {:.2}]",
+                            id.tile,
+                            id.path,
+                            s.parent_id,
+                            if s.crossings.is_empty() { "plain" } else { "crossing" },
+                            z,
+                            d,
+                            dz,
+                            other.path,
+                            self.net.path(other).map_or(0, |o| o.parent_id),
+                            s.curve.start.z,
+                            s.curve.grad_start,
+                            s.curve.grad_end,
+                            s.curve.delta_h,
+                            s.curve.cant_start,
+                            s.curve.cant_end
+                        ));
+                    }
+                }
+            }
+        }
+        format!(
+            "{loose} loose ends near another path, {by_height} within 0.2 m on the ground: {}",
+            first.join("; ")
+        )
+    }
+
+    /// Figures of the random vehicles for the log: how many there are against what the
+    /// near paths ask for, how far they are from the middle of their paths, their speed
+    /// against what their path lets them plan, those standing over a minute with what
+    /// holds them, the lit paths that changed since the last call, and why vehicles went
+    /// (in the order of `Lost`).
+    pub fn measure(&mut self, mue: f32) -> String {
+        let t = &self.traffic;
+        let mut wanted = 0.0;
+        for id in self.net.path_ids() {
+            if t.near.is_near(id.tile) {
+                for g in 0..t.dens.groups.len() {
+                    wanted += t.dens.dens_now(id, g);
+                }
+            }
+        }
+        let a_max = kurven_a_max_driving(mue);
+        let (mut n, mut in03, mut in1, mut fast, mut junction) = (0, 0, 0, 0, 0);
+        let (mut worst_x, mut worst_v) = (0.0f32, 0.0f32);
+        let mut held = Vec::new();
+        for v in t.vehicles.iter().filter(|v| v.lost.is_none()) {
+            let Some(seg) = self.net.path(v.info.path) else {
+                continue;
+            };
+            n += 1;
+            let off = (v.info.path_pos.x - seg.offset_x).abs();
+            in03 += (off <= 0.3) as usize;
+            in1 += (off <= 1.0) as usize;
+            worst_x = worst_x.max(off);
+            junction += (!seg.crossings.is_empty()) as usize;
+            let may = planned(max_speed(seg, self.net.maxspeed, a_max, false), 1.0);
+            let ratio = v.tacho / may.max(1.0);
+            fast += (ratio > 1.0) as usize;
+            worst_v = worst_v.max(ratio);
+            if v.waittime > 60.0 {
+                held.push(format!(
+                    "{}s id {} {:?} rev {} box {:.1}..{:.1} x {:.1} tile {} path {} z {:.0}/{:.0} free {:.1} koll {} closed {} look {:.0}",
+                    v.waittime as u32,
+                    v.info.id.0,
+                    v.mode,
+                    v.info.reverse,
+                    v.params.z_b,
+                    v.params.z_f,
+                    v.info.path_pos.x - seg.offset_x,
+                    v.info.path.tile,
+                    v.info.path.path,
+                    v.info.path_pos.z,
+                    seg.length,
+                    v.freedist,
+                    v.kolltype,
+                    seg.blockiert,
+                    v.look_v
+                ));
+            }
+        }
+        let (mut lit, mut changed) = (0, 0);
+        let mut now = HashMap::new();
+        for id in self.net.path_ids() {
+            let s = self.net.path(id).unwrap();
+            if s.light.is_some() {
+                lit += 1;
+                changed += (self.closed_before.get(&id) != Some(&s.blockiert)) as usize;
+                now.insert(id, s.blockiert);
+            }
+        }
+        self.closed_before = now;
+        let held_n = held.len();
+        held.truncate(12);
+        format!(
+            "{n} vehicles of {} at most, the near paths ask for {wanted:.1}; {in03} within 0.3 m and {in1} within 1 m of their path, worst {worst_x:.2} m; {junction} on crossings; {fast} above what their path allows, worst {:.0} %; {held_n} standing over 60 s [{}]; {changed} of {lit} lit paths changed; gone {:?} placed again {:?}",
+            t.settings.max_random,
+            worst_v * 100.0,
+            held.join("; "),
+            t.losses,
+            t.replaced,
         )
     }
 }

@@ -137,7 +137,7 @@ pub fn steer(
     let x = me.path_pos.x;
     st.x_diff = soll_x - x;
     if !st.approaching_busstop {
-        st.x_diff -= s * st.hdg_ist.to_radians().sin() * p.z_f;
+        st.x_diff -= s * st.hdg_ist.to_radians().sin() * p.front;
     }
     st.hdg_soll = st.x_diff.signum()
         * s
@@ -159,7 +159,8 @@ pub fn steer(
     } else {
         (20.0 / (big_v * big_v)).min(p.inv_min_radius)
     };
-    st.inv_lenk_r_soll = d.signum() * (d.abs().to_radians().tan() / (p.z_f - p.drehpunkt)).min(k);
+    st.inv_lenk_r_soll =
+        d.signum() * (d.abs().to_radians().tan() / (p.front - p.rot_pnt_long)).min(k);
     let r = seg.curve.radius as f32;
     let curvature = if r == 0.0 { 0.0 } else { s / (r - x) };
     st.inv_lenk_r_soll += curvature;

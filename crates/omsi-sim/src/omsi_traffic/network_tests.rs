@@ -40,6 +40,9 @@ pub(super) fn object_path(x: f32, y: f32, heading_deg: f32, length: f32) -> Obje
         switchdir: -1,
         crossingproblem: false,
         ampel: -1,
+        delta_h: None,
+        cant_start: 0.0,
+        cant_end: 0.0,
     }
 }
 
@@ -428,4 +431,62 @@ fn an_unloaded_tile_takes_its_paths_and_their_links_away() {
     net.post_calc();
     assert!(net.path(b).is_none());
     assert!(net.path(a).unwrap().next.is_empty());
+}
+
+/// §2.1
+#[test]
+fn a_group_without_a_density_of_its_own_takes_the_one_its_default_names() {
+    let own = |g: u16, d: f32| PathRule {
+        density: vec![(g, d)],
+        ..Default::default()
+    };
+    let none = PathRule::default();
+    let defaults = [1, 1, 0, 2, 5];
+    assert_eq!(none.density(0, &defaults), 1.0);
+    assert_eq!(none.density(1, &defaults), 1.0);
+    assert_eq!(none.density(2, &defaults), 0.0);
+    assert_eq!(none.density(4, &defaults), 1.0);
+    assert_eq!(none.density(7, &defaults), 1.0);
+    assert_eq!(own(0, 0.4).density(1, &defaults), 0.4);
+    assert_eq!(own(1, 0.3).density(3, &defaults), 0.3);
+    assert_eq!(own(0, 0.4).density(3, &defaults), 0.4);
+    assert_eq!(own(2, 0.7).density(2, &defaults), 0.7);
+    assert_eq!(own(3, 0.0).density(3, &defaults), 0.0);
+}
+
+/// §1.3
+#[test]
+fn an_objects_paths_are_laid_on_its_height_field() {
+    let mut paths = [
+        object_path(0.0, 0.0, 0.0, 10.0),
+        object_path(50.0, 0.0, 90.0, 10.0),
+    ];
+    let ground = |x: f32, y: f32| (x < 20.0).then_some((0.5 - 0.05 * x + 0.1 * y, -0.05, 0.1));
+    deform_specs(&mut paths, &ground);
+    let p = &paths[0];
+    assert!((p.pos[2] - 0.5).abs() < 1e-6);
+    assert!((p.grad_start - 0.1).abs() < 1e-6 && (p.grad_end - 0.1).abs() < 1e-6);
+    assert!((p.cant_start - 0.05).abs() < 1e-6 && (p.cant_end - 0.05).abs() < 1e-6);
+    assert!((p.delta_h.unwrap() - 1.0).abs() < 1e-5);
+    assert_eq!(paths[1].pos[2], 0.0);
+    assert_eq!(paths[1].delta_h, Some(0.0));
+    assert_eq!((paths[1].grad_start, paths[1].cant_end), (0.0, 0.0));
+    let mut net = Network::new();
+    let tile = net.tile((0, 0));
+    let ids = net.add_object(tile, 1, DVec3::new(0.0, 0.0, 30.0), 0.0, &paths, &[], None);
+    let c = &net.path(ids[0]).unwrap().curve;
+    assert!((c.offset_point(0.0, 0.0, 0.0).z - 30.5).abs() < 1e-6);
+    assert!((c.offset_point(10.0, 0.0, 0.0).z - 31.5).abs() < 1e-5);
+    assert!((c.offset_point(5.0, 1.0, 0.0).z - 30.95).abs() < 1e-3);
+}
+
+/// §1.3
+#[test]
+fn an_object_paths_gradients_are_rises_per_metre() {
+    let mut up = object_path(0.0, 0.0, 0.0, 25.0);
+    up.grad_end = 0.04;
+    let (net, ids) = objects(&[up, object_path(0.0, 25.0, 0.0, 10.0)]);
+    let c = &net.path(ids[0]).unwrap().curve;
+    assert!((c.offset_point(25.0, 0.0, 0.0).z - 0.5).abs() < 1e-6);
+    assert!((c.slope_at(25.0) - 0.04).abs() < 1e-9);
 }

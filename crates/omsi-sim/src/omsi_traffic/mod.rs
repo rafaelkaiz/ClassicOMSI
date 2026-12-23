@@ -93,7 +93,10 @@ pub use look::{
     Koll, LookAhead, LookHooks, LookRequest, NoHooks, PathStep, due_this_frame, street_conditions,
 };
 pub use near::NearTiles;
-pub use network::{Network, ObjectPathSpec, SplinePathSpec, Tile, object_specs, spline_specs};
+pub use network::{
+    Network, ObjectGround, ObjectPathSpec, SplinePathSpec, Tile, deform_specs, object_specs,
+    spline_specs,
+};
 pub use passengers::{
     BusState, BusView, Cabin, EntryProp, NoTickets, PeopleFrame, Seat, Tickets, nearest_entry,
     random_free_seat,

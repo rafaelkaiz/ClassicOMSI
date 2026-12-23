@@ -17,10 +17,16 @@ pub struct VehicleParams {
     pub x_r: f32,
     pub z_b: f32,
     pub z_f: f32,
-    /// The pivot along the body's axis.
+    /// The point of the body that follows the path, along the body's axis from its origin
+    /// (0x7cf47a): the first axle of the file; the box above is measured from it.
     pub drehpunkt: f32,
-    /// From the pivot to the point that follows the direction of travel; 0 without (§3.10).
+    /// From `[rot_pnt_long]` to that point (0x7cf642): the body trails the point by this
+    /// much; 0 without (§3.10).
     pub lenkhebel: f32,
+    /// The front of the type's box from the body's origin, and `[rot_pnt_long]`: what the
+    /// steering goes by (§3.5).
+    pub front: f32,
+    pub rot_pnt_long: f32,
     pub radius: f32,
     /// The height the body rides over the path (§3.10).
     pub ai_deltaheight: f32,
@@ -44,7 +50,7 @@ pub struct VehicleParams {
 }
 
 impl VehicleParams {
-    /// A car 4 m long and 2 m wide.
+    /// A car 4 m long and 2 m wide whose first axle is at its origin.
     pub fn car() -> VehicleParams {
         VehicleParams {
             vehtype: 0,
@@ -53,8 +59,10 @@ impl VehicleParams {
             x_r: 1.0,
             z_b: -2.0,
             z_f: 2.0,
-            drehpunkt: -1.3,
+            drehpunkt: 0.0,
             lenkhebel: 2.6,
+            front: 2.0,
+            rot_pnt_long: -1.3,
             radius: 2.3,
             ai_deltaheight: 0.0,
             inv_min_radius: 0.2,

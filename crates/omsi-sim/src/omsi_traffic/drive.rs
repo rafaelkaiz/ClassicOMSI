@@ -67,7 +67,8 @@ pub enum Lost {
     Unplaced,
 }
 
-/// The body in the world (§3.10 `GetGlobalPosition`); angles in radians.
+/// The body in the world (§3.10 `GetGlobalPosition`): its origin, and its angles in
+/// radians as the world has them (pitch: nose up, roll: right side down).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BodyPose {
     pub pos: DVec3,
@@ -645,7 +646,12 @@ impl Vehicle {
         info.path_pos.z += h.cos() * moving;
         info.path_pos.x += h.sin() * info.veloc * env.dt;
         if self.params.lenkhebel != 0.0 {
-            let c_x = if r == 0.0 { 0.0 } else { 1.0 / (r - x) };
+            // (0x6130f5: the path turns the other way for a body driving against it)
+            let c_x = match (r == 0.0, info.reverse) {
+                (true, _) => 0.0,
+                (false, false) => 1.0 / (r - x),
+                (false, true) => -1.0 / (r - x),
+            };
             let beta = moving * c_x;
             let hdg = self.steering.hdg_ist.to_radians();
             let alpha =
@@ -675,6 +681,7 @@ impl Vehicle {
             env.rng,
             &mut self.info,
             &mut self.track,
+            Some(&mut self.soll.x),
         ) {
             return;
         }
@@ -685,7 +692,8 @@ impl Vehicle {
         self.lose(env.net, Lost::EndOfNetwork);
     }
 
-    /// §3.10 `GetGlobalPosition` (0x714ee8): the body's pose from the path alone.
+    /// §3.10 `GetGlobalPosition` (0x714ee8): the body's pose from the path alone. The
+    /// point that follows the path is `drehpunkt` ahead of the body's origin.
     pub fn place(&mut self, net: &Network) {
         let Some(seg) = net.path(self.info.path) else {
             return;
@@ -699,14 +707,18 @@ impl Vehicle {
             (0.0, 1.0)
         };
         let roll = if x.abs() < c.half_cant_width {
-            -(c.cant_at(z) / 100.0).atan()
+            (c.cant_at(z) / 100.0).atan()
         } else {
             0.0
         };
+        let heading = seg.heading(self.info.path_pos.z) + turn + self.info.hdg as f64;
+        let slope = c.slope_at(z) * side;
+        let back = self.params.drehpunkt as f64;
+        let (sin, cos) = heading.sin_cos();
         self.pose = BodyPose {
-            pos: c.offset_point(z, x, lift),
-            heading: seg.heading(self.info.path_pos.z) + turn + self.info.hdg as f64,
-            pitch: -c.slope_at(z).atan() * side,
+            pos: c.offset_point(z, x, lift) - DVec3::new(sin, cos, slope) * back,
+            heading,
+            pitch: slope.atan(),
             roll: roll * side,
         };
         self.info.pose = Pose {

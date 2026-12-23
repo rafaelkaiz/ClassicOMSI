@@ -118,13 +118,32 @@ fn a_vehicle_file_gives_its_box_and_its_brakes() {
         inv_min_turn_radius: 0.12,
         ..Default::default()
     };
-    let p = VehicleParams::from_file(&def, (3.0, 1.5, 0.9), (0.4, 2.1));
-    assert_eq!((p.x_l, p.x_r, p.z_b, p.z_f), (-0.9, 0.9, -1.5, 3.0));
-    assert_eq!((p.drehpunkt, p.lenkhebel), (0.4, 2.1));
+    let p = VehicleParams::from_file(&def, (3.0, 1.5, 0.9));
+    assert_eq!((p.x_l, p.x_r, p.z_b, p.z_f), (-1.0, 1.0, -1.5, 3.0));
+    assert_eq!((p.drehpunkt, p.lenkhebel), (0.0, 0.0));
     assert_eq!(p.ai_brake_a_std, 1.5);
     assert_eq!(p.ai_brake_stoppointoffset, 0.4);
     assert_eq!(p.inv_min_radius, 0.12);
-    let plain = VehicleParams::from_file(&Default::default(), (3.0, 1.5, 0.9), (0.4, 2.1));
+    let golf = omsi_vehicle::Vehicle {
+        axles: vec![
+            omsi_vehicle::vehicle::Axle {
+                long: 1.2,
+                ..Default::default()
+            },
+            omsi_vehicle::vehicle::Axle {
+                long: -1.3,
+                ..Default::default()
+            },
+        ],
+        rot_pnt_long: -1.3,
+        ..Default::default()
+    };
+    let p = VehicleParams::from_file(&golf, (2.0, 2.1, 0.8));
+    assert!((p.z_b + 3.3).abs() < 1e-6 && (p.z_f - 0.8).abs() < 1e-6);
+    assert!((p.drehpunkt - 1.2).abs() < 1e-6 && (p.lenkhebel - 2.5).abs() < 1e-6);
+    assert_eq!((p.front, p.rot_pnt_long), (2.0, -1.3));
+    assert!((p.radius - 0.9f32.hypot(4.6)).abs() < 1e-6);
+    let plain = VehicleParams::from_file(&Default::default(), (3.0, 1.5, 0.9));
     assert_eq!(plain.ai_brake_a_std, VehicleParams::car().ai_brake_a_std);
     assert_eq!(plain.inv_min_radius, VehicleParams::car().inv_min_radius);
 }

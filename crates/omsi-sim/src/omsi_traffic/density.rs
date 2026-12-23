@@ -57,10 +57,11 @@ pub struct VehGroup {
 }
 
 impl VehGroup {
+    /// A group with density 1 on every path whose rule sets none for it.
     pub fn new(ailist_index: usize) -> VehGroup {
         VehGroup {
             ailist_index,
-            default_density: 0,
+            default_density: u32::MAX,
             density_factor: 1.0,
             act_trafficdensity: 1.0,
             weekday: Vec::new(),
@@ -153,6 +154,7 @@ impl TrafficDensities {
     /// keeps its `AIDens` and emission times.
     pub fn rebuild(&mut self, net: &Network) {
         let n = self.groups.len();
+        let defaults: Vec<u32> = self.groups.iter().map(|g| g.default_density).collect();
         let mut old = std::mem::take(&mut self.paths);
         for id in net.path_ids() {
             let seg = net.path(id).unwrap();
@@ -166,7 +168,7 @@ impl TrafficDensities {
                 PathDens {
                     line: u32::MAX,
                     ai_dens: (0..n)
-                        .map(|g| per_m * seg.length * seg.rule.density_of(g as u16))
+                        .map(|g| per_m * seg.length * seg.rule.density(g as u16, &defaults))
                         .collect(),
                     act: vec![0; n],
                     rel: vec![0.0; n],

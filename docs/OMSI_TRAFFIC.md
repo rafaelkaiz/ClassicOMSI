@@ -149,6 +149,26 @@ becomes a `TPathGroupBlocking` in the group (0x7a2cd9..0x7a2edf):
 `param` = the entry's second value, `active` = 0, and `pathblockinglinks[this path]` = its
 index.
 
+**An object's paths on its height field** ("Path deform", 0x7ba930, called at 0x7b8c84 when
+the object type has a `[crossing_heightdeformation]` mesh). The paths in the file are flat;
+when the type is loaded each record (76 bytes: position +0x00, heading +0x0c, inverse radius
++0x10, length +0x14, gradient at the start +0x18 and the end +0x1c, cant at the start +0x20
+and the end +0x24, height difference +0x28, flag +0x2c) is laid on the mesh with a ray cast
+down from 300 m at the path's start and at its end (the end found with `CircleToNorm`). An object path's gradients and cants are
+rises per metre, where a spline's are per cent:
+
+- start hit: the start's height += the mesh's height there; with the hit's normal turned
+  into the path's direction, gradient at the start −= `n.z / n.y` and cant at the start
+  += `n.x / n.y`;
+- end hit: height difference = end height + the mesh's height there − the (new) start
+  height, and the gradient and cant at the end change the same way; no hit: height
+  difference = end height − the (new) start height;
+- the flag is set, and the helper spline then takes its end height from the height
+  difference instead of from the gradients alone.
+
+So a vehicle on a crossing rides the crossing's own surface. Paths left flat lie up to the
+depth of the field under or over the road (0.7 m at Spandau's Juliusturm crossing).
+
 ### 1.4 Linking: `TTrafficPathManager.PathSegmentPostCalc` (0x7211e0)
 
 **Ends that meet** (0x721588..0x7218e1, then the link writing that follows). Every path has two
@@ -233,7 +253,9 @@ vehicle from the vehicle update (0x6ff2fa, 0x6ffa56). It checks the vehicle's va
 and box within ±limits, logging an error otherwise), appends a `TPathBelegung` to the group of the vehicle's current
 path, counts it in the densities when `incCounter`, and fills the entry: the box's four corners
 `(x_L|x_R, z_B|z_F)` turned by −`hdg` and moved by `pathPos`, as `xmin, xmax, zmin, zmax` in the
-path's frame, plus `PathInfoPntr` and `IDCode`. Then 0x710ef4 sets `PathInfo.on_crossing`: true
+path's frame, plus `PathInfoPntr` and `IDCode`. `hdg` holds π for a body driving against
+its path (the move writes it, 0x6130e8), so its box is turned round: it lies from
+`pathPos.z − z_F` to `pathPos.z − z_B`. Then 0x710ef4 sets `PathInfo.on_crossing`: true
 when the body's span along the path (`pathPos.z + z_B .. pathPos.z + z_F`; driving against
 the path `pathPos.z − z_F .. pathPos.z − z_B`) overlaps the path's
 `crossing_min..crossing_max` (front > min and back < max).
@@ -545,9 +567,18 @@ is set or moves on. With `t` the time of day:
 
 **The density of a path.** `TPathSegment.AIDens[uvg]` is set when the tile's paths are built
 (§1.3, 0x7a19f5..0x7a1bfe): 0.02 × length for a road path (0.01 × length for a footpath),
-times the path's `[rule]` density for that group when it has a rule (`TPathRule.GetDensity`,
-0x5a5c1c). It is the number of vehicles of the group the path should carry at density 1: one
-per 50 m. The density used for spawning (nested in `AddMissingUnscheduledAIVehicles`,
+times `TPathRule.GetDensity(uvg)` (0x5a5c1c) of the path's first rule object; every path of
+a map tile gets one, with or without a `[rule]` in the file (0x77aad7). It is the number of
+vehicles of the group the path should carry at density 1: one per 50 m.
+
+`GetDensity(g)`: a group the rule sets a `trafficdensity` for has that value. Otherwise, with
+`d` the group's `defaultdensity`: 0 when `d` is 0; 1 when `d` names the group itself or a
+later one (`g ≤ d − 1`); else the answer of group `d − 1` by the same steps. A group index
+past the list has 1. So a group with `defaultdensity` 0 (the trucks of the stock
+`unsched_vehgroups.txt`) drives only on paths whose rule names it, and a group that points
+at an earlier one follows that group's rule on every path.
+
+The density used for spawning (nested in `AddMissingUnscheduledAIVehicles`,
 0x6fd240) is
 
     dens = AIDens[g] × act_trafficdensity[g] × densityfactor[g]
@@ -794,8 +825,8 @@ gone at the next `KillNotNeededCars` (the same or the next frame; *(inferred)* f
 in the main loop). The reference point is the one `pathPos` is measured for:
 `GetPosRelPath` (0x7148f4) moves the vehicle's position by `Drehachse` along its own axis
 (0x71494f..0x714986) before projecting it on the path, so it is the vehicle's pivot
-(`TPathInfo.drehpunkt` +0x44) *(which point of a real vehicle that is, for part 3)*. Its front
-is then `z_F − drehpunkt` past the end: it does not drive on beyond that.
+(`TPathInfo.drehpunkt` +0x44), for a road vehicle its first axle (§3.10). Its front is then
+`z_F` past the end: it does not drive on beyond that.
 
 Whether the look ahead slows a car down for the end of the network is part 3. What was seen:
 when `SwitchPath` on the look ahead's copy finds nothing (0x71a6aa), the following speed
@@ -1240,13 +1271,16 @@ else 1.
 
 1. `SetSoll` (a counter, `TPathInfo` +0xec): while > 0, `pathPos.x = soll.x` at once (used
    after placing a vehicle).
-2. `PAI_x_diff = (soll.x − x) − s × sin(PAI_hdg_ist) × z_F`: the error of the front of the
-   body, not of the reference point (approaching a bus stop just `soll.x − x`).
+2. `PAI_x_diff = (soll.x − x) − s × sin(PAI_hdg_ist) × front`, `front` the front of the
+   type's box measured from the model's origin (`TRoadVehicle` +0xe8, not `TPathInfo.z_F`):
+   the error of a point ahead of the reference point (approaching a bus stop just
+   `soll.x − x`).
 3. `PAI_hdg_soll = sign(PAI_x_diff) × s × min(20 × |PAI_x_diff|, 20, 4000 / max(|veloc|, 1)²)`:
    20° per metre of error, at most 20°, at most 4000/v² (10° at 72 km/h).
 4. Vehicle types 2 and 3 (`TRoadVehicle.vehtype`): no steering, `PAI_hdg_ist` = 0.
 5. `d = PAI_hdg_soll − PAI_hdg_ist`, limited to ±80°;
-   `PAI_invLenkR_soll = ± min(tan(|d|) / (z_F − drehpunkt), K)` with
+   `PAI_invLenkR_soll = ± min(tan(|d|) / (front − rot_pnt_long), K)` (`TRoadVehicle` +0xe8
+   and +0x508: from the file's `[rot_pnt_long]` to the front of the box) with
    `K = min(20 / V², inv_min_radius)`, `V = max(tacho, v)` km/h (`tacho` alone approaching a
    bus stop; `inv_min_radius` at a standstill). 20/V² is a lateral acceleration of
    20/12.96 = 1.54 m/s².
@@ -1323,6 +1357,19 @@ Rail paths with a switch (`switchdir`, object +0x260) follow the switch position
 (0x71f019..0x71f148). A vehicle only ever chooses among the links of the path it is on:
 **nothing makes it change lane to reach a turn**. It goes where its lane leads, and changes
 lane only for the reasons of §3.8.
+
+**The place across the lane at a change of path** (0x720708..0x72076c, the end of
+`SwitchPath`, skipped only for a pedestrian turning round on a two-way footpath).
+`pathPos.x` is measured from the axis of the path's helper spline, so a lane of a spline has
+its middle at `startOffsetX` and an object's path at 0. On the new path
+
+    pathPos.x = (pathPos.x − old startOffsetX) × s + new startOffsetX      (s = −1 where the
+    pathPos.y = new startOffsetY                                            link turns the
+                                                                            direction round)
+
+and, when the caller hands in its lateral target (the move does), that target moves by
+`new startOffsetX − old startOffsetX`. Without this a vehicle leaving a lane 5 m off its
+spline's axis enters the junction's path 5 m beside it.
 
 ### 3.8 Lane changes
 
@@ -1445,7 +1492,8 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
      `h` = `PAI_hdg_ist` (plus π driving against the path) (0x613150..0x6131a2);
    - `CheckPath` (0x7207c8) moves it onto the next path at the end (§3.7), `real` = true;
    - the body's angle, for a vehicle with `lenkhebel` (+0x268) ≠ 0: with
-     `PAI_deltabeta = PAI_MovingDistance × c_x` (how much the path turned; `c_x = 1/(R − x)`) and
+     `PAI_deltabeta = PAI_MovingDistance × c_x` (how much the path turned; `c_x = 1/(R − x)`,
+     negated driving against the path, 0x6130e8..0x6130fd) and
      `PAI_deltaalpha = sin(PAI_hdg_ist + PAI_wagenwinkel + PAI_deltabeta/2) ×
      PAI_MovingDistance / lenkhebel` (how much the body turned), angles in radians,
      `PAI_wagenwinkel += PAI_deltabeta − PAI_deltaalpha`; the body's heading against the path
@@ -1459,6 +1507,16 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
      through the path's `CoordSystem` (`CircleToNormMat` 0x5ab57c: curve, gradient and cant, below) and
      the path's own place in the world, the object's origin `drehpunkt` behind that point.
      Position and rotation come from the path alone.
+
+   **Which point follows the path** (`TRoadVehicleInst` set-up, 0x7cf2f4..0x7cf642): for a
+   vehicle without `[boogies]` that has axles, `drehpunkt` is the `long` of the file's first
+   `[newachse]` (the front axle of the stock cars: 1.237 on the Golf), and the box is measured
+   from it: `z_B` = back of the model's box − that `long`, `z_F` = its front − that `long`,
+   `x_L`/`x_R` the box's sides widened by 0.1 m. Otherwise the box is the model's own and
+   `drehpunkt` is 0. `lenkhebel` = `drehpunkt` − `[rot_pnt_long]` (0x7cd91f), the wheelbase
+   of a two-axle car. So the front axle runs on the path and the body trails it about its
+   rear axle; a vehicle taken as following the path with its rear axle stands across the
+   lane in every bend.
 5. Back in 0x7df1f8: `inv_lenkradius = PAI_invLenkR_ist`; accelerations for the view point
    and the scripts; contact shoes against the path's `third_rails`; rail joints for `vehtype` 2;
    odometer and dirt; and, when `physical`, **the vehicle's script runs** (0x5d46d8: sound,
@@ -1485,7 +1543,9 @@ trailing part copies the part ahead. The move also sets `tacho` = ±3.6 × `velo
   `|x| < Neigungshalbbreite`, rolled by `−atan(NeigungAtPoint(z))`.
 
 So the body takes the path's gradient and cant exactly, at its reference point; nothing is
-measured at the wheels.
+measured at the wheels. These are Direct3D's angles (y up, z ahead): seen from the driver's
+seat the nose rises on a rising path, driving against the path it drops by the same
+gradient, and the side the cant lowers goes down.
 
 **`CalcBoogies` (0x7dd8b0)**, only for vehicles with `boogies_avl` (`TRoadVehicle` +0x588: rail
 vehicles on bogies; summarised). Each of the two bogies (`Boogies` +0x260) has a path position

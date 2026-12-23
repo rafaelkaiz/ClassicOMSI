@@ -63,6 +63,10 @@ pub struct Traffic {
     pub next_id: u32,
     /// §2.3: the timetable thread is busy; path starts emit nothing meanwhile.
     pub scheduled_busy: bool,
+    /// How many vehicles went for each reason of `Lost`, and how many `SetNewPath` placed
+    /// again instead.
+    pub losses: [u32; 6],
+    pub replaced: [u32; 6],
 }
 
 fn clock_ms(now: f64) -> u32 {
@@ -91,6 +95,8 @@ impl Traffic {
             vehicles: Vec::new(),
             next_id: 1,
             scheduled_busy: false,
+            losses: [0; 6],
+            replaced: [0; 6],
         }
     }
 
@@ -365,7 +371,7 @@ impl Traffic {
                 v.lose(net, Lost::WrongWay);
             }
         }
-        if v.lost.is_some() {
+        if let Some(why) = v.lost {
             set_new_path(
                 net,
                 &mut self.dens,
@@ -376,6 +382,9 @@ impl Traffic {
                 t,
                 self.map_version,
             );
+            if v.lost.is_none() {
+                self.replaced[why as usize] += 1;
+            }
         }
         let before = v.info.path;
         v.calculate_path(&mut env!());
@@ -393,7 +402,8 @@ impl Traffic {
     pub fn kill(&mut self, net: &mut Network) -> Vec<ActorId> {
         let mut gone = Vec::new();
         self.vehicles.retain(|v| {
-            if v.lost.is_some() {
+            if let Some(why) = v.lost {
+                self.losses[why as usize] += 1;
                 gone.push(v.info.id);
             }
             v.lost.is_none()

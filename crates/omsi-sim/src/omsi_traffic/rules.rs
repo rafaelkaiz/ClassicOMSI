@@ -66,11 +66,35 @@ impl PathRule {
         out
     }
 
-    /// `TPathRule.GetDensity(uvg)`.
+    /// The density the rule itself sets for a group; 1 without one.
     pub fn density_of(&self, group: u16) -> f32 {
-        self.density
-            .iter()
-            .find(|(g, _)| *g == group)
-            .map_or(1.0, |e| e.1)
+        self.own_density(group).unwrap_or(1.0)
+    }
+
+    fn own_density(&self, group: u16) -> Option<f32> {
+        self.density.iter().find(|(g, _)| *g == group).map(|e| e.1)
+    }
+
+    /// `TPathRule.GetDensity(uvg)` (0x5a5c1c). `defaults` is `defaultdensity` of every
+    /// vehicle group: a group the rule sets no density for has none where its default is 0,
+    /// 1 where the default names itself or a later group, and else the density of the
+    /// group (1-based) the default names.
+    pub fn density(&self, group: u16, defaults: &[u32]) -> f32 {
+        let mut g = group as usize;
+        loop {
+            let Some(default) = defaults.get(g) else {
+                return 1.0;
+            };
+            if let Some(own) = self.own_density(g as u16) {
+                return own;
+            }
+            if *default == 0 {
+                return 0.0;
+            }
+            if g < *default as usize {
+                return 1.0;
+            }
+            g = *default as usize - 1;
+        }
     }
 }

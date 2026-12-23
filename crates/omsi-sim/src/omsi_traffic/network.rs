@@ -21,6 +21,9 @@ use super::rules::PathRule;
 pub const JOIN_DISTANCE: f64 = 0.2;
 /// §1.4: two ends pointing into their paths less than this apart are not joined (0x722988).
 pub const JOIN_MIN_ANGLE: f64 = 1.151_917_306_316_257_5;
+/// How far from its middle an object's path is canted (not read in Omsi.exe: the half
+/// cant width of a spline without a type).
+const OBJECT_HALF_CANT_WIDTH: f64 = omsi_geometry::DEFAULT_HALF_CANT_WIDTH;
 
 /// One `[path]` of a spline type (`TSplinePathInfo`, §1.2).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -50,6 +53,78 @@ pub struct ObjectPathSpec {
     pub crossingproblem: bool,
     /// `[use_traffic_light]`, −1 without.
     pub ampel: i32,
+    /// The height gained over the length once the path was laid on the ground of its
+    /// object ([`deform_specs`]); the height is then a cubic between the two gradients.
+    pub delta_h: Option<f32>,
+    /// Cant in per cent at the start and the end, from that ground.
+    pub cant_start: f32,
+    pub cant_end: f32,
+}
+
+/// The ground of an object at (x, y) of its frame: the height over the frame's plane and
+/// the rise per metre toward +x and toward +y. None where the object has none.
+pub type ObjectGround<'a> = &'a dyn Fn(f32, f32) -> Option<(f32, f32, f32)>;
+
+/// "Path deform" (0x7ba930): the paths of an object type laid onto its
+/// `[crossing_heightdeformation]` mesh. A path's start is raised by the ground under it,
+/// its end comes to lie on the ground under the end, and at either end the gradient takes
+/// the ground's slope along the path and the cant its slope across. Where the ground
+/// misses the start nothing changes there; where it misses the end the end keeps the
+/// height the path had.
+pub fn deform_specs(specs: &mut [ObjectPathSpec], ground: ObjectGround<'_>) {
+    for p in specs {
+        let flat = SplineCurve {
+            start: DVec3::new(p.pos[0] as f64, p.pos[1] as f64, p.pos[2] as f64),
+            ..object_curve(p, DVec3::ZERO, 0.0)
+        };
+        let end = flat.end_point();
+        let slopes = |heading_deg: f64, sx: f32, sy: f32| {
+            let (s, c) = heading_deg.to_radians().sin_cos();
+            let (s, c) = (s as f32, c as f32);
+            (sx * s + sy * c, -(sx * c - sy * s))
+        };
+        if let Some((h, sx, sy)) = ground(p.pos[0], p.pos[1]) {
+            let (along, cant) = slopes(flat.heading_at(0.0), sx, sy);
+            p.pos[2] += h;
+            p.grad_start += along;
+            p.cant_start += cant;
+        }
+        let mut rise = end.z as f32 - p.pos[2];
+        if let Some((h, sx, sy)) = ground(end.x as f32, end.y as f32) {
+            let (along, cant) = slopes(flat.heading_at(flat.length), sx, sy);
+            rise += h;
+            p.grad_end += along;
+            p.cant_end += cant;
+        }
+        p.delta_h = Some(rise);
+    }
+}
+
+/// The helper curve of an object's path, the object standing at `pos` with that heading. An
+/// object path's gradients and cants are rises per metre, a spline's per cent.
+fn object_curve(p: &ObjectPathSpec, pos: DVec3, heading_deg: f64) -> SplineCurve {
+    let (sh, ch) = heading_deg.to_radians().sin_cos();
+    let (x, y) = (p.pos[0] as f64, p.pos[1] as f64);
+    SplineCurve {
+        start: DVec3::new(
+            pos.x + x * ch + y * sh,
+            pos.y - x * sh + y * ch,
+            pos.z + p.pos[2] as f64,
+        ),
+        heading_deg: p.heading_deg as f64 + heading_deg,
+        length: p.length as f64,
+        radius: p.radius as f64,
+        grad_start: 100.0 * p.grad_start as f64,
+        grad_end: 100.0 * p.grad_end as f64,
+        delta_h: p.delta_h.map(f64::from),
+        cant_start: 100.0 * p.cant_start as f64,
+        cant_end: 100.0 * p.cant_end as f64,
+        skew_start: 0.0,
+        skew_end: 0.0,
+        tex_offset: 0.0,
+        seed: 0,
+        half_cant_width: OBJECT_HALF_CANT_WIDTH,
+    }
 }
 
 /// The paths of a spline type as the `.sli` lists them.
@@ -93,6 +168,9 @@ pub fn object_specs(sco: &SceneryObject) -> Vec<ObjectPathSpec> {
                     .map_or(-1, |d| d as i8),
                 crossingproblem: sco.path_crossing_problem.get(i).copied().unwrap_or(false),
                 ampel: sco.path_traffic_light.get(i).copied().unwrap_or(-1),
+                delta_h: None,
+                cant_start: 0.0,
+                cant_end: 0.0,
             }
         })
         .collect()
@@ -321,31 +399,9 @@ impl Network {
             return Vec::new();
         }
         let group = self.new_group(tile, GroupKind::Object, id);
-        let (sh, ch) = heading_deg.to_radians().sin_cos();
         let mut ids = Vec::with_capacity(paths.len());
         for (i, p) in paths.iter().enumerate() {
-            let (x, y) = (p.pos[0] as f64, p.pos[1] as f64);
-            let start = DVec3::new(
-                pos.x + x * ch + y * sh,
-                pos.y - x * sh + y * ch,
-                pos.z + p.pos[2] as f64,
-            );
-            let curve = SplineCurve {
-                start,
-                heading_deg: p.heading_deg as f64 + heading_deg,
-                length: p.length as f64,
-                radius: p.radius as f64,
-                grad_start: p.grad_start as f64,
-                grad_end: p.grad_end as f64,
-                delta_h: None,
-                cant_start: 0.0,
-                cant_end: 0.0,
-                skew_start: 0.0,
-                skew_end: 0.0,
-                tex_offset: 0.0,
-                seed: 0,
-                half_cant_width: 0.0,
-            };
+            let curve = object_curve(p, pos, heading_deg);
             let mut seg = blank_segment(id, i as u32, p.typ, curve, group);
             seg.width = p.width;
             seg.length = p.length;
@@ -548,7 +604,12 @@ impl Network {
         let Some(seg) = self.path(info.path) else {
             return;
         };
-        let (s, c) = (-info.hdg).sin_cos();
+        let turn = if info.reverse {
+            std::f32::consts::PI
+        } else {
+            0.0
+        };
+        let (s, c) = (-(info.hdg + turn)).sin_cos();
         let (mut xmin, mut xmax, mut zmin, mut zmax) = (f32::MAX, f32::MIN, f32::MAX, f32::MIN);
         for (x, z) in [
             (info.x_l, info.z_b),

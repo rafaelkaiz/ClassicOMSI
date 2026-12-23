@@ -127,7 +127,9 @@ fn switch_link(net: &Network, rng: &mut DelphiRandom, links: &[PathLink]) -> Opt
 }
 
 /// §2.5 `CheckPath` (0x7207c8), the real move: onto the next paths while the reference
-/// point is past the end of its path. False when it ran off the network; `info` is then
+/// point is past the end of its path. The lateral place is kept against the lane's
+/// middle, mirrored where the link turns the direction round, and the target `soll_x` is
+/// moved by the difference of the two lanes' offsets (0x720708..0x72076c). False when it ran off the network; `info` is then
 /// left on its last path.
 pub fn check_path(
     net: &Network,
@@ -135,6 +137,7 @@ pub fn check_path(
     rng: &mut DelphiRandom,
     info: &mut PathInfo,
     track: &mut Option<TrackList>,
+    mut soll_x: Option<&mut f32>,
 ) -> bool {
     for _ in 0..16 {
         let Some(seg) = net.path(info.path) else {
@@ -186,6 +189,11 @@ pub fn check_path(
         let over = if forward { z - seg.length } else { -z };
         let reverse = info.reverse != link.rev;
         info.path_pos.z = if reverse { next.length - over } else { over };
+        let side = if link.rev { -1.0 } else { 1.0 };
+        info.path_pos.x = (info.path_pos.x - seg.offset_x) * side + next.offset_x;
+        if let Some(x) = soll_x.as_deref_mut() {
+            *x += next.offset_x - seg.offset_x;
+        }
         info.reverse = reverse;
         info.path = link.path;
     }
