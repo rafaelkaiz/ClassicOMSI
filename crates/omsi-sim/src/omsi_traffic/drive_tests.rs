@@ -328,6 +328,41 @@ fn a_body_on_the_other_lane_is_not_in_the_way_until_it_changes_lane() {
     assert_eq!((all[0].freedist, all[0].kolltype), (46.0, 1));
 }
 
+/// §3.4, §3.7 (0x720708)
+#[test]
+fn the_place_across_the_lane_is_carried_along_the_paths_looked_at() {
+    let mut net = Network::new();
+    let tile = net.tile((0, 0));
+    let first = net.add_spline(
+        tile,
+        1,
+        line(0.0, 0.0, 0.0, 100.0),
+        false,
+        &[lane(0.0)],
+        &[],
+    );
+    let second = net.add_spline(
+        tile,
+        2,
+        line(-3.0, 100.0, 0.0, 100.0),
+        false,
+        &[lane(0.0), lane(3.0)],
+        &[],
+    );
+    net.post_calc();
+    let (beside, ahead) = (second[0], second[1]);
+    let mut w = World::new(net);
+    let mut all = [
+        car(&w.net, 8, first[0], 50.0),
+        car(&w.net, 16, beside, 30.0),
+    ];
+    w.pai(&mut all, 0);
+    assert_eq!(all[0].freedist, 500.0);
+    let mut all = [car(&w.net, 8, first[0], 50.0), car(&w.net, 16, ahead, 30.0)];
+    w.pai(&mut all, 0);
+    assert_eq!((all[0].freedist, all[0].kolltype), (76.0, 1));
+}
+
 /// §3.4
 #[test]
 fn an_oncoming_body_counts_nearer_by_its_length() {
@@ -695,10 +730,67 @@ fn the_ai_never_honks() {
 /// §3.10
 #[test]
 fn the_speed_changes_by_the_pedals_within_the_grip_and_stops_at_zero() {
-    assert!(close(integrate(10.0, 2.0, 0.5, 1.0, 0.1), 10.15));
-    assert!(close(integrate(0.0, 1.0, 3.0, 1.0, 0.1), 0.0));
-    assert!(close(integrate(0.1, 0.0, 5.0, 1.0, 0.1), 0.0));
-    assert!(close(integrate(10.0, 0.0, 300.0, 0.5, 0.1), 10.0 - 4.905));
+    let f = |drive: f32, brake: f32| Forces {
+        drive,
+        brake,
+        mass: 1.0,
+    };
+    let step = |v: f32, f: Forces, mue: f32| integrate(v, f.net(v) / f.mass, mue, 0.1);
+    assert!(close(step(10.0, f(2.0, 0.5), 1.0), 10.15));
+    assert!(close(step(0.0, f(1.0, 3.0), 1.0), 0.0));
+    assert!(close(step(0.1, f(0.0, 5.0), 1.0), 0.0));
+    assert!(close(step(10.0, f(0.0, 300.0), 0.5), 10.0 - 4.905));
+}
+
+/// §3.10 step 3 (0x7df33a..0x7df5ff)
+#[test]
+fn the_script_s_forces_move_the_vehicle_by_its_mass() {
+    let f = Forces {
+        drive: 3000.0,
+        brake: 600.0,
+        mass: 1200.0,
+    };
+    assert!(close(f.net(5.0), 2400.0));
+    assert!(close(f.net(-5.0), 3600.0));
+    assert!(close(f.net(0.0), 2400.0));
+    assert!(close(integrate(5.0, f.net(5.0) / f.mass, 1.0, 0.5), 6.0));
+    let held = Forces {
+        drive: -200.0,
+        brake: 600.0,
+        mass: 1200.0,
+    };
+    assert_eq!(held.net(0.0), 0.0);
+    let backwards = Forces {
+        drive: -900.0,
+        brake: 600.0,
+        mass: 1200.0,
+    };
+    assert!(close(backwards.net(0.0), -300.0));
+}
+
+/// §3.10 step 3 (0x7df548..0x7df5c2)
+#[test]
+fn a_force_that_is_no_number_brakes_the_vehicle_to_a_stop() {
+    assert!(close(integrate(20.0, f32::NAN, 1.0, 0.02), 20.0 - 9.81));
+    assert_eq!(integrate(3.0, f32::NAN, 1.0, 0.02), 0.0);
+    assert!(integrate(0.0, f32::NAN, 1.0, 0.02).is_finite());
+}
+
+/// §3.10 step 3
+#[test]
+fn a_vehicle_drives_on_what_its_script_reports() {
+    let (net, id) = straight();
+    let mut w = World::new(net);
+    let mut all = [car(&w.net, 1, id, 10.0)];
+    all[0].visible = true;
+    all[0].info.veloc = 10.0;
+    all[0].forces = Some(Forces {
+        drive: 0.0,
+        brake: 2400.0,
+        mass: 1200.0,
+    });
+    all[0].calculate_path(&mut w.env(0.1));
+    assert!(close(all[0].info.veloc, 9.8));
 }
 
 /// §3.10

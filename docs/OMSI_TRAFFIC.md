@@ -178,7 +178,8 @@ ends; two ends are joined when
 - their tiles are the same or neighbours (tile x and y each differ by at most 1), and both
   tiles are loaded,
 - the second end lies within 0.2 m of the first in x and in z in the first end's frame
-  (0x72297c, 80-bit 0.2) and at most 0.2 m away in 3D (0x72151f; the limit stays 0.2 for
+  (0x72182e, 0x721845 against the 80-bit 0.2 at 0x72297c; a difference of exactly 0.2 still
+  joins) and at most 0.2 m away in 3D (0x7218da against the single 0.2 set at 0x72151f; the limit stays 0.2 for
   every candidate, so every end that near is joined, not only the closest),
 - the two ends do not point the same way. Each end has a frame pointing *into* its path:
   the start along the path, the end turned by 180° (0x72141f). The join is refused when
@@ -634,7 +635,11 @@ tiles and leaves **`AISum` at 0, which it stays until the next tile becomes near
 `newNearKachelnExist` is set for both frames.
 
 **Path starts: `TTrafficPathManager.GeneratePathStarts` (0x722d50)**, called from
-`TProgMan.MoveCenterkachel` (0x70751c), when the centre tile changes. For each path type
+`TProgMan.MoveCenterkachel` (0x70751c), when the centre tile changes. It is the only
+caller, and it calls a method of the map first (0x782e5c at 0x707510, not traced; taken as
+bringing the tiles round the new centre in), so the list is made over the near tiles as
+they then are. A program that loads its tiles later has to make the list again when one
+arrives, or the starts stay those of a half-loaded neighbourhood. For each path type
 0..2 it lists in `PathStarts[typ]` (+0x04, `array of TPathID`) every path of a near tile where traffic can
 enter the near area:
 
@@ -1101,7 +1106,12 @@ For each path S of the walk, every `TPathBelegung` B of S's group (§1.5) with a
 **Lateral overlap at four positions** (0x718ece..0x71912a). For x = present position,
 `GetXLeftMax`, `GetXRightMax` and the lane centre (`startOffsetX`), "B is in the way" when
 B's `xmin..xmax` overlaps the vehicle's `x + x_L .. x + x_R` (mirrored when driving against the
-path) and B is not the vehicle itself. Widening: when B goes the same way at less than
+path) and B is not the vehicle itself. The present position is the copy's `pathPos.x`: the
+look ahead moves its copy from path to path with `SwitchPath` (block R), which carries the
+place across the lane over as §3.7 describes, so on every path of the walk the copy stands
+where the vehicle will come onto it. Taken as the vehicle's x on its own path, a vehicle on
+a lane 2.5 m off its spline's axis sees nobody on the junction's paths ahead, and one
+entering the oncoming lane takes the vehicles of the other lane for standing in its way. Widening: when B goes the same way at less than
 20 km/h difference and is changing lane or off its lane (`Spurwechsel` ≠ 0 or `RelPosError` ≠
 0, or it is the player), its box is widened by its own width toward its indicator (2 or 4
 left, 3 or 4 right); the vehicle's own box is widened likewise toward its own lane change. A
@@ -1474,9 +1484,21 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
    - over all parts of the train: `F_drive` += ± `rad_M_ab` × 2 / wheel diameter (the drive
      torque the vehicle's script computed last tick), `F_brake` += `wider_roll` (`TRoadVehicle`
      +0x290) + `bremskraft` + the positive brake forces of every wheel, `m` += `GetGrossMass`;
-   - `F = F_drive − sign(veloc) × F_brake` (at a standstill the brake only cancels the drive);
-   - `physical`: `veloc += clamp(F × dt / m, −9.81 μ, 9.81 μ)` (`μ` = `PAI_MaxMue`; the limits
-     are not scaled by `dt`, as read); a change of sign stops at 0;
+   - `F = F_drive − sign(veloc) × F_brake`; at a standstill (0x7df48f..0x7df4dd)
+     `F = F_drive − sign(F_drive) × F_brake`, and 0 when that has another sign than
+     `F_drive`: the brake only takes from the drive;
+   - the drive force is that of the part's own torque over the wheel diameter of **the first
+     axle** of the vehicle's type (0x7df3a5, axle record +0x18), whichever axle is driven;
+     a part coupled the other way round (+0x4e0) counts negative;
+   - a type whose byte +0x534 is 3 keeps its speed (0x7df512; what that type is was not
+     traced);
+   - `physical`: `veloc += clamp(dv, −9.81 μ, 9.81 μ)` with
+     `dv = (T / 1000 × F) / (m × 1000)` (0x7df529..0x7df542; `T` the frame time at
+     [0x859054] and `m` `GetGrossMass`, so milliseconds and tonnes *(the units are inferred
+     from the two divisions)*); `μ` = `PAI_MaxMue`; the limits are not scaled by the frame
+     time, as read. A `dv` that is no number (a script that divided by 0) fails the first
+     comparison and comes out as the lower limit, −9.81 μ: such a vehicle brakes to a stop.
+     A change of sign stops at 0;
    - not `physical`: **`veloc = soll.v / 3.6`**, the target speed taken over at once;
    - `vehtype` 3: neither (the speed is set in `CalculatePAI`); a trailing part takes the speed
      of the part ahead.

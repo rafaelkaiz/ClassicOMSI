@@ -79,7 +79,7 @@ pub fn bodies_on_path(
     };
     let centre = seg.offset_x;
     let xs = [
-        me.path_pos.x,
+        step.x,
         x_left_max(seg, me, step.reverse),
         x_right_max(seg, me, step.reverse),
         centre,
@@ -153,6 +153,7 @@ pub fn bodies_on_path(
                 if eff < out.freedist {
                     out.freedist = eff;
                     out.kolltype = 1;
+                    out.held_by = ("body ahead", b.id.0);
                 }
                 push_on(me, b, gap, st);
             }
@@ -168,6 +169,7 @@ pub fn bodies_on_path(
         } else if gap > -1.0 && present {
             out.freedist = -1.0;
             out.kolltype = if b.id < me.id { 1 } else { 0 };
+            out.held_by = ("body touching", b.id.0);
         }
     }
     st.seen_group = Some(seg.group);
@@ -188,6 +190,7 @@ fn beside(
         if present {
             out.freedist = 0.0;
             out.kolltype = 1;
+            out.held_by = ("body beside overlaps", b.id.0);
         }
         if left {
             out.free_left = 0.0;
@@ -246,11 +249,13 @@ fn crossing_body(me: &PathInfo, b: &PathInfo, st: &mut BodiesState, out: &mut Lo
         if eff < out.freedist {
             out.lower_all(eff);
             out.kolltype = 1;
+            out.held_by = ("body on another path", b.id.0);
         }
         push_on(me, b, gap, st);
     } else if gap < 0.0 && b.id < me.id {
         out.freedist = -1.0;
         out.kolltype = 0;
+        out.held_by = ("body on another path touching", b.id.0);
     }
 }
 

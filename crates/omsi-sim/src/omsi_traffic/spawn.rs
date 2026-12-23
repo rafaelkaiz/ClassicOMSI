@@ -67,6 +67,8 @@ pub struct Traffic {
     /// again instead.
     pub losses: [u32; 6],
     pub replaced: [u32; 6],
+    /// The highest speed a vehicle left the end of the network with (km/h).
+    pub end_speed: f32,
 }
 
 fn clock_ms(now: f64) -> u32 {
@@ -97,15 +99,14 @@ impl Traffic {
             scheduled_busy: false,
             losses: [0; 6],
             replaced: [0; 6],
+            end_speed: 0.0,
         }
     }
 
     /// The network was built or changed (after `Network::post_calc`).
     pub fn network_changed(&mut self, net: &Network) {
         self.dens.rebuild(net);
-        if self.near.centre.is_some() {
-            self.near.generate_path_starts(net, self.map_version);
-        }
+        self.near.network_changed(net, self.map_version);
     }
 
     /// §2.5 (0x791ae0): the vehicles on a tile about to be unloaded lose their path. Call
@@ -404,6 +405,9 @@ impl Traffic {
         self.vehicles.retain(|v| {
             if let Some(why) = v.lost {
                 self.losses[why as usize] += 1;
+                if why == Lost::EndOfNetwork {
+                    self.end_speed = self.end_speed.max(v.tacho);
+                }
                 gone.push(v.info.id);
             }
             v.lost.is_none()

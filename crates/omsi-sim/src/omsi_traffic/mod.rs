@@ -117,7 +117,7 @@ pub use spawn::{
     Frame, MainBody, Placement, Traffic, draw_place, parked_spots, set_new_path, too_near,
 };
 pub use speed::{
-    Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
+    Forces, Pedals, ai_stdbrems, askew_limit, braking_curve, closing_factor, integrate,
     kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,
     speed_ratio, stop_rule,
 };

@@ -45,12 +45,9 @@ impl NearTiles {
         map_version: u32,
     ) {
         let n = net.tiles.len();
-        self.near.resize(n, false);
         self.prev.resize(n, false);
         self.new.resize(n, false);
-        for (i, t) in net.tiles.iter().enumerate() {
-            self.near[i] = (t.coord.0 - centre.0).abs() <= 1 && (t.coord.1 - centre.1).abs() <= 1;
-        }
+        self.mark_near(net, centre);
         if self.centre != Some(centre) {
             self.centre = Some(centre);
             self.generate_path_starts(net, map_version);
@@ -65,6 +62,23 @@ impl NearTiles {
         self.new_exist = any;
         if any {
             self.calc_ai_sum(net, dens);
+        }
+    }
+
+    fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {
+        self.near.resize(net.tiles.len(), false);
+        for (i, t) in net.tiles.iter().enumerate() {
+            self.near[i] = (t.coord.0 - centre.0).abs() <= 1 && (t.coord.1 - centre.1).abs() <= 1;
+        }
+    }
+
+    /// Tiles were loaded or unloaded while the player stood still. Omsi.exe has the near
+    /// tiles in place before it lists the path starts (0x707510, then 0x70751c); here a tile
+    /// may arrive later, so the starts are listed again over the tiles that are near now.
+    pub fn network_changed(&mut self, net: &Network, map_version: u32) {
+        if let Some(centre) = self.centre {
+            self.mark_near(net, centre);
+            self.generate_path_starts(net, map_version);
         }
     }
 

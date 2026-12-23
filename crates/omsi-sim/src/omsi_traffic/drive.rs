@@ -17,7 +17,7 @@ use super::network::Network;
 use super::path::{PathLink, TYP_RAIL};
 use super::place::{ActorId, Actors, Driver, PathInfo, Pose};
 use super::speed::{
-    END_OF_NETWORK_KMH, Pedals, ai_stdbrems, askew_limit, braking_curve, integrate,
+    END_OF_NETWORK_KMH, Forces, Pedals, ai_stdbrems, askew_limit, braking_curve, integrate,
     kurven_a_max_driving, max_speed, normbrakedist, pedals, planned, speed_for_freedist,
     speed_ratio, stop_rule,
 };
@@ -103,6 +103,9 @@ pub struct Vehicle {
     /// km/h.
     pub tacho: f32,
     pub pedals: Pedals,
+    /// What the vehicle's script made of the pedals at its last run (§3.10 step 3); None for
+    /// a vehicle that runs no script, which drives on `VehicleParams::stand_in`.
+    pub forces: Option<Forces>,
     pub steering: Steering,
     /// `PAI_Stop`.
     pub stop: bool,
@@ -110,6 +113,8 @@ pub struct Vehicle {
     pub waittime: f32,
     pub freedist: f32,
     pub kolltype: i32,
+    /// For the log: what set the free distance at the last look ahead, and which body.
+    pub held_by: (&'static str, u32),
     /// The target speed the last look ahead gave (km/h).
     pub look_v: f32,
     /// `PAI_wagenwinkel` (rad).
@@ -312,11 +317,13 @@ impl Vehicle {
             soll: Sollwerte::default(),
             tacho: 0.0,
             pedals: Pedals::default(),
+            forces: None,
             steering: Steering::default(),
             stop: false,
             waittime: 0.0,
             freedist: 0.0,
             kolltype: -1,
+            held_by: ("", 0),
             look_v: 0.0,
             wagenwinkel: 0.0,
             moving: 0.0,
@@ -440,6 +447,7 @@ impl Vehicle {
         }
         self.freedist = out.freedist;
         self.kolltype = out.kolltype;
+        self.held_by = out.held_by;
         self.look_v = state.v;
         self.soll.curve_x_offset = curve;
         self.pushes = state.pushes;
@@ -601,9 +609,9 @@ impl Vehicle {
         let info = &mut self.info;
         if physical {
             let p = &self.params;
-            let drive = self.pedals.throttle * p.accel_max;
-            let brake = self.pedals.brake * p.brake_max + p.roll;
-            info.veloc = integrate(info.veloc, drive, brake, env.mue, env.dt);
+            let f = self.forces.unwrap_or_else(|| p.stand_in(self.pedals));
+            let a = f.net(info.veloc) / f.mass;
+            info.veloc = integrate(info.veloc, a, env.mue, env.dt);
         } else {
             info.veloc = self.soll.v / 3.6;
         }

@@ -4,6 +4,7 @@
 use super::network::Network;
 use super::path::{PathId, PathSegment};
 use super::place::PathInfo;
+use super::speed::{Forces, Pedals};
 
 /// The values of the vehicle's file the AI drives by (`TRoadVehicle`, §3.1).
 #[derive(Debug, Clone, PartialEq)]
@@ -42,7 +43,7 @@ pub struct VehicleParams {
     /// §5.6: how far the body's middle stands inside the stop's line plus 0.3 m (the file's
     /// value at +0xcc, taken as half the body's width).
     pub stop_inset: f32,
-    /// Stand-ins for the vehicle's script (§3.10): the acceleration of full throttle, the
+    /// For a vehicle that runs no script (`stand_in`): the acceleration of full throttle, the
     /// deceleration of a full brake pedal and the rolling resistance (m/s²).
     pub accel_max: f32,
     pub brake_max: f32,
@@ -77,6 +78,16 @@ impl VehicleParams {
             accel_max: 2.5,
             brake_max: 8.0,
             roll: 0.1,
+        }
+    }
+
+    /// The forces of a vehicle without a script: the module on its own (its tests, a vehicle
+    /// file that names no script). In the game every vehicle's script gives them.
+    pub fn stand_in(&self, pedals: Pedals) -> Forces {
+        Forces {
+            drive: pedals.throttle * self.accel_max,
+            brake: pedals.brake * self.brake_max + self.roll,
+            mass: 1.0,
         }
     }
 

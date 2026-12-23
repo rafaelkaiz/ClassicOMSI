@@ -163,17 +163,55 @@ pub fn pedals(
     Pedals { throttle, brake }
 }
 
-/// §3.10 step 3: the speed after `dt`, on the drive and brake accelerations (m/s²) the
-/// pedals give; `mue` limits the change (not scaled by `dt`, as read).
-pub fn integrate(veloc: f32, drive: f32, brake: f32, mue: f32, dt: f32) -> f32 {
-    let a = if veloc == 0.0 {
-        (drive - brake).max(0.0)
+/// §3.10 step 3 (0x7df33a..0x7df48f): what the vehicle's script made of the pedals, summed
+/// over the parts of the train. `drive`: the drive torque × 2 / the first axle's wheel
+/// diameter (N, against the way of travel when negative); `brake`: the type's rolling
+/// resistance, the script's brake force and every wheel's positive brake force (N); `mass`
+/// in kg.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Forces {
+    pub drive: f32,
+    pub brake: f32,
+    pub mass: f32,
+}
+
+impl Forces {
+    /// The force along the way of travel (0x7df48f..0x7df503): at a standstill the brake
+    /// only takes from the drive, never turns it round.
+    pub fn net(&self, veloc: f32) -> f32 {
+        if veloc == 0.0 {
+            let f = self.drive - sign(self.drive) * self.brake;
+            if sign(f) == sign(self.drive) { f } else { 0.0 }
+        } else {
+            self.drive - sign(veloc) * self.brake
+        }
+    }
+}
+
+fn sign(x: f32) -> f32 {
+    if x > 0.0 {
+        1.0
+    } else if x < 0.0 {
+        -1.0
     } else {
-        drive - veloc.signum() * brake
-    };
+        0.0
+    }
+}
+
+/// §3.10 step 3 (0x7df529..0x7df5ff): the speed after `dt` under the acceleration `a`
+/// (m/s²). `mue` limits the change (not scaled by `dt`, as read); a change that is no
+/// number comes out as the lower limit, as the comparisons of the executable leave it; a
+/// change of sign stops at 0.
+pub fn integrate(veloc: f32, a: f32, mue: f32, dt: f32) -> f32 {
     let limit = 9.81 * mue;
-    let next = veloc + (a * dt).clamp(-limit, limit);
-    if veloc != 0.0 && next.signum() != veloc.signum() {
+    let dv = a * dt;
+    let dv = if dv.is_nan() {
+        -limit
+    } else {
+        dv.clamp(-limit, limit)
+    };
+    let next = veloc + dv;
+    if veloc != 0.0 && sign(next) != sign(veloc) {
         0.0
     } else {
         next

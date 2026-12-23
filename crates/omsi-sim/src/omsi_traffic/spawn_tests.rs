@@ -272,6 +272,29 @@ fn path_starts_are_where_a_road_comes_into_the_near_tiles() {
 
 /// §2.2
 #[test]
+fn a_tile_that_arrives_later_moves_the_path_starts_out_to_it() {
+    let lanes = [(1.75, 0), (-1.75, 1)];
+    let (mut net, mut ids) = strip(2, &lanes, &[]);
+    let mut t = traffic(&net, 10);
+    t.near.update(&net, &t.dens, (0, 1), 11);
+    assert_eq!(t.near.starts[0], [ids[0][0], ids[1][1]]);
+    let specs: Vec<SplinePathSpec> = lanes
+        .iter()
+        .map(|(x, reverse)| SplinePathSpec {
+            reverse: *reverse,
+            ..lane(*x)
+        })
+        .collect();
+    let tile = net.tile((0, 2));
+    let curve = line(0.0, (TILE * 2.0) as f64, 0.0, TILE as f64);
+    ids.push(net.add_spline(tile, 3, curve, false, &specs, &[]));
+    net.post_calc();
+    t.network_changed(&net);
+    assert_eq!(t.near.starts[0], [ids[0][0], ids[2][1]]);
+}
+
+/// §2.2
+#[test]
 fn a_two_way_path_at_the_edge_is_a_start_and_one_inside_is_not() {
     let (net, ids) = strip(5, &[(0.0, 2)], &[]);
     let t = traffic(&net, 10);

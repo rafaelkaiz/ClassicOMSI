@@ -53,6 +53,8 @@ pub struct LookAhead {
     pub koll: Koll,
     /// `kolltype`: −1 nothing, 0 the body may creep on, 1 a body or a crossing, 2 a closed path.
     pub kolltype: i32,
+    /// For the log: what set the free distance last, and the body it was (0 for none).
+    pub held_by: (&'static str, u32),
     /// The body drove through a closed path as an emergency vehicle: `martinshorn` = 1.
     pub siren: bool,
     /// The paths walked, the current one first.
@@ -80,6 +82,9 @@ pub struct PathStep {
     pub length: f32,
     /// The current path.
     pub first: bool,
+    /// The copy's `pathPos.x` on this path: the body's own carried over every change of
+    /// path as `SwitchPath` does (§3.7, 0x720708).
+    pub x: f32,
 }
 
 /// What part 3 adds to the walk.
@@ -144,6 +149,7 @@ pub fn street_conditions(
         free_centre: req.max_dist,
         koll: Koll::Free,
         kolltype: -1,
+        held_by: ("", 0),
         siren: false,
         steps: Vec::new(),
     };
@@ -156,6 +162,7 @@ pub fn street_conditions(
         d: -(me.travelled(seg.length) + me.z_f),
         length: seg.length,
         first: true,
+        x: me.path_pos.x,
     };
     while out.steps.len() < MAX_STEPS {
         out.steps.push(step);
@@ -168,6 +175,7 @@ pub fn street_conditions(
             }
             hooks.on_path(net, me, &step, &mut out);
         }
+        let from_x = net.path(step.id).unwrap().offset_x;
         let links = net.path(step.id).unwrap().links_ahead(step.reverse);
         let next = hooks
             .choose_link(net, me, &step, links)
@@ -179,6 +187,7 @@ pub fn street_conditions(
                     d: step.d + step.length,
                     length: seg.length,
                     first: false,
+                    x: (step.x - from_x) * if link.rev { -1.0 } else { 1.0 } + seg.offset_x,
                 })
             });
         hooks.next_path(net, me, &step, next.as_ref(), &mut out);
@@ -235,6 +244,7 @@ fn closed_path(net: &mut Network, me: &PathInfo, step: &PathStep, out: &mut Look
         out.freedist = d;
         out.koll = Koll::Closed(step.id);
         out.kolltype = 2;
+        out.held_by = ("light", 0);
     }
 }
 
@@ -288,6 +298,7 @@ fn crossing_block(
     let group = net.group(s.group).unwrap();
     let mut check = near && group.kind == GroupKind::Object;
     let mut pass = true;
+    let mut denied = ("", 0);
     if check {
         for &pid in &group.paths {
             let Some(p) = net.path(pid) else { continue };
@@ -295,6 +306,7 @@ fn crossing_block(
                 continue;
             }
             let (mut counted, mut taken, mut rank) = (false, false, 0u8);
+            let mut holder = 0;
             for r in &p.reservations {
                 let Some(other) = actors.info(r.actor) else {
                     continue;
@@ -307,6 +319,7 @@ fn crossing_block(
                     }
                 }
                 counted = true;
+                holder = r.actor.0;
                 if r.typ == 2 {
                     taken = true;
                     break;
@@ -322,9 +335,11 @@ fn crossing_block(
             if counted && !right_of_way(me, s, p, rank, net.lht) {
                 check = false;
                 pass = false;
+                denied = ("gives way", holder);
             }
             if pass && taken {
                 pass = false;
+                denied = ("crossing taken", holder);
             }
         }
     }
@@ -336,6 +351,7 @@ fn crossing_block(
         out.lower_all(step.d + entry);
         out.koll = Koll::Crossing(step.id);
         out.kolltype = 1;
+        out.held_by = denied;
         return;
     }
     if check || near {

@@ -239,3 +239,22 @@ fn a_tile_placed_again_keeps_its_vehicles() {
     assert!(c.gone.len() <= 1);
     assert!(before.iter().filter(|id| g.vehicle(**id).is_some()).count() + 1 >= before.len());
 }
+
+#[test]
+fn the_tile_of_a_place_goes_by_the_spacing_of_the_loaded_tiles() {
+    let mut g = game(0);
+    let wide = 372.0;
+    for (x, y) in [(2400, 11270), (2401, 11270), (2400, 11271), (2410, 11280)] {
+        g.apply(TileChange::Loaded(TileInput {
+            coord: (x, y),
+            origin: DVec2::new(x as f64 * wide, y as f64 * wide),
+            splines: Vec::new(),
+            objects: Vec::new(),
+        }));
+    }
+    let at = |x: f64, y: f64| g.tile_of(DVec3::new(x * wide, y * wide, 0.0));
+    assert_eq!(at(2400.5, 11270.5), Some((2400, 11270)));
+    assert_eq!(at(2401.2, 11271.9), Some((2401, 11271)));
+    assert_eq!(at(2399.9, 11269.9), Some((2399, 11269)));
+    assert_eq!(at(2410.4, 11280.6), Some((2410, 11280)));
+}

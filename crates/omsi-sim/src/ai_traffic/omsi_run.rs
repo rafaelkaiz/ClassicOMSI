@@ -6,7 +6,7 @@
 use super::*;
 use crate::handover::Inbox;
 use crate::omsi_traffic::{
-    ActorId, DayKind, FrameChanges, Game, ListedGroup, ListedVehicle, PaiMode, PlayerBody,
+    ActorId, DayKind, Forces, FrameChanges, Game, ListedGroup, ListedVehicle, PaiMode, PlayerBody,
     Settings, Setup, Tick, TileChange, Vehicle as OmsiVehicle, VehicleParams, lists,
 };
 
@@ -248,7 +248,34 @@ impl TrafficSim {
                     .collect();
                 near.sort_by(|a, b| a.0.total_cmp(&b.0));
                 let near: Vec<String> = near.into_iter().take(4).map(|n| n.1).collect();
-                log::debug!("omsi traffic: nearest to the centre {}", near.join(", "));
+                let mut busy: HashMap<i64, (u32, DVec3)> = HashMap::new();
+                for v in &run.game.traffic.vehicles {
+                    if let Some(s) = run.game.net.path(v.info.path) {
+                        if !s.crossings.is_empty() {
+                            let e = busy.entry(s.parent_id).or_insert((0, DVec3::ZERO));
+                            e.0 += 1;
+                            e.1 += v.pose.pos;
+                        }
+                    }
+                }
+                let mut busy: Vec<(u32, DVec3)> = busy
+                    .into_values()
+                    .map(|(n, sum)| (n, sum / n as f64))
+                    .collect();
+                busy.sort_by(|a, b| b.0.cmp(&a.0));
+                let busy: Vec<String> = busy
+                    .iter()
+                    .take(4)
+                    .map(|(n, p)| format!("{n} at ({:.0}, {:.0}, {:.0})", p.x, p.y, p.z))
+                    .collect();
+                log::debug!(
+                    "omsi traffic: centre ({:.1}, {:.1}, {:.1}), busiest crossings {}; nearest to the centre {}",
+                    eye.x,
+                    eye.y,
+                    eye.z,
+                    busy.join(", "),
+                    near.join(", ")
+                );
                 let mut off: Vec<(f64, String)> = Vec::new();
                 let mut level = 0;
                 for c in &self.cars {
@@ -311,7 +338,7 @@ impl TrafficSim {
             log::info!(
                 "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
                 self.time,
-                run.game.measure(DRY_MUE),
+                run.game.measure(DRY_MUE, self.time as f64),
                 run.crossed,
                 run.lived / run.gone.max(1) as f64
             );
@@ -363,6 +390,10 @@ impl TrafficSim {
                 continue;
             }
             car.update_ai(std::mem::take(&mut c.script_owed), &frame);
+            let (drive, brake) = car.ai_path_forces();
+            let mass =
+                car.ty.def.mass_kg() + car.trailers.iter().map(|t| t.ty.def.mass_kg()).sum::<f32>();
+            v.forces = Some(Forces { drive, brake, mass });
         }
     }
 
