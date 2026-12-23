@@ -258,8 +258,6 @@ impl TrafficSim {
             removals: [0; Removal::COUNT],
             admission: Default::default(),
             omsi: None,
-            reservations: super::reservations::asked(),
-            lanes_as_omsi: super::lane_density::asked(),
         };
         // (the lanes' spawn density from what the map makes of each group, and the weight of
         // the street lanes with it)

@@ -117,11 +117,6 @@ impl Network {
         }
     }
 
-    /// The cars of `group` counted on `lane` this step.
-    pub fn lane_load(&self, lane: usize, group: u32) -> u32 {
-        self.load.get(lane, group)
-    }
-
     /// The fill of `lane`'s chain for `group` (Omsi.exe FUN_007238c8): its cars over the
     /// sum of its paths' densities (`density`, a path counted once for both directions);
     /// `NO_DENSITY_FILL` where that sum is not above 0.

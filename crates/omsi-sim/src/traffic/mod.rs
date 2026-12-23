@@ -16,7 +16,6 @@ mod extend;
 mod lane;
 mod lights;
 mod network;
-pub mod omsi_braking;
 mod rail_points;
 pub use rail_points::{next_branch, settable_branches};
 #[cfg(test)]

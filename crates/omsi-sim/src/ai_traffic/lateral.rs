@@ -404,9 +404,6 @@ impl TrafficSim {
     /// The lane beside car `i` for the turn it takes at the junction ahead (within
     /// `TURN_LANE_LOOK`), when it is open to it and leads to a way out with that turn.
     fn turn_lane_wanted(&self, i: usize) -> Option<(usize, i32)> {
-        if self.lanes_as_omsi {
-            return None;
-        }
         let st = &self.cars[i].state;
         if st.speed < 4.0 || st.change_cooldown > 0.0 {
             return None;
@@ -695,9 +692,6 @@ impl TrafficSim {
     /// whether it is an overtake). On a road of several lanes only, at speed, not shortly
     /// before the end of the lane, not out of a turn lane before its junction.
     fn discretionary_wish(&self, i: usize, by_lane: &ByLane) -> Option<(usize, i32, bool)> {
-        if self.lanes_as_omsi {
-            return self.density_wish(i, by_lane);
-        }
         let car = &self.cars[i];
         let st = &car.state;
         if st.change.is_some()
