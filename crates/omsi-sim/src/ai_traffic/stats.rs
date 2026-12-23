@@ -10,7 +10,6 @@
 //! emergency braking, cars that gave up after standing for long, bodies inside each other.
 //! A line of the CSV sums up each minute, and `summary` the whole run.
 
-use super::emergency::Rank;
 use super::*;
 use std::io::Write;
 
@@ -336,10 +335,7 @@ impl TrafficSim {
                             TrafficLightController::aspect(ctl.state(li)),
                             Aspect::Red | Aspect::RedYellow
                         );
-                        if red
-                            && c.amber != Some((ci, li))
-                            && self.emergency.rank(c.id) == Rank::Normal
-                        {
+                        if red && c.amber != Some((ci, li)) && !self.emergency.crawling(c.id) {
                             s.window.red_runs += 1;
                             if omsi_cfg::flags::OMSI_DEBUG_STUCK.is_set() {
                                 log::info!(

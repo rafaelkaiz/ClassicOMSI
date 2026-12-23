@@ -121,8 +121,6 @@ pub struct TickScene {
     pub others: Vec<(u32, PlayerBox)>,
     pub feet: super::foot_grid::Feet,
     pub by_lane: ByLane,
-    /// Timetable vehicles waiting to move over, by the lane they wait for.
-    pub joining: Vec<(usize, usize)>,
     /// Cars coming to a junction lane: (car, distance from its origin to the lane start).
     pub coming: Coming,
     /// Pedestrians on the footpaths by lane (distance along it).
@@ -180,7 +178,6 @@ impl TrafficSim {
         self.resolve_waits();
         self.collect_change_claims();
         let ts = TickScene {
-            joining: self.joining(),
             dt,
             debug,
             player,
@@ -191,7 +188,7 @@ impl TrafficSim {
             coming,
             walkers,
         };
-        // the emergency vehicles and who they urge on
+        // the emergency vehicles, who makes way for them and the junctions kept for them
         self.emergency_begin_step(&ts);
         // (the cars plan one after the other, in the order of their ids: in the order they
         // stand in the list, which a removal reshuffles, two runs of one session decided
@@ -241,7 +238,7 @@ impl TrafficSim {
 
     /// Where every car is: its lane with its lateral place (and the lane a passing car is
     /// over on, where it counts for the oncoming traffic), the cars coming to each junction
-    /// lane and the junction lanes each has claimed.
+    /// lane, the junction lanes each has claimed and the room promised on the exits.
     fn occupancy(&self) -> (ByLane, Coming, ClaimBook) {
         let mut by_lane: HashMap<usize, Vec<(usize, f32, f32, bool)>> = HashMap::new();
         // cars coming to a junction lane: (car, distance from its origin to the lane start)
@@ -313,14 +310,7 @@ impl TrafficSim {
                 }
             }
             for (l, d) in self
-                .way_lanes(
-                    &c.state,
-                    if c.state.over_limit {
-                        LOOK_AHEAD_MAX
-                    } else {
-                        LOOK_AHEAD + 30.0
-                    },
-                )
+                .way_lanes(&c.state, LOOK_AHEAD + 30.0)
                 .into_iter()
                 .skip(1)
             {
@@ -689,11 +679,23 @@ impl TrafficSim {
             parked_box,
             kerb_swerve,
         };
-        let SideOut { merge_wait, park } = self.steer_sideways(i, ts, &scene);
+        let SideOut {
+            merge_wait,
+            park,
+            make_way,
+        } = self.steer_sideways(i, ts, &scene);
         let (way, light, yield_at) = self.right_of_way(i, ts, lead, reservations);
-        self.emergency_speed(i);
-        let (stop_at, why) =
-            self.stop_points(i, ts, &way, lead, light, yield_at, merge_wait, keep_back);
+        self.emergency_speed(i, &way);
+        let (stop_at, why) = self.stop_points(
+            i,
+            ts,
+            &way,
+            lead,
+            light,
+            yield_at,
+            [merge_wait, make_way],
+            keep_back,
+        );
         let (stop_at, why) = self.service_and_park(i, ts, &way, kerb_swerve, park, stop_at, why);
         let (stop_at, why) = self.end_of_way(i, ts, &way, stop_at, why);
         let (stop_at, why) = self.scenery_stop(i, ts, stop_at, why);
@@ -762,11 +764,6 @@ impl TrafficSim {
                         l.gap
                     );
                 }
-                lead = Some((l, Some(j)));
-            }
-        }
-        if let Some((l, j)) = self.lets_join(i, &ts.joining) {
-            if lead.map(|x| l.gap < x.0.gap).unwrap_or(true) {
                 lead = Some((l, Some(j)));
             }
         }
@@ -959,7 +956,18 @@ impl TrafficSim {
             ),
             Some(j) if j < self.cars.len() => {
                 let (len, long) = self.standing_queue(j);
-                (len, long)
+                // (an emergency vehicle goes round the cars standing aside for it as a whole)
+                let aside = self.cars[j]
+                    .make_way
+                    .is_some_and(|w| w.from == self.cars[i].id);
+                (
+                    if aside {
+                        len.max(self.aside_queue(j, i))
+                    } else {
+                        len
+                    },
+                    long,
+                )
             }
             _ => (4.8, false),
         };
@@ -1047,7 +1055,8 @@ impl TrafficSim {
         } else {
             self.light_stop(i, &way)
         };
-        let light = self.emergency_light(i, light);
+        // (an emergency vehicle crosses against it on the movement kept for it)
+        let light = self.emergency_light(i, &way, light);
         // a train also stops before a block another train is in
         let light = match (light, self.block_stop(i)) {
             (Some(a), Some(b)) => Some(a.min(b)),
@@ -1094,6 +1103,7 @@ impl TrafficSim {
                 walkers,
             ),
             None => {
+                self.cars[i].exit_wait = false;
                 self.cars[i].holds.clear();
                 self.keep_tail_claims(i, &way);
                 let old = std::mem::take(&mut self.cars[i].reserved);
@@ -1153,7 +1163,7 @@ impl TrafficSim {
         lead: LeadOf,
         light: Option<f32>,
         yield_at: Option<f32>,
-        merge_wait: Option<f32>,
+        [merge_wait, make_way]: [Option<f32>; 2],
         keep_back: Option<f32>,
     ) -> (Option<f32>, (&'static str, f32)) {
         let (debug, dt) = (ts.debug, ts.dt);
@@ -1204,6 +1214,7 @@ impl TrafficSim {
             people,
             parked_wait,
             let_out,
+            make_way,
         ]
         .into_iter()
         .flatten()
@@ -1217,6 +1228,7 @@ impl TrafficSim {
             ("people", people),
             ("pull_out", parked_wait),
             ("let_out", let_out),
+            ("emergency", make_way),
         ] {
             if let Some(v) = v {
                 if v < why.1 {

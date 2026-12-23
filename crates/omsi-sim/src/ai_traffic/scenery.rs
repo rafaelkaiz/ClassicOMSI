@@ -30,9 +30,6 @@
 //! car after it: it drives through as Omsi.exe's would rather than block the road for good.
 //! What its way runs through right behind that thing (a fence laid piece by piece) goes
 //! with it, not one wait per piece.
-//!
-//! Traffic islands and posts that are not solid (`TrafficSim::beside`) are only steered
-//! round: where the lane has no room for it the car drives on as it was.
 
 use super::*;
 use crate::collision::CollisionWorld;
@@ -65,9 +62,6 @@ const NUDGES: [f32; 3] = [0.35, 0.6, 0.2];
 const JUNCTION_NUDGE: f32 = 1.0;
 /// A wide vehicle may be nudged this far past its lane's edge (m).
 const WIDE_PAST_EDGE: f32 = 0.6;
-/// ... and round a traffic island or a post, away from the oncoming traffic: a bus as wide
-/// as its lane touches a kerb that stands further into it than 0.6 m.
-const WIDE_PAST_EDGE_SOFT: f32 = 0.85;
 /// The look-ahead distances a recovering body tries, as shares of the usual.
 const HORIZONS: [f32; 5] = [1.0, 0.5, 0.75, 1.25, 1.5];
 /// A contact whose middle lies further out than this share of the half width touches at
@@ -531,8 +525,7 @@ impl TrafficSim {
         let Some(world) = self.occluders.clone() else {
             return (stop_at, why);
         };
-        let beside = self.beside.as_ref().is_some_and(|b| !b.boxes.is_empty());
-        if (world.boxes.is_empty() && world.meshes.is_empty() && !beside)
+        if (world.boxes.is_empty() && world.meshes.is_empty())
             || self.cars[i].body.kind != MotionKind::Road
             || self.net.lanes[self.cars[i].state.lane].kind == LaneKind::Air
         {
@@ -553,16 +546,9 @@ impl TrafficSim {
             .is_some_and(|u| car.state.odometer > u)
         {
             // past it: back to the middle of the lane, gently
-            if self.room_to_go_back(i, &world) {
-                let car = &mut self.cars[i];
-                car.state.nudge_to(0.0, 12.0);
-                car.guard.nudge_until = None;
-            } else {
-                let car = &mut self.cars[i];
-                car.guard.nudge_until = Some(car.state.odometer + 2.0);
-            }
+            car.state.nudge_to(0.0, 12.0);
+            car.guard.nudge_until = None;
         }
-        let car = &mut self.cars[i];
         let Some((odo, what)) = car.guard.contact else {
             car.guard.held = 0.0;
             return (stop_at, why);
@@ -672,7 +658,6 @@ impl TrafficSim {
     /// would first touch it, and a nudge round it where it touches at the side.
     fn look_at_scenery(&mut self, i: usize, world: &CollisionWorld, ts: &TickScene) {
         let near = self.scenery_near_way(i, world, scenery_reach(&self.cars[i].state));
-        let beside = self.beside_way(i);
         let net = &self.net;
         let car = &self.cars[i];
         let st = &car.state;
@@ -700,35 +685,7 @@ impl TrafficSim {
         let side = hit
             .filter(|h| h.side)
             .or_else(|| hit.is_none().then(beside_now).flatten());
-        let mut nudge = side.and_then(|h| {
-            self.nudge_round(i, &h, &shape, &poses, (&near, &beside), ts, true)
-                .or_else(|| self.nudge_round(i, &h, &shape, &poses, (&near, &[]), ts, true))
-        });
-        let mut side = side;
-        if side.or(hit).is_none() {
-            // the first it touches at its side: what lies across its front it drives over
-            let mut ahead = beside.clone();
-            let soft = loop {
-                let h = first_contact(
-                    &car.body,
-                    &shape,
-                    &poses,
-                    &|d| st.way_point(net, d),
-                    road_z,
-                    st.speed,
-                    reach,
-                    &ahead,
-                    false,
-                );
-                match h {
-                    Some(h) if !h.side => ahead.retain(|o| !same(o, &h.obstacle)),
-                    h => break h,
-                }
-            };
-            nudge = soft
-                .and_then(|h| self.nudge_round(i, &h, &shape, &poses, (&near, &beside), ts, false));
-            side = soft.filter(|_| nudge.is_some());
-        }
+        let nudge = side.and_then(|h| self.nudge_round(i, &h, &shape, &poses, &near, ts));
         let was = self.cars[i].guard.contact.is_some();
         let car = &mut self.cars[i];
         car.guard.next_look = self.time + LOOK_EVERY;
@@ -762,41 +719,6 @@ impl TrafficSim {
             }
             _ => {}
         }
-    }
-
-    /// The islands and posts along car `i`'s way (`TrafficSim::beside`).
-    fn beside_way(&self, i: usize) -> Vec<Obb> {
-        match &self.beside {
-            Some(b) if !b.boxes.is_empty() => {
-                self.scenery_near_way(i, b, scenery_reach(&self.cars[i].state))
-            }
-            _ => Vec::new(),
-        }
-    }
-
-    /// Would car `i`, nudged aside, touch nothing at its side on its way back to the middle
-    /// of its lane?
-    fn room_to_go_back(&self, i: usize, world: &CollisionWorld) -> bool {
-        let car = &self.cars[i];
-        let mut near = self.scenery_near_way(i, world, scenery_reach(&car.state));
-        near.extend(self.beside_way(i));
-        let road_z = car.body.position.z;
-        let extent = (car.state.front, car.state.rear, car.half_width);
-        let (shape, poses) = Shape::of(&car.vehicle, extent, road_z);
-        let mut back = car.state.clone();
-        back.nudge_to(0.0, 12.0);
-        first_contact(
-            &car.body,
-            &shape,
-            &poses,
-            &|d| back.way_point(&self.net, d),
-            road_z,
-            back.speed,
-            scenery_reach(&back),
-            &near,
-            false,
-        )
-        .is_none_or(|h| !h.side)
     }
 
     /// The scenery along car `i`'s way within `reach` and beside it by what a body can
@@ -865,44 +787,35 @@ impl TrafficSim {
     }
 
     /// A nudge within the lane that takes car `i` clear of what it would touch at the side
-    /// (`hit`), of the scenery `near`, of the things `beside` its way until it is past `hit`,
-    /// and of everybody it would not touch anyway: (where to, over how many metres), the
-    /// first of the candidates that clears. Only for something solid may it go past the edge of its lane
-    /// towards the oncoming traffic.
-    #[allow(clippy::too_many_arguments)]
+    /// (`hit`) and of everybody else: (where to, over how many metres), the first of the
+    /// candidates that clears.
     fn nudge_round(
         &self,
         i: usize,
         hit: &Hit,
         shape: &Shape,
         poses: &[SectionPose],
-        (near, beside): (&[Obb], &[Obb]),
+        near: &[Obb],
         ts: &TickScene,
-        solid: bool,
     ) -> Option<(f32, f32)> {
         let car = &self.cars[i];
         let st = &car.state;
         let lane = &self.net.lanes[st.lane];
         let junction = !self.net.crossings[st.lane].is_empty() || lane.turn != 0;
-        // away from it: to the left of something touching on the right
-        let sign = if hit.lateral > 0.0 { -1.0f32 } else { 1.0 };
         let mut limit = (0.5 * lane.width - car.half_width).max(0.0);
-        let past_edge = solid || sign != self.net.oncoming_sign();
-        if car.half_width > 1.1 && past_edge {
-            limit += if solid {
-                WIDE_PAST_EDGE
-            } else {
-                WIDE_PAST_EDGE_SOFT
-            };
+        if car.half_width > 1.1 {
+            limit += WIDE_PAST_EDGE;
         }
-        if junction && past_edge {
+        if junction {
             limit = limit.max(JUNCTION_NUDGE);
         }
+        // away from it: to the left of something touching on the right
+        let sign = if hit.lateral > 0.0 { -1.0f32 } else { 1.0 };
         let reach = scenery_reach(st);
         let ramp = (hit.at - 0.5).clamp(3.0, 20.0);
         // the other vehicles' bodies near the way
         let pos = car.vehicle.position.truncate();
-        let mut bodies: Vec<Obb> = ts
+        let bodies: Vec<Obb> = ts
             .feet
             .near(pos, reach as f64 + 15.0)
             .filter(|f| f.car != i)
@@ -916,24 +829,9 @@ impl TrafficSim {
             })
             .collect();
         let road_z = car.body.position.z;
-        let touch = |st: &AiState, distance: f32, things: &[Obb]| {
-            let way = |d: f32| st.way_point(&self.net, d);
-            first_contact(
-                &car.body, shape, poses, &way, road_z, st.speed, distance, things, false,
-            )
-        };
-        // (the car ahead of it in the queue is in its way as it is)
-        let round = reach.min(hit.at + 10.0);
-        while let Some(h) = touch(st, round, &bodies) {
-            bodies.retain(|b| b.center != h.obstacle.center);
-        }
-        let past = hit.at + st.front + st.rear;
         let mut candidates: Vec<f32> = NUDGES.to_vec();
         if junction {
             candidates.push(JUNCTION_NUDGE);
-        }
-        if !solid {
-            candidates.push(WIDE_PAST_EDGE_SOFT);
         }
         for m in candidates.into_iter().filter(|m| *m <= limit + 1e-3) {
             let to = st.nudge_at(st.odometer) + sign * m;
@@ -942,9 +840,23 @@ impl TrafficSim {
             }
             let mut alt = st.clone();
             alt.nudge_to(to, ramp);
-            let clear = touch(&alt, reach, near).is_none()
-                && touch(&alt, reach.min(past), beside).is_none()
-                && touch(&alt, round, &bodies).is_none();
+            let way = |d: f32| alt.way_point(&self.net, d);
+            let clear = first_contact(
+                &car.body, shape, poses, &way, road_z, st.speed, reach, near, false,
+            )
+            .is_none()
+                && first_contact(
+                    &car.body,
+                    shape,
+                    poses,
+                    &way,
+                    road_z,
+                    st.speed,
+                    reach.min(hit.at + 10.0),
+                    &bodies,
+                    false,
+                )
+                .is_none();
             if clear {
                 return Some((to, ramp));
             }

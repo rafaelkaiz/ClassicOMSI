@@ -3,7 +3,11 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
-## Unreleased
+## 1.0.4 (1.0 beta 5)
+
+The fifth beta of ClassicOMSI 1.0: drops run over the windows, the water has waves, the traffic options are sliders
+with OMSI 2's schedule priority and reduced AI list, random cars and pedestrians are spread as each map gives them,
+and several settings OMSI 2 does not have are gone.
 
 ### Changes
 
@@ -26,9 +30,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   almost every drop on the glass sat still before, at any speed.
 - **The driver's window and door are moved by hand, as in OMSI 2**: a click on a control that is dragged no longer runs
   it all the way to its other end; hold the left button and move it, and it stays where it is let go.
-- **The right of way at junctions as in OMSI 2**: a vehicle of the traffic asks for its way through a junction 50 m, or
-  five seconds, before it, and those with a lower priority wait for it; it no longer stops at the line because the road beyond
-  is full, nor lets others in out of courtesy. An ambulance is let through also by those who had asked before it.
 - **Schedule priority, as in OMSI 2**: a new setting, 1 to 4. The AI drives only the timetable lines whose priority in
   the map is not above it; the value is taken over from OMSI 2's options. At 4, the default, every line runs as before.
 - **The traffic options are sliders, as in OMSI 2**: the amount of traffic, the most cars, timetable vehicles and people,
@@ -37,19 +38,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
-- **A timetable bus moves over to its stop past the people waiting there**: the people at the kerb counted as
-  in the bus's way, so a bus that still had to change into the lane of its stop stood in the next lane for
-  minutes (Brunsbütteler Damm, Spandau). A bus now pulls in beside them, as it already did when braking for them.
 - **The AI's buses no longer stand for minutes at their stops, as in OMSI 2**: a bus ahead of its time waited at every
   stop the map gives a time and at the end of its trip, and the street behind it filled up (BeijingCity). It now waits
   only at the stops the timetable sets to wait, and at the last one where its next trip begins there; the setting
   "Timetable buses ahead of time wait only at timed stops" is gone with it.
-- **No bus left standing across two lanes at a red light**: a lane change begun as the vehicle braked for a red
-  light or a queue went on only as it moved, so it stood half in each lane until it drove on. The change is now over
-  where the vehicle stops.
-- **Cars no longer turn round on the spot in a junction**: short paths lying side by side were joined into a ring, and the
-  car that took it stood across the road with a queue behind it (Hamburg, Rathausmarkt). A path now leads on into the
-  one that starts right at its end, as in OMSI 2.
 - **Cars overtaking the player's articulated bus finish the pass**: they planned it for the front section only, came
   back in beside the rear one and stood there (Köln, Frankenstraße). The whole bus counts now, bi-articulated buses and
   trailers too.
@@ -63,17 +55,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   takes as many as that and the hour give, and nobody appears on a crossing.
 - **The AI's buses pull right up to the kerb, as in OMSI 2**: they never left their lane at a stop, so where the stop has
   a bay beside it (the Altstädter Ring at Rathaus Spandau) they stood metres away and the passengers boarded from the road.
-- **The AI's buses get into the lane their route needs, as in OMSI 2**: a bus that had to move over beside a queue waited
-  for a gap nobody left it and held up its own lane (Spandau, Klosterstraße). The cars behind it in that lane now keep
-  behind it and let it in, and it no longer stands behind cars that are in fact behind it.
-- **Emergency vehicles as in OMSI 2**: nobody pulls over for one and no junction is kept for it any more, which held up whole
-  streets when it stood in a queue (Spandau). The cars ahead of it hurry on instead, over red lights and the speed limit;
-  at junctions the rest of the traffic lets them all go first. They still stop for people and for whoever is in their way.
 - **OMSI 2's reduced AI list**: the option was ignored. With "Reduced AI list" on, a map's `ailists_#low.cfg` is used
   where it has one; the setting is taken over from OMSI 2's options.
-- **No car waits for the one standing behind it**: at a junction a car gave way to another whose rear was still on a path it
-  crosses, although that one stood behind it and waited for it, so both stood for good with the street behind them
-  (Spandau, Breite Straße).
 - **Traffic no longer stands for good at a footpath**: a car waited for a pedestrian who waited for the car, and the queue
   behind it never moved. Somebody on foot now crosses in front of a vehicle that stands short of the crossing, and one
   still waiting to cross does not hold the traffic, as in OMSI 2. Nor do they walk on the spot for good behind a vehicle
@@ -87,9 +70,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   how many roads are near; each path now carries what its `[rule] trafficdensity` and the hour give it, so big cities
   are much busier in the rush hour and country lanes stay quiet. OMSI 2's limit of random cars is there as
   "Maximum cars" and is taken over from its options; it was ignored.
-- **The traffic steers clear of traffic islands and thin posts**: cars drove over the islands of London and through posts
-  that are not solid; they now move over within their lane where there is room, and never stop for them. The traffic sees
-  the scenery without a bus of the player's as well.
 - **The questions on the map camera speak the player's language**: "Take control of this bus?", "Move the vehicle here?"
   and the view editor were shown in English in every language, although their translations were there.
 - **The video memory warning is written once**: with more video memory set than the graphics card holds, the game

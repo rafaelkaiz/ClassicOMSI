@@ -165,6 +165,54 @@ fn four_cars_at_a_junction_without_priorities_all_get_through() {
     }
 }
 
+#[test]
+fn a_car_does_not_drive_into_a_junction_it_cannot_leave() {
+    // a queue crawls along the road beyond the junction with no room for another car:
+    // the car coming up stops at the junction's line, not in its middle
+    let f = Fixture::new();
+    let mut t = traffic(&f, crossroads(14.0));
+    // (the road out ends in 14 m: the queue on it stands at its end)
+    let lane_out = 8;
+    let front = add_car(&mut t, &f, lane_out, 10.0, 0x77, Some(0.0));
+    let second = add_car(&mut t, &f, lane_out, 3.0, 0x78, Some(0.0));
+    // the car that comes up from the south
+    let me = add_car(&mut t, &f, 0, 90.0, 0x79, Some(8.0));
+    for _ in 0..(30.0 / 0.05) as usize {
+        // the two ahead stay where they are (a queue that does not move on)
+        for c in t
+            .cars
+            .iter_mut()
+            .filter(|c| c.id == front || c.id == second)
+        {
+            c.state.speed = 0.0;
+            c.state.max_speed_kmh = 0.0;
+        }
+        t.tick(0.05, None);
+    }
+    let c = t.cars.iter().find(|c| c.id == me).expect("still there");
+    assert!(
+        c.state.lane == 0,
+        "the car drove into the junction (lane {} s {:.1})",
+        c.state.lane,
+        c.state.s
+    );
+    assert!(
+        c.state.speed < 0.1,
+        "it stands at the line ({:.1} m/s)",
+        c.state.speed
+    );
+}
+
+#[test]
+fn the_exit_counts_a_crawling_queue_where_it_will_stop() {
+    let way = [(10, -20.0), (20, 5.0), (21, 15.0)];
+    // the last car of the queue 4 m beyond the exit's start, crawling at 1.8 m/s (it will
+    // be 0.8 m further on when it has stopped): no room for 7 m
+    assert!(queued_exit_vehicle(&way, (20, 5.0), 7.0, [(20, 4.0, 1.8)]).is_some());
+    // driving off at 8 m/s: room
+    assert!(queued_exit_vehicle(&way, (20, 5.0), 7.0, [(20, 4.0, 8.0)]).is_none());
+}
+
 /// A main road west to east (lane 0 in, the junction's path 1, lane 2 out) and a side road
 /// from the south (lane 3) whose path through the junction (4) crosses it, `[rule]`
 /// priorities as the stock maps set them.
@@ -240,10 +288,19 @@ fn side_road_crossing(v: f32, spacing: f32, secs: f32) -> Option<f32> {
 }
 
 #[test]
-fn a_side_road_car_waits_for_fifty_free_metres() {
-    // a car every 90 m leaves them, one every 40 m never does
-    assert!(side_road_crossing(8.0, 90.0, 60.0).is_some());
-    assert!(side_road_crossing(8.0, 40.0, 60.0).is_none());
+fn a_side_road_car_gets_into_a_main_road_that_never_leaves_a_gap() {
+    // a queue rolling past at 3 or 5 m/s, a car every 9 m: never a gap any driver takes.
+    // After its long wait the queue's drivers let the side road's car in (`lets_in`; it
+    // used to stand there for good)
+    for v in [3.0, 5.0] {
+        let at = side_road_crossing(v, 9.0, 150.0);
+        assert!(
+            at.is_some_and(|t| t < COURTESY_WAIT + 40.0),
+            "queue at {v} m/s: across after {at:?} s"
+        );
+    }
+    // a queue that crawls (1-1.5 m/s) leaves room enough between its cars
+    assert!(side_road_crossing(1.5, 7.5, 150.0).is_some_and(|t| t < 40.0));
 }
 
 #[test]
@@ -453,7 +510,7 @@ fn cars_still_cross_a_finite_exit_when_its_short_return_is_not_chosen() {
     let finite = street(a.end(), 10.0, 20.0);
     let short = street(finite.end(), 10.0, 0.47);
     let next = street(short.end(), 10.0, 1.0);
-    let exit = street(next.end(), 10.0, 700.0);
+    let exit = street(next.end(), 10.0, 280.0);
     let long = street(a.end(), 350.0, 700.0);
     let lanes = vec![a, finite, short, next, exit, long];
     let mut crossed = [0; 2];

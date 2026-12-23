@@ -122,10 +122,13 @@ pub struct AiState {
     /// progress as `lateral_ramp`, (from, to, odometer at its start, its length in m). It
     /// bends only the way the body steers along, not the lateral place the planners see.
     pub nudge_ramp: (f32, f32, f32, f32),
-    /// An emergency vehicle on an active drive (`ai_traffic::emergency`).
+    /// An emergency vehicle on an active drive (`ai_traffic::emergency`): it may go over the
+    /// limit (`EMERGENCY_LIMIT_FACTOR`, at most `EMERGENCY_LIMIT_PLUS` km/h more), within its
+    /// own top speed.
     pub priority_drive: bool,
-    /// Such a vehicle, or one it urges on: no speed limit but its own and the bends'.
-    pub over_limit: bool,
+    /// At most this speed for now (m/s): rolling aside at walking pace for an emergency
+    /// vehicle, or one crossing against a red light on the junction kept for it.
+    pub speed_cap: Option<f32>,
     /// A rail vehicle's traction as power over mass (W/kg): its acceleration falls with speed as
     /// `P / (m v)` once the starting effort is no longer what limits it. None for a road vehicle.
     pub rail_power: Option<f32>,
@@ -141,6 +144,11 @@ pub struct BendCache {
     next: f32,
     samples: std::collections::VecDeque<(f32, Option<f32>)>,
 }
+
+/// An emergency vehicle on an active drive takes the speed limit times this ...
+pub const EMERGENCY_LIMIT_FACTOR: f32 = 1.5;
+/// ... but at most this many km/h over it.
+pub const EMERGENCY_LIMIT_PLUS: f32 = 30.0;
 
 /// How the body stood after the last step, seen from the planner's way: how far the planner
 /// is ahead of the body's own place on that way (m, negative behind it), how fast the body
@@ -431,7 +439,7 @@ impl AiState {
             body: BodyLink::default(),
             nudge_ramp: (0.0, 0.0, 0.0, 1.0),
             priority_drive: false,
-            over_limit: false,
+            speed_cap: None,
             rail_power: None,
             bend: BendCache::default(),
         }
@@ -611,37 +619,28 @@ impl AiState {
         best.0
     }
 
-    /// The lanes of the route from entry `k` on, after `lane`, less the ones beside the lane
-    /// before them: a step onto such a lane is a lane change, not the way on.
-    fn route_plan(&self, net: &Network, mut lane: usize, k: usize) -> Vec<usize> {
-        let mut plan = Vec::new();
-        for &next in self.route.iter().skip(k) {
-            if plan.len() > PLAN_LANES {
-                break;
-            }
-            if !net.parallel(lane, next) {
-                plan.push(next);
-            }
-            lane = next;
-        }
-        plan
-    }
-
-    /// Does the route go on beside the way this lane leads into, though the car never got over
-    /// to the lane it leaves from?
-    pub fn route_goes_on_beside(&self, net: &Network) -> bool {
-        self.planned_next.is_some_and(|next| {
-            !self.route.is_empty() && beside_successor(net, self.lane, next).is_some()
-        })
-    }
-
     /// Decide the way on: the lane after the current one and enough lanes after it to
     /// cover `PLAN_AHEAD` metres (a timetable route simply is that plan).
     pub fn plan_next(&mut self, net: &Network) {
         if !self.route.is_empty() {
-            let plan = self.route_plan(net, self.lane, self.route_index + 1);
-            self.planned_next = plan.first().copied();
-            self.ahead = plan.into_iter().skip(1).collect();
+            // a route step onto a lane beside this one is a lane change, not the way on
+            let mut k = self.route_index + 1;
+            if self
+                .route
+                .get(k)
+                .map(|&b| net.parallel(self.lane, b))
+                .unwrap_or(false)
+            {
+                k += 1;
+            }
+            self.planned_next = self.route.get(k).copied();
+            self.ahead = self
+                .route
+                .iter()
+                .skip(k + 1)
+                .take(PLAN_LANES)
+                .copied()
+                .collect();
             return;
         }
         if self.planned_next.is_none() {
@@ -715,7 +714,13 @@ impl AiState {
         if self.route.is_empty() {
             self.extend_plan(net, to, rest, &mut plan);
         } else {
-            plan = self.route_plan(net, to, self.route_index + 2);
+            plan.extend(
+                self.route
+                    .iter()
+                    .skip(self.route_index + 2)
+                    .take(PLAN_LANES)
+                    .copied(),
+            );
         }
         self.change_plan = plan;
     }
@@ -876,12 +881,12 @@ impl AiState {
     }
 
     fn bend_reach(&self) -> f32 {
-        let most = if self.over_limit { 340.0 } else { 130.0 };
-        (self.speed * self.speed / (2.0 * BEND_DECEL) + 12.0).min(most)
+        (self.speed * self.speed / (2.0 * BEND_DECEL) + 12.0).min(130.0)
     }
 
     fn bend_lat(&self) -> f32 {
-        self.lat_accel
+        // (an emergency vehicle on its drive takes the bends harder)
+        self.lat_accel * if self.priority_drive { 1.5 } else { 1.0 }
     }
 
     fn bend_at(net: &Network, q: &LaneSeq, s: f32, d: f32, lat: f32) -> Option<f32> {
@@ -1081,14 +1086,20 @@ impl AiState {
         // a rail vehicle's pull falls with speed at constant power (and its adhesion with it)
         let a = power_limited(a, self.rail_power, v);
         let limit = |l: &Lane| {
-            let wanted = if self.over_limit {
-                f32::MAX
+            // (the bonus is the driver's whole margin: his own liking for speed on top of it
+            // would take him past it)
+            let wanted = if self.priority_drive {
+                (l.speed_limit_kmh * EMERGENCY_LIMIT_FACTOR)
+                    .min(l.speed_limit_kmh + EMERGENCY_LIMIT_PLUS)
             } else {
                 l.speed_limit_kmh * self.desire
             };
             wanted.min(self.max_speed_kmh).max(3.0) / 3.6
         };
         let mut v0 = limit(lane);
+        if let Some(cap) = self.speed_cap {
+            v0 = v0.min(cap.max(0.3));
+        }
         // a lower limit on the lanes ahead (a junction's turning lanes, a 30 zone) is
         // reached at that speed, slowing gently (1.2 m/s²) from where it has to: taken only
         // on entering the lane, the new limit threw the model into a -3 m/s² stop at every
@@ -1247,7 +1258,6 @@ impl AiState {
     /// distance from the car's origin). False at a dead end.
     pub fn drive(&mut self, net: &Network, dt: f32, lead: Option<Lead>, stop: Option<f32>) -> bool {
         self.change_cooldown = (self.change_cooldown - dt).max(0.0);
-        crate::ai_traffic::lateral::end_change_within(self, stop, lead);
         self.signal_time = (self.signal_time - dt).max(0.0);
         if self.signal_time <= 0.0 {
             self.signal = 0;
@@ -1421,16 +1431,11 @@ impl AiState {
                     Some(self.ahead.remove(0))
                 };
             } else {
-                // the plan may have stepped over lane-change entries of the route
+                // the plan may have stepped over a lane-change entry of the route
                 let from = self.route_index + 1;
-                self.route_index = (from..(from + 6).min(self.route.len()))
+                self.route_index = (from..(from + 3).min(self.route.len()))
                     .find(|&k| self.route[k] == next)
                     .unwrap_or(from);
-                // (its offset counts from the route's lane behind it as well, or the rear axle
-                // followed a way as far out on the other side)
-                if side_step.is_some() && self.route_index > from {
-                    self.prev_lane = Some(self.route[self.route_index - 1]);
-                }
             }
             self.plan_next(net);
         }
@@ -1452,7 +1457,7 @@ fn beside_successor(net: &Network, lane: usize, next: usize) -> Option<f32> {
     let right = DVec3::new(h.cos() as f64, -h.sin() as f64, 0.0);
     from.next.iter().map(|&n| &net.lanes[n]).find(|n| {
         let d = (to.start() - n.start()).truncate().length();
-        d < 8.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
+        d < 5.0 && crate::traffic::wrap_deg(n.start_heading() - to.start_heading()).abs() < 20.0
     })?;
     Some((from.end() - to.start()).dot(right) as f32)
 }

@@ -11,8 +11,9 @@
 //! The order, most urgent first: what is under way goes on (a lane change runs its course,
 //! a pass round something standing is finished or given up, a parking or a pull-out out of
 //! a space goes on); a timetable bus's place at its stop is its service's
-//! (`bus_service`); the change the car's way requires; a bus queueing for its own stop
-//! stays where it is; a change of the driver's own choosing;
+//! (`bus_service`); making way for an emergency vehicle (`emergency::emergency_way`); the
+//! change the car's way requires; an emergency vehicle's corridor (`emergency_corridor`); a
+//! bus queueing for its own stop stays where it is; a change of the driver's own choosing;
 //! going round something that stands in the way; and else the middle of the lane, or a
 //! swerve round a car at the kerb.
 
@@ -134,6 +135,8 @@ pub struct SideScene {
 pub struct SideOut {
     pub merge_wait: Option<f32>,
     pub park: Option<f32>,
+    /// Where it waits, moved aside for an emergency vehicle.
+    pub make_way: Option<f32>,
 }
 
 impl TrafficSim {
@@ -198,6 +201,16 @@ impl TrafficSim {
         } else {
             ""
         };
+        let settled = why.is_empty();
+        // (the way of an emergency vehicle comes before anything the car wants itself)
+        if settled {
+            if let Some(stop) = self.emergency_way(i, ts, sc) {
+                why = "emergency";
+                out.make_way = stop;
+            }
+        } else {
+            self.cars[i].make_way = None;
+        }
         // the change the car's way requires
         let required = if why.is_empty() {
             self.required_change(i)
@@ -216,7 +229,9 @@ impl TrafficSim {
             None => self.cars[i].sideways.signalled = 0.0,
         }
         if why.is_empty() {
-            if self.queues_for_own_stop(i, sc.lead, sc.obstacle_len) {
+            if self.emergency_corridor(i, ts) {
+                why = "corridor";
+            } else if self.queues_for_own_stop(i, sc.lead, sc.obstacle_len) {
                 why = "own_stop";
             } else if self.discretionary_change(i, ts) {
                 why = "choice";
@@ -247,7 +262,11 @@ impl TrafficSim {
                 }
             }
         }
-        self.set_in_lane(i, sc.kerb_swerve, ts.debug);
+        // (aside for an emergency vehicle, or in its corridor, the place across the lane is
+        // that move's)
+        if why != "emergency" && why != "corridor" {
+            self.set_in_lane(i, sc.kerb_swerve, ts.debug);
+        }
         self.cars[i].sideways.why = if why.is_empty() { "lane" } else { why };
         out
     }
@@ -517,17 +536,6 @@ impl TrafficSim {
                 self.claim_free(to, s_to, id, true),
                 near
             );
-        }
-        // (with its nose over the end of the lane already it is too late for the move: it
-        // keeps the car beside it from driving off, and that car keeps it from moving over.
-        // It drives on and gets onto its way in the junction)
-        let st = &self.cars[i].state;
-        if r.need == Need::Route
-            && self.cars[i].sideways.signalled > LATE_CHANGE_AFTER
-            && self.net.lanes[st.lane].length() - st.s < st.front
-            && st.route_goes_on_beside(&self.net)
-        {
-            return None;
         }
         Some(wait.max(0.0))
     }
@@ -895,28 +903,3 @@ impl TrafficSim {
         car.state.lateral_target = target;
     }
 }
-
-/// Bring the lane change under way to its end before where the car is going to stop (`stop`,
-/// the distance to the point its front stops at, or a standing `lead`): it is not left
-/// standing across two lanes.
-pub fn end_change_within(st: &mut AiState, stop: Option<f32>, lead: Option<Lead>) {
-    let room = stop
-        .map(|x| x - st.front - 1.0)
-        .into_iter()
-        .chain(
-            lead.filter(|l| l.speed < 0.5)
-                .map(|l| l.gap - st.min_gap - 1.0),
-        )
-        .fold(f32::MAX, f32::min);
-    if let Some(c) = st.change.as_mut()
-        && c.wait <= 0.0
-        && !c.bypass
-        && c.t < 1.0
-        && (1.0 - c.t) * c.length > room
-    {
-        c.length = (room.max(0.0) / (1.0 - c.t)).max(MIN_CHANGE_LENGTH);
-    }
-}
-
-/// The shortest lane change (m).
-const MIN_CHANGE_LENGTH: f32 = 6.0;

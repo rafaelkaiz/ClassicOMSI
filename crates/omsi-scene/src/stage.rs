@@ -647,7 +647,6 @@ impl World {
             omsi_splines: Vec::new(),
             street_points: Vec::new(),
             sound_lines: Vec::new(),
-            islands: Vec::new(),
             objects: Vec::new(),
             anchors: Vec::new(),
             counts: LoadStats::default(),
@@ -809,9 +808,6 @@ impl World {
                 }
             }
             let mesh = build_spline_mesh(&st.def, &curve, s.mirror, origin);
-            out.islands.extend(super::islands::island_boxes(
-                &st.def, &curve, s.mirror, s.id,
-            ));
             // OMSI_CHECK_SPIKES: a face standing taller than the profile, the gradient and
             // the cant allow (a spike out of the road)
             if omsi_cfg::flags::OMSI_CHECK_SPIKES.is_set() && !mesh.is_empty() {

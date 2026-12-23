@@ -246,9 +246,6 @@ pub struct TrafficSim {
     pub viewer: Option<Viewer>,
     /// Buildings that hide what is behind them (the player's collision world).
     pub occluders: Option<Arc<crate::collision::CollisionWorld>>,
-    /// What a car steers clear of where its lane has room, and never stops for: traffic
-    /// islands and posts that are not solid.
-    pub beside: Option<Arc<crate::collision::CollisionWorld>>,
     /// Pedestrians on the footpaths: (lane, distance along it, still waiting to cross), for giving way at crossings
     /// and for the pedestrian lights' request buttons.
     pub walkers: Vec<(usize, f32, bool)>,
@@ -288,7 +285,8 @@ pub struct TrafficSim {
     /// variables come over the network): emergency vehicles like the player's (by session id,
     /// set before each `tick`).
     pub other_priority: hashbrown::HashSet<u32>,
-    /// Emergency vehicles on an active drive and the vehicles they urge on (`emergency`).
+    /// Emergency vehicles on an active drive, the cars making way for them and the junctions
+    /// kept for them (`emergency`).
     pub emergency: emergency::Emergency,
     /// The player's indicators (0 off, 1 left, 2 right, 3 hazard; `lan::indicator`), set
     /// before each `tick`.
