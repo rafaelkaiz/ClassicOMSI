@@ -5,6 +5,7 @@
 use super::*;
 use crate::scene::World;
 use omsi_sim::ai_traffic::omsi_run::OmsiStart;
+use omsi_sim::ai_traffic::omsi_sched::{BusWanted, SchedStart};
 use omsi_sim::omsi_traffic;
 
 impl Traffic {
@@ -35,6 +36,48 @@ impl Traffic {
         });
     }
 
+    /// The map's timetable is driven by Omsi.exe's traffic: given to it once, with the
+    /// depots of the AI lists and the stops as the map places them.
+    pub fn start_omsi_schedule(
+        &mut self,
+        world: &World,
+        sched: &omsi_sim::timetable_run::ScheduleSim,
+    ) {
+        if !self.sim.omsi_wants_schedule() || self.no_timetable_buses {
+            return;
+        }
+        let data = world.data();
+        let stations = sched
+            .data
+            .bus_stops
+            .iter()
+            .map(|b| {
+                let place = data.objects.get(&b.object_id);
+                omsi_traffic::Station {
+                    id_code: b.object_id as u32,
+                    pos: place.map_or(glam::DVec3::splat(1e9), |p| p.0),
+                    heading: place.map_or(0.0, |p| p.1[0].to_radians()),
+                    anschmiegdist: Some(data.stop_length(b.object_id)),
+                    side: data.stop_side(b.object_id) as i8,
+                }
+            })
+            .collect();
+        let mut depots: Vec<_> = sched
+            .depot_groups()
+            .map(|(name, vehicles)| (name.clone(), vehicles.clone()))
+            .collect();
+        depots.sort_by(|a, b| a.0.cmp(&b.0));
+        self.sim.start_omsi_schedule(SchedStart {
+            data: &sched.data,
+            tiles: omsi_sim::timetable_run::TimetableWorld::raw_tiles(&*data),
+            depots,
+            car_use: sched.car_use(),
+            stations,
+            priority: crate::settings::Settings::load().ai_priority_scheduled,
+            date: omsi_sim::timetable_run::TimetableWorld::date(&*data),
+        });
+    }
+
     /// Without Omsi.exe's traffic nobody takes what the tiles bring for it.
     pub fn drop_omsi_tiles(&self, world: &World) {
         if self.sim.omsi.is_none() {
@@ -50,17 +93,28 @@ impl Traffic {
             None => return,
         };
         for (id, model) in wanted {
-            let Some((ty, _, kind, _)) = self.sim.types.get(model).cloned() else {
-                continue;
+            let seed = id.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            let (mut vehicle, scheme, trailers, ty) = match self.sim.omsi_bus_wanted(id) {
+                Some(bus) => {
+                    let (setup, scheme) = depot_bus(&bus, seed);
+                    let (v, s, t) = self.fresh_vehicle(
+                        world,
+                        LaneKind::Street,
+                        &bus.ty,
+                        seed,
+                        Some(scheme),
+                        Some(&setup),
+                    );
+                    (v, s, t, bus.ty)
+                }
+                None => {
+                    let Some((ty, _, kind, _)) = self.sim.types.get(model).cloned() else {
+                        continue;
+                    };
+                    let (v, s, t) = self.fresh_vehicle(world, kind, &ty, seed, None, None);
+                    (v, s, t, ty)
+                }
             };
-            let (mut vehicle, scheme, trailers) = self.fresh_vehicle(
-                world,
-                kind,
-                &ty,
-                id.wrapping_mul(0x9e37_79b9_7f4a_7c15),
-                None,
-                None,
-            );
             vehicle.ground = None;
             vehicle.contact = None;
             self.sim.push_outside_car(id, vehicle, None);
@@ -73,4 +127,43 @@ impl Traffic {
             });
         }
     }
+}
+
+/// A depot bus as Omsi.exe makes it (0x70a174): the fleet number of its line of the AI
+/// lists, that line's plate or the one the bus gives the number, and the repaint the line
+/// names; a bus without a number draws a repaint.
+fn depot_bus(bus: &BusWanted, seed: u64) -> (BusSetup, Option<usize>) {
+    let ty = &bus.ty;
+    let number = bus.entry.as_ref().map(|e| {
+        let plate = if !e.registration.trim().is_empty() {
+            e.registration.clone()
+        } else if ty.def.registration_mode != 1 {
+            ty.def.plate_of_number(&e.number)
+        } else {
+            String::new()
+        };
+        (e.number.clone(), plate)
+    });
+    let scheme = if ty.paint_schemes.is_empty() {
+        None
+    } else if let Some(e) = &bus.entry {
+        ty.paint_schemes
+            .iter()
+            .position(|s| s.name.trim_end() == e.paint.trim_end())
+            .or_else(|| (ty.def.default_paint.trim() == "<nouse>").then_some(0))
+    } else {
+        Some(((seed >> 42) % ty.paint_schemes.len() as u64) as usize)
+    };
+    let setup = BusSetup {
+        route: Vec::new(),
+        stops: Vec::new(),
+        number,
+        hof: bus.hof.clone(),
+        timetable: crate::bus_service::AiTimetable {
+            line: bus.line.clone(),
+            terminus: bus.terminus.clone(),
+            stops: Vec::new(),
+        },
+    };
+    (setup, scheme)
 }

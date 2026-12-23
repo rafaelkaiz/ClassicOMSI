@@ -123,6 +123,7 @@ impl Schedule {
         window: f64,
     ) -> Option<bool> {
         if traffic.placed_from_outside() {
+            traffic.start_omsi_schedule(world, &self.sim);
             return None;
         }
         for id in self.sim.begin_tick(day_time) {

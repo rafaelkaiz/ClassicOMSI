@@ -183,6 +183,15 @@ pub struct Bus {
     pub lay_out: bool,
 }
 
+/// §5.6 the lateral target at a stop, from the middle of the vehicle's path: the stop's
+/// `x_path` is how far the stop's line lies to the kerb side of that middle (the files give
+/// it without a sign), the body's middle stands `inward` short of it; on the other side
+/// for left-hand traffic and for a path driven against.
+pub fn stop_target(x_path: f32, inward: f32, mirrored: bool) -> f32 {
+    let x = x_path.abs() - inward;
+    if mirrored { -x } else { x }
+}
+
 /// Whether a body drives `path` against its direction when `next` comes after it (§5.4
 /// step 4).
 pub fn driven_against(net: &Network, path: PathId, next: Option<PathId>) -> bool {
@@ -670,7 +679,8 @@ impl Bus {
             if !rail {
                 let inward = v.params.stop_inset - 0.3;
                 let mirrored = net.lht != v.info.reverse;
-                let x = stop.x_path + if mirrored { inward } else { -inward };
+                let lane = net.path(v.info.path).map_or(0.0, |s| s.offset_x);
+                let x = lane + stop_target(stop.x_path, inward, mirrored);
                 v.approach_x = Some(x);
                 v.info.blinker = 3;
                 lateral_ok = (v.info.path_pos.x - x).abs() < ARRIVED_LATERAL;

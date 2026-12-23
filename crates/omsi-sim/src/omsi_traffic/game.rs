@@ -10,6 +10,7 @@ use omsi_scenery::{SceneryObject, Spline};
 
 use super::ailist::{AiGroup, AiList, AiType};
 use super::bodies::UserVehicle;
+use super::bus::{Bus, NoPassengers, ScriptVars, VehicleScript};
 use super::density::{DayKind, Settings, VehGroup};
 use super::drive::{Env, Vehicle, player_look};
 use super::lights::{LampLink, LampVars, LightProgram, Lights};
@@ -18,8 +19,10 @@ use super::network::{
 };
 use super::path::{PathId, TYP_ROAD};
 use super::place::{ActorId, Driver, PathInfo, Pose};
+use super::schedule::{SchedFrame, Schedule};
 use super::spawn::{Frame, MainBody, Traffic};
 use super::speed::{kurven_a_max_driving, max_speed, planned};
+use super::timetable::Today;
 use super::vehicle::{DelphiRandom, VehicleParams};
 
 /// The edge of a map tile (m).
@@ -320,6 +323,11 @@ pub struct Game {
     pub centre: Option<DVec3>,
     pub player: Option<PathInfo>,
     known: hashbrown::HashSet<ActorId>,
+    /// The timetable vehicles (part 5), once the map's timetable was given.
+    pub schedule: Option<Schedule>,
+    /// The day the clock is on, for the timetable.
+    pub today: Option<Today>,
+    buses_known: hashbrown::HashSet<ActorId>,
     closed_before: HashMap<PathId, u8>,
 }
 
@@ -350,6 +358,9 @@ impl Game {
             centre: None,
             player: None,
             known: Default::default(),
+            schedule: None,
+            today: None,
+            buses_known: Default::default(),
         }
     }
 
@@ -407,6 +418,9 @@ impl Game {
             return;
         }
         self.traffic.tile_unloading(&mut self.net, tile);
+        if let Some(s) = self.schedule.as_mut() {
+            s.tile_unloading(&mut self.net, tile);
+        }
         self.net.unload_tile(tile);
         self.lights.clear_tile(tile);
         self.lamps.remove(&tile);
@@ -421,6 +435,9 @@ impl Game {
         }
         self.net.post_calc();
         self.traffic.network_changed(&self.net);
+        if let Some(s) = self.schedule.as_mut() {
+            s.network_changed(&self.net);
+        }
         self.tied = 0;
         for (parent, first) in self.lamps.values().flatten() {
             let Some(&tile) = self.object_tile.get(parent) else {
@@ -465,11 +482,27 @@ impl Game {
     }
 
     pub fn vehicle(&self, id: ActorId) -> Option<&Vehicle> {
-        self.traffic.vehicles.iter().find(|v| v.info.id == id)
+        let random = self.traffic.vehicles.iter().find(|v| v.info.id == id);
+        random.or_else(|| self.bus(id).map(|b| &b.veh))
     }
 
     pub fn vehicle_mut(&mut self, id: ActorId) -> Option<&mut Vehicle> {
-        self.traffic.vehicles.iter_mut().find(|v| v.info.id == id)
+        let random = self.traffic.vehicles.iter_mut().find(|v| v.info.id == id);
+        let buses = self.schedule.as_mut().map(|s| &mut s.buses);
+        random.or_else(|| {
+            let bus = buses?.iter_mut().find(|b| b.id() == id)?;
+            Some(&mut bus.veh)
+        })
+    }
+
+    /// The timetable vehicle `id`.
+    pub fn bus(&self, id: ActorId) -> Option<&Bus> {
+        self.schedule.as_ref()?.buses.iter().find(|b| b.id() == id)
+    }
+
+    pub fn bus_mut(&mut self, id: ActorId) -> Option<&mut Bus> {
+        let buses = &mut self.schedule.as_mut()?.buses;
+        buses.iter_mut().find(|b| b.id() == id)
     }
 
     /// One frame, not in pause: the lights' clocks, the player's place and look ahead, the
@@ -539,9 +572,51 @@ impl Game {
         let net = &mut self.net;
         let loaded: Vec<bool> = net.tiles.iter().map(|t| t.loaded).collect();
         let drawn = |tile: u32| loaded.get(tile as usize).copied().unwrap_or(false);
+        let own = main.len();
+        if let (Some(s), Some(today)) = (self.schedule.as_mut(), self.today) {
+            net.clear_occupancy();
+            let mut others = main.clone();
+            for m in others.iter_mut() {
+                net.add_occupancy(&mut m.info);
+            }
+            for v in self.traffic.vehicles.iter_mut() {
+                if v.lost.is_none() {
+                    net.add_occupancy(&mut v.info);
+                    others.push(MainBody {
+                        info: v.info.clone(),
+                        visible: v.visible,
+                    });
+                }
+            }
+            s.occupy(net);
+            let sf = SchedFrame {
+                today,
+                now: tick.now,
+                dt: tick.dt,
+                frame: self.frame,
+                mue: tick.mue,
+                users: &users,
+            };
+            s.frame(
+                net,
+                &mut self.traffic.dens,
+                &mut self.rng,
+                &self.traffic.ailist,
+                &self.traffic.near,
+                &others,
+                &sf,
+                &NoPassengers,
+                &mut GameDoors,
+                &drawn,
+            );
+            main.extend(s.main_bodies());
+        }
         let gone = self
             .traffic
             .frame(net, &mut self.rng, &mut main, &f, &drawn);
+        if let Some(s) = self.schedule.as_mut() {
+            s.take_back(&main[own..]);
+        }
         self.lights.refresh_blockings(&mut self.net, self.frame);
         let gone: Vec<ActorId> = gone
             .into_iter()
@@ -553,6 +628,17 @@ impl Game {
                 made.push(v.info.id);
             }
         }
+        let mut gone = gone;
+        let on_road: hashbrown::HashSet<ActorId> = self
+            .schedule
+            .iter()
+            .flat_map(|s| &s.buses)
+            .filter(|b| b.has_path())
+            .map(Bus::id)
+            .collect();
+        gone.extend(self.buses_known.difference(&on_road).copied());
+        made.extend(on_road.difference(&self.buses_known).copied());
+        self.buses_known = on_road;
         FrameChanges { made, gone }
     }
 
@@ -874,4 +960,12 @@ pub fn locate(net: &Network, centre: (i32, i32), pos: DVec3, heading_deg: f64) -
         }
     }
     best.map(|b| b.1)
+}
+
+/// The doors of a timetable vehicle are the game's script's: it answers the request to
+/// close them by storing 0 (§5.7), which the game carries back with `Game::bus_mut`.
+struct GameDoors;
+
+impl VehicleScript for GameDoors {
+    fn run(&mut self, _vars: ScriptVars<'_>, _dt: f32) {}
 }

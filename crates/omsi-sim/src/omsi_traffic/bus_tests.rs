@@ -1244,3 +1244,10 @@ fn after_tiles_change_the_vehicles_follow_the_tracks_as_looked_up_again() {
         (2, pid(4), NO_PATH)
     );
 }
+
+#[test]
+fn the_stop_target_is_on_the_kerb_side_of_the_lane_whichever_way_it_is_driven() {
+    assert!((super::bus::stop_target(2.05, 0.95, false) - 1.1).abs() < 1e-5);
+    assert!((super::bus::stop_target(2.05, 0.95, true) + 1.1).abs() < 1e-5);
+    assert!((super::bus::stop_target(-2.05, 0.95, true) + 1.1).abs() < 1e-5);
+}

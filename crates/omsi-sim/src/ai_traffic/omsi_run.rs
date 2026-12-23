@@ -41,6 +41,12 @@ pub struct OmsiRun {
     /// The vehicles made that have no car yet: id and model (its place in
     /// `TrafficSim::types`), oldest first.
     pub wanted: Vec<(u64, usize)>,
+    /// Where the depot vehicles start in the AI list, and their files in that order.
+    pub sched_base: usize,
+    pub sched_types: Vec<super::omsi_sched::SchedType>,
+    /// The day number the timetable started on and the time of day then; when it was given.
+    pub(super) sched_day: Option<(i32, f64)>,
+    pub(super) sched_since: f32,
     odometer: HashMap<u64, f32>,
     /// The crossing object of each light program of `TrafficSim::lights`, by its number.
     objects: Vec<i64>,
@@ -59,6 +65,10 @@ impl OmsiRun {
             game,
             inbox,
             wanted: Vec::new(),
+            sched_base: 0,
+            sched_types: Vec::new(),
+            sched_day: None,
+            sched_since: 0.0,
             odometer: HashMap::new(),
             objects: Vec::new(),
             report_in: 0.0,
@@ -223,6 +233,7 @@ impl TrafficSim {
             day: day_kind(self.weekday, self.holidays.0),
             mue: path_grip(self.ground_weather),
         };
+        run.timetable_clock(self.time, self.day_time, self.weekday, self.holidays);
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
@@ -342,6 +353,61 @@ impl TrafficSim {
             if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
                 log::debug!("omsi traffic: {}", run.game.loose_ends());
             }
+            if let Some(s) = run.game.schedule.as_ref() {
+                let on_road: Vec<&crate::omsi_traffic::Bus> =
+                    s.buses.iter().filter(|b| b.has_path()).collect();
+                let list: Vec<String> = s
+                    .buses
+                    .iter()
+                    .take(16)
+                    .map(|b| {
+                        format!(
+                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?}, tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0}",
+                            b.linie,
+                            b.terminus,
+                            b.next_busstop,
+                            b.next_busstop_dist,
+                            b.veh.info.veloc * 3.6,
+                            b.veh.mode,
+                            b.at_station,
+                            b.time_to_depart,
+                            b.veh.lost,
+                            b.veh.info.path.tile,
+                            b.veh.info.path.path,
+                            b.veh.info.path_pos.z,
+                            b.veh.freedist,
+                            b.veh.kolltype,
+                            b.veh.held_by.0,
+                            b.veh.held_by.1,
+                            b.holds,
+                            b.veh.track.as_ref().map(|t| t.entry),
+                            b.veh.track.as_ref().map(|t| t.entries.len()),
+                            b.stnlink,
+                            b.info_valid,
+                            b.veh.info.path_pos.x,
+                            b.veh.approach_x,
+                            b.veh.info.reverse,
+                            run.game.net.path(b.veh.info.path).map_or(0.0, |p| p.width),
+                            run.game.net.path(b.veh.info.path).map_or(0.0, |p| p.offset_x),
+                            run.game.net.path(b.veh.info.path).map_or(9, |p| p.reverse),
+                            s.tt.trips.get(b.trip).and_then(|t| t.busstops.get(b.next_busstop)).map(|t| t.x_path),
+                            b.id().0 - 0x4000_0000,
+                            b.veh.pose.pos.x,
+                            b.veh.pose.pos.y,
+                            b.veh.pose.pos.z,
+                            b.veh.pose.heading.to_degrees()
+                        )
+                    })
+                    .collect();
+                log::debug!(
+                    "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop; {}",
+                    self.time,
+                    s.buses.len(),
+                    on_road.len(),
+                    on_road.iter().filter(|b| b.at_station != 0).count(),
+                    list.join(" | ")
+                );
+            }
             log::info!(
                 "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
                 self.time,
@@ -359,6 +425,7 @@ impl TrafficSim {
     fn omsi_cars(&mut self, run: &mut OmsiRun, dt: f32) {
         let lights = self.night;
         let scripts = self.step_scripts;
+        let mut released = Vec::new();
         for c in &mut self.cars {
             let on = run
                 .game
@@ -369,6 +436,10 @@ impl TrafficSim {
                 run.crossed += 1;
             }
             run.lived += dt as f64;
+            let station = run
+                .game
+                .bus(ActorId(c.id as u32))
+                .map(|b| (b.at_station, b.station_side, b.engine));
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
             };
@@ -387,7 +458,12 @@ impl TrafficSim {
             car.bank = v.pose.roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
-            let frame = ai_frame(v, *odometer, lights);
+            let mut frame = ai_frame(v, *odometer, lights);
+            if let Some((at, side, engine)) = station {
+                frame.at_station = at as i32;
+                frame.at_station_side = side as f32;
+                frame.engine_off |= engine < 0;
+            }
             c.state.speed = v.info.veloc;
             c.state.blinker = frame.blinker;
             c.state.braking = frame.brake;
@@ -402,6 +478,20 @@ impl TrafficSim {
             let mass =
                 car.ty.def.mass_kg() + car.trailers.iter().map(|t| t.ty.def.mass_kg()).sum::<f32>();
             v.forces = Some(Forces { drive, brake, mass });
+            if station.is_some_and(|s| s.0 < 0) && car.station_released() {
+                released.push(ActorId(c.id as u32));
+            }
+        }
+        for id in released {
+            if let Some(b) = run.game.bus_mut(id) {
+                b.at_station = 0;
+            }
+        }
+        let cars: hashbrown::HashSet<u64> = self.cars.iter().map(|c| c.id).collect();
+        for b in run.game.schedule.iter_mut().flat_map(|s| &mut s.buses) {
+            if b.at_station < 0 && !cars.contains(&(b.id().0 as u64)) {
+                b.at_station = 0;
+            }
         }
     }
 

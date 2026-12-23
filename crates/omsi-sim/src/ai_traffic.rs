@@ -41,6 +41,7 @@ pub mod mirror;
 pub mod model;
 pub mod obstacles;
 pub mod omsi_run;
+pub mod omsi_sched;
 pub mod parked;
 pub mod planning;
 #[cfg(test)]
