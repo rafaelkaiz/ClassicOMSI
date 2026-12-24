@@ -1,5 +1,5 @@
 //! The traffic that follows Omsi.exe (`crate::omsi_traffic`, docs/OMSI_TRAFFIC.md) run in
-//! place of this one's own step (`--omsi-traffic`): its vehicles are given to the game as
+//! place of this one's own step (unless `--old-traffic`): its vehicles are given to the game as
 //! cars of `TrafficSim::cars`, placed from outside as a LAN client's copies are, so their
 //! pictures, sounds and scripts are the ones every AI car has.
 
@@ -294,6 +294,7 @@ impl TrafficSim {
         }
         if body.is_none() {
             let eye = self.viewer.map(|v| v.pos).or(self.camera);
+            let eye = eye.or(self.lan_centers.first().copied());
             run.game.centre = eye.or(run.game.centre);
         }
         let tick = Tick {
@@ -482,7 +483,7 @@ impl TrafficSim {
                     .take(16)
                     .map(|b| {
                         format!(
-                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?}, tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0} on {:?} list {:?}",
+                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?} ({} times, last {:?}), tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0} on {:?} list {:?}",
                             b.linie,
                             b.terminus,
                             b.next_busstop,
@@ -492,6 +493,8 @@ impl TrafficSim {
                             b.at_station,
                             b.time_to_depart,
                             b.veh.lost,
+                            b.veh.losses.0,
+                            b.veh.losses.1,
                             b.veh.info.path.tile,
                             b.veh.info.path.path,
                             b.veh.info.path_pos.z,

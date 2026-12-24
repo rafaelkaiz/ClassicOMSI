@@ -140,6 +140,8 @@ pub struct Vehicle {
     pub allow_horn: bool,
     /// Set when the vehicle's path became −1; part 2 takes the vehicle off.
     pub lost: Option<Lost>,
+    /// The last times it was taken off its path, for the log: why, where, how often.
+    pub losses: (u32, Vec<(Lost, super::path::PathId, f32)>),
     /// Vehicles this one pushed on in its last look ahead (§3.4).
     pub pushes: Vec<(ActorId, f32)>,
     /// §8.4: the track entry of its next stop while it is not about to leave it; a rail
@@ -343,6 +345,7 @@ impl Vehicle {
             horn: false,
             allow_horn: false,
             lost: None,
+            losses: (0, Vec::new()),
             pushes: Vec::new(),
             hold_routes_after: None,
         };
@@ -590,6 +593,13 @@ impl Vehicle {
     pub(super) fn lose(&mut self, net: &mut Network, why: Lost) {
         net.release(self.info.id);
         self.lost = Some(why);
+        self.losses.0 += 1;
+        self.losses
+            .1
+            .push((why, self.info.path, self.info.path_pos.z));
+        if self.losses.1.len() > 3 {
+            self.losses.1.remove(0);
+        }
     }
 
     /// §3.10 `CalculatePath` (0x7df1f8, 0x612ec0): the speed, the move along the path, the

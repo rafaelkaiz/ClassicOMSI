@@ -3,6 +3,23 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.5 (1.0 beta 6)
+
+### Changes
+
+- **The AI traffic follows OMSI 2's own rules**: the random cars, the timetable buses and trains, the pedestrians, the
+  passengers at the stops and in the buses, and the traffic lights now work by the rules read from OMSI 2 itself
+  (`docs/OMSI_TRAFFIC.md`). Traffic lives on the map tile you are on and the eight round it, as in OMSI 2: cars appear at
+  the edges of that area and leave when they drive out of it, change lanes, give way, follow the lights' programs and
+  ask for them as OMSI 2's do; timetable vehicles are placed by the clock and keep their stops and layovers; trains run
+  on the map's switches and signal routes, with every coupled car. The traffic settings mean what they mean in OMSI 2
+  (amount of traffic, maximum cars, timetable vehicles, schedule priority, parked cars, people at once, reduced AI list).
+  In a network session the host runs this traffic round every player and the others draw it.
+- **The earlier traffic is still there for this version**: `--old-traffic` on the command line, or `ai_old_traffic=1` in
+  `settings.cfg`, brings ClassicOMSI's earlier AI traffic back. What only that traffic had is not in the new one, because
+  OMSI 2 has none of it: cars parking in a free space and parked cars driving off, traffic kept alive far from the
+  player, the reaction time and horn settings, emergency vehicles clearing their way, accidents.
+
 ## 1.0.4 (1.0 beta 5)
 
 The fifth beta of ClassicOMSI 1.0: drops run over the windows, the water has waves, the traffic options are sliders

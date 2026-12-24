@@ -1,4 +1,4 @@
-//! The traffic that follows Omsi.exe (`omsi_sim::omsi_traffic`, `--omsi-traffic`) in the
+//! The traffic that follows Omsi.exe (`omsi_sim::omsi_traffic`, the default; `--old-traffic` for the earlier one) in the
 //! game: started in place of the random traffic of a session, its vehicles made into the
 //! cars the game draws.
 

@@ -1,19 +1,18 @@
-//! Which traffic the game runs: ClassicOMSI's own, or this module when it was asked for at
-//! start-up (`--omsi-traffic`, `OMSI_TRAFFIC_OMSI`).
+//! Which traffic the game runs: this module, or ClassicOMSI's earlier one when that was asked
+//! for at start-up (`--old-traffic`, `OMSI_TRAFFIC_OLD`, `ai_old_traffic`).
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
 static ASKED: AtomicBool = AtomicBool::new(false);
 
-/// The command line asked for this traffic.
+/// The game runs this traffic (it does unless the earlier one was asked for).
 pub fn ask(on: bool) {
     ASKED.store(on, Ordering::Relaxed);
 }
 
-/// This traffic was asked for, by the command line or the environment: the world then
-/// keeps what each tile brings for it.
+/// This traffic runs: the world then keeps what each tile brings for it.
 pub fn asked() -> bool {
-    ASKED.load(Ordering::Relaxed) || omsi_cfg::flags::OMSI_TRAFFIC_OMSI.is_set()
+    ASKED.load(Ordering::Relaxed)
 }
 
 /// Whether a session runs this traffic: asked for, and not as the client of a network
