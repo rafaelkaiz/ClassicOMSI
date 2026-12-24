@@ -47,6 +47,8 @@ pub struct OmsiRun {
     /// The day number the timetable started on and the time of day then; when it was given.
     pub(super) sched_day: Option<(i32, f64)>,
     pub(super) sched_since: f32,
+    lane_changes: HashMap<u64, (bool, Option<(f32, f32, f32)>)>,
+    pub(super) sched_shown: HashMap<u64, (String, String)>,
     odometer: HashMap<u64, f32>,
     /// The crossing object of each light program of `TrafficSim::lights`, by its number.
     objects: Vec<i64>,
@@ -69,6 +71,8 @@ impl OmsiRun {
             sched_types: Vec::new(),
             sched_day: None,
             sched_since: 0.0,
+            lane_changes: HashMap::new(),
+            sched_shown: HashMap::new(),
             odometer: HashMap::new(),
             objects: Vec::new(),
             report_in: 0.0,
@@ -436,16 +440,61 @@ impl TrafficSim {
                 run.crossed += 1;
             }
             run.lived += dt as f64;
+            if let Some(v) = run.game.vehicle(ActorId(c.id as u32)) {
+                let off = run
+                    .game
+                    .net
+                    .path(v.info.path)
+                    .map_or(0.0, |s| (v.info.path_pos.x - s.offset_x).abs());
+                let asked = v.info.spurwechsel != 0;
+                let e = run.lane_changes.entry(c.id).or_insert((false, None));
+                if e.0 && !asked && off > 1.0 {
+                    e.1 = Some((0.0, v.info.veloc, v.info.veloc));
+                }
+                e.0 = asked;
+                if let Some((t, v0, low)) = e.1.as_mut() {
+                    *t += dt;
+                    *low = low.min(v.info.veloc);
+                    if off < 0.3 || *t > 60.0 {
+                        log::debug!(
+                            "omsi lane change of {}: {:.1} s, from {:.0} km/h, slowest {:.0}, now {:.0}, {:.1} m off",
+                            c.id,
+                            *t,
+                            *v0 * 3.6,
+                            *low * 3.6,
+                            v.info.veloc * 3.6,
+                            off
+                        );
+                        e.1 = None;
+                    }
+                }
+            }
             let station = run
                 .game
                 .bus(ActorId(c.id as u32))
                 .map(|b| (b.at_station, b.station_side, b.engine));
+            let sign = run.game.bus(ActorId(c.id as u32)).and_then(|b| {
+                let shown = run.sched_shown.get(&c.id);
+                (shown.is_none_or(|(l, t)| *l != b.linie || *t != b.terminus))
+                    .then(|| (b.linie.clone(), b.terminus.clone()))
+            });
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
             let car = &mut c.vehicle;
+            if let Some((line, terminus)) = sign {
+                let hof = car.host.hof.clone();
+                crate::timetable_run::set_ai_destination(
+                    car,
+                    hof.as_deref(),
+                    &line,
+                    &terminus,
+                    &[],
+                );
+                run.sched_shown.insert(c.id, (line, terminus));
+            }
             let (lift, delta) = car.ai_rest_offset();
             let up = (lift - v.params.ai_deltaheight) as f64;
             car.position = v.pose.pos + DVec3::new(0.0, 0.0, up);

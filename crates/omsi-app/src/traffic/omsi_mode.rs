@@ -105,6 +105,14 @@ impl Traffic {
                         Some(scheme),
                         Some(&setup),
                     );
+                    log::debug!(
+                        "omsi bus {id}: line {:?} terminus {:?} hof {} of {} termini, index {}",
+                        setup.timetable.line,
+                        setup.timetable.terminus,
+                        setup.hof.is_some(),
+                        setup.hof.as_ref().map_or(0, |h| h.termini.len()),
+                        v.host.tt_terminus_index
+                    );
                     (v, s, t, bus.ty)
                 }
                 None => {

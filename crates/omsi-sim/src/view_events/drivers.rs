@@ -44,7 +44,8 @@ impl crate::ai_traffic::TrafficSim {
         d.eye = self.viewer.map(|v| v.pos);
         let Some(eye) = d.eye else { return };
         for c in &self.cars {
-            if !c.is_bus() || c.gone || (c.vehicle.position - eye).length() > within {
+            let bus = c.is_bus() || self.omsi_bus_wanted(c.id).is_some();
+            if !bus || c.gone || (c.vehicle.position - eye).length() > within {
                 continue;
             }
             let v = &c.vehicle;
