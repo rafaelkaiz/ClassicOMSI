@@ -25,7 +25,32 @@ impl Traffic {
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(1, |d| d.subsec_nanos());
+        let data = world.data();
+        let tiles = omsi_sim::timetable_run::TimetableWorld::raw_tiles(&*data);
+        let tile = |i: i64| usize::try_from(i).ok().and_then(|i| tiles.get(i).copied());
+        let routes = world.signal_routes.iter().filter(|r| !r.entries.is_empty());
+        let routes: Vec<_> = routes
+            .map(|r| omsi_sim::omsi_traffic::RouteInput {
+                signal: r.signal,
+                entries: r
+                    .entries
+                    .iter()
+                    .map(|e| {
+                        (
+                            tile(e[2]).unwrap_or((i32::MAX, i32::MAX)),
+                            e[0],
+                            e[1].max(0) as u32,
+                        )
+                    })
+                    .collect(),
+                speedlimit: r.speed_limit.unwrap_or(0.0),
+                reverse: None,
+            })
+            .collect();
+        drop(data);
         self.sim.start_omsi(OmsiStart {
+            realrail: world.global.real_rail,
+            routes,
             lht: world.global.left_hand_traffic,
             map_version: world.global.version.max(0) as u32,
             road_curve: world.global.traffic_density_road.clone(),
@@ -66,7 +91,33 @@ impl Traffic {
             .map(|(name, vehicles)| (name.clone(), vehicles.clone()))
             .collect();
         depots.sort_by(|a, b| a.0.cmp(&b.0));
+        let mut chains = hashbrown::HashMap::new();
+        for (ty, ..) in depots.iter().flat_map(|d| &d.1) {
+            if matches!(ty.def.kind, omsi_vehicle::VehicleKind::Other(2)) {
+                let chain = self.trailer_chain(ty);
+                chains.insert(ty.def.path.clone(), chain);
+            }
+        }
+        let mut trains = Vec::new();
+        for (name, zugs) in sched.train_groups() {
+            let mut group = Vec::new();
+            for zug in zugs {
+                let mut cars = Vec::new();
+                for (ty, turned) in zug {
+                    let mut front = self.coupled_chain(ty, *turned, false);
+                    front.reverse();
+                    cars.extend(front);
+                    cars.push((ty.clone(), *turned));
+                    cars.extend(self.coupled_chain(ty, *turned, true));
+                }
+                group.push(cars);
+            }
+            trains.push((name.clone(), group));
+        }
+        trains.sort_by(|a, b| a.0.cmp(&b.0));
         self.sim.start_omsi_schedule(SchedStart {
+            chains,
+            trains,
             data: &sched.data,
             tiles: omsi_sim::timetable_run::TimetableWorld::raw_tiles(&*data),
             depots,
@@ -119,7 +170,12 @@ impl Traffic {
                     (v, s, t, bus.ty)
                 }
                 None => {
-                    let Some((ty, _, kind, _)) = self.sim.types.get(model).cloned() else {
+                    let car = self
+                        .sim
+                        .omsi_car_wanted(id)
+                        .map(|ty| (ty, LaneKind::Street));
+                    let listed = self.sim.types.get(model).cloned();
+                    let Some((ty, kind)) = car.or(listed.map(|(ty, _, kind, _)| (ty, kind))) else {
                         continue;
                     };
                     let (v, s, t) = self.fresh_vehicle(world, kind, &ty, seed, None, None);
@@ -128,6 +184,11 @@ impl Traffic {
             };
             vehicle.ground = None;
             vehicle.contact = None;
+            let mut trailers = trailers;
+            if self.sim.omsi_in_train(id) {
+                vehicle.trailers.clear();
+                trailers.clear();
+            }
             self.sim.push_outside_car(id, vehicle, None);
             self.looks.forget(id);
             self.events.push(TrafficEvent::Spawned {

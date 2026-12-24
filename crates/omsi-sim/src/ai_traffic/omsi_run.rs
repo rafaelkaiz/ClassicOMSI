@@ -49,7 +49,14 @@ fn omsi_cabin(c: &crate::people::cabin::Cabin) -> OmsiCabin {
         exits: c.exits.iter().map(at).collect(),
         stamper: None,
         ticket_sale: None,
-        has_path_points: true,
+        has_path_points: !c.graph.points.is_empty(),
+        points: c.graph.points.iter().map(|p| p.as_dvec3()).collect(),
+        routes: c
+            .routes
+            .iter()
+            .map(|links| links.iter().map(|l| (l.to, l.reach.clone())).collect())
+            .collect(),
+        exit_points: c.exit_points(),
     }
 }
 
@@ -62,6 +69,9 @@ pub struct OmsiStart {
     /// `[AIMaxCountParked]`, per cent.
     pub max_parked: i32,
     pub seed: u32,
+    /// `[realrail]` and the routes of `signalroutes.cfg` (docs part 8).
+    pub realrail: bool,
+    pub routes: Vec<crate::omsi_traffic::RouteInput>,
     /// Where the world hands over the tiles that come and go.
     pub inbox: Arc<Inbox<TileChange>>,
 }
@@ -75,6 +85,9 @@ pub struct OmsiRun {
     /// Where the depot vehicles start in the AI list, and their files in that order.
     pub sched_base: usize,
     pub sched_types: Vec<super::omsi_sched::SchedType>,
+    /// The files of the cars behind the leading cars of the trains, each with the model of
+    /// the depot's file it is coupled to.
+    pub car_types: Vec<(Arc<VehicleType>, usize)>,
     /// The day number the timetable started on and the time of day then; when it was given.
     pub(super) sched_day: Option<(i32, f64)>,
     pub(super) sched_since: f32,
@@ -85,7 +98,6 @@ pub struct OmsiRun {
     odometer: HashMap<u64, f32>,
     /// Each bus's cabin as the game's people read it, and as Omsi.exe's people do.
     pub(super) cabins: HashMap<u64, Option<(Arc<crate::people::cabin::Cabin>, OmsiCabin)>>,
-    pub(super) inside: std::sync::Mutex<HashMap<u32, super::omsi_sched::InsideWalk>>,
     /// The crossing object of each light program of `TrafficSim::lights`, by its number.
     objects: Vec<i64>,
     report_in: f32,
@@ -105,6 +117,7 @@ impl OmsiRun {
             wanted: Vec::new(),
             sched_base: 0,
             sched_types: Vec::new(),
+            car_types: Vec::new(),
             sched_day: None,
             sched_since: 0.0,
             sched_places: None,
@@ -113,7 +126,6 @@ impl OmsiRun {
             sched_shown: HashMap::new(),
             odometer: HashMap::new(),
             cabins: HashMap::new(),
-            inside: std::sync::Mutex::new(HashMap::new()),
             objects: Vec::new(),
             report_in: 0.0,
             made: 0,
@@ -231,6 +243,8 @@ impl TrafficSim {
             ailist,
             groups: veh_groups,
             seed: start.seed,
+            realrail: start.realrail,
+            routes: start.routes,
         });
         self.omsi = Some(Box::new(OmsiRun::new(game, start.inbox)));
     }
@@ -410,6 +424,12 @@ impl TrafficSim {
                 run.made,
                 run.gone,
                 self.cars.len()
+            );
+            log::info!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
+            log::info!(
+                "omsi trains t={:.0}: {}",
+                self.time,
+                run.game.trains_report()
             );
             if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
                 log::debug!("omsi traffic: {}", run.game.loose_ends());
@@ -703,6 +723,7 @@ impl TrafficSim {
             });
             let asked = run.game.people.as_ref();
             let asked = asked.and_then(|p| p.buses.get(&ActorId(c.id as u32)));
+            let wish = asked.is_some_and(|st| st.haltewunsch);
             let doors = asked.map(|st| {
                 let on = |req: &[f32; 8]| req.iter().map(|r| *r > 0.5).collect::<Vec<bool>>();
                 crate::people::DoorWants {
@@ -711,6 +732,7 @@ impl TrafficSim {
                     ..Default::default()
                 }
             });
+            let turned = run.game.train_car(ActorId(c.id as u32)) == Some(true);
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
             };
@@ -759,9 +781,10 @@ impl TrafficSim {
                 axle[0].suspension = delta;
                 axle[1].suspension = delta;
             }
-            car.heading = v.pose.heading.to_degrees().rem_euclid(360.0);
-            car.pitch = v.pose.pitch.to_degrees() as f32;
-            car.bank = v.pose.roll.to_degrees() as f32;
+            let (turn, way) = if turned { (180.0, -1.0) } else { (0.0, 1.0) };
+            car.heading = (v.pose.heading.to_degrees() + turn).rem_euclid(360.0);
+            car.pitch = way * v.pose.pitch.to_degrees() as f32;
+            car.bank = way * v.pose.roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
@@ -781,6 +804,9 @@ impl TrafficSim {
             }
             if let (Some(doors), Some(Some((cabin, _)))) = (&doors, run.cabins.get(&c.id)) {
                 crate::people::PeopleSim::write_door_requests_cabin(car, doors, cabin);
+            }
+            if wish {
+                car.trigger("int_haltewunsch");
             }
             car.update_ai(std::mem::take(&mut c.script_owed), &frame);
             let (drive, brake) = car.ai_path_forces();

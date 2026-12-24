@@ -3275,7 +3275,8 @@ apply and switches do not matter to the move.
 | +0x18 | `auto` | set itself without a request; only ever written 0 (0x68ef20) *(no other writer found)* |
 | +0x19 | `reverse` | the route starts against its first path. 255 from the file means "work it out": 1 if the second entry is among the first path's `previous` links (0x68dc19..0x68ddaf) |
 | +0x28 | `switches` | (16 bytes: the switch object +0x00, its id +0x08, the wanted position +0x0c): every entry with a `switchdir` ≥ 0 on a switch object, with that `switchdir` (0x68de46..0x68e10f) |
-| +0x2c / +0x30 | | two lists of other routes that exclude this one |
+| +0x2c | | routes that exclude this one: every other route whose +0x0c is the same (the routes of one signal *(inferred: +0x0c was not followed to the file)*); not built when the byte +0x48 is set (0x68e345..0x68e494) |
+| +0x30 | | routes that exclude this one: every other route that has a switch of this route with another wanted position; a pair whose bytes +0x3e are both set is left out (0x68e49e..0x68e750) |
 | +0x34 | `last_switch` | index of the last entry that lies on a switch (0 without one) |
 | +0x38 | `open` | what the traffic reads |
 | +0x39 | `set` | |
@@ -3354,6 +3355,12 @@ the whole chain by calling itself (0x70b789..0x70bcdf) with two more arguments, 
   0x70b944..0x70b9c0), `train_first` / `train_last` are refreshed (0x7d1954 → 0x612e4c) and
   the new car lays the train out (§8.6).
 - Every car gets `reversed` = the argument and `train_reversed` = false (0x70be66).
+
+**A `.zug` file** (0x70a60f..0x70a7ef): `MakeVehicle` called with a file that ends in `.zug`
+reads its entries (file, "turned") with 0x687a4c and calls itself for each one with `mode` 3
+and `reversed` = the entry's flag xor its own, so every entry brings its own coupled cars;
+the front of each new chain (found by walking `vb_prev`, +0x4d8) is linked behind the last
+car of the one before (`vb_next`, +0x4dc).
 
 `mode` 3 is the first car, made in both directions *(inferred: the callers' value was not
 traced)*. `vb_leading` is true for the car with no `vb_prev`.

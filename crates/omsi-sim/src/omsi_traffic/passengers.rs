@@ -63,6 +63,35 @@ pub struct Cabin {
     pub ticket_sale: Option<DVec3>,
     /// The vehicle type has path points (`paths.cfg`).
     pub has_path_points: bool,
+    /// `TPathManager`: the path points, and from each its links in the file's order: the
+    /// point at the other end and the points reached through it (0x72410c).
+    pub points: Vec<DVec3>,
+    pub routes: Vec<Vec<(usize, Vec<usize>)>>,
+    /// The path point of each exit.
+    pub exit_points: Vec<Option<usize>>,
+}
+
+impl Cabin {
+    /// 0x72506c: the path point nearest `p`, the height counting five times; with `level`
+    /// only points at most 2 m below `p` and none above it.
+    pub fn nearest_point(&self, p: DVec3, level: bool) -> Option<usize> {
+        let d = |q: &DVec3| DVec3::new(q.x - p.x, q.y - p.y, (q.z - p.z) * 5.0).length();
+        let fits = |q: &DVec3| !level || (q.z <= p.z && p.z <= q.z + 2.0);
+        let near = (0..self.points.len()).filter(|i| fits(&self.points[*i]));
+        near.min_by(|a, b| d(&self.points[*a]).total_cmp(&d(&self.points[*b])))
+            .or(if self.points.is_empty() {
+                None
+            } else {
+                Some(0)
+            })
+    }
+
+    /// `GetNextPoint` (0x7240b0): the point after `from` on the way to `to`, by the first
+    /// link that reaches it.
+    pub fn route_next(&self, from: usize, to: usize) -> Option<usize> {
+        let links = self.routes.get(from)?;
+        links.iter().find(|l| l.1.contains(&to)).map(|l| l.0)
+    }
 }
 
 /// A train of the main list as the people read it this frame.
@@ -814,6 +843,11 @@ impl People {
         };
         state.exits_req[exit.min(7)] = 1.0;
         p.entry_exit = exit;
+        p.pt = bus.cabin.nearest_point(p.pos, true);
+        p.pt_target = bus.cabin.exit_points.get(exit).copied().flatten();
+        if let Some(at) = p.pt.and_then(|q| bus.cabin.points.get(q)) {
+            p.pos = *at;
+        }
         p.target = bus.cabin.exits[exit];
         p.wait_before_end = true;
         p.state = 0;
@@ -846,9 +880,26 @@ impl People {
         state.rl_exit_req = true;
         state.exits_req[e.min(7)] = 1.0;
         let open = bus.exits_open[e.min(7)] > DOOR_OPEN;
-        p.target = bus.cabin.exits.get(e).copied().unwrap_or(p.pos);
-        p.wait_before_end = !(open && state.mystation.is_some());
+        let door = bus.cabin.exit_points.get(e).copied().flatten();
+        let walked = p.pt.filter(|_| door.is_some());
+        if walked.is_some() {
+            p.pt_target = door;
+        }
+        let last = walked.is_none() || p.pt == p.pt_target;
+        let point = walked.and_then(|q| bus.cabin.points.get(q)).copied();
+        p.target = point.or(bus.cabin.exits.get(e).copied()).unwrap_or(p.pos);
+        p.wait_before_end = last && !(open && state.mystation.is_some());
         p.walk_to_target(f.dt);
+        if p.mode == Mode::AtPathTarget && !last {
+            let next =
+                p.pt.zip(p.pt_target)
+                    .and_then(|(a, b)| bus.cabin.route_next(a, b));
+            if let Some(n) = next {
+                p.pt = Some(n);
+                p.mode = Mode::WalkToPathTarget;
+                return;
+            }
+        }
         let out = p.mode == Mode::AtPathTarget && bus.veloc < ALIGHT_SPEED && open;
         let Some(stop) = state.mystation.filter(|_| out) else {
             return;

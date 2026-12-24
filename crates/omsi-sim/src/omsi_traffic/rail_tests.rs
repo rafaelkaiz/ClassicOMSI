@@ -430,3 +430,40 @@ fn a_train_asks_for_nothing_beyond_its_next_stop_until_it_is_about_to_leave() {
     w.pai(&mut all, 0);
     assert_eq!(requested(&w.net), [true, false]);
 }
+
+/// §8.3 (0x68e345..0x68e750)
+#[test]
+fn routes_made_anew_exclude_those_of_their_signal_and_those_that_turn_their_switch() {
+    let mut j = junction();
+    let spec = |entries: Vec<PathId>| RouteSpec {
+        entries,
+        ..RouteSpec::default()
+    };
+    let specs = [
+        spec(vec![j.turn, j.branch]),
+        spec(vec![j.straight, j.ahead]),
+        spec(vec![j.lead, j.straight]),
+        spec(vec![j.ahead]),
+        spec(vec![j.ahead]),
+    ];
+    let signals = [(1, 0), (2, 0), (3, 0), (4, 0), (4, 0)];
+    j.net.relink_routes(&specs, &signals);
+    let excludes: Vec<_> = j
+        .net
+        .rail
+        .routes
+        .iter()
+        .map(|r| r.excludes.clone())
+        .collect();
+    assert_eq!(
+        excludes[0],
+        [1, 2],
+        "the switch lies the other way for both"
+    );
+    assert_eq!(excludes[1], [0], "sharing a path excludes nothing");
+    assert_eq!(excludes[3], [4], "one signal");
+    assert_eq!(j.net.path(j.ahead).unwrap().routes.len(), 3);
+    j.net.rail.routes[1].set = true;
+    j.net.relink_routes(&specs, &signals);
+    assert!(j.net.rail.routes[1].set, "a set route stays set");
+}

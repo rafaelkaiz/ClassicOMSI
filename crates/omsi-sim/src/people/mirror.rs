@@ -421,6 +421,12 @@ impl PeopleSim {
         if at.is_empty() {
             return;
         }
+        let here = self
+            .mirror_wait
+            .values()
+            .filter(|w| at.contains(&w.0))
+            .count();
+        log::debug!("the bus stands at stops {at:?}: {here} of the host's people wait there");
         for (id, (stop, _)) in &self.mirror_wait {
             if at.contains(stop) && !self.claimed.contains_key(id) {
                 self.claimed.insert(*id, now);

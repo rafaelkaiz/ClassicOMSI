@@ -53,6 +53,8 @@ fn game(max_random: u32) -> Game {
         ailist,
         groups,
         seed: 7,
+        realrail: false,
+        routes: Vec::new(),
     })
 }
 

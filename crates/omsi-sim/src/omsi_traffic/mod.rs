@@ -74,7 +74,7 @@ pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, s
 pub use fleet::{Fleet, RvFile};
 pub use game::{
     FrameChanges, Game, ListedGroup, ListedVehicle, ObjectInput, OnPath, PLAYER_ID, PlayerBody,
-    Setup, SplineInput, TILE, Tick, TileChange, TileInput, lists, locate,
+    RouteInput, Setup, SplineInput, TILE, Tick, TileChange, TileInput, lists, locate,
 };
 pub use lanes::{
     LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, neighbour,

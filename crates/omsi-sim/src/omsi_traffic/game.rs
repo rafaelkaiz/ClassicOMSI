@@ -21,6 +21,7 @@ use super::passengers::{BusView, NoTickets, PeopleFrame};
 use super::path::{PathId, TYP_ROAD};
 use super::people::People;
 use super::place::{ActorId, Driver, PathInfo, Pose};
+use super::rail::RouteSpec;
 use super::schedule::{SchedFrame, Schedule};
 use super::spawn::{Frame, MainBody, Traffic};
 use super::speed::{kurven_a_max_driving, max_speed, planned};
@@ -72,6 +73,8 @@ pub struct ObjectInput {
     pub rules: Vec<MapRule>,
     pub program: Option<LightProgram>,
     pub lamp: Option<(i64, String)>,
+    /// §8.2: a switch.
+    pub switch: bool,
 }
 
 impl ObjectInput {
@@ -104,8 +107,20 @@ impl ObjectInput {
             rules: rules.to_vec(),
             program,
             lamp,
+            switch: sco.switch.is_some() || sco.path_switch_dir.iter().any(|d| d.is_some()),
         })
     }
+}
+
+/// A route of `signalroutes.cfg` (§8.3): its paths, each the path `2` of the spline or
+/// object `1` on the tile at `0`; the speed limit and the direction, open when the file has 255.
+#[derive(Debug, Clone, Default)]
+pub struct RouteInput {
+    /// `[signal]`: the object and the number of its signal.
+    pub signal: (i64, i32),
+    pub entries: Vec<((i32, i32), i64, u32)>,
+    pub speedlimit: f32,
+    pub reverse: Option<bool>,
 }
 
 /// What a tile brings the traffic each time the world places it.
@@ -270,6 +285,9 @@ pub struct Setup {
     pub ailist: AiList,
     pub groups: Vec<VehGroup>,
     pub seed: u32,
+    /// `[realrail]` of `global.cfg` and the map's signal routes (§8.2, §8.3).
+    pub realrail: bool,
+    pub routes: Vec<RouteInput>,
 }
 
 /// The vehicle the player drives, as the traffic takes it each frame.
@@ -324,6 +342,7 @@ pub struct Game {
     changed: bool,
     /// Tiles placed again while loaded.
     pub repeats: u32,
+    routes: Vec<RouteInput>,
     /// Where the traffic lives round: the player's vehicle, or the camera without one.
     pub centre: Option<DVec3>,
     pub player: Option<PathInfo>,
@@ -339,6 +358,7 @@ pub struct Game {
     /// The trains as the people read them this frame, given before the step.
     pub bus_views: Vec<BusView>,
     buses_known: hashbrown::HashSet<ActorId>,
+    trains_turned: HashMap<ActorId, bool>,
     closed_before: HashMap<PathId, u8>,
 }
 
@@ -346,8 +366,10 @@ impl Game {
     pub fn new(setup: Setup) -> Game {
         let mut net = Network::new();
         net.lht = setup.lht;
+        net.rail.realrail = setup.realrail;
         Game {
             net,
+            routes: setup.routes,
             lights: Lights::new(),
             traffic: Traffic::new(
                 setup.settings,
@@ -376,6 +398,7 @@ impl Game {
             people_fill: false,
             bus_views: Vec::new(),
             buses_known: Default::default(),
+            trains_turned: HashMap::new(),
         }
     }
 
@@ -411,7 +434,7 @@ impl Game {
                 self.lights.add_object(tile, o.id, p);
                 self.object_tile.insert(o.id, tile);
             }
-            self.net.add_object(
+            let ids = self.net.add_object(
                 tile,
                 o.id,
                 o.pos,
@@ -420,6 +443,10 @@ impl Game {
                 &o.rules,
                 o.program.as_ref(),
             );
+            let group = ids.first().and_then(|p| self.net.path(*p)).map(|s| s.group);
+            if let Some(group) = group.filter(|_| o.switch) {
+                self.net.add_switch(group);
+            }
             lamps.extend(o.lamp);
         }
         self.lamps.insert(tile, lamps);
@@ -452,6 +479,7 @@ impl Game {
             return false;
         }
         self.net.post_calc();
+        self.relink_routes();
         self.traffic.network_changed(&self.net);
         if let Some(p) = self.people.as_mut() {
             p.network_changed(&self.net);
@@ -468,6 +496,33 @@ impl Game {
             self.tied += link.is_some() as usize;
         }
         true
+    }
+
+    /// §8.3: the map's routes on the paths that are loaded now.
+    fn relink_routes(&mut self) {
+        if self.routes.is_empty() {
+            return;
+        }
+        let nowhere = super::timetable::NO_PATH;
+        let mut specs = Vec::with_capacity(self.routes.len());
+        for r in &self.routes {
+            let find = |(coord, parent, path): &((i32, i32), i64, u32)| {
+                let tile = self.net.tile_at(*coord)?;
+                self.net.find_path(tile, *parent, *path)
+            };
+            specs.push(RouteSpec {
+                entries: r
+                    .entries
+                    .iter()
+                    .map(|e| find(e).unwrap_or(nowhere))
+                    .collect(),
+                speedlimit: r.speedlimit,
+                reverse: r.reverse,
+                excludes: Vec::new(),
+            });
+        }
+        let signals: Vec<_> = self.routes.iter().map(|r| r.signal).collect();
+        self.net.relink_routes(&specs, &signals);
     }
 
     /// The tile `pos` is on, counted from the nearest loaded tile by the spacing of its
@@ -504,15 +559,42 @@ impl Game {
 
     pub fn vehicle(&self, id: ActorId) -> Option<&Vehicle> {
         let random = self.traffic.vehicles.iter().find(|v| v.info.id == id);
-        random.or_else(|| self.bus(id).map(|b| &b.veh))
+        random
+            .or_else(|| self.bus(id).map(|b| &b.veh))
+            .or_else(|| self.tail_car(id).map(|c| &c.veh))
+    }
+
+    /// The car `id` behind the leading car of a train.
+    pub fn tail_car(&self, id: ActorId) -> Option<&super::train::TrailingCar> {
+        let buses = self.schedule.iter().flat_map(|s| &s.buses);
+        let mut cars = buses.flat_map(|b| b.train.iter().flat_map(|t| &t.tail));
+        cars.find(|c| c.veh.info.id == id)
+    }
+
+    /// Whether car `id` is of a train, and whether it is drawn turned round against the way
+    /// it moves (a turned car without bogies; with bogies its pose is the body's).
+    pub fn train_car(&self, id: ActorId) -> Option<bool> {
+        if let Some(c) = self.tail_car(id) {
+            return Some(c.state.reversed && c.state.bogies.is_none());
+        }
+        let t = self.bus(id)?.train.as_ref()?;
+        Some(t.lead.reversed && t.lead.bogies.is_none())
     }
 
     pub fn vehicle_mut(&mut self, id: ActorId) -> Option<&mut Vehicle> {
         let random = self.traffic.vehicles.iter_mut().find(|v| v.info.id == id);
         let buses = self.schedule.as_mut().map(|s| &mut s.buses);
         random.or_else(|| {
-            let bus = buses?.iter_mut().find(|b| b.id() == id)?;
-            Some(&mut bus.veh)
+            for b in buses?.iter_mut() {
+                if b.id() == id {
+                    return Some(&mut b.veh);
+                }
+                let tail = b.train.iter_mut().flat_map(|t| &mut t.tail);
+                if let Some(c) = tail.into_iter().find(|c| c.veh.info.id == id) {
+                    return Some(&mut c.veh);
+                }
+            }
+            None
         })
     }
 
@@ -610,6 +692,25 @@ impl Game {
                 }
             }
             s.occupy(net);
+            let mut rail: Vec<PathId> = Vec::new();
+            for b in s
+                .buses
+                .iter()
+                .filter(|b| b.has_path() && b.veh.info.railroad)
+            {
+                match &b.train {
+                    Some(t) => rail.extend(t.paths(&b.veh)),
+                    None => rail.push(b.veh.info.path),
+                }
+            }
+            let random = self.traffic.vehicles.iter();
+            rail.extend(
+                random
+                    .filter(|v| v.lost.is_none() && v.info.railroad)
+                    .map(|v| v.info.path),
+            );
+            rail.extend(main.iter().filter(|m| m.info.railroad).map(|m| m.info.path));
+            net.update_routes(rail);
             let sf = SchedFrame {
                 today,
                 now: tick.now,
@@ -634,6 +735,8 @@ impl Game {
                 &drawn,
             );
             main.extend(s.main_bodies());
+        } else {
+            net.refresh_switches();
         }
         let vehicles = main.len();
         if let Some(p) = self.people.as_ref() {
@@ -706,13 +809,31 @@ impl Game {
             }
         }
         let mut gone = gone;
-        let on_road: hashbrown::HashSet<ActorId> = self
+        let mut on_road: hashbrown::HashSet<ActorId> = hashbrown::HashSet::new();
+        let mut turned = HashMap::new();
+        for b in self
             .schedule
             .iter()
             .flat_map(|s| &s.buses)
             .filter(|b| b.has_path())
-            .map(Bus::id)
-            .collect();
+        {
+            let Some(t) = &b.train else {
+                on_road.insert(b.id());
+                continue;
+            };
+            turned.insert(b.id(), t.reversed);
+            if self
+                .trains_turned
+                .get(&b.id())
+                .is_some_and(|r| *r != t.reversed)
+            {
+                continue;
+            }
+            on_road.insert(b.id());
+            let tail = t.tail.iter().filter(|c| c.veh.lost.is_none());
+            on_road.extend(tail.map(|c| c.veh.info.id));
+        }
+        self.trains_turned = turned;
         gone.extend(self.buses_known.difference(&on_road).copied());
         made.extend(on_road.difference(&self.buses_known).copied());
         self.buses_known = on_road;
@@ -822,6 +943,114 @@ impl Game {
                 .map(|g| (g.act_trafficdensity * 100.0).round() / 100.0)
                 .collect::<Vec<_>>(),
         )
+    }
+
+    /// Figures of the rail for the log: rail paths, switches, routes (those with every path
+    /// loaded, those set, those open).
+    pub fn rail_report(&self) -> String {
+        let rail = self
+            .net
+            .path_ids()
+            .filter(|p| {
+                self.net
+                    .path(*p)
+                    .is_some_and(|s| s.typ == super::path::TYP_RAIL)
+            })
+            .count();
+        let r = &self.net.rail;
+        let whole = r
+            .routes
+            .iter()
+            .filter(|r| r.entries.iter().all(|p| self.net.path(*p).is_some()));
+        format!(
+            "{rail} rail paths, real rail {}, {} switches, {} routes ({} whole, {} set, {} open)",
+            r.realrail,
+            r.switches.len(),
+            r.routes.len(),
+            whole.count(),
+            r.routes.iter().filter(|r| r.set).count(),
+            r.routes.iter().filter(|r| r.open).count(),
+        )
+    }
+
+    /// The trains for the log: line, cars with a path of all, speed, mode, what holds it,
+    /// place and the gaps between its cars' places.
+    pub fn trains_report(&self) -> String {
+        let buses = self.schedule.iter().flat_map(|s| &s.buses);
+        let trains = buses.filter_map(|b| b.train.as_ref().map(|t| (b, t)));
+        let lines = trains.map(|(b, t)| {
+            let on = t.tail.iter().filter(|c| c.veh.lost.is_none()).count();
+            let mut last = b.veh.pose.pos;
+            let mut gaps = Vec::new();
+            for c in t.tail.iter().filter(|c| c.veh.lost.is_none()) {
+                gaps.push(((c.veh.pose.pos - last).length() * 10.0).round() / 10.0);
+                last = c.veh.pose.pos;
+            }
+            let mut routes = String::new();
+            if let Some(t) = b.veh.track.as_ref().filter(|_| b.veh.kolltype == 2) {
+                for e in t.entry..(t.entry + 4).min(t.entries.len()) {
+                    let Some(seg) = self.net.path(t.entries[e]) else {
+                        routes += &format!(" e{e} unloaded");
+                        continue;
+                    };
+                    for (r, i) in seg.routes.iter().filter(|r| r.1 == 0) {
+                        let x = &self.net.rail.routes[*r as usize];
+                        let follows = x.entries.iter().zip(&t.entries[e..]).take_while(|(a, b)| a == b);
+                        let by = x.excludes.iter().filter(|o| self.net.rail.routes[**o].set);
+                        routes += &format!(
+                            " e{e} route {r}#{i} rev {} set {} open {} occ {} follows {}/{} of track {} shut by {:?}",
+                            x.reverse,
+                            x.set,
+                            x.open,
+                            x.occupied,
+                            follows.count(),
+                            x.entries.len(),
+                            t.entries.len() - e,
+                            by.collect::<Vec<_>>(),
+                        );
+                    }
+                }
+                if let Some(seg) = self.net.path(b.veh.info.path) {
+                    for l in seg.next.iter().chain(&seg.previous) {
+                        let Some(n) = self.net.path(l.path) else { continue };
+                        for (r, i) in &n.routes {
+                            let x = &self.net.rail.routes[*r as usize];
+                            let loaded = x.entries.iter().filter(|p| self.net.path(**p).is_some()).count();
+                            routes += &format!(" near {}/{} route {r}#{i} rev {} set {} open {} loaded {loaded}/{}", l.path.tile, l.path.path, x.reverse, x.set, x.open, x.entries.len());
+                        }
+                    }
+                }
+                routes += &format!(" track {} entries, next {:?}", t.entries.len(), t.entries.get(t.entry + 1));
+                let len = self.net.path(b.veh.info.path).map_or(0.0, |s| s.length);
+                routes += &format!(" stop {} in {:.1} m at station {} z {:.1} of {:.1}", b.next_busstop, b.next_busstop_dist, b.at_station, b.veh.info.path_pos.z, len);
+                routes += &format!(" hold after {:?} entry {} rev {}", b.veh.hold_routes_after, t.entry, b.veh.info.reverse);
+            }
+            format!(
+                "{:?} to {:?} id {} cars {}+{}/{} {:.0} km/h {:?} lost {:?} koll {} free {:.0} wants {:.0} km/h leaves in {:.0} s on {}/{} at ({:.0}, {:.0}, {:.0}) hdg {:.0} rev {} gaps {:?}{routes}",
+                b.linie,
+                b.terminus,
+                b.id().0 & 0xffff,
+                u8::from(b.has_path()),
+                on,
+                t.tail.len(),
+                b.veh.info.veloc * 3.6,
+                b.veh.mode,
+                b.veh.lost,
+                b.veh.kolltype,
+                b.veh.freedist,
+                b.veh.soll.v,
+                b.time_to_depart,
+                b.veh.info.path.tile,
+                b.veh.info.path.path,
+                b.veh.pose.pos.x,
+                b.veh.pose.pos.y,
+                b.veh.pose.pos.z,
+                b.veh.pose.heading.to_degrees(),
+                t.reversed,
+                gaps,
+            )
+        });
+        lines.collect::<Vec<_>>().join(" | ")
     }
 
     /// The road paths that end without a following path although another path's end lies

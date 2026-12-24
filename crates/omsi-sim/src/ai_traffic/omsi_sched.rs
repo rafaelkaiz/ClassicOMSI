@@ -44,6 +44,12 @@ pub struct SchedStart<'a> {
     pub priority: i32,
     /// The map's date, yyyymmdd.
     pub date: i32,
+    /// The cars coupled behind a depot's vehicle file, front to rear, each with whether it
+    /// is turned round; by that file.
+    pub chains: HashMap<std::path::PathBuf, Vec<(Arc<VehicleType>, bool)>>,
+    /// The groups of `.zug` trains by name: each train's cars front to rear (0x70a60f: every
+    /// entry of the file made with its own coupled cars), each with whether it is turned.
+    pub trains: Vec<(String, Vec<Vec<(Arc<VehicleType>, bool)>>)>,
 }
 
 /// A vehicle file of a depot group.
@@ -51,6 +57,40 @@ pub struct SchedType {
     pub ty: Arc<VehicleType>,
     pub entries: Vec<omsi_map::DepotEntry>,
     pub hof: Option<Arc<omsi_vehicle::Hof>>,
+}
+
+/// The models of the cars behind a train's leading car count from here into `car_types`.
+pub const CAR_BASE: usize = 1 << 24;
+
+impl super::omsi_run::OmsiRun {
+    /// The vehicle file of model `model` of a timetable vehicle and the model of the depot's
+    /// file it came with.
+    pub fn car_type(&self, model: usize) -> Option<(Arc<VehicleType>, usize)> {
+        match model.checked_sub(CAR_BASE) {
+            Some(i) => self.car_types.get(i).cloned(),
+            None => {
+                let t = self.sched_types.get(model.checked_sub(self.sched_base)?)?;
+                Some((t.ty.clone(), model))
+            }
+        }
+    }
+}
+
+/// §8.5: a car of a train as its file gives it.
+fn train_car(ty: &VehicleType, reversed: bool, model: usize) -> crate::omsi_traffic::TrainCar {
+    let def = &ty.def;
+    crate::omsi_traffic::TrainCar {
+        params: VehicleParams::from_file(def, extents(ty, 12.0)),
+        spec: crate::omsi_traffic::CarSpec {
+            coupling_front: def.coupling_front.as_ref().map_or(0.0, |c| c.pos[1]),
+            coupling_back: def.coupling_back.as_ref().map_or(0.0, |c| c.pos[1]),
+            bogies: def.boogies.map(|k| {
+                crate::omsi_traffic::BogieSpec::from_file(k, def.sinus, def.rail_body_osc)
+            }),
+        },
+        reversed,
+        model,
+    }
 }
 
 /// What makes the car of a timetable vehicle.
@@ -99,6 +139,7 @@ impl TrafficSim {
                 .collect(),
             ..Fleet::default()
         };
+        let mut consists = HashMap::new();
         for (name, vehicles) in start.depots {
             let (mut types, mut numbers) = (Vec::new(), Vec::new());
             for (ty, entries, hof) in vehicles {
@@ -115,6 +156,16 @@ impl TrafficSim {
                 ailist
                     .all_veh
                     .push(VehicleParams::from_file(&ty.def, extents(&ty, 12.0)));
+                if matches!(ty.def.kind, omsi_vehicle::VehicleKind::Other(2)) {
+                    let model = ailist.all_veh.len() - 1;
+                    let behind = start.chains.get(&ty.def.path).cloned().unwrap_or_default();
+                    let mut cars = vec![train_car(&ty, false, model)];
+                    for (t, reversed) in behind {
+                        cars.push(train_car(&t, reversed, CAR_BASE + run.car_types.len()));
+                        run.car_types.push((t, model));
+                    }
+                    consists.insert(model, cars);
+                }
                 fleet
                     .files
                     .push(vehicle_file(&ty.def.path.to_string_lossy()));
@@ -122,6 +173,38 @@ impl TrafficSim {
             }
             ailist.groups.push(AiGroup { ident: name, types });
             fleet.numbers.push(numbers);
+        }
+        for (name, trains) in start.trains {
+            let mut types = Vec::new();
+            for cars in trains {
+                let Some((first, turned)) = cars.first().cloned() else {
+                    continue;
+                };
+                let model = ailist.all_veh.len();
+                types.push(AiType {
+                    vehicle: model,
+                    nonused_count: 1,
+                });
+                ailist
+                    .all_veh
+                    .push(VehicleParams::from_file(&first.def, extents(&first, 12.0)));
+                let mut made = vec![train_car(&first, turned, model)];
+                for (t, reversed) in cars.into_iter().skip(1) {
+                    made.push(train_car(&t, reversed, CAR_BASE + run.car_types.len()));
+                    run.car_types.push((t, model));
+                }
+                consists.insert(model, made);
+                fleet
+                    .files
+                    .push(vehicle_file(&first.def.path.to_string_lossy()));
+                run.sched_types.push(SchedType {
+                    ty: first,
+                    entries: Vec::new(),
+                    hof: None,
+                });
+            }
+            fleet.numbers.push(vec![Vec::new(); types.len()]);
+            ailist.groups.push(AiGroup { ident: name, types });
         }
         let names: Vec<String> = ailist.groups.iter().map(|g| g.ident.clone()).collect();
         let tiles = start.tiles;
@@ -176,9 +259,11 @@ impl TrafficSim {
             );
         }
         let mut sched = Schedule::new(tt, stations, fleet, start.priority, max);
+        let trains = consists.len();
+        sched.consists = consists;
         sched.network_changed(&run.game.net);
         log::info!(
-            "omsi traffic: timetable of {lines} lines and {tours} tours ({with_group} with a vehicle group), {} vehicle files in the depots, at most {max} vehicles, priority {}",
+            "omsi traffic: timetable of {lines} lines and {tours} tours ({with_group} with a vehicle group), {} vehicle files in the depots ({trains} of them rail), at most {max} vehicles, priority {}",
             run.sched_types.len(),
             start.priority
         );
@@ -236,19 +321,12 @@ impl TrafficSim {
             let heading = p.heading.to_degrees().rem_euclid(360.0);
             let stop = p.my_station.and_then(|s| people.stops.get(s));
             let aboard = match (p.in_world, p.my_bus) {
-                (false, Some(bus)) => {
-                    let cabin = run.cabins.get(&(bus.0 as u64)).and_then(|c| c.as_ref());
-                    let (at, facing) = match cabin.filter(|_| p.state != 2) {
-                        Some(c) => run.inside_walk(p.id().0, &c.0, p.pos, p.target, heading),
-                        None => (p.pos.as_vec3(), heading),
-                    };
-                    Some((
-                        bus.0 as u64,
-                        at,
-                        facing,
-                        p.seat_bus.filter(|_| p.state == 2),
-                    ))
-                }
+                (false, Some(bus)) => Some((
+                    bus.0 as u64,
+                    p.pos.as_vec3(),
+                    heading,
+                    p.seat_bus.filter(|_| p.state == 2),
+                )),
                 (false, None) => continue,
                 _ => None,
             };
@@ -351,12 +429,29 @@ impl TrafficSim {
         }
     }
 
+    /// The vehicle file of car `id` of a train that is not its leading car, and for any car
+    /// of a train whether it is one.
+    pub fn omsi_car_wanted(&self, id: u64) -> Option<Arc<VehicleType>> {
+        let run = self.omsi.as_ref()?;
+        let car = run.game.tail_car(ActorId(id as u32))?;
+        run.car_type(car.veh.model).map(|t| t.0)
+    }
+
+    pub fn omsi_in_train(&self, id: u64) -> bool {
+        let run = self.omsi.as_ref();
+        run.is_some_and(|r| r.game.train_car(ActorId(id as u32)).is_some())
+    }
+
     pub fn omsi_bus_wanted(&self, id: u64) -> Option<BusWanted> {
         let run = self.omsi.as_ref()?;
         let bus = run.game.bus(ActorId(id as u32))?;
-        let t = run
-            .sched_types
-            .get(bus.veh.model.checked_sub(run.sched_base)?)?;
+        let (ty, lead) = run.car_type(bus.veh.model)?;
+        let t = run.sched_types.get(lead.checked_sub(run.sched_base)?)?;
+        let t = &SchedType {
+            ty,
+            entries: t.entries.clone(),
+            hof: t.hof.clone(),
+        };
         let entry = bus.number.as_ref().and_then(|n| {
             t.entries
                 .iter()
@@ -409,68 +504,5 @@ mod tests {
         assert_eq!(day_number(19940301) - day_number(19940228), 1);
         assert_eq!(day_number(19960301) - day_number(19960228), 2);
         assert_eq!(day_number(19950101) - day_number(19941231), 1);
-    }
-}
-
-/// Somebody walking inside a bus as they are drawn: the way along the cabin's path points
-/// from where they set out to where they go, and the straight distance between the two.
-pub(super) struct InsideWalk {
-    target: glam::DVec3,
-    way: Vec<glam::Vec3>,
-    straight: f64,
-}
-
-impl super::omsi_run::OmsiRun {
-    /// Where person `id`, walking straight from `pos` to `target` inside a bus (its frame),
-    /// is drawn: as far along the cabin's path points between the two as they have come
-    /// along the straight line. The place and the heading (degrees) in the bus's frame.
-    fn inside_walk(
-        &self,
-        id: u32,
-        cabin: &crate::people::cabin::Cabin,
-        pos: glam::DVec3,
-        target: glam::DVec3,
-        heading: f64,
-    ) -> (glam::Vec3, f64) {
-        let mut walks = self.inside.lock().unwrap();
-        let fresh = walks.get(&id).is_none_or(|w| w.target != target);
-        if fresh {
-            let (from, to) = (pos.as_vec3(), target.as_vec3());
-            let mut way = vec![from];
-            if !cabin.graph.is_empty() {
-                way.extend(cabin.graph.route(from, to));
-            }
-            way.push(to);
-            let straight = (target - pos).truncate().length();
-            walks.insert(
-                id,
-                InsideWalk {
-                    target,
-                    way,
-                    straight,
-                },
-            );
-        }
-        let w = &walks[&id];
-        if w.straight < 0.05 {
-            return (pos.as_vec3(), heading);
-        }
-        let left = (target - pos).truncate().length();
-        let done = (1.0 - left / w.straight).clamp(0.0, 1.0) as f32;
-        let length: f32 = w.way.windows(2).map(|s| (s[1] - s[0]).length()).sum();
-        let mut along = done * length;
-        for s in w.way.windows(2) {
-            let step = (s[1] - s[0]).length();
-            if along <= step && step > 1e-3 {
-                let d = s[1] - s[0];
-                let facing = (d.x as f64)
-                    .atan2(d.y as f64)
-                    .to_degrees()
-                    .rem_euclid(360.0);
-                return (s[0] + d * (along / step), facing);
-            }
-            along -= step;
-        }
-        (target.as_vec3(), heading)
     }
 }

@@ -537,6 +537,7 @@ comparing the two.
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
+| `OMSI_AI_MAX_SCHEDULED` | number | The most timetable vehicles for this run, instead of the setting (for checks). |
 | `OMSI_AI_MODEL_LOCK` | flag | AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns). |
 | `OMSI_AI_WAY_ONLY` | flag | AI vehicles stand on their way with the plain ground sampler, as before (A/B). |
 | `OMSI_AI_YIELD_OUT_CHANGE` | flag | AI cars change to a free neighbouring lane at once when the player's bus indicates out of a stop; off: they stop and let it out (A/B). |

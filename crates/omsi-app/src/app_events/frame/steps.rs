@@ -445,7 +445,11 @@ pub(crate) fn humans_after_step(
         t.sim.omsi_start_people(h.max_people);
         omsi_stops(h, &mut t.sim, world);
         for id in h.sim.take_claims() {
-            if t.sim.omsi_hand_over(id) {
+            let given = t.sim.omsi_hand_over(id);
+            log::info!(
+                "omsi traffic: the player's bus asks for person {id} waiting at its stop: given {given}"
+            );
+            if given {
                 h.sim.grant(id);
             }
         }

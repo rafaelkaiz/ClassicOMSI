@@ -270,3 +270,52 @@ impl Network {
         }
     }
 }
+
+impl Network {
+    /// The routes of the map made anew from `specs` after tiles came or went: the paths of
+    /// a tile that was loaded again know their routes again, a route that is set keeps its
+    /// state and its speed limit. `signals` names each route's signal. A route's two lists
+    /// of excluding routes (0x68e345..0x68e750): the other routes of its signal (+0x0c
+    /// equal), and the routes with a switch of its own wanted in another position (the
+    /// bytes +0x48 and +0x3e that switch the lists off were not traced).
+    pub fn relink_routes(&mut self, specs: &[RouteSpec], signals: &[(i64, i32)]) {
+        let old = std::mem::take(&mut self.rail.routes);
+        let ids: Vec<PathId> = self.path_ids().collect();
+        for id in ids {
+            if let Some(seg) = self.path_mut(id) {
+                seg.routes.clear();
+            }
+        }
+        for spec in specs {
+            self.add_route(spec.clone());
+        }
+        let n = self.rail.routes.len();
+        for i in 0..n {
+            for j in i + 1..n {
+                let (a, b) = (&self.rail.routes[i], &self.rail.routes[j]);
+                let path = signals.get(i).is_some_and(|s| signals.get(j) == Some(s));
+                let switch = a
+                    .switches
+                    .iter()
+                    .any(|(s, want)| b.switches.iter().any(|(t, w)| s == t && want != w));
+                if path || switch {
+                    self.rail.routes[i].excludes.push(j);
+                    self.rail.routes[j].excludes.push(i);
+                }
+            }
+        }
+        for (i, o) in old.into_iter().enumerate().take(n) {
+            let r = &mut self.rail.routes[i];
+            (r.set, r.open, r.occupied, r.occupied_before, r.requested) =
+                (o.set, o.open, o.occupied, o.occupied_before, o.requested);
+            if o.set {
+                let (limit, entries) = (r.speedlimit, r.entries.clone());
+                for id in entries {
+                    if let Some(seg) = self.path_mut(id) {
+                        seg.v_temp_max = limit;
+                    }
+                }
+            }
+        }
+    }
+}

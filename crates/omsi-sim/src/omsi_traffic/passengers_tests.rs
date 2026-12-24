@@ -40,6 +40,7 @@ pub(super) fn bus(id: u32, y: f64, target: Option<&str>) -> BusView {
             stamper: None,
             ticket_sale: None,
             has_path_points: true,
+            ..Default::default()
         },
         entries_open: [1.0; 8],
         exits_open: [1.0; 8],
@@ -585,4 +586,64 @@ fn whatever_happens_the_pool_neither_grows_nor_shrinks() {
     let mut after: Vec<u32> = t.people.persons.iter().map(|p| p.id().0).collect();
     after.sort();
     assert_eq!(ids, after);
+}
+
+/// §6.8, §6.9 mode 5
+#[test]
+fn to_the_exit_they_walk_the_path_points_of_the_bus_one_after_the_other() {
+    let mut t = riding();
+    let cabin = &mut t.buses[0].cabin;
+    cabin.points = vec![
+        DVec3::new(0.0, -2.0, 0.0),
+        DVec3::new(0.0, -1.0, 0.0),
+        DVec3::new(1.25, -1.0, 0.0),
+    ];
+    cabin.routes = vec![
+        vec![(1, vec![1, 2])],
+        vec![(0, vec![0]), (2, vec![2])],
+        vec![(1, vec![1, 0])],
+    ];
+    cabin.exit_points = vec![Some(2)];
+    assert_eq!(
+        cabin.nearest_point(DVec3::new(0.5, -3.0, 0.4), true),
+        Some(0)
+    );
+    assert_eq!(
+        cabin.nearest_point(DVec3::new(0.5, -3.0, -0.4), true),
+        Some(0)
+    );
+    assert_eq!(
+        (cabin.route_next(0, 2), cabin.route_next(2, 2)),
+        (Some(1), None)
+    );
+    t.buses[0].pose.pos.y = 235.0;
+    t.buses[0].kmcounter = 10.2;
+    t.buses[0].exits_open = [0.0; 8];
+    t.run(0.1);
+    let up = |t: &Town| -> Vec<Person> {
+        let all = t.people.persons.iter();
+        all.filter(|p| p.mode_ex == ModeEx::WalkingInBusToExit)
+            .cloned()
+            .collect()
+    };
+    assert_eq!(up(&t).len(), 2);
+    assert!(
+        up(&t)
+            .iter()
+            .all(|p| matches!(p.pt, Some(0 | 1)) && p.pt_target == Some(2))
+    );
+    let mut corner = 0;
+    for _ in 0..400 {
+        t.step();
+        for p in up(&t) {
+            assert!(p.pos.x < 0.05 || p.pos.y > -1.05, "{:?}", p.pos);
+            corner += (p.pt == Some(2) && p.pos.x < 0.3) as u32;
+        }
+    }
+    assert!(corner > 0);
+    let door = DVec3::new(1.25, -1.0, 0.0);
+    let waits =
+        |p: &Person| p.pt == Some(2) && p.mode == Mode::WaitOnPath && p.pos.distance(door) < 0.75;
+    assert!(up(&t).iter().any(waits));
+    assert!(up(&t).iter().all(|p| p.pos.distance(door) < 2.5));
 }

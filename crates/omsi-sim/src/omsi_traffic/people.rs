@@ -141,6 +141,10 @@ pub struct Person {
     pub way_to_go: f32,
     pub enter_bus_at: f64,
     pub entry_exit: usize,
+    /// `ActPathPoint` and `PathPointTarget`: the path point of the bus they walk to and
+    /// the one they are bound for.
+    pub pt: Option<usize>,
+    pub pt_target: Option<usize>,
     /// `Tickettype`: 0 none, 2 stamps, 3 buys.
     pub ticket: u8,
     pub collision: u8,
@@ -191,6 +195,8 @@ impl Person {
             way_to_go: 0.0,
             enter_bus_at: 0.0,
             entry_exit: 0,
+            pt: None,
+            pt_target: None,
             ticket: 0,
             collision: THK_FREE,
             renderme: false,
