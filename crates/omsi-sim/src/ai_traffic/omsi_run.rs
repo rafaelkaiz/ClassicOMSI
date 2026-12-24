@@ -423,6 +423,22 @@ impl TrafficSim {
                         )
                     })
                     .collect();
+                for b in run.game.schedule.iter().flat_map(|s| &s.buses) {
+                    if b.at_station != 0 {
+                        log::debug!(
+                            "omsi stop t={:.0}: bus {} line {} to {} at stop {} state {}, somebody waits there {}, wants out {}, at the doors {}",
+                            self.time,
+                            b.id().0,
+                            b.linie,
+                            b.terminus,
+                            b.next_busstop_id_code,
+                            b.at_station,
+                            run.game.pax.waiting.contains(&b.next_busstop_id_code),
+                            run.game.pax.aboard.contains(&b.id().0),
+                            run.game.pax.using.contains(&b.id().0),
+                        );
+                    }
+                }
                 if let Some(p) = run.game.people.as_ref() {
                     let walk: Vec<_> = p.persons.iter().filter(|p| p.walks()).collect();
                     let foot =
