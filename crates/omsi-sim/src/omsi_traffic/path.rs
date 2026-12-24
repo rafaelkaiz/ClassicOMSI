@@ -155,6 +155,11 @@ impl PathSegment {
 
     /// Metres along the helper curve of the point nearest to `p` (horizontal), within the path.
     pub fn project(&self, p: DVec2) -> f32 {
+        self.project_free(p).clamp(0.0, self.length)
+    }
+
+    /// The same, also before the path's start (negative) and beyond its end.
+    pub fn project_free(&self, p: DVec2) -> f32 {
         let c = &self.curve;
         let start = c.start.truncate();
         let dir = SplineCurve::dir(c.heading_deg);
@@ -169,7 +174,7 @@ impl PathSegment {
             let ang = (a.x * b.y - a.y * b.x).atan2(a.dot(b));
             -turn * ang * r
         };
-        (z as f32).clamp(0.0, self.length)
+        z as f32
     }
 
     /// §1.6 `GetCrossing(other, onlynotparallel = false)`.

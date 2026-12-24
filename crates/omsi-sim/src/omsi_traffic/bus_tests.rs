@@ -1251,3 +1251,35 @@ fn the_stop_target_is_on_the_kerb_side_of_the_lane_whichever_way_it_is_driven() 
     assert!((super::bus::stop_target(2.05, 0.95, true) + 1.1).abs() < 1e-5);
     assert!((super::bus::stop_target(-2.05, 0.95, true) + 1.1).abs() < 1e-5);
 }
+
+#[test]
+fn a_bus_short_of_its_new_list_s_first_path_is_put_on_it_by_position() {
+    let net = route(3);
+    let ids = [PathId { tile: 1, path: 0 }, PathId { tile: 2, path: 0 }];
+    let seg = net.path(ids[0]).unwrap();
+    let h = seg.heading(0.0);
+    let back = glam::DVec3::new(h.sin(), h.cos(), 0.0) * -5.0;
+    let pose = super::place::Pose {
+        pos: seg.point_at(0.0, 1.0) + back,
+        heading: h,
+    };
+    let (entry, x, z, reverse) = super::bus::entry_by_position(&net, &ids, &pose).unwrap();
+    assert_eq!((entry, reverse), (0, false));
+    assert!((x - 1.0).abs() < 1e-3 && (z + 5.0).abs() < 1e-3);
+    let against = super::place::Pose {
+        heading: h + std::f64::consts::PI,
+        ..pose
+    };
+    assert!(super::bus::entry_by_position(&net, &ids, &against).is_none());
+    let later = [ids[1], ids[0]];
+    let far = super::bus::entry_by_position(&net, &later, &pose).unwrap();
+    assert_eq!(far.0, 0);
+    let beyond = super::place::Pose {
+        pos: net.path(ids[1]).unwrap().point_at(10.0, 0.0),
+        ..pose
+    };
+    assert_eq!(
+        super::bus::entry_by_position(&net, &ids, &beyond).map(|e| e.0),
+        Some(1)
+    );
+}

@@ -9,7 +9,7 @@ use super::lanes::TrackList;
 use super::near::NearTiles;
 use super::network::Network;
 use super::path::{PathId, TYP_RAIL};
-use super::place::{ActorId, Actors, Driver, PathInfo};
+use super::place::{ActorId, Actors, Driver, PathInfo, Pose};
 use super::spawn::MainBody;
 use super::timetable::{DAY, Timetable, Today};
 use super::train::Train;
@@ -181,6 +181,34 @@ pub struct Bus {
     pub train: Option<Train>,
     /// A new path was given: the train has to be laid out from it (§8.6).
     pub lay_out: bool,
+}
+
+/// §5.6 `AI_SetNextBusstop`'s second search (0x615dcd..0x61600e): the first entry of the new
+/// list whose path the body stands on by position, with its x, z and direction there. Only
+/// the first entry also counts from before its start, or from beyond its end when driven
+/// against.
+pub fn entry_by_position(
+    net: &Network,
+    entries: &[PathId],
+    pose: &Pose,
+) -> Option<(usize, f32, f32, bool)> {
+    entries.iter().enumerate().find_map(|(i, id)| {
+        let seg = net.path(*id).filter(|_| net.tile_loaded(id.tile))?;
+        let p = pose.pos.truncate();
+        let z = seg.project_free(p);
+        if i > 0 && !(0.0..=seg.length).contains(&z) {
+            return None;
+        }
+        let on = z.clamp(0.0, seg.length);
+        let h = seg.heading(on);
+        let reverse = super::path::wrap_pi(pose.heading - h).abs() > std::f64::consts::FRAC_PI_2;
+        if (z < 0.0 && reverse) || (z > seg.length && !reverse) {
+            return None;
+        }
+        let right = glam::DVec2::new(h.cos(), -h.sin());
+        let x = (p - seg.point_at(on, 0.0).truncate()).dot(right) as f32;
+        Some((i, x, z, reverse))
+    })
 }
 
 /// §5.6 the lateral target at a stop, from the middle of the vehicle's path: the stop's
@@ -577,9 +605,23 @@ impl Bus {
         let entries = tt.paths(None, link);
         let at = entries.iter().rposition(|p| *p == self.veh.info.path);
         self.set_track(tt, None, link, at.unwrap_or(0));
-        // (failing that Omsi.exe looks for the entry it stands on by position, `GetPosRelPath`)
         if at.is_none() && self.has_path() {
-            self.veh.lose(net, Lost::EndOfNetwork);
+            let pose = Pose {
+                pos: self.veh.pose.pos,
+                heading: self.veh.pose.heading,
+            };
+            match entry_by_position(net, &entries, &pose) {
+                Some((entry, x, z, reverse)) => {
+                    net.release(self.veh.info.id);
+                    let v = &mut self.veh;
+                    v.info.path = entries[entry];
+                    v.info.path_pos.x = x;
+                    v.info.path_pos.z = z;
+                    v.info.reverse = reverse;
+                    self.set_track_entry(entry);
+                }
+                None => self.veh.lose(net, Lost::EndOfNetwork),
+            }
         }
     }
 

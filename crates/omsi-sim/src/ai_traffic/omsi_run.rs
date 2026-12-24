@@ -366,7 +366,7 @@ impl TrafficSim {
                     .take(16)
                     .map(|b| {
                         format!(
-                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?}, tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0}",
+                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?}, tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0} on {:?} list {:?}",
                             b.linie,
                             b.terminus,
                             b.next_busstop,
@@ -399,7 +399,9 @@ impl TrafficSim {
                             b.veh.pose.pos.x,
                             b.veh.pose.pos.y,
                             b.veh.pose.pos.z,
-                            b.veh.pose.heading.to_degrees()
+                            b.veh.pose.heading.to_degrees(),
+                            b.veh.info.path,
+                            b.stnlink.and_then(|l| s.tt.stn_links.get(l)).map(|l| l.entries.iter().take(12).map(|e| e.path).collect::<Vec<_>>())
                         )
                     })
                     .collect();
