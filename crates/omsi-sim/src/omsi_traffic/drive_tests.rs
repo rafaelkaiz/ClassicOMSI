@@ -457,6 +457,38 @@ fn a_user_vehicle_ahead_is_seen_by_its_box() {
     );
 }
 
+/// §3.9: Omsi.exe's horn rule, with the permission it never passes on given by the option.
+#[test]
+fn with_the_option_a_vehicle_honks_at_a_user_vehicle_close_ahead() {
+    let user = UserVehicle {
+        pose: Pose {
+            pos: DVec3::new(0.0, 112.0, 0.0),
+            heading: 0.0,
+        },
+        x_l: -1.25,
+        x_r: 1.25,
+        z_b: -6.0,
+        z_f: 6.0,
+        veloc: 0.0,
+        blinker: 1,
+        on_spline_path: true,
+    };
+    let honks = |on: bool| {
+        super::drive::AI_HORN.store(on, std::sync::atomic::Ordering::Relaxed);
+        let (net, p) = straight();
+        let mut w = World::new(net);
+        w.now = 10.0;
+        let mut all = [car(&w.net, 8, p, 100.0)];
+        all[0].tacho = 28.8;
+        w.users.push(user.clone());
+        w.pai(&mut all, 0);
+        all[0].horn
+    };
+    assert!(!honks(false));
+    assert!(honks(true));
+    super::drive::AI_HORN.store(false, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// §3.4, §3.5
 #[test]
 fn a_user_vehicle_beside_takes_the_room_on_that_side_and_holds_the_vehicle_back() {

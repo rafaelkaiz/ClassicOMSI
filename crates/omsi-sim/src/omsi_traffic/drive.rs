@@ -3,6 +3,8 @@
 
 use glam::DVec3;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use super::bodies::{BodiesState, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 use super::lanes::{
     LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, scheduled_change,
@@ -78,6 +80,10 @@ pub struct BodyPose {
     pub roll: f64,
 }
 
+/// ClassicOMSI's option "AI drivers honk": `allowhupen` reaches the vehicle, which in
+/// Omsi.exe it never does (§3.9). Off, the AI never honks, as there.
+pub static AI_HORN: AtomicBool = AtomicBool::new(false);
+
 /// What a tick needs from the world around the vehicles.
 pub struct Env<'a, D: Densities> {
     pub net: &'a mut Network,
@@ -136,7 +142,7 @@ pub struct Vehicle {
     /// `PAI_lasthorn` (s) and whether the horn went this tick (§3.9).
     pub last_horn: f64,
     pub horn: bool,
-    /// `allowhupen`: never set in Omsi.exe (§3.9).
+    /// `allowhupen`: never set in Omsi.exe (§3.9); set with `AI_HORN`.
     pub allow_horn: bool,
     /// Set when the vehicle's path became −1; part 2 takes the vehicle off.
     pub lost: Option<Lost>,
@@ -433,7 +439,9 @@ impl Vehicle {
                 self.steering.inv_lenk_r_ist,
             );
             for u in env.users {
-                user_vehicle(info, u, &boxes, &mut out);
+                if user_vehicle(info, u, &boxes, &mut out) && AI_HORN.load(Ordering::Relaxed) {
+                    self.allow_horn = true;
+                }
             }
         }
         if let Some(track) = &mut self.track {

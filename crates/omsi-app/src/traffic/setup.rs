@@ -206,6 +206,8 @@ impl Traffic {
         let settings = crate::settings::Settings::load();
         sim.max_random =
             (settings.ai_max_random != 0).then(|| settings.ai_max_random.max(0) as u32);
+        omsi_sim::omsi_traffic::AI_HORN
+            .store(settings.ai_horn, std::sync::atomic::Ordering::Relaxed);
         sim.reaction_factor = settings.ai_reaction;
         sim.honk_factor = settings.ai_honk_factor;
         sim.extended = extended;

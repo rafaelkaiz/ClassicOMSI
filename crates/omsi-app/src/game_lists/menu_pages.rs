@@ -120,6 +120,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         slider_row(app, "ai_priority_scheduled", "Schedule priority", later, &|v| format!("{v:.0}")),
         slider_row(app, "ai_parked_percent", "Parked cars", later, &|v| format!("{v:.0} %")),
         slider_row(app, "ai_max_humans", "People at once", later, &|v| format!("{v:.0}")),
+        switch_row(app, "ai_horn", "AI drivers honk", "They sound the horn when your vehicle is in their way. An extra: in OMSI 2 the AI never honks"),
         pick("parked_buses_drawn", "Parked buses on a server", "How many of the buses parked near you are drawn; fewer take less memory"),
     ]
         .into_iter()
