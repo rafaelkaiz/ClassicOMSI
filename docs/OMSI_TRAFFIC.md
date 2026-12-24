@@ -2102,6 +2102,17 @@ latest `StartDay` of any vehicle that has been on the tour. A tour that has had 
 for a start day **is never given another for that day**, whatever became of the first.
 `ResetAllTagErledigt` (0x737dac) is called when the timetable is initialised.
 
+**After the clock is set** (0x70d160, called right after `SetTime` at 0x6449e8, 0x676ad2,
+0x6e3ad5, 0x70dfdd and 0x7576af; it logs "Reset Passengers...", "Initialize Scheduled AI..."
+and "Refresh All Vehicle Indices..."): every human is reset (0x61ee44), then for every vehicle
+of the main list that is not deleted, has `veh_type` 1 and a `PAI` (callback 0x70d0f4):
+`AI_Scheduled_Initialize(time)` (§5.3) puts it where its tour is at the new time, and it is
+deleted (0x703c8c) if its `AI_Scheduled_Info_Valid` is then false. With the map's flag
+[[0x859d94]+0x28]+0xc set, every such vehicle is deleted without that. Then
+`ResetAllTagErledigt`, `RefreshAllVehicleIndizes`, `RefreshAllTagErledigt`, the flag is
+cleared and the thread that makes the missing vehicles is started (0x6fe4a0). Random
+traffic is not touched.
+
 ### 5.3 Which vehicle and number
 
 `MakeVehicle` with no file name and `grouphof` = the tour's `aigroupindex` (0x70a43a..0x70a56e)

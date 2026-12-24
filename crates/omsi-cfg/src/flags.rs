@@ -163,6 +163,7 @@ macro_rules! flags {
 flags! {
     OMSI_AI_MAX_SCHEDULED: Text, Debug, Once, "-", "The most timetable vehicles for this run, instead of the setting (for checks).";
     OMSI_DEBUG_REREAD_AT: Text, Debug, Once, "-", "Read every loaded map tile again this many seconds into the run, as a change of season does (for checks).";
+    OMSI_DEBUG_CLOCK_AT: Text, Debug, Once, "-", "`seconds:shift`: move the clock by `shift` seconds this many seconds into the run (for checks).";
     OMSI_AI_MODEL_LOCK: Bool, Switch, Use, "off", "AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns).";
     OMSI_AI_WAY_ONLY: Bool, Switch, Use, "off", "AI vehicles stand on their way with the plain ground sampler, as before (A/B).";
     OMSI_AI_YIELD_OUT_CHANGE: Bool, Switch, Use, "off", "AI cars change to a free neighbouring lane at once when the player's bus indicates out of a stop; off: they stop and let it out (A/B).";

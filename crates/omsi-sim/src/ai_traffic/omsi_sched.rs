@@ -320,6 +320,13 @@ impl TrafficSim {
     }
 
     /// Omsi.exe's traffic runs and has no timetable yet.
+    /// The clock was set: the timetable's vehicles are placed anew next frame.
+    pub fn omsi_time_set(&mut self) {
+        if let Some(s) = self.omsi.as_mut().and_then(|r| r.game.schedule.as_mut()) {
+            s.time_was_set = true;
+        }
+    }
+
     pub fn omsi_wants_schedule(&self) -> bool {
         self.omsi
             .as_ref()

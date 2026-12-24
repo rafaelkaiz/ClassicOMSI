@@ -1311,3 +1311,23 @@ fn a_tour_is_the_players_while_they_drive_it_and_the_ais_again_after() {
     assert!(!sim.sched.tt.lines[0].tours[0].has_normal_veh);
     assert_eq!(sim.make(), 1);
 }
+
+/// `TProgMan` 0x70d160
+#[test]
+fn after_the_clock_is_set_a_bus_is_where_its_tour_is_then_or_gone() {
+    let mut sim = Sim::new(8, simple(), (0, 6), 1250.0);
+    sim.make();
+    let (id, before) = (sim.bus().id(), sim.bus().veh.info.path);
+    sim.today.time = 1100.0;
+    sim.sched.time_was_set = true;
+    sim.step();
+    let b = sim.bus();
+    assert!(b.info_valid && b.id() == id);
+    assert_ne!((b.has_path(), b.veh.info.path), (true, before));
+    assert!(b.track_entry() < 2, "{}", b.track_entry());
+    sim.today.time = 80_000.0;
+    sim.sched.time_was_set = true;
+    sim.step();
+    assert!(sim.sched.buses.is_empty());
+    assert!(sim.gone.contains(&id));
+}

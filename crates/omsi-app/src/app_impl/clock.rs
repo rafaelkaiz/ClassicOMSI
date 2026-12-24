@@ -252,11 +252,11 @@ pub(crate) fn restart_timetable(
     scene: Option<&mut Scene>,
     view: &mut crate::view_sync::traffic::TrafficView,
 ) -> bool {
-    let (Some(_s), Some(t), Some(w), Some(r), Some(scene)) =
-        (schedule, traffic, world, renderer, scene)
-    else {
+    let _ = schedule;
+    let (Some(t), Some(w), Some(r), Some(scene)) = (traffic, world, renderer, scene) else {
         return false;
     };
+    t.omsi_time_set();
     crate::view_sync::apply_traffic(t, view, w, r, scene);
     true
 }

@@ -48,6 +48,8 @@ pub struct Schedule {
     pub player_vehicles: usize,
     /// A situation is loading: a pass of the thread makes every missing vehicle.
     pub initializing: bool,
+    /// The clock was set since the last frame (`time_set`).
+    pub time_was_set: bool,
     /// The next `ActorId` a new vehicle gets.
     pub next_id: u32,
     /// The trains of the AI list's vehicles (§8.5), by the vehicle the fleet draws: every
@@ -95,6 +97,63 @@ impl Schedule {
             }
         }
         self.refresh_tours();
+    }
+
+    /// `TProgMan` 0x70d160, called after every `SetTime` that sets the clock anew (0x6449e8,
+    /// 0x676ad2, 0x6e3ad5, 0x70dfdd, 0x7576af), "Initialize Scheduled AI...": every timetable
+    /// vehicle is put where its tour is at the new time (`AI_Scheduled_Initialize`, callback
+    /// 0x70d0f4) and deleted if its tour has nothing for it then; the tours' `TagErledigt`
+    /// start again from the vehicles that are left, and the missing ones are made as ever.
+    pub fn time_set<P: Passengers>(
+        &mut self,
+        net: &mut Network,
+        near: &NearTiles,
+        others: &[MainBody],
+        pax: &P,
+        today: Today,
+    ) -> Vec<ActorId> {
+        for i in 0..self.buses.len() {
+            if self.buses[i].veh.info.veh_type != Driver::Timetable {
+                continue;
+            }
+            let id = self.buses[i].id();
+            net.release(id);
+            for car in self.buses[i].train.iter().flat_map(Train::ids) {
+                net.release(car);
+            }
+            let mut bodies = others.to_vec();
+            bodies.extend(self.main_bodies().into_iter().filter(|b| b.info.id != id));
+            let ctx = Ctx {
+                tt: &self.tt,
+                stations: &self.stations,
+                pax,
+                today,
+                near,
+                bodies: &bodies,
+            };
+            let bus = &mut self.buses[i];
+            bus.prev_visible = bus.veh.visible;
+            bus.veh.lost = Some(Lost::Unplaced);
+            bus.initialize(net, &ctx);
+        }
+        let stays = |b: &Bus| b.veh.info.veh_type != Driver::Timetable || b.info_valid;
+        let gone: Vec<ActorId> = self
+            .buses
+            .iter()
+            .filter(|b| !stays(b))
+            .flat_map(|b| std::iter::once(b.id()).chain(b.train.iter().flat_map(Train::ids)))
+            .collect();
+        self.buses.retain(stays);
+        log::info!(
+            "omsi buses: the clock was set to {:.0} s; {} gone, {} stay, {} of them on a path",
+            today.time,
+            gone.len(),
+            self.buses.len(),
+            self.buses.iter().filter(|b| b.has_path()).count()
+        );
+        self.reset_all_tag_erledigt();
+        self.refresh_tours();
+        gone
     }
 
     /// §5.2 `RefreshAllVehicleIndizes` (0x738048) and `RefreshAllTagErledigt` (0x737ec4).
@@ -334,6 +393,11 @@ impl Schedule {
         script: &mut S,
         drawn: &dyn Fn(u32) -> bool,
     ) -> Vec<ActorId> {
+        let mut gone = if std::mem::take(&mut self.time_was_set) {
+            self.time_set(net, near, others, pax, f.today)
+        } else {
+            Vec::new()
+        };
         self.check_missing(net, ailist, near, others, pax, f.today, f.now, rng);
         let mut bodies = others.to_vec();
         bodies.extend(self.main_bodies());
@@ -403,7 +467,8 @@ impl Schedule {
                 bodies.extend(body);
             }
         }
-        self.kill_not_needed(net)
+        gone.extend(self.kill_not_needed(net));
+        gone
     }
 
     /// §5.9 (0x67fe97..0x67ff96): the player takes a tour from `entry` on; the AI vehicle
