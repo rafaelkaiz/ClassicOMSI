@@ -938,6 +938,15 @@ impl App {
             self.perf.profile_mark =
                 Some(crate::perf_report::ProfileMark::take(&self.perf.profile, r));
         }
+        if let Some(at) = omsi_cfg::flags::OMSI_DEBUG_REREAD_AT.parse::<f32>() {
+            static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if self.started.elapsed().as_secs_f32() > at
+                && !DONE.swap(true, std::sync::atomic::Ordering::Relaxed)
+                && let Some(st) = self.gfx.streamer.as_mut()
+            {
+                st.reload(None);
+            }
+        }
         if let (Some(limit), false) = (self.args.exit_after, self.exiting) {
             if self.started.elapsed().as_secs_f32() > limit {
                 self.exiting = true;
