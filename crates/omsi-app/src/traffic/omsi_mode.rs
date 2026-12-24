@@ -55,7 +55,7 @@ impl Traffic {
             map_version: world.global.version.max(0) as u32,
             road_curve: world.global.traffic_density_road.clone(),
             passenger_curve: world.global.traffic_density_passenger.clone(),
-            max_parked: 0,
+            max_parked: crate::settings::Settings::load().ai_parked_percent.round() as i32,
             seed,
             inbox: world.omsi_traffic_inbox.clone(),
         });
