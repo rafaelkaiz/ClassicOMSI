@@ -508,6 +508,13 @@ impl Bus {
         v.wagenwinkel = 0.0;
         v.set_soll = SET_SOLL;
         self.lay_out = true;
+        log::debug!(
+            "omsi bus {} set on {:?} entry {} of {} against {against} next {next:?} before {before:?} near {on_near}",
+            self.veh.info.id.0,
+            path,
+            self.veh.track.as_ref().map_or(0, |t| t.entry),
+            self.veh.track.as_ref().map_or(0, |t| t.entries.len()),
+        );
         true
     }
 

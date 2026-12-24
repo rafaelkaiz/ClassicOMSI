@@ -287,7 +287,9 @@ impl Timetable {
         entries.map_or(Vec::new(), |e| e.iter().map(|e| e.path).collect())
     }
 
-    /// §5.1 `HaveSmoothTrans` (0x73686c): the next trip starts where this one ends.
+    /// §5.1 `HaveSmoothTrans` (0x73686c): the next trip starts where this one ends. Two
+    /// tracks are compared by the `IDCode` and `PathIndexOnObject` their files name
+    /// (0x7369ba..0x736aa4), whether their tiles are loaded or not.
     pub fn have_smooth_trans(&self, prev: usize, next: usize) -> bool {
         let (Some(a), Some(b)) = (self.trips.get(prev), self.trips.get(next)) else {
             return false;
@@ -296,7 +298,16 @@ impl Timetable {
             (Some(ta), Some(tb)) => {
                 let last = self.tracks.get(ta).and_then(|t| t.entries.last());
                 let first = self.tracks.get(tb).and_then(|t| t.entries.first());
-                matches!((last, first), (Some(l), Some(f)) if l.path == f.path)
+                match (last, first) {
+                    (Some(l), Some(f)) => match (l.key, f.key) {
+                        (Some(k), Some(j)) => {
+                            k.parent_id == j.parent_id && k.parent_path == j.parent_path
+                        }
+                        (None, None) => l.path == f.path,
+                        _ => false,
+                    },
+                    _ => false,
+                }
             }
             (None, None) => {
                 matches!((a.busstops.last(), b.busstops.first()), (Some(l), Some(f)) if l.id_code == f.id_code)

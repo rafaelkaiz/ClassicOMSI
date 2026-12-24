@@ -612,11 +612,15 @@ impl TrafficSim {
                         p.persons
                             .iter()
                             .filter(|q| q.in_world && !q.in_pool() && q.renderme)
-                            .filter(|q| q.mode_ex != crate::omsi_traffic::ModeEx::WalkStreet)
-                            .take(5)
+                            .filter(|q| !matches!(q.mode_ex, crate::omsi_traffic::ModeEx::WalkStreet | crate::omsi_traffic::ModeEx::WaitingForBus | crate::omsi_traffic::ModeEx::SittingInBus))
+                            .take(12)
                             .map(|p| format!(
-                                "{:?} at ({:.0}, {:.0}, {:.1}) hdg {:.0} {:.1} m/s x {:.1}",
+                                "{:?} to ({:.0}, {:.0}) stop {:?} bus {:?} at ({:.0}, {:.0}, {:.1}) hdg {:.0} {:.1} m/s x {:.1}",
                                 p.mode_ex,
+                                p.target.x,
+                                p.target.y,
+                                p.my_station,
+                                p.my_bus.map(|b| b.0),
                                 p.pos.x,
                                 p.pos.y,
                                 p.pos.z,

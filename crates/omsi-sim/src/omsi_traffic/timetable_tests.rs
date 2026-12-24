@@ -778,3 +778,23 @@ fn a_group_without_numbers_draws_a_type_by_its_counts() {
         None
     );
 }
+
+/// §5.1: before any tile is loaded no entry has a path; two tracks then still differ.
+#[test]
+fn tracks_whose_tiles_are_not_loaded_join_smoothly_only_where_their_files_name_one_path() {
+    let named = |id: i64, path: u32| TrackEntry {
+        key: Some(PathKey {
+            coord: (0, 0),
+            parent_id: id,
+            parent_path: path,
+        }),
+        path: NO_PATH,
+        dist: 0.0,
+    };
+    let mut tt = linked();
+    tt.tracks[0].entries = vec![named(7, 0), named(8, 1)];
+    tt.tracks[1].entries = vec![named(8, 0), named(9, 0)];
+    assert!(!tt.have_smooth_trans(0, 1));
+    tt.tracks[1].entries[0] = named(8, 1);
+    assert!(tt.have_smooth_trans(0, 1));
+}
