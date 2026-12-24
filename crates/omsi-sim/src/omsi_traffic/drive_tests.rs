@@ -1333,3 +1333,56 @@ fn a_body_driving_against_its_path_lies_behind_its_point_on_the_far_side() {
     w.pai(&mut all, 0);
     assert_eq!((all[0].freedist, all[0].kolltype), (45.5, 1));
 }
+
+/// One car against a standing body on the right lane of two; `oncoming`: a third body far
+/// ahead on the left lane. Returns whether the car got past, and its nearest to the body
+/// sideways while alongside it.
+fn pass_run(option: bool, passable: bool, oncoming: bool) -> (bool, f32) {
+    super::passing::AI_PASS.store(option, std::sync::atomic::Ordering::Relaxed);
+    let (net, left, right) = two_lanes();
+    let mut w = World::new(net);
+    let mut me = car(&w.net, 8, right, 100.0);
+    me.info.veloc = 8.0;
+    let mut bus = car(&w.net, 16, right, 135.0);
+    (bus.info.x_l, bus.info.x_r, bus.info.z_b, bus.info.z_f) = (-1.25, 1.25, -6.0, 6.0);
+    bus.info.passable = passable;
+    let mut other = car(&w.net, 24, left, 220.0);
+    other.info.reverse = true;
+    let mut nearest = f32::MAX;
+    for _ in 0..1200 {
+        w.net.clear_occupancy();
+        w.net.add_occupancy(&mut me.info);
+        w.net.add_occupancy(&mut bus.info);
+        let mut infos = vec![me.info.clone(), bus.info.clone()];
+        if oncoming {
+            w.net.add_occupancy(&mut other.info);
+            infos.push(other.info.clone());
+        }
+        me.calculate_pai(&mut w.env(0.05), &infos);
+        me.calculate_path(&mut w.env(0.05));
+        w.now += 0.05;
+        w.frame += 1;
+        let dz = me.info.path_pos.z - bus.info.path_pos.z;
+        if dz + me.info.z_f > bus.info.z_b && dz + me.info.z_b < bus.info.z_f {
+            nearest = nearest.min((me.info.path_pos.x - bus.info.path_pos.x).abs());
+        }
+        if dz > 40.0 {
+            break;
+        }
+    }
+    super::passing::AI_PASS.store(false, std::sync::atomic::Ordering::Relaxed);
+    let past = me.info.path_pos.z > bus.info.path_pos.z + 40.0;
+    let back = (me.info.path_pos.x - 1.75).abs() < 0.5 && me.pass.is_none();
+    (past && back, nearest)
+}
+
+/// ClassicOMSI's option (`passing`), not Omsi.exe's.
+#[test]
+fn with_the_option_a_car_goes_round_a_bus_standing_at_its_stop_and_comes_back() {
+    let (done, nearest) = pass_run(true, true, false);
+    assert!(done, "{nearest}");
+    assert!(nearest > 2.3, "{nearest}");
+    assert!(!pass_run(false, true, false).0);
+    assert!(!pass_run(true, false, false).0);
+    assert!(!pass_run(true, true, true).0);
+}

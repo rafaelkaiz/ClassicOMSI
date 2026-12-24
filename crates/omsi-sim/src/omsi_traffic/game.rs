@@ -663,12 +663,19 @@ impl Game {
             tick.day,
             tick.hour,
         );
+        for b in self.schedule.iter_mut().flat_map(|s| &mut s.buses) {
+            b.veh.info.passable = b.at_station > 0 && b.veh.info.veloc.abs() < 0.1;
+        }
         let users: Vec<UserVehicle> = player.map(user_vehicle).into_iter().collect();
         let mut main: Vec<MainBody> = Vec::new();
         if let Some(p) = player {
             self.net.release(PLAYER_ID);
             let on = locate(&self.net, centre_tile, p.centre, p.heading_deg);
             self.player = on.map(|at| player_info(p, at));
+            if let Some(info) = self.player.as_mut() {
+                let kerb = if self.net.lht { 1 } else { 2 };
+                info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
+            }
             if let Some(info) = self.player.clone() {
                 main.push(MainBody {
                     info,

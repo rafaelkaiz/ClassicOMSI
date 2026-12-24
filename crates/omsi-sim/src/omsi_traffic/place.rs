@@ -98,6 +98,8 @@ pub struct PathInfo {
     /// `vehtype`: the path `typ` it drives on; `ai_veh_type`: 0 car, 1 taxi, 2 bus, 3 truck.
     pub vehtype: u8,
     pub ai_veh_type: u8,
+    /// ClassicOMSI's own (`passing`): it stands where a car may go round it.
+    pub passable: bool,
 }
 
 impl PathInfo {
@@ -143,6 +145,7 @@ impl PathInfo {
             radius: 2.3,
             vehtype: 0,
             ai_veh_type: 0,
+            passable: false,
         }
     }
 

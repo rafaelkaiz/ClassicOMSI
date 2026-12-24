@@ -135,6 +135,9 @@ pub struct Vehicle {
     pub track: Option<TrackList>,
     /// `PAI_approaching_busstop` with its lateral target (§5.6).
     pub approach_x: Option<f32>,
+    /// ClassicOMSI's own: the pass of a standing vehicle under way (`passing`).
+    pub pass: Option<super::passing::Pass>,
+    passing: bool,
     /// Which vehicle of the AI list it is (§2.4).
     pub model: usize,
     pub pose: BodyPose,
@@ -339,6 +342,8 @@ impl Vehicle {
             visible: true,
             track: None,
             approach_x: None,
+            pass: None,
+            passing: false,
             model: 0,
             pose: BodyPose {
                 pos: DVec3::ZERO,
@@ -384,6 +389,25 @@ impl Vehicle {
             return false;
         };
         self.allow_horn = false;
+        let pass = super::passing::update(
+            env.net,
+            actors,
+            &self.info,
+            self.pass.take(),
+            self.held_by,
+            env.now,
+        );
+        if pass.is_some() != self.passing {
+            log::debug!(
+                "omsi pass: {} {} at ({:.0}, {:.0})",
+                self.info.id.0,
+                if pass.is_some() { "begins" } else { "ends" },
+                self.info.pose.pos.x,
+                self.info.pose.pos.y
+            );
+        }
+        self.passing = pass.is_some();
+        self.pass = pass;
         let info = &mut self.info;
         info.rel_pos_error = if info.railroad {
             0
@@ -401,6 +425,11 @@ impl Vehicle {
         };
         let mut copy = info.clone();
         copy.blinker = blinker;
+        if let Some(x) = self.pass.as_ref().and_then(|p| p.x(info.path)) {
+            copy.path_pos.x = x;
+            copy.rel_pos_error = 0;
+            copy.blinker = 0;
+        }
         let req = LookRequest {
             max_dist: self.params.max_dist(info.emergency),
             reserve_paths: reserve,
@@ -535,9 +564,11 @@ impl Vehicle {
         let Some(seg) = env.net.path(self.info.path) else {
             return;
         };
-        self.soll.x = match self.approach_x {
-            Some(x) => x,
-            None => target_x(seg, &self.info) + self.soll.curve_x_offset,
+        let round = self.pass.as_ref().and_then(|p| p.x(self.info.path));
+        self.soll.x = match (self.approach_x, round) {
+            (Some(x), _) => x,
+            (None, Some(x)) => x,
+            (None, None) => target_x(seg, &self.info) + self.soll.curve_x_offset,
         };
         self.steering.approaching_busstop = self.approach_x.is_some();
         let nbd = self.info.normbrakedist;

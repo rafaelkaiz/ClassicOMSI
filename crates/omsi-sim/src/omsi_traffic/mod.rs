@@ -19,6 +19,7 @@ mod network;
 mod passengers;
 mod path;
 mod people;
+mod passing;
 mod place;
 mod rail;
 mod rules;
@@ -69,6 +70,7 @@ pub use bus::{
 };
 pub use crossing::{CrossingSpan, calc_crossing};
 pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGroup};
+pub use passing::AI_PASS;
 pub use drive::{AI_HORN, BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use fleet::{Fleet, RvFile};
 pub use game::{
