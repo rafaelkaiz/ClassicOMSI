@@ -98,6 +98,12 @@ impl Traffic {
                 chains.insert(ty.def.path.clone(), chain);
             }
         }
+        let lists = omsi_sim::timetable_run::TimetableWorld::ailists(&*data);
+        let depot_names: Vec<&str> = lists
+            .groups
+            .iter()
+            .filter_map(|g| g.hof.as_deref())
+            .collect();
         let mut trains = Vec::new();
         for (name, zugs) in sched.train_groups() {
             let mut group = Vec::new();
@@ -110,14 +116,8 @@ impl Traffic {
                     cars.push((ty.clone(), *turned));
                     cars.extend(self.coupled_chain(ty, *turned, true));
                 }
-                let depots = omsi_sim::timetable_run::TimetableWorld::ailists(&*data);
-                let depots: Vec<&str> = depots
-                    .groups
-                    .iter()
-                    .filter_map(|g| g.hof.as_deref())
-                    .collect();
                 let hof = cars.first().and_then(|c| {
-                    omsi_sim::timetable_run::pool_depot(c.0.def.dir(), &depots).map(Arc::new)
+                    omsi_sim::timetable_run::pool_depot(c.0.def.dir(), &depot_names).map(Arc::new)
                 });
                 group.push((cars, hof));
             }

@@ -34,7 +34,6 @@ pub fn remote_bus_player(bus: u64) -> Option<u32> {
     (bus >> 40 == 1).then_some((bus & 0xFFFF_FFFF) as u32)
 }
 
-/// One of the host's people as it tells the clients.
 /// The first id the people of Omsi.exe's traffic go by over the network: theirs are
 /// beyond the 24 bits a person's id has there.
 const OMSI_LAN_FIRST: u32 = 1 << 23;
@@ -44,6 +43,11 @@ fn omsi_lan_id(id: u32) -> Option<u32> {
     (n < OMSI_LAN_FIRST).then_some(OMSI_LAN_FIRST + n)
 }
 
+/// The ids a vehicle with riders may have over the network (24 bits): the cars behind
+/// the first of a train are beyond them.
+const LAN_BUS_IDS: u64 = 1 << 24;
+
+/// One of the host's people as it tells the clients.
 pub struct LanPerson {
     pub id: u32,
     pub ty: Arc<HumanType>,
@@ -132,6 +136,7 @@ impl PeopleSim {
             .omsi_now
             .iter()
             .filter(|f| (f.pos - near).length_squared() < r2)
+            .filter(|f| f.aboard.is_none_or(|a| a.0 < LAN_BUS_IDS))
             .filter_map(|f| {
                 let ty = self.people.iter().find(|p| p.id == f.id)?.ty.clone();
                 Some(LanPerson {

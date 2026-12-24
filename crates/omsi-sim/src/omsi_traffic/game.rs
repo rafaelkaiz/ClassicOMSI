@@ -35,6 +35,8 @@ pub const TILE: f64 = 300.0;
 pub const PLAYER_ID: ActorId = ActorId(0);
 /// The people's `IDCode`s start here: above the random vehicles, below the timetable's.
 pub const PEOPLE_FIRST_ID: u32 = 0x2000_0000;
+/// The other players of a network session are bodies with ids from here, by their number.
+pub const GUEST_FIRST_ID: u32 = 0x1E00_0000;
 /// How far beside a path's edge, and above or below it, a body still counts as on it (m).
 const ON_PATH_SIDE: f32 = 0.5;
 const ON_PATH_HEIGHT: f64 = 4.0;
@@ -346,6 +348,9 @@ pub struct Game {
     /// Where the traffic lives round: the player's vehicle, or the camera without one.
     pub centre: Option<DVec3>,
     pub player: Option<PathInfo>,
+    /// The vehicles of the other players of a network session, by player.
+    pub guests: Vec<(u32, PlayerBody)>,
+    guests_on: Vec<ActorId>,
     known: hashbrown::HashSet<ActorId>,
     /// The timetable vehicles (part 5), once the map's timetable was given.
     pub schedule: Option<Schedule>,
@@ -390,6 +395,8 @@ impl Game {
             repeats: 0,
             centre: None,
             player: None,
+            guests: Vec::new(),
+            guests_on: Vec::new(),
             known: Default::default(),
             schedule: None,
             today: None,
@@ -692,6 +699,44 @@ impl Game {
                 u
             })
             .collect::<Vec<_>>();
+        let mut users = users;
+        for id in std::mem::take(&mut self.guests_on) {
+            self.net.release(id);
+        }
+        for (n, p) in self.guests.clone() {
+            let Some(at) = self
+                .tile_of(p.centre)
+                .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg))
+            else {
+                continue;
+            };
+            let mut info = player_info(&p, at);
+            info.id = ActorId(GUEST_FIRST_ID + n);
+            self.guests_on.push(info.id);
+            let mut env = Env {
+                net: &mut self.net,
+                dens: &mut self.traffic.dens,
+                rng: &mut self.rng,
+                users: &[],
+                now: tick.now,
+                dt: tick.dt,
+                frame: self.frame,
+                mue: tick.mue,
+            };
+            let none: &[MainBody] = &[];
+            player_look(&mut env, none, &mut info, p.light_horn);
+            let mut user = user_vehicle(&p);
+            let group = self
+                .net
+                .path(info.path)
+                .and_then(|s| self.net.group(s.group));
+            user.on_spline_path = group.is_some_and(|g| g.kind == super::path::GroupKind::Spline);
+            users.push(user);
+            main.push(MainBody {
+                info,
+                visible: true,
+            });
+        }
         let f = Frame {
             centre: centre_tile,
             now: tick.now,
@@ -975,6 +1020,35 @@ impl Game {
 
     /// Figures of the rail for the log: rail paths, switches, routes (those with every path
     /// loaded, those set, those open).
+    /// The other players' vehicles for the log: how many are on a path, and the gap from
+    /// each one's middle to the nearest vehicle of the traffic.
+    pub fn guests_report(&self) -> String {
+        let random = self.traffic.vehicles.iter().filter(|v| v.lost.is_none());
+        let buses = self.schedule.iter().flat_map(|s| &s.buses);
+        let places: Vec<DVec3> = random
+            .map(|v| v.info.pose.pos)
+            .chain(buses.filter(|b| b.has_path()).map(|b| b.veh.info.pose.pos))
+            .collect();
+        let gaps: Vec<String> = self
+            .guests
+            .iter()
+            .map(|(n, p)| {
+                let gap = places.iter().map(|q| (*q - p.centre).length());
+                let gap = gap.fold(f64::MAX, f64::min);
+                format!(
+                    "player {n} at {:.0} km/h, nearest {gap:.1} m",
+                    p.speed * 3.6
+                )
+            })
+            .collect();
+        format!(
+            "{} of {} on a path; {}",
+            self.guests_on.len(),
+            self.guests.len(),
+            gaps.join(", ")
+        )
+    }
+
     pub fn rail_report(&self) -> String {
         let rail = self
             .net

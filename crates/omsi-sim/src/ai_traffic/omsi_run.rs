@@ -322,6 +322,25 @@ impl TrafficSim {
         }
         run.game.bus_views = self.omsi_bus_views(&mut run);
         run.game.set_other_centres(&self.lan_centers);
+        let others = std::mem::take(&mut self.others);
+        run.game.guests = others
+            .iter()
+            .filter(|(id, _)| *id < 0xFFF0_0000)
+            .map(
+                |&(id, (centre, heading_deg, half_length, half_width, speed))| {
+                    let body = PlayerBody {
+                        centre,
+                        heading_deg,
+                        half_length,
+                        half_width,
+                        speed,
+                        blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
+                        light_horn: false,
+                    };
+                    (id, body)
+                },
+            )
+            .collect();
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
@@ -439,6 +458,13 @@ impl TrafficSim {
                 self.cars.len()
             );
             log::info!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
+            if !run.game.guests.is_empty() {
+                log::info!(
+                    "omsi guests t={:.0}: {}",
+                    self.time,
+                    run.game.guests_report()
+                );
+            }
             log::info!(
                 "omsi trains t={:.0}: {}",
                 self.time,

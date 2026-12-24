@@ -336,3 +336,41 @@ fn the_stops_are_made_from_the_stations_and_placed_once_their_tile_is_there() {
     g.place_stop(0, DVec3::splat(5e8), 0.0, 30.0, 0, (4.0, 1.0, 1.0), &places);
     assert!(g.people.as_ref().unwrap().stops[0].places.is_empty());
 }
+
+/// A network host's traffic takes the other players' vehicles for bodies as its own.
+#[test]
+fn the_vehicle_of_another_player_is_a_body_the_traffic_stops_behind() {
+    let nearest = |guest: bool| {
+        let mut g = game(12);
+        for k in 0..3 {
+            g.apply(TileChange::Loaded(tile(k)));
+        }
+        g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+        let at = DVec3::new(1.75, 450.0, 0.3);
+        if guest {
+            g.guests = vec![(
+                2,
+                PlayerBody {
+                    centre: at,
+                    heading_deg: 0.0,
+                    half_length: 6.0,
+                    half_width: 1.25,
+                    speed: 0.0,
+                    blinker: 0,
+                    light_horn: false,
+                },
+            )];
+        }
+        let mut nearest = f64::MAX;
+        for f in 0..3000 {
+            g.step(&tick(f as f64 * 0.05), None);
+            let on_lane = |v: &&Vehicle| v.lost.is_none() && v.info.pose.pos.x > 0.0;
+            for v in g.traffic.vehicles.iter().filter(on_lane) {
+                nearest = nearest.min((v.info.pose.pos - at).length());
+            }
+        }
+        nearest
+    };
+    let (free, held) = (nearest(false), nearest(true));
+    assert!(free < 4.0 && held > 6.0, "{free} {held}");
+}
