@@ -84,6 +84,19 @@ impl Schedule {
         }
     }
 
+    /// The tours the players drive now, each with the entry it is taken at: a tour newly
+    /// taken as in `player_takes_tour`, one given back open to the AI again.
+    pub fn set_player_tours(&mut self, tours: &[(usize, usize, usize)]) {
+        self.player_tours
+            .retain(|p| tours.iter().any(|t| (t.0, t.1) == *p));
+        for (line, tour, entry) in tours {
+            if !self.player_tours.contains(&(*line, *tour)) {
+                self.player_takes_tour(*line, *tour, *entry);
+            }
+        }
+        self.refresh_tours();
+    }
+
     /// §5.2 `RefreshAllVehicleIndizes` (0x738048) and `RefreshAllTagErledigt` (0x737ec4).
     pub fn refresh_tours(&mut self) {
         for (l, line) in self.tt.lines.iter_mut().enumerate() {

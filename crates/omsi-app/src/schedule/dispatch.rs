@@ -124,6 +124,7 @@ impl Schedule {
     ) -> Option<bool> {
         if traffic.placed_from_outside() {
             traffic.start_omsi_schedule(world, &self.sim);
+            traffic.sim.omsi_player_tours(&self.sim.tours_of_players());
             return None;
         }
         for id in self.sim.begin_tick(day_time) {

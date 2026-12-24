@@ -286,6 +286,39 @@ impl TrafficSim {
         run.sched_since = time;
     }
 
+    /// The tours the players drive (line and tour by name) are theirs in Omsi.exe's
+    /// timetable too: no AI vehicle is made for them and the one on the road leaves service.
+    pub fn omsi_player_tours(&mut self, tours: &[(String, String)]) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        let now = run.game.today.map_or(0.0, |t| t.time);
+        let Some(s) = run.game.schedule.as_mut() else {
+            return;
+        };
+        if run.player_tours == tours {
+            return;
+        }
+        run.player_tours = tours.to_vec();
+        let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+        let mut found = Vec::new();
+        for (line, tour) in tours {
+            let at = s.tt.lines.iter().enumerate().find_map(|(l, x)| {
+                let t = x.tours.iter().position(|t| same(&t.name, tour))?;
+                same(&x.name, line).then_some((l, t))
+            });
+            match at {
+                Some((l, t)) => {
+                    let entry = s.tt.tour_entry_at(l, t, now).unwrap_or(0);
+                    found.push((l, t, entry));
+                }
+                None => log::warn!("omsi traffic: no line {line} tour {tour} for the player"),
+            }
+        }
+        log::info!("omsi traffic: the players drive {tours:?}: tours {found:?}");
+        s.set_player_tours(&found);
+    }
+
     /// Omsi.exe's traffic runs and has no timetable yet.
     pub fn omsi_wants_schedule(&self) -> bool {
         self.omsi

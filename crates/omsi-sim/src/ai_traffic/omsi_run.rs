@@ -83,6 +83,8 @@ pub struct OmsiRun {
     /// `TrafficSim::types`), oldest first.
     pub wanted: Vec<(u64, usize)>,
     /// Where the depot vehicles start in the AI list, and their files in that order.
+    /// The players' tours as last told to the timetable.
+    pub player_tours: Vec<(String, String)>,
     pub sched_base: usize,
     pub sched_types: Vec<super::omsi_sched::SchedType>,
     /// The files of the cars behind the leading cars of the trains, each with the model of
@@ -115,6 +117,7 @@ impl OmsiRun {
             game,
             inbox,
             wanted: Vec::new(),
+            player_tours: Vec::new(),
             sched_base: 0,
             sched_types: Vec::new(),
             car_types: Vec::new(),

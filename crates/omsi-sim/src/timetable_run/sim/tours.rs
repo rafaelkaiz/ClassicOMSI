@@ -354,6 +354,19 @@ impl ScheduleSim {
         if rest.is_empty() { trip } else { rest }
     }
 
+    /// The tours no AI bus runs: the player's and the other players'.
+    pub fn tours_of_players(&self) -> Vec<(String, String)> {
+        let mut tours: Vec<_> = self
+            .player_tour
+            .iter()
+            .chain(&self.lan_tours)
+            .cloned()
+            .collect();
+        tours.sort();
+        tours.dedup();
+        tours
+    }
+
     /// The player drives this tour (line and tour as `player_duty` names them): OMSI leaves
     /// it to the player, so no AI bus runs it as well - one of line 76 tour 1 appeared
     /// 5 m beside the player's own bus at the Bauernhof, where the passengers queued.

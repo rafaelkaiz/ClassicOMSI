@@ -1298,3 +1298,16 @@ fn the_stop_wishes_answer_for_the_people_aboard_at_the_stop_and_at_the_doors() {
     w.using.insert(8);
     assert!(w.still_using(ActorId(8), 41) && !w.still_using(ActorId(7), 41));
 }
+
+/// §5.9
+#[test]
+fn a_tour_is_the_players_while_they_drive_it_and_the_ais_again_after() {
+    let mut sim = Sim::new(8, simple(), FAR_AWAY, 1250.0);
+    sim.sched.set_player_tours(&[(0, 0, 0)]);
+    assert_eq!(sim.make(), 0);
+    let mut sim = Sim::new(8, simple(), FAR_AWAY, 1250.0);
+    sim.sched.set_player_tours(&[(0, 0, 0)]);
+    sim.sched.set_player_tours(&[]);
+    assert!(!sim.sched.tt.lines[0].tours[0].has_normal_veh);
+    assert_eq!(sim.make(), 1);
+}
