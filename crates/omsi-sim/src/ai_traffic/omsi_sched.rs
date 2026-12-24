@@ -49,8 +49,15 @@ pub struct SchedStart<'a> {
     pub chains: HashMap<std::path::PathBuf, Vec<(Arc<VehicleType>, bool)>>,
     /// The groups of `.zug` trains by name: each train's cars front to rear (0x70a60f: every
     /// entry of the file made with its own coupled cars), each with whether it is turned.
-    pub trains: Vec<(String, Vec<Vec<(Arc<VehicleType>, bool)>>)>,
+    pub trains: Vec<(String, Vec<Train>)>,
 }
+
+/// A `.zug` train: its cars front to rear, each with whether it is turned round, and the
+/// depot file it shows its destinations with.
+pub type Train = (
+    Vec<(Arc<VehicleType>, bool)>,
+    Option<Arc<omsi_vehicle::Hof>>,
+);
 
 /// A vehicle file of a depot group.
 pub struct SchedType {
@@ -176,7 +183,7 @@ impl TrafficSim {
         }
         for (name, trains) in start.trains {
             let mut types = Vec::new();
-            for cars in trains {
+            for (cars, hof) in trains {
                 let Some((first, turned)) = cars.first().cloned() else {
                     continue;
                 };
@@ -200,7 +207,7 @@ impl TrafficSim {
                 run.sched_types.push(SchedType {
                     ty: first,
                     entries: Vec::new(),
-                    hof: None,
+                    hof,
                 });
             }
             fleet.numbers.push(vec![Vec::new(); types.len()]);
@@ -444,8 +451,15 @@ impl TrafficSim {
 
     pub fn omsi_bus_wanted(&self, id: u64) -> Option<BusWanted> {
         let run = self.omsi.as_ref()?;
-        let bus = run.game.bus(ActorId(id as u32))?;
-        let (ty, lead) = run.car_type(bus.veh.model)?;
+        let id = ActorId(id as u32);
+        let bus = run.game.bus(id);
+        let tail = run.game.tail_car(id).map(|c| c.veh.model);
+        let (bus, model) = match (bus, tail) {
+            (Some(b), _) => (b, b.veh.model),
+            (None, Some(m)) => (run.game.bus_car(id)?.0, m),
+            _ => return None,
+        };
+        let (ty, lead) = run.car_type(model)?;
         let t = run.sched_types.get(lead.checked_sub(run.sched_base)?)?;
         let t = &SchedType {
             ty,

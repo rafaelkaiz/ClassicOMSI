@@ -334,6 +334,7 @@ impl Schedule {
             let bus = &mut buses[i];
             bus.prev_visible = bus.veh.visible;
             bus.veh.visible = bus.has_path() && drawn(bus.veh.info.path.tile);
+            let placed = bus.has_path();
             {
                 let ctx = Ctx {
                     tt,
@@ -356,6 +357,20 @@ impl Schedule {
                 bus.tick(&mut env, &bodies[..], &ctx);
             }
             script.run(bus.script_vars(), f.dt);
+            if !placed && bus.has_path() {
+                for j in (0..buses.len()).filter(|j| *j != i) {
+                    let (a, b) = buses.split_at_mut(i.max(j));
+                    let (me, other) = if i < j {
+                        (&mut a[i], &mut b[0])
+                    } else {
+                        (&mut b[0], &mut a[j])
+                    };
+                    let z = me.veh.info.path_pos.z;
+                    me.keep_stop_order(other);
+                    me.lay_out |= me.veh.info.path_pos.z != z;
+                }
+            }
+            let bus = &mut buses[i];
             let id = bus.id();
             let own: Vec<ActorId> = bus.train.iter().flat_map(Train::ids).collect();
             let body: Vec<MainBody> = bus.bodies().collect();

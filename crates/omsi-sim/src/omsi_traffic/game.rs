@@ -564,6 +564,20 @@ impl Game {
             .or_else(|| self.tail_car(id).map(|c| &c.veh))
     }
 
+    /// The timetable vehicle car `id` belongs to and the car itself: a bus, or a car of a
+    /// train.
+    pub fn bus_car(&self, id: ActorId) -> Option<(&Bus, &Vehicle)> {
+        let buses = self.schedule.as_ref()?.buses.iter();
+        buses.filter(|b| b.has_path()).find_map(|b| {
+            if b.id() == id {
+                return Some((b, &b.veh));
+            }
+            let mut tail = b.train.iter().flat_map(|t| &t.tail);
+            let car = tail.find(|c| c.veh.info.id == id && c.veh.lost.is_none())?;
+            Some((b, &car.veh))
+        })
+    }
+
     /// The car `id` behind the leading car of a train.
     pub fn tail_car(&self, id: ActorId) -> Option<&super::train::TrailingCar> {
         let buses = self.schedule.iter().flat_map(|s| &s.buses);

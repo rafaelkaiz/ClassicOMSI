@@ -2164,7 +2164,9 @@ exists only as a place in the timetable. Each frame `TMovingMapObjInst.Calculate
    `threadloading`, else no path.
 4. Position: lateral `startOffsetX`, `veloc` 0, and **the start of the path**: `pathPos.z` 0
    driving along it, or its length driving against it. For a two-way path the direction is
-   the one in which the next track entry lies among the path's links (0x71e6f9..).
+   the one in which the next track entry lies among the path's links (0x71e6f9..). On the last
+   entry of its track (and not the first) it is the one away from the entry before: against
+   the path when that entry is among the path's `next` links (0x71e867..0x71e9a4).
 5. Unless `SetPosOnNearTile` was set: for every vehicle of the main list and of the random
    list that is `visible_logical`, if its distance to the new position is less than its own
    `radius` + 2 × the new vehicle's `radius`, the path is taken away again (callback 0x71dc9c).

@@ -375,12 +375,15 @@ fn on_a_two_way_path_it_faces_the_way_its_next_track_entry_lies() {
     for i in 0..3 {
         net.path_mut(pid(i)).unwrap().reverse = 2;
     }
-    assert!(!driven_against(&net, pid(1), Some(pid(2))));
-    assert!(driven_against(&net, pid(1), Some(pid(0))));
+    assert!(!driven_against(&net, pid(1), Some(pid(2)), None));
+    assert!(driven_against(&net, pid(1), Some(pid(0)), None));
+    assert!(driven_against(&net, pid(1), None, Some(pid(2))));
+    assert!(!driven_against(&net, pid(1), None, Some(pid(0))));
+    assert!(!driven_against(&net, pid(1), None, None));
     net.path_mut(pid(1)).unwrap().reverse = 1;
-    assert!(driven_against(&net, pid(1), Some(pid(2))));
+    assert!(driven_against(&net, pid(1), Some(pid(2)), None));
     net.path_mut(pid(1)).unwrap().reverse = 0;
-    assert!(!driven_against(&net, pid(1), Some(pid(0))));
+    assert!(!driven_against(&net, pid(1), Some(pid(0)), None));
 }
 
 /// §5.2

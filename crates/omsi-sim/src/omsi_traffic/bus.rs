@@ -221,17 +221,26 @@ pub fn stop_target(x_path: f32, inward: f32, mirrored: bool) -> f32 {
 }
 
 /// Whether a body drives `path` against its direction when `next` comes after it (§5.4
-/// step 4).
-pub fn driven_against(net: &Network, path: PathId, next: Option<PathId>) -> bool {
+/// step 4); on the last entry of a track, when `before` came before it (0x71e867).
+pub fn driven_against(
+    net: &Network,
+    path: PathId,
+    next: Option<PathId>,
+    before: Option<PathId>,
+) -> bool {
     let Some(seg) = net.path(path) else {
         return false;
     };
     match seg.reverse {
         0 => false,
         1 => true,
-        _ => next.is_some_and(|n| {
-            seg.previous.iter().any(|l| l.path == n) && !seg.next.iter().any(|l| l.path == n)
-        }),
+        _ => match (next, before) {
+            (Some(n), _) => {
+                seg.previous.iter().any(|l| l.path == n) && !seg.next.iter().any(|l| l.path == n)
+            }
+            (None, Some(b)) => seg.next.iter().any(|l| l.path == b),
+            (None, None) => false,
+        },
     }
 }
 
@@ -467,7 +476,11 @@ impl Bus {
         let Some(seg) = net.path(path).filter(|_| net.tile_loaded(path.tile)) else {
             return false;
         };
-        let against = driven_against(net, path, next);
+        let before = list
+            .entry
+            .checked_sub(1)
+            .and_then(|e| list.entries.get(e).copied());
+        let against = driven_against(net, path, next, before);
         let old = (self.veh.info.clone(), self.veh.lost);
         let v = &mut self.veh;
         v.info.path = path;

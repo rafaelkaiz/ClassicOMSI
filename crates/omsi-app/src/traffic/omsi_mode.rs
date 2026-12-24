@@ -110,7 +110,16 @@ impl Traffic {
                     cars.push((ty.clone(), *turned));
                     cars.extend(self.coupled_chain(ty, *turned, true));
                 }
-                group.push(cars);
+                let depots = omsi_sim::timetable_run::TimetableWorld::ailists(&*data);
+                let depots: Vec<&str> = depots
+                    .groups
+                    .iter()
+                    .filter_map(|g| g.hof.as_deref())
+                    .collect();
+                let hof = cars.first().and_then(|c| {
+                    omsi_sim::timetable_run::pool_depot(c.0.def.dir(), &depots).map(Arc::new)
+                });
+                group.push((cars, hof));
             }
             trains.push((name.clone(), group));
         }

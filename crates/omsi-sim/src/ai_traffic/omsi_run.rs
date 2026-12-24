@@ -615,9 +615,11 @@ impl TrafficSim {
         }
         for c in &self.cars {
             let id = ActorId(c.id as u32);
-            let Some(b) = run.game.bus(id).filter(|b| b.has_path()) else {
+            let Some((b, veh)) = run.game.bus_car(id) else {
                 continue;
             };
+            let turned = run.game.train_car(id) == Some(true);
+            let turn = if turned { std::f64::consts::PI } else { 0.0 };
             let cabin = run.cabins.entry(c.id).or_insert_with(|| {
                 let parts = crate::people::cabin::train_parts(&c.vehicle);
                 let cabin = crate::people::cabin::Cabin::load_train(&parts)?;
@@ -641,23 +643,23 @@ impl TrafficSim {
             views.push(BusView {
                 id,
                 pose: Pose {
-                    pos: b.veh.pose.pos,
-                    heading: b.veh.pose.heading,
+                    pos: veh.pose.pos,
+                    heading: veh.pose.heading + turn,
                 },
                 x_l: bb[3] - bb[0] * 0.5,
                 x_r: bb[3] + bb[0] * 0.5,
-                veloc: b.veh.info.veloc,
+                veloc: veh.info.veloc,
                 pathfixed: b.path_fixed,
                 player: false,
                 ai_drives: true,
-                rail: false,
+                rail: veh.info.railroad,
                 target: (!terminus.is_empty()).then(|| terminus.to_string()),
                 pass_off: None,
                 kmcounter: run.odometer.get(&c.id).copied().unwrap_or(0.0) as f64 / 1000.0,
                 cabin: own.clone(),
                 entries_open: open(&entry),
                 exits_open: open(&exit),
-                drawn: b.veh.visible,
+                drawn: veh.visible,
             });
         }
         views
@@ -708,7 +710,7 @@ impl TrafficSim {
                     }
                 }
             }
-            let station = run.game.bus(ActorId(c.id as u32)).map(|b| {
+            let station = run.game.bus_car(ActorId(c.id as u32)).map(|(b, _)| {
                 (
                     b.at_station,
                     b.station_side,
@@ -716,7 +718,7 @@ impl TrafficSim {
                     b.next_busstop_id_code,
                 )
             });
-            let sign = run.game.bus(ActorId(c.id as u32)).and_then(|b| {
+            let sign = run.game.bus_car(ActorId(c.id as u32)).and_then(|(b, _)| {
                 let shown = run.sched_shown.get(&c.id);
                 (shown.is_none_or(|(l, t)| *l != b.linie || *t != b.terminus))
                     .then(|| (b.linie.clone(), b.terminus.clone()))
