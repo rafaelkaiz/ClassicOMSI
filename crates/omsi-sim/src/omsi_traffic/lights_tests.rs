@@ -282,10 +282,12 @@ fn a_stop_holds_the_clock_just_before_its_time_until_its_light_is_requested() {
     run(&mut g, 30.0, &mut frame);
     assert!(g.ampeltime < 10.0 && g.ampeltime > 9.85, "{}", g.ampeltime);
     assert_eq!(g.lights[0].actphase, 6.0);
+    assert!(g.stood);
     g.lights[1].anforderung = 1.0;
     g.lights[1].anforderung_frame = frame;
     run(&mut g, 0.2, &mut frame);
     assert!(g.ampeltime > 10.0);
+    assert!(!g.stood);
 }
 
 /// §4.4, §4.6

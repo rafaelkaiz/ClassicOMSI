@@ -503,6 +503,8 @@ pub struct PeopleSim {
     pub no_strollers: bool,
     /// The pedestrians of Omsi.exe's traffic that have a figure here.
     pub omsi_shown: hashbrown::HashSet<u32>,
+    /// The figures of Omsi.exe's traffic of the last step, for a network host's clients.
+    pub omsi_now: Vec<crate::ai_traffic::omsi_sched::OmsiFigure>,
     /// The seat height of each of them who sits.
     pub omsi_seat_h: hashbrown::HashMap<u32, f32>,
     /// LAN play: where the other players are (host): people are kept around them too.

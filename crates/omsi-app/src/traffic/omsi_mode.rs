@@ -9,15 +9,15 @@ use omsi_sim::ai_traffic::omsi_sched::{BusWanted, SchedStart};
 use omsi_sim::omsi_traffic;
 
 impl Traffic {
-    /// Run Omsi.exe's traffic in this session if it was asked for. A session played over
-    /// the network keeps the old traffic: its table and the clients' copies are that one's.
-    pub fn start_omsi(&mut self, world: &World, online: bool) {
+    /// Run Omsi.exe's traffic in this session if it was asked for. The client of a network
+    /// session draws the host's traffic instead.
+    pub fn start_omsi(&mut self, world: &World, client: bool) {
         if !omsi_traffic::asked() {
             return;
         }
-        if !omsi_traffic::runs(true, online) {
+        if !omsi_traffic::runs(true, client) {
             log::warn!(
-                "omsi traffic: asked for, but this is a network session - the old traffic runs"
+                "omsi traffic: asked for, but this game joins a network session - the host's traffic is drawn"
             );
             self.drop_omsi_tiles(world);
             return;

@@ -143,6 +143,18 @@ impl OmsiRun {
         vars.map_or((0.0, 0.0), |v| (v.phase, v.approach))
     }
 
+    /// The running light programs for a network host's clients: (crossing object, position
+    /// in the cycle, clock standing at a stop point).
+    pub fn light_states(&self) -> Vec<(i64, f64, bool)> {
+        self.objects
+            .iter()
+            .filter_map(|o| {
+                let (t, stood) = self.game.light_clock(*o)?;
+                Some((*o, t as f64, stood))
+            })
+            .collect()
+    }
+
     fn take(&mut self, changes: FrameChanges) -> Vec<u64> {
         for id in &changes.made {
             if let Some(v) = self.game.vehicle(*id) {

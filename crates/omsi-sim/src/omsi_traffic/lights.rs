@@ -121,6 +121,8 @@ pub struct LightGroup {
     pub running: bool,
     /// The clock (s), from 0 when the tile was built.
     pub ampeltime: f32,
+    /// The clock stood at a stop point in the last step.
+    pub stood: bool,
 }
 
 impl LightGroup {
@@ -152,6 +154,7 @@ impl LightGroup {
         if passed {
             self.ampeltime = t;
         }
+        self.stood = !passed;
         for l in self.lights.iter_mut().filter(|l| !l.phases.is_empty()) {
             l.actphase = phase_at(&l.phases, self.ampeltime) as f32;
             l.blockingphase = blocking_phase(l.actphase);
@@ -258,6 +261,7 @@ impl Lights {
             zyklus: program.cycle,
             running: false,
             ampeltime: 0.0,
+            stood: false,
         });
         self.by_object.insert((tile, object), index);
         index

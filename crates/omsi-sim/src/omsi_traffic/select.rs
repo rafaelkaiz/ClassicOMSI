@@ -16,10 +16,10 @@ pub fn asked() -> bool {
     ASKED.load(Ordering::Relaxed) || omsi_cfg::flags::OMSI_TRAFFIC_OMSI.is_set()
 }
 
-/// Whether a session runs this traffic: asked for, and not played over the network (the
-/// host's traffic table and the clients' copies are still the old traffic's).
-pub fn runs(asked: bool, online: bool) -> bool {
-    asked && !online
+/// Whether a session runs this traffic: asked for, and not as the client of a network
+/// session, which draws the host's traffic.
+pub fn runs(asked: bool, client: bool) -> bool {
+    asked && !client
 }
 
 #[cfg(test)]
@@ -33,7 +33,7 @@ mod tests {
     }
 
     #[test]
-    fn a_network_session_keeps_the_old_traffic() {
+    fn a_client_of_a_network_session_draws_the_host_s_traffic() {
         assert!(runs(true, false));
         assert!(!runs(true, true));
     }

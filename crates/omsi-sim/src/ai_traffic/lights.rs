@@ -471,6 +471,9 @@ impl TrafficSim {
     /// The light programs of the crossings within `radius` of `near` (host): (crossing
     /// object, position in the cycle, clock held at a stop point).
     pub fn light_states(&self, near: DVec3, radius: f64) -> Vec<(i64, f64, bool)> {
+        if let Some(run) = &self.omsi {
+            return run.light_states();
+        }
         let mut ctls: Vec<usize> = self
             .net
             .lanes

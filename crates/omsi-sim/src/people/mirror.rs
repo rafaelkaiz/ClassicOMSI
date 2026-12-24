@@ -35,6 +35,15 @@ pub fn remote_bus_player(bus: u64) -> Option<u32> {
 }
 
 /// One of the host's people as it tells the clients.
+/// The first id the people of Omsi.exe's traffic go by over the network: theirs are
+/// beyond the 24 bits a person's id has there.
+const OMSI_LAN_FIRST: u32 = 1 << 23;
+
+fn omsi_lan_id(id: u32) -> Option<u32> {
+    let n = id.checked_sub(crate::omsi_traffic::PEOPLE_FIRST_ID)?;
+    (n < OMSI_LAN_FIRST).then_some(OMSI_LAN_FIRST + n)
+}
+
 pub struct LanPerson {
     pub id: u32,
     pub ty: Arc<HumanType>,
@@ -119,6 +128,29 @@ impl PeopleSim {
     /// see from outside only.
     pub fn lan_people(&self, near: DVec3, radius: f64) -> Vec<LanPerson> {
         let r2 = radius * radius;
+        let omsi = self
+            .omsi_now
+            .iter()
+            .filter(|f| (f.pos - near).length_squared() < r2)
+            .filter_map(|f| {
+                let ty = self.people.iter().find(|p| p.id == f.id)?.ty.clone();
+                Some(LanPerson {
+                    id: omsi_lan_id(f.id)?,
+                    ty,
+                    pos: f.pos,
+                    heading: f.heading,
+                    speed: f.speed as f64,
+                    activity: if f.sitting {
+                        Activity::Sit
+                    } else if f.speed > 0.05 {
+                        Activity::Walk
+                    } else {
+                        Activity::Stand
+                    },
+                    aboard: f.aboard,
+                    waiting: f.waiting,
+                })
+            });
         self.people
             .iter()
             .filter(|p| p.puppet.is_none() && !p.remote)
@@ -158,6 +190,7 @@ impl PeopleSim {
                     waiting,
                 })
             })
+            .chain(omsi)
             .collect()
     }
 
@@ -337,9 +370,13 @@ impl PeopleSim {
 
     /// The type of one of our people (host).
     pub fn lan_people_by_id(&self, id: u32) -> Option<Arc<HumanType>> {
+        let omsi = id
+            .checked_sub(OMSI_LAN_FIRST)
+            .map(|n| crate::omsi_traffic::PEOPLE_FIRST_ID + n)
+            .filter(|o| self.omsi_shown.contains(o));
         self.people
             .iter()
-            .find(|p| p.id == id && !p.remote)
+            .find(|p| omsi.map_or(p.id == id && !p.remote, |o| p.id == o))
             .map(|p| p.ty.clone())
     }
 
@@ -448,6 +485,8 @@ impl PeopleSim {
     ) {
         self.no_strollers = true;
         self.set_mirror(true);
+        self.omsi_now.clear();
+        self.omsi_now.extend_from_slice(figures);
         let now: hashbrown::HashSet<u32> = figures
             .iter()
             .filter(|f| f.aboard.is_none_or(|a| self.knows_bus(a.0)))

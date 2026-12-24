@@ -547,6 +547,14 @@ impl Game {
         ))
     }
 
+    /// Where the running light program of `object` stands: its clock and whether it stood
+    /// at a stop point in the last step.
+    pub fn light_clock(&self, object: i64) -> Option<(f32, bool)> {
+        let tile = *self.object_tile.get(&object)?;
+        let g = self.lights.group(tile, object).filter(|g| g.running)?;
+        Some((g.ampeltime, g.stood))
+    }
+
     /// §4.3: what the lamps of light `light` of the object `object` read.
     pub fn lamp(&self, object: i64, light: usize) -> LampVars {
         let link = self.object_tile.get(&object).map(|&tile| LampLink {

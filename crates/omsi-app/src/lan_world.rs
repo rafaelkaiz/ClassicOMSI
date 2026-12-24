@@ -797,7 +797,14 @@ impl LanWorld {
             }
             view.gone.retain(|g| g.1 > 0.0 && !seen.contains(&g.0));
             frame.gone = view.gone.iter().map(|(k, _)| *k).collect();
-            view.last_counts = (seen.iter().filter(|k| k.0).count(), frame.lights.len());
+            view.last_counts = (
+                seen.iter().filter(|k| k.0).count(),
+                if frame.lights.is_empty() {
+                    view.last_counts.1
+                } else {
+                    frame.lights.len()
+                },
+            );
             view.ids_hash = ids_hash;
             for d in &descs {
                 lan.send_desc(id, d);

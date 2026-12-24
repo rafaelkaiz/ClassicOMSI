@@ -73,8 +73,9 @@ pub use density::{DayKind, PathDens, PathLine, Settings, TrafficDensities, VehGr
 pub use drive::{BodyPose, Env, Lost, PaiMode, Sollwerte, Vehicle, player_look, step_all};
 pub use fleet::{Fleet, RvFile};
 pub use game::{
-    FrameChanges, Game, ListedGroup, ListedVehicle, ObjectInput, OnPath, PLAYER_ID, PlayerBody,
-    RouteInput, Setup, SplineInput, TILE, Tick, TileChange, TileInput, lists, locate,
+    FrameChanges, Game, ListedGroup, ListedVehicle, ObjectInput, OnPath, PEOPLE_FIRST_ID,
+    PLAYER_ID, PlayerBody, RouteInput, Setup, SplineInput, TILE, Tick, TileChange, TileInput,
+    lists, locate,
 };
 pub use lanes::{
     LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, neighbour,
