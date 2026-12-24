@@ -1133,3 +1133,21 @@ fn a_parking_spot_gets_a_car_with_the_parked_setting_as_its_chance() {
     settings.max_parked = 100;
     assert!(parked_spots(&mut rng, 100, &settings).iter().all(|f| *f));
 }
+
+/// A network host keeps traffic round its clients too.
+#[test]
+fn the_tiles_round_every_player_are_near() {
+    let (net, _) = strip(8, &[(3.0, 0)], &[]);
+    let mut near = NearTiles::default();
+    near.update(&net, &TrafficDensities::default(), (0, 0), 11);
+    let count = |near: &NearTiles| (0..8).filter(|t| near.is_near(*t)).count();
+    assert_eq!(count(&near), 2);
+    near.set_others(vec![(0, 6), (0, 6)]);
+    near.update(&net, &TrafficDensities::default(), (0, 0), 11);
+    assert_eq!(count(&near), 5);
+    assert!(near.is_near(5) && near.is_near(7) && !near.is_near(3));
+    assert!(near.is_new(6) && !near.is_new(0));
+    near.set_others(Vec::new());
+    near.update(&net, &TrafficDensities::default(), (0, 0), 11);
+    assert_eq!(count(&near), 2);
+}

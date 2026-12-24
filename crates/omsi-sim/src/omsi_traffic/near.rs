@@ -12,6 +12,9 @@ pub const OLD_MAP_VERSION: u32 = 10;
 pub struct NearTiles {
     /// The tile the player is on.
     pub centre: Option<(i32, i32)>,
+    /// The tiles the other players of a network session are on: the tiles round each are
+    /// near as well.
+    others: Vec<(i32, i32)>,
     near: Vec<bool>,
     prev: Vec<bool>,
     new: Vec<bool>,
@@ -77,10 +80,22 @@ impl NearTiles {
         true
     }
 
+    /// The tiles of the other players; the path starts are listed again when they change.
+    pub fn set_others(&mut self, mut others: Vec<(i32, i32)>) {
+        others.sort_unstable();
+        others.dedup();
+        if others != self.others {
+            self.others = others;
+            self.centre = None;
+        }
+    }
+
     fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {
         self.near.resize(net.tiles.len(), false);
         for (i, t) in net.tiles.iter().enumerate() {
-            self.near[i] = (t.coord.0 - centre.0).abs() <= 1 && (t.coord.1 - centre.1).abs() <= 1;
+            self.near[i] = std::iter::once(&centre)
+                .chain(&self.others)
+                .any(|c| (t.coord.0 - c.0).abs() <= 1 && (t.coord.1 - c.1).abs() <= 1);
         }
     }
 

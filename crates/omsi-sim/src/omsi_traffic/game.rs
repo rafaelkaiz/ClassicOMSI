@@ -630,6 +630,12 @@ impl Game {
         buses.iter_mut().find(|b| b.id() == id)
     }
 
+    /// Where the other players of a network session are: traffic is kept round them too.
+    pub fn set_other_centres(&mut self, places: &[DVec3]) {
+        let tiles = places.iter().filter_map(|p| self.tile_of(*p)).collect();
+        self.traffic.near.set_others(tiles);
+    }
+
     /// One frame, not in pause: the lights' clocks, the player's place and look ahead, the
     /// random traffic, then the lights' states onto the paths.
     pub fn step(&mut self, tick: &Tick, player: Option<&PlayerBody>) -> FrameChanges {

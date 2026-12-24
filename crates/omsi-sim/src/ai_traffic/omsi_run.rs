@@ -321,6 +321,7 @@ impl TrafficSim {
             }
         }
         run.game.bus_views = self.omsi_bus_views(&mut run);
+        run.game.set_other_centres(&self.lan_centers);
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
