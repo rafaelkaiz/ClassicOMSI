@@ -28,7 +28,6 @@ impl TrafficSim {
     /// place) and gives up its berths and its place in their queues.
     pub fn take_off(&mut self, i: usize, cause: Removal) -> AiCar {
         let c = self.cars.swap_remove(i);
-        self.berths.release_car(c.id);
         self.removals[cause as usize] += 1;
         if self.debug_population {
             log::info!(
@@ -185,8 +184,7 @@ impl TrafficSim {
             .into_iter()
             .map(super::bus_service::Stop::from_tuple)
             .collect();
-        let id = car.id;
-        self.berths.release_car(id);
+        let _id = car.id;
         let car = &mut self.cars[ci];
         match car.bus.as_mut() {
             Some(b) => b.restart(stops, layover),
@@ -250,8 +248,7 @@ impl TrafficSim {
             b.restart(Vec::new(), false);
         }
         car.gone = true;
-        let id = car.id;
-        self.berths.release_car(id);
+        let _id = car.id;
         let car = &mut self.cars[ci];
         car.vehicle.host.schedule_active = 0.0;
         car.vehicle.host.tt_line.clear();

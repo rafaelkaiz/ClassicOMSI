@@ -102,8 +102,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             *cx.traffic.populate_t = 2.0;
             heavy = true;
             let __t5 = Instant::now();
-            let view = cx.view.camera.as_ref().map(|c| c.forward().as_dvec3());
-            t.populate_seen(w, center, view);
+            let _view = cx.view.camera.as_ref().map(|c| c.forward().as_dvec3());
             view_sync::apply_traffic(t, &mut cx.gfx.gfx.sim_view.traffic, w, r, scene);
             cx.perf.profile.add(
                 crate::profile_keys::ProfKey::TrafficPopulate,
@@ -174,7 +173,6 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             .map(|r| (r.lane, r.along));
         // (OMSI_SIM_THREAD: the step itself is made on the sim thread while the picture is
         // drawn, see `sim_thread`; here the rest of it, on the traffic the last one left)
-        crate::trolley_net::Source::prepare_ai(t, w);
         let step_dt = if !*cx.clock.paused && cx.traffic.pipeline.takes_traffic(t) {
             t.scripts_due = true;
             cx.traffic.pipeline.owe_traffic(

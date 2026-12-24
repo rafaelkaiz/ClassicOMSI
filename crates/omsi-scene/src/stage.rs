@@ -735,7 +735,7 @@ impl World {
                 continue;
             };
             let curve = SplineCurve::from_map(s, origin2);
-            if omsi_sim::omsi_traffic::asked() && !st.def.paths.is_empty() {
+            if !st.def.paths.is_empty() {
                 let input = omsi_sim::omsi_traffic::SplineInput::new(s, &st.def, origin2);
                 out.omsi_splines.push(input);
             }

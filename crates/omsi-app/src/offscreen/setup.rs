@@ -157,7 +157,6 @@ impl<'a> Offscreen<'a> {
                     .as_ref(),
             );
             steps::set_ai_daylight(t, daylight);
-            t.populate(&world, center);
             crate::view_sync::apply_traffic(
                 t,
                 &mut sim_view.traffic,

@@ -337,16 +337,6 @@ impl TrafficSim {
         std::mem::take(&mut self.accident.new)
     }
 
-    /// A loose car whose tile went: whoever knocked it loose left the scene.
-    pub fn leave_scene(&mut self, i: usize) -> AiCar {
-        let id = self.cars[i].id;
-        match self.accident.by_car.remove(&id).map_or(LOCAL, |b| b.0) {
-            LOCAL => self.accident.fled += 1,
-            player => self.accident.clients.entry(player).or_default().fled += 1,
-        }
-        self.take_off(i, control::Removal::Unloaded)
-    }
-
     /// The LAN session began or ended: what was owed to the other side goes with it.
     pub fn accident_session_changed(&mut self) {
         self.accident.clients.clear();
@@ -489,32 +479,5 @@ impl TrafficSim {
             }
         }
         out
-    }
-
-    pub(super) fn stand_loose(&mut self, i: usize) -> AiFrame {
-        let night = self.night;
-        let car = &mut self.cars[i];
-        car.state.speed = 0.0;
-        car.state.acc = 0.0;
-        car.state.cmd = 0.0;
-        car.state.braking = true;
-        car.state.blinker = 3;
-        car.why = ("accident", 0.0);
-        car.vehicle.set_controls(crate::Controls {
-            brake: 1.0,
-            ..Default::default()
-        });
-        AiFrame {
-            speed: 0.0,
-            odometer: car.state.odometer,
-            steer_deg: 0.0,
-            blinker: 3,
-            brake: true,
-            lights: night,
-            at_station: 0,
-            at_station_side: 0.0,
-            priority_warning: false,
-            engine_off: false,
-        }
     }
 }

@@ -219,54 +219,6 @@ fn cycle(b: Build, green: f32, secs: f32) -> [usize; 4] {
     through
 }
 
-#[test]
-fn green_movements_of_a_multi_lane_crossroads_get_through() {
-    for b in [
-        Build::default(),
-        Build {
-            stub: true,
-            ..Default::default()
-        },
-        Build {
-            main_priority: true,
-            ..Default::default()
-        },
-        Build {
-            stub: true,
-            main_priority: true,
-        },
-    ] {
-        let (green, red, each) = run(b, 3, 40.0);
-        assert_eq!(red, 0, "a car went from a red approach");
-        assert_eq!(green, each, "cars from the green approaches stood");
-    }
-}
-
-#[test]
-fn every_approach_of_a_signalled_crossroads_flows() {
-    for b in [
-        Build::default(),
-        Build {
-            stub: true,
-            ..Default::default()
-        },
-        Build {
-            main_priority: true,
-            ..Default::default()
-        },
-        Build {
-            stub: true,
-            main_priority: true,
-        },
-    ] {
-        let through = cycle(b, 20.0, 300.0);
-        for (d, n) in through.iter().enumerate() {
-            // (two lanes, 20 s of green a 46 s cycle: a starved approach gets a handful)
-            assert!(*n >= 20, "approach {d}: only {n} cars through in 300 s");
-        }
-    }
-}
-
 /// Spandau's `Einm_CharlCh_Polizei`: the main road stays green at 34 s until the side road
 /// asks (`[traffic_light_stop] 1 34.0 1`), then the cycle runs on.
 #[test]

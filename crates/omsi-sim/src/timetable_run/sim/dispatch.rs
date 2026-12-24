@@ -57,11 +57,6 @@ impl ScheduleSim {
         );
     }
 
-    /// The timetable buses on the road (by car id).
-    pub fn car_ids(&self) -> Vec<u64> {
-        self.car_departure.keys().copied().collect()
-    }
-
     /// The car running departure `i`, while it is on the road.
     pub fn car_of_departure(&self, i: usize) -> Option<u64> {
         self.car_departure
@@ -112,14 +107,6 @@ impl ScheduleSim {
         self.car_departure.get(&id).and_then(|&k| self.tour_next[k])
     }
 
-    /// Whether the tour's bus, at the end of its trip at `day_time`, takes departure `j` on:
-    /// the trip is still open, the AI's, and leaves within the layover.
-    pub fn may_take_on(&self, j: usize, day_time: f64) -> bool {
-        let d = &self.departures[j];
-        let open = self.awaiting.contains(&j) || (!d.spawned && self.runs(j));
-        open && !self.is_player_tour(j) && self.day_base + d.time - day_time < TOUR_LAYOVER_MAX
-    }
-
     /// The tour's bus took departure `j` on.
     pub fn taken_on(&mut self, j: usize) {
         self.departures[j].spawned = true;
@@ -128,35 +115,6 @@ impl ScheduleSim {
         self.waiting.retain(|x| *x != j);
         self.retry_at.remove(&j);
         self.later_layover.remove(&j);
-    }
-
-    /// The tour's bus did not take departure `j` on.
-    pub fn not_taken_on(&mut self, j: usize) {
-        // its bus is not coming: the trip gets a bus of its own
-        if self.awaiting.remove(&j) {
-            self.pending.push_back(j);
-        }
-    }
-
-    /// The departures awaiting their tour's bus whose bus is no longer on the road.
-    pub fn requeue_orphans(&mut self, traffic: &TrafficSim) {
-        // a trip whose tour's bus has gone off the road meanwhile
-        if !self.awaiting.is_empty() {
-            let orphans: Vec<usize> = self
-                .awaiting
-                .iter()
-                .copied()
-                .filter(|&j| {
-                    self.tour_prev[j]
-                        .and_then(|k| self.tour_bus(k, traffic))
-                        .is_none()
-                })
-                .collect();
-            for j in orphans {
-                self.awaiting.remove(&j);
-                self.pending.push_back(j);
-            }
-        }
     }
 
     /// Omsi.exe's station targets (0x61cb18): per bus stop, the stops the timetable's trips
@@ -212,36 +170,6 @@ impl ScheduleSim {
 
     pub fn pending(&self) -> usize {
         self.pending.len()
-    }
-
-    /// How many due departures wait for their tiles.
-    pub fn waiting_count(&self) -> usize {
-        self.waiting.len()
-    }
-
-    /// The start of a tick at `day_time` (omsi-app's `Schedule::tick`): the day moved on, and
-    /// the buses of a tour a player took over that are to go off the road (their departures
-    /// forgotten here; the app takes them off).
-    pub fn begin_tick(&mut self, day_time: f64) -> Vec<u64> {
-        self.roll_day(day_time);
-        // the time of day of today's timetable
-        let tod = day_time - self.day_base;
-        self.last_tod = tod;
-        if std::mem::take(&mut self.purge_player_tour) {
-            let gone: Vec<u64> = self
-                .car_departure
-                .iter()
-                .filter(|(_, i)| self.is_player_tour(**i))
-                .map(|(id, _)| *id)
-                .collect();
-            for &id in &gone {
-                self.car_departure.remove(&id);
-                self.tour_hold.remove(&id);
-                self.running.retain(|r| r.car != id);
-            }
-            return gone;
-        }
-        Vec::new()
     }
 
     /// The departures due at `day_time` (or passed within `window` seconds) and the layover
@@ -590,10 +518,6 @@ impl ScheduleSim {
         &self.departures[i].tour
     }
 
-    pub fn departure_ai_group(&self, i: usize) -> &str {
-        &self.departures[i].ai_group
-    }
-
     /// Car `car` runs departure `i`.
     pub fn bus_runs(&mut self, car: u64, i: usize) {
         self.car_departure.insert(car, i);
@@ -638,11 +562,6 @@ impl ScheduleSim {
         self.departures[i].spawned = false;
         self.startup.remove(&i);
         self.later_layover.insert(i, day_time + STAND_RETRY);
-    }
-
-    /// Departure `i` was queued while the map loads (its bus may appear in view).
-    pub fn queued_at_startup(&self, i: usize) -> bool {
-        self.startup.contains(&i)
     }
 
     /// Departure `i`'s bus is out.

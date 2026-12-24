@@ -1,4 +1,4 @@
-//! The traffic that follows Omsi.exe (`omsi_sim::omsi_traffic`, the default; `--old-traffic` for the earlier one) in the
+//! The traffic that follows Omsi.exe (`omsi_sim::omsi_traffic`) in the
 //! game: started in place of the random traffic of a session, its vehicles made into the
 //! cars the game draws.
 
@@ -12,12 +12,9 @@ impl Traffic {
     /// Run Omsi.exe's traffic in this session if it was asked for. The client of a network
     /// session draws the host's traffic instead.
     pub fn start_omsi(&mut self, world: &World, client: bool) {
-        if !omsi_traffic::asked() {
-            return;
-        }
-        if !omsi_traffic::runs(true, client) {
-            log::warn!(
-                "omsi traffic: asked for, but this game joins a network session - the host's traffic is drawn"
+        if client {
+            log::info!(
+                "omsi traffic: this game joins a network session - the host's traffic is drawn"
             );
             self.drop_omsi_tiles(world);
             return;

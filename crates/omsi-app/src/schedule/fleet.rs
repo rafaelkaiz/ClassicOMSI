@@ -23,16 +23,6 @@ pub(super) fn fleet_ahead() -> f64 {
 /// more graphics memory than an 8 GB card has, on a map of 1971 tiles.
 pub(super) const FLEET_NEAR: f64 = 3000.0;
 
-/// A vehicle set nobody has drawn for this long, and that no departure of the next
-/// minutes wants, leaves the GPU.
-pub(super) const FLEET_IDLE: std::time::Duration = std::time::Duration::from_secs(90);
-
-/// The same while the textures are over their budget (or the card over the video memory):
-/// a set nobody draws goes after a few seconds, before the budget makes the textures of what
-/// is drawn smaller. Kept for 90 s whatever the memory, the sets of the buses gone by held
-/// the card's memory while the scenery round the player lost its detail (#4031).
-pub(super) const FLEET_IDLE_SHORT: std::time::Duration = std::time::Duration::from_secs(5);
-
 impl Schedule {
     /// Upload the vehicles of the buses on the road at `day_time` and of the departures of the
     /// next minutes before the first frame, so that they spawn without a hitch; the rest of
@@ -115,30 +105,6 @@ impl Schedule {
             most_held as f64 / 1e6,
             t1.elapsed().as_secs_f32()
         );
-    }
-
-    /// Whether every vehicle set of `c` is on the GPU. Where one is not (the clock was set
-    /// far ahead, a type nothing read ahead), the sets are asked for and false is said: the
-    /// departure is tried again once they are up, where building them on the frame it
-    /// appears on cost 120 to 300 ms (the vehicle's meshes and textures all at once).
-    pub(super) fn sets_ready(&mut self, c: &Choice, world: &World, traffic: &mut Traffic) -> bool {
-        let missing: Vec<_> = Self::choice_sets(c, traffic)
-            .into_iter()
-            .filter(|(t, s)| !world.has_vehicle_set(&(t.def.path.clone(), *s)))
-            .collect();
-        if missing.is_empty() {
-            return true;
-        }
-        for m in missing {
-            if !self
-                .fleet_wanted
-                .iter()
-                .any(|w| w.0.def.path == m.0.def.path && w.1 == m.1)
-            {
-                self.fleet_wanted.push(m);
-            }
-        }
-        false
     }
 
     /// The vehicle sets a choice is drawn with: the vehicle, its rear sections, a train's
@@ -251,89 +217,5 @@ impl Schedule {
                 dx * dx + dy * dy <= FLEET_NEAR * FLEET_NEAR
             })
         })
-    }
-
-    /// Keep the GPU's fleet to the vehicles of the next minutes: read the sets of the
-    /// coming departures on the workers and upload them (one a frame) well before they are
-    /// due, and let go of the sets nobody uses any more.
-    pub(super) fn fleet(
-        &mut self,
-        world: &World,
-        traffic: &mut Traffic,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        day_time: f64,
-    ) {
-        let ready = self.fleet_ready.lock().pop();
-        if let Some(key) = ready {
-            if let Some(ty) = self.fleet_reading.remove(&key) {
-                let t = std::time::Instant::now();
-                world.precache_vehicle(renderer, scene, &ty, key.1);
-                if omsi_cfg::flags::OMSI_PROFILE.is_set() {
-                    log::info!(
-                        "timetable fleet: {} (scheme {:?}) uploaded ahead in {:.1} ms",
-                        ty.def
-                            .path
-                            .file_name()
-                            .unwrap_or_default()
-                            .to_string_lossy(),
-                        key.1,
-                        t.elapsed().as_secs_f64() * 1000.0
-                    );
-                }
-            }
-        }
-        if (day_time - self.fleet_check).abs() < 5.0 && self.fleet_wanted.is_empty() {
-            return;
-        }
-        self.fleet_check = day_time;
-        // (the sets a departure found missing go first: they are what the next tries wait for)
-        let mut sets = std::mem::take(&mut self.fleet_wanted);
-        // (the trips' ways worked out for 2 ms a look at most: a dozen trips coming into the
-        // window at once took a frame of half a second)
-        let until = std::time::Instant::now() + std::time::Duration::from_millis(2);
-        sets.extend(self.upcoming_sets(world, traffic, day_time, Some(until)));
-        let keep: HashSet<crate::scene::VehicleKey> = sets
-            .iter()
-            .map(|(t, s)| (t.def.path.clone(), *s))
-            .chain(self.fleet_reading.keys().cloned())
-            .chain(
-                traffic
-                    .random_sets()
-                    .into_iter()
-                    .map(|(t, s)| (t.def.path.clone(), s)),
-            )
-            .collect();
-        // (OMSI_FLEET_IDLE=<s> shortens the wait, for tests)
-        let idle = omsi_cfg::flags::OMSI_FLEET_IDLE
-            .parse::<f32>()
-            .map(std::time::Duration::from_secs_f32)
-            .unwrap_or(if world.textures_over_budget() {
-                FLEET_IDLE_SHORT
-            } else {
-                FLEET_IDLE
-            });
-        if world.trim_vehicle_sets(renderer, scene, &keep, idle) > 0 {
-            crate::release_free_memory();
-        }
-        let prefetch = world.vehicle_prefetch(renderer);
-        for (ty, scheme) in sets {
-            let key = (ty.def.path.clone(), scheme);
-            if self.fleet_reading.contains_key(&key) || world.has_vehicle_set(&key) {
-                continue;
-            }
-            // two at a time: a set's repaints are compressed from pictures of tens of
-            // megabytes (the rest follows at the next look, five seconds on)
-            if self.fleet_reading.len() >= 2 {
-                break;
-            }
-            self.fleet_reading.insert(key.clone(), ty.clone());
-            let (p, ready) = (prefetch.clone(), self.fleet_ready.clone());
-            // (off the frame's pool: see `threads`)
-            crate::threads::background_pool().spawn(move || {
-                p.prefetch(&ty, scheme);
-                ready.lock().push(key);
-            });
-        }
     }
 }

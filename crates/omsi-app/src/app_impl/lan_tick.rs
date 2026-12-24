@@ -89,7 +89,7 @@ impl App {
             drawn: self.world.is_some() && self.renderer.is_some() && self.scene.is_some(),
         };
         let config = self.args.lan_config();
-        let host = AppLanHost {
+        let _host = AppLanHost {
             args: &self.args,
             world: self.world.as_deref(),
         };

@@ -18,7 +18,6 @@ mod trains;
 use anyhow::Result;
 use glam::DVec3;
 use hashbrown::HashMap;
-use omsi_sim::ai_motion::MotionKind;
 use omsi_sim::ai_traffic::TrafficSim;
 use omsi_sim::ai_traffic::bus_service::BusService;
 use omsi_sim::ai_traffic::setup::RandomTypes;
@@ -27,14 +26,11 @@ use omsi_sim::{VehicleInstance, VehicleType};
 use std::path::Path;
 use std::sync::Arc;
 
-use omsi_sim::ai_traffic::density::*;
 use omsi_sim::ai_traffic::dormant::*;
 use omsi_sim::ai_traffic::lights::*;
-use omsi_sim::ai_traffic::model::*;
-use omsi_sim::ai_traffic::viewer::*;
 use omsi_sim::view_events::TrafficEvent;
 
-pub(crate) use omsi_sim::ai_traffic::model::{BusSetup, ParkPlan, PlayerBox, vehicle_bodies};
+pub(crate) use omsi_sim::ai_traffic::model::{BusSetup, PlayerBox, vehicle_bodies};
 pub(crate) use omsi_sim::ai_traffic::viewer::Viewer;
 pub(crate) use setup::warm_up;
 

@@ -78,18 +78,7 @@ pub fn indicated_light_paths(net: &Network, b: &PlayerBox, blinker: u8) -> Vec<u
     candidates
 }
 
-impl TrafficSim {
-    /// `indicated_light_paths` of the box asks those paths' lights.
-    pub(crate) fn request_indicated(&mut self, b: &PlayerBox, blinker: u8) {
-        for lane in indicated_light_paths(&self.net, b, blinker) {
-            if let Some((ci, li)) = self.net.lanes[lane].traffic_light {
-                if let Some(r) = self.lights.get_mut(ci).and_then(|c| c.request.get_mut(li)) {
-                    *r = true;
-                }
-            }
-        }
-    }
-}
+impl TrafficSim {}
 
 /// Of the lights ahead within their approach distance (`near`: controller, light, the path's
 /// turn mark, how far ahead), the ones a vehicle indicating `blinker` asks: a path marked with

@@ -389,10 +389,8 @@ impl World {
             self.drop_scripted(key, audio);
             return false;
         };
-        if omsi_sim::omsi_traffic::asked() {
-            self.omsi_traffic_inbox
-                .push(omsi_sim::omsi_traffic::TileChange::Unloaded(key));
-        }
+        self.omsi_traffic_inbox
+            .push(omsi_sim::omsi_traffic::TileChange::Unloaded(key));
         self.help_arrows.lock().remove(&key);
         self.parked_objects.lock().retain(|_, p| p.tile != key);
         self.departed_objects

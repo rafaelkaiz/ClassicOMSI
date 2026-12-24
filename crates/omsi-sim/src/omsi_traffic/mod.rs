@@ -23,7 +23,6 @@ mod place;
 mod rail;
 mod rules;
 mod schedule;
-mod select;
 mod spawn;
 mod speed;
 mod stops;
@@ -113,7 +112,6 @@ pub use rail::{
 };
 pub use rules::PathRule;
 pub use schedule::{SchedFrame, Schedule};
-pub use select::{ask, asked, runs};
 pub use spawn::{
     Frame, MainBody, Placement, Traffic, draw_place, parked_spots, set_new_path, too_near,
 };

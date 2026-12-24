@@ -687,44 +687,6 @@ impl AiState {
         self.plan_next(net);
     }
 
-    /// Begin a lane change onto the neighbour `to` (`dir` 1 left, 2 right): the indicator
-    /// goes on at once, the car moves over after a moment.
-    pub fn start_change(&mut self, net: &Network, to: usize, dir: i32) {
-        let Some(l) = net.lanes.get(self.lane) else {
-            return;
-        };
-        let Some(t) = net.lanes.get(to) else { return };
-        // two to three and a half seconds at the speed the car has now, at least 12 m
-        let duration = (3.5 - self.speed * 0.05).clamp(2.0, 3.5);
-        let length = (self.speed * duration).max(12.0);
-        // (the same share of a lane that starts beside this one, else the point beside the car)
-        let s_to = net.beside_s(self.lane, to, self.s.min(l.length()));
-        let rest = t.length() - s_to;
-        self.change = Some(LaneChange {
-            to,
-            t: 0.0,
-            length,
-            s_to,
-            dir,
-            wait: SIGNAL_BEFORE_CHANGE,
-            bypass: false,
-        });
-        self.blinker = dir;
-        let mut plan = Vec::new();
-        if self.route.is_empty() {
-            self.extend_plan(net, to, rest, &mut plan);
-        } else {
-            plan.extend(
-                self.route
-                    .iter()
-                    .skip(self.route_index + 2)
-                    .take(PLAN_LANES)
-                    .copied(),
-            );
-        }
-        self.change_plan = plan;
-    }
-
     /// How far the car still has to drive to distance `ss` of route lane `ri` (a lane it
     /// changes over from counts as the lane beside it).
     pub fn route_distance(&self, net: &Network, ri: usize, ss: f32) -> f32 {
@@ -745,58 +707,6 @@ impl AiState {
             k += 1;
         }
         d + ss
-    }
-
-    /// A timetable route that moves over to the lane beside the current one next: that lane
-    /// and the side it lies on (1 left, 2 right). The driver starts the move as soon as the
-    /// lane is free (`start_route_change`).
-    pub fn route_change_due(&self, net: &Network) -> Option<(usize, i32)> {
-        if self.route.is_empty() || self.change.is_some() {
-            return None;
-        }
-        let &b = self.route.get(self.route_index + 1)?;
-        if !net.parallel(self.lane, b) {
-            return None;
-        }
-        // a lane beside that begins further on: not before the car is level with its start
-        let delta = net.beside_delta(self.lane, b);
-        if delta < 0.0 && self.s < -delta + 1.0 {
-            return None;
-        }
-        let (la, lb) = (&net.lanes[self.lane], &net.lanes[b]);
-        // (compared where the car is: a lane beside may start well before or after this one)
-        let (pa, ha) = la.at(self.s.min(la.length()));
-        let pb = lb.at(net.beside_s(self.lane, b, self.s)).0;
-        let h = (ha as f64).to_radians();
-        let side = (pb - pa).truncate().dot(DVec2::new(h.cos(), -h.sin()));
-        Some((
-            b,
-            if side > 0.0 || (side.abs() < 0.5 && lb.offset > la.offset) {
-                2
-            } else {
-                1
-            },
-        ))
-    }
-
-    /// Pull out into `to` from behind a standing obstacle: a short, steep move.
-    pub fn start_bypass(&mut self, net: &Network, to: usize, dir: i32) {
-        self.start_change(net, to, dir);
-        if let Some(c) = self.change.as_mut() {
-            c.length = 8.0;
-            c.bypass = true;
-        }
-    }
-
-    /// Start the lane change a route asks for: at once (the indicator has been on while the
-    /// driver waited for a gap) and quick enough to be done well before a fork's branches part.
-    pub fn start_route_change(&mut self, net: &Network, to: usize, dir: i32) {
-        self.start_change(net, to, dir);
-        let left = (net.lanes[self.lane].length() - self.s).max(0.0);
-        if let Some(c) = self.change.as_mut() {
-            c.wait = 0.0;
-            c.length = c.length.min(left * 0.7).max(6.0);
-        }
     }
 
     /// The lane sequence the car is driving along: where it came from, where it is, the plan.
@@ -968,11 +878,6 @@ impl AiState {
         best
     }
 
-    /// The sideways offset of the way `d` metres ahead of the car (m, + = right).
-    pub fn lateral_ahead(&self, d: f32) -> f32 {
-        self.lateral_at(self.odometer + d)
-    }
-
     /// The sideways offset of the way when the odometer reads `x`.
     fn lateral_at(&self, x: f32) -> f32 {
         let (from, to, x0, len) = self.lateral_ramp;
@@ -983,16 +888,6 @@ impl AiState {
     pub fn nudge_at(&self, x: f32) -> f32 {
         let (from, to, x0, len) = self.nudge_ramp;
         from + (to - from) * smooth01((x - x0) / len.max(0.1))
-    }
-
-    /// Nudge the way `to` metres to the side (+ = right) over the next `len` metres, from
-    /// where the nudge is now.
-    pub fn nudge_to(&mut self, to: f32, len: f32) {
-        if (self.nudge_ramp.1 - to).abs() < 1e-3 {
-            return;
-        }
-        let from = self.nudge_at(self.odometer);
-        self.nudge_ramp = (from, to, self.odometer, len.max(1.0));
     }
 
     /// The first turn (1 left, 2 right) on the way within `within` metres, with the
@@ -1016,30 +911,6 @@ impl AiState {
         None
     }
 
-    /// Set the indicator for what the car is doing or about to do: a lane change, its own
-    /// manoeuvre (pulling away from a stop), moving sideways into a bay or out round a
-    /// parked car and back, and a turn at the junction ahead - from about four seconds
-    /// before it (at least 25 m, at most 60 m) until the turn is done.
-    pub fn update_blinker(&mut self, net: &Network) {
-        self.blinker = if let Some(c) = self.change {
-            c.dir
-        } else if self.signal != 0 && self.signal_time > 0.0 {
-            self.signal
-        } else if (self.lateral_target - self.lateral).abs() > 0.3 {
-            if self.lateral_target > self.lateral {
-                2
-            } else {
-                1
-            }
-        } else {
-            let within = (self.speed * 4.0).clamp(25.0, 60.0);
-            self.turn_ahead(net, within).map(|t| t.0).unwrap_or(0)
-        };
-        if self.thanks > 0.0 {
-            self.blinker = 3;
-        }
-    }
-
     /// Advance along the network. `obstacle` = distance from the car's origin to the rear of
     /// a standing vehicle ahead (m), `stop_at` = distance from its origin to a stop line
     /// (m). False at a dead end (the car is taken off the road).
@@ -1056,15 +927,6 @@ impl AiState {
             acc: 0.0,
         });
         self.drive(net, dt, lead, stop_at)
-    }
-
-    /// The acceleration the driver wants (the Intelligent Driver Model): towards the
-    /// desired speed on a free road, and a braking term for what is ahead that is gentle
-    /// (`decel`) while there is room and only as hard as it must be when there is not.
-    /// `lead` is the vehicle ahead, `stop` the distance from the car's origin to where it
-    /// has to stop (a light, a junction it gives way at, a bus stop).
-    pub fn desired_accel(&self, net: &Network, lead: Option<Lead>, stop: Option<f32>) -> f32 {
-        self.desired_accel_bend(net, lead, stop, &|| self.curve_speed(net))
     }
 
     fn desired_accel_bend(
@@ -1178,20 +1040,6 @@ impl AiState {
             out = out.min(a_stop);
         }
         out.clamp(-MAX_BRAKE, a)
-    }
-
-    /// The driver's envelope (see `Envelope`).
-    pub fn envelope(&self) -> Envelope {
-        Envelope {
-            comfort_accel: self.accel,
-            comfort_brake: self.decel,
-            ordinary_brake: self.ordinary_brake,
-            emergency_brake: self.emergency_brake,
-            jerk: self.jerk,
-            headway: self.headway,
-            standstill_gap: self.min_gap,
-            reaction: self.reaction,
-        }
     }
 
     /// The acceleration the driver commands for the next `dt` seconds (m/s²), from what

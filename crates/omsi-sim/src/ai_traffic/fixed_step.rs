@@ -60,62 +60,11 @@ impl TrafficSim {
     /// collected holds (see `advance_fixed_clock`). Returns how many ran. A LAN client's
     /// traffic is the host's and only follows it, frame by frame.
     pub fn advance(&mut self, frame_dt: f32, player: Option<PlayerBox>) -> u32 {
-        if self.mirror || self.omsi.is_some() {
-            self.step_scripts = true;
-            self.tick(frame_dt, player);
-            self.frame_split = self.tick_split;
-            self.frame_alpha = 1.0;
-            return 1;
-        }
-        let steps = advance_fixed_clock(
-            &mut self.sim_accum,
-            frame_dt,
-            SIM_DT,
-            STEPS_PER_FRAME,
-            MAX_SIM_STEPS,
-        );
-        let mut split = [0.0; 3];
-        for k in 0..steps {
-            if k + 1 + OLDER_STEPS as u32 >= steps {
-                self.remember_poses();
-            }
-            self.step_scripts = self.scripts_due && k + 1 == steps;
-            self.tick(SIM_DT, player);
-            for (a, b) in split.iter_mut().zip(self.tick_split) {
-                *a += b;
-            }
-        }
-        self.frame_split = split;
-        self.frame_alpha = ((self.sim_accum / SIM_DT as f64) as f32).clamp(0.0, 1.0);
-        steps
-    }
-
-    /// Every car's parts as they stand before a step, to draw them between it and the next.
-    /// (Into one flat list kept from step to step: a list per car made and freed fifty
-    /// times a second, for every car, was allocator traffic for nothing.)
-    fn remember_poses(&mut self) {
-        let p = &mut self.poses;
-        let mut kept = if p.older.len() >= OLDER_STEPS {
-            p.older.pop_back().unwrap_or_default()
-        } else {
-            Default::default()
-        };
-        std::mem::swap(&mut kept.0, &mut p.before);
-        std::mem::swap(&mut kept.1, &mut p.before_at);
-        p.older.push_front(kept);
-        p.before.clear();
-        p.before_at.clear();
-        for c in &self.cars {
-            let v = &c.vehicle;
-            p.before_at
-                .insert(c.id, (p.before.len() as u32, 1 + v.trailers.len() as u32));
-            p.before.push((v.position, v.heading, v.pitch, v.bank));
-            p.before.extend(
-                v.trailers
-                    .iter()
-                    .map(|t| (t.position, t.heading, t.pitch, t.bank)),
-            );
-        }
+        self.step_scripts = true;
+        self.tick(frame_dt, player);
+        self.frame_split = self.tick_split;
+        self.frame_alpha = 1.0;
+        1
     }
 
     /// Put every car where the picture of this frame shows it, between the last two steps,

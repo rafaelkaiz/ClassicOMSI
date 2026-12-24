@@ -17,27 +17,10 @@ pub struct Passing {
     pub block: f32,
     /// Length of the S-curve back into the lane (m).
     pub back: f32,
-    /// Given up because somebody came the other way: back in and stopping at the odometer
-    /// reading `hold`.
-    pub aborted: bool,
     pub hold: f32,
-    /// Started from a standstill close behind the obstacle: the car edges out
-    /// (`PULL_OUT_ACCEL`) until its front is past the obstacle's corner.
-    pub creep: bool,
 }
 
-impl Passing {
-    /// Odometer reading at which the car has moved back far enough to be out of the way of
-    /// the oncoming traffic (`half_width` its own half width).
-    pub fn clear_at(&self, half_width: f32) -> f32 {
-        self.until
-            + self.back * crate::traffic::ramp_progress_for(self.side, half_width + ONCOMING_ROOM)
-    }
-}
-
-/// Room an oncoming vehicle needs beside a car (m from the car's side to the middle of the
-/// oncoming lane): its half width and a margin.
-pub const ONCOMING_ROOM: f32 = 1.15;
+impl Passing {}
 
 /// What makes a new car a timetable bus (`Traffic::create_car`).
 pub struct BusSetup {
@@ -151,10 +134,6 @@ pub struct AiCar {
     pub waits_on: Option<u64>,
     /// The vehicle (by id) it gave way to at its junction this frame.
     pub yield_to: Option<u64>,
-    /// Its sideways moves (`lateral`): what it wishes, its last lane change.
-    pub sideways: super::lateral::Sideways,
-    /// Its body's watch over the scenery (see `scenery`).
-    pub guard: super::scenery::SceneryGuard,
     /// Chosen to end a circle of cars that all only give way to each other (`deadlock`):
     /// until this time the right of way does not hold it at its junction (bodies, people,
     /// lights and a full exit still do).
@@ -168,16 +147,9 @@ pub struct AiCar {
     /// The room it has been promised on its junction's exit: (exit lane, metres, the
     /// odometer reading at which it gets to the exit).
     pub exit_claim: Option<(usize, f32, f32)>,
-    /// Everybody it waits for at its junction this step, and why (the waits-for graph of
-    /// `deadlock`).
-    pub holds: Vec<(u64, super::deadlock::Hold)>,
     /// It goes from a side road's line into a slow queue that lets it in (`junctions`):
     /// the queue holds back for it while it holds its claim.
     pub courtesy: bool,
-    /// Its horn (`horn`): presentation only.
-    pub horn: super::horn::Horn,
-    /// Making way for an emergency vehicle coming up behind (`emergency`).
-    pub make_way: Option<super::emergency::MakeWay>,
 }
 
 /// A free parking space beside a lane that a car means to park in: the space of parked car
@@ -189,8 +161,6 @@ pub struct ParkPlan {
     /// The space's middle along the lane and its offset to the right of it (m).
     pub s: f32,
     pub lat: f32,
-    /// Moving over into the space.
-    pub ramped: bool,
     /// In the space and standing: the parked object takes its place at the next sync.
     pub done: bool,
 }
@@ -199,20 +169,6 @@ impl AiCar {
     /// A timetable bus (in service or on its way off after its trip).
     pub fn is_bus(&self) -> bool {
         self.bus.is_some()
-    }
-
-    /// A timetable bus whose next stop is `stop`: standing there, it serves it, waits out its
-    /// layover at it or queues for its berth (the stop stays its front one until it leaves).
-    pub fn next_stop_is(&self, stop: i64) -> bool {
-        self.bus
-            .as_ref()
-            .and_then(|b| b.stops.front())
-            .is_some_and(|s| s.id == stop)
-    }
-
-    /// A timetable bus with no stop left on its trip: done, or past its last stop.
-    pub fn no_stop_ahead(&self) -> bool {
-        self.bus.as_ref().is_some_and(|b| b.stops.is_empty())
     }
 
     /// Bound to rails (a train, a tram).
@@ -281,24 +237,6 @@ pub struct Footprint {
     pub z: f64,
 }
 
-/// A car's own footprint, grown forward by `ahead` metres.
-pub fn car_foot(c: &AiCar, ahead: f32) -> Footprint {
-    let st = &c.state;
-    let h = c.vehicle.heading.to_radians();
-    let (fwd, right) = (DVec2::new(h.sin(), h.cos()), DVec2::new(h.cos(), -h.sin()));
-    let center = c.vehicle.position.truncate() + fwd * ((st.front + ahead - st.rear) * 0.5) as f64;
-    Footprint {
-        car: usize::MAX,
-        center,
-        fwd,
-        right,
-        half_len: ((st.front + ahead + st.rear) * 0.5) as f64,
-        half_w: c.half_width as f64,
-        speed: st.speed,
-        z: c.vehicle.position.z,
-    }
-}
-
 impl Footprint {
     pub fn from_obb(car: usize, b: &crate::collision::Obb, speed: f32) -> Footprint {
         let (sh, ch) = (b.heading.sin(), b.heading.cos());
@@ -356,20 +294,6 @@ pub fn is_train(def: &omsi_vehicle::Vehicle) -> bool {
     matches!(def.kind, omsi_vehicle::VehicleKind::Other(2))
 }
 
-/// How far ahead (m) an AI vehicle's path search runs, by its `[type]`: Omsi.exe's AI
-/// driver (0x7d9128) hands the search (0x716970) 500 m for type 0 (a bus, a car), 20 m for
-/// type 1, 1500 m for type 2 (a train), 5000 m for type 3 (an aircraft) and 1000 m for any
-/// other. The lights on the rails it finds are asked whatever their `[approachdist]`.
-pub fn ai_search_range(def: &omsi_vehicle::Vehicle) -> f32 {
-    match def.kind {
-        omsi_vehicle::VehicleKind::Bus | omsi_vehicle::VehicleKind::Other(0) => 500.0,
-        omsi_vehicle::VehicleKind::Other(1) => 20.0,
-        omsi_vehicle::VehicleKind::Other(2) => 1500.0,
-        omsi_vehicle::VehicleKind::Other(3) => 5000.0,
-        omsi_vehicle::VehicleKind::Other(_) => 1000.0,
-    }
-}
-
 /// The player's rail vehicle on the track, set before each `tick`: the rail lane, the
 /// distance along it, whether it faces the lane's direction, and whether it is a train.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -419,31 +343,6 @@ pub fn vehicle_bodies(v: &VehicleInstance) -> Vec<crate::collision::Obb> {
     out
 }
 
-/// A timetable bus's IBIS moves on to its next stop as the driver would press it on: the
-/// stock scripts' interior displays, announcements and side displays read `IBIS_busstop`
-/// (an index into the depot file's stop list of the route), which nothing moved on an AI
-/// bus - its saloon display stood on the first stop for the whole trip. `remaining` is the
-/// number of stops still to come.
-pub fn ibis_to_next_stop(v: &mut VehicleInstance, remaining: usize) {
-    let Some(ri) = v.var("IBIS_RouteIndex").filter(|r| *r >= 0.0) else {
-        return;
-    };
-    let Some(n) = v
-        .host
-        .hof
-        .as_ref()
-        .and_then(|h| h.info_busstop_lists.get(ri as usize))
-        .map(|l| l.len())
-    else {
-        return;
-    };
-    if n == 0 || v.var("IBIS_busstop").is_none() {
-        return;
-    }
-    let idx = n.saturating_sub(remaining.max(1)).min(n - 1);
-    v.set_var("IBIS_busstop", idx as f32);
-}
-
 /// How a vehicle on lanes of `kind` moves.
 pub fn motion_kind(kind: LaneKind) -> MotionKind {
     match kind {
@@ -455,30 +354,6 @@ pub fn motion_kind(kind: LaneKind) -> MotionKind {
 
 /// How much track an AI rail vehicle keeps behind it (m): a long train's length.
 pub const RAIL_TRAIL: f64 = 400.0;
-
-/// Note where an AI rail vehicle is: `odometer` (m) and the point of its way there. A jump
-/// (put somewhere else, turned round at a terminus) starts the trail afresh.
-pub fn record_rail_trail(
-    trail: &mut std::collections::VecDeque<(f64, DVec3)>,
-    odometer: f64,
-    here: DVec3,
-) {
-    if let Some(&(u, p)) = trail.back() {
-        if (here - p).truncate().length() > (odometer - u).abs() + 2.0 {
-            trail.clear();
-        } else if (odometer - u).abs() <= 0.5 {
-            return;
-        }
-    }
-    // (backing up takes the trail back with it)
-    while trail.back().is_some_and(|b| b.0 > odometer) {
-        trail.pop_back();
-    }
-    trail.push_back((odometer, here));
-    while trail.front().is_some_and(|f| odometer - f.0 > RAIL_TRAIL) {
-        trail.pop_front();
-    }
-}
 
 /// The point of an AI rail vehicle's track `d` metres behind its origin: on the trail it
 /// came along. (Its way knows only the lane it came off; farther back it runs straight on,
@@ -1072,19 +947,14 @@ impl TrafficSim {
             consist_reversed: false,
             waits_on: None,
             yield_to: None,
-            sideways: Default::default(),
             yield_pass: f32::MIN,
             tail_claims: Vec::new(),
             tail: 0.0,
             exit_claim: None,
-            holds: Vec::new(),
             courtesy: false,
-            horn: Default::default(),
-            make_way: None,
             park: None,
             seed,
             scheme,
-            guard: Default::default(),
         });
         if kind == LaneKind::Rail && !self.cars[self.cars.len() - 1].vehicle.trailers.is_empty() {
             let net = &self.net;

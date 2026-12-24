@@ -1,5 +1,5 @@
 //! The traffic that follows Omsi.exe (`crate::omsi_traffic`, docs/OMSI_TRAFFIC.md) run in
-//! place of this one's own step (unless `--old-traffic`): its vehicles are given to the game as
+//! place of this one's own step: its vehicles are given to the game as
 //! cars of `TrafficSim::cars`, placed from outside as a LAN client's copies are, so their
 //! pictures, sounds and scripts are the ones every AI car has.
 
@@ -952,17 +952,12 @@ impl TrafficSim {
             consist_reversed: false,
             waits_on: None,
             yield_to: None,
-            sideways: Default::default(),
             yield_pass: f32::MIN,
             tail_claims: Vec::new(),
             tail: 0.0,
             exit_claim: None,
-            holds: Vec::new(),
             courtesy: false,
-            horn: Default::default(),
-            make_way: None,
             park: None,
-            guard: Default::default(),
         });
         self.cars.len() - 1
     }

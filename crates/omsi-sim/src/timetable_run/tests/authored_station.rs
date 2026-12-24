@@ -145,22 +145,3 @@ fn streamed_track_stations_account_for_absent_steps_and_connectors() {
     }
     assert_eq!(station_route(None, 10, &slots, &[0, 3]), StopRoute::Nearest);
 }
-
-#[test]
-fn only_valid_type_one_track_stations_select_authored_entries() {
-    let mut trip = omsi_timetable::Trip {
-        stations_legacy: vec![
-            vec!["42".into(), "70".into()],
-            vec!["43".into(), "bad".into()],
-            vec!["44".into(), "99".into()],
-        ],
-        ..Default::default()
-    };
-    assert_eq!(
-        trip_station_steps(&trip, true, 80),
-        vec![Some(70), None, None]
-    );
-    assert_eq!(trip_station_steps(&trip, false, 80), vec![None; 3]);
-    trip.stations = vec![42, 43];
-    assert_eq!(trip_station_steps(&trip, true, 80), vec![None; 2]);
-}

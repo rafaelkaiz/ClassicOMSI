@@ -196,12 +196,6 @@ impl Admission {
         self.queue.iter().filter(|r| r.class == class).count()
     }
 
-    /// The first population: the places refused a moment ago may be asked again at once
-    /// (nobody watches the world load; each round tries other places beside them).
-    pub fn forget_refusals(&mut self) {
-        self.entrances.clear();
-    }
-
     /// Whether the place `s` metres along lane `lane` is being left alone at `now` after its
     /// refusals.
     pub fn backing_off(&self, lane: usize, s: f32, now: f32) -> bool {
@@ -395,42 +389,7 @@ pub fn decide_batch(
         .collect()
 }
 
-impl TrafficSim {
-    /// How many more timetable vehicles may be on the road (`[AIMaxCountScheduled]`; None:
-    /// no limit). A timetable vehicle is admitted on its own path (the timetable finds it a
-    /// place and checks it), not through the queue of the random traffic.
-    pub fn scheduled_room(&self) -> Option<usize> {
-        if self.no_timetable_buses {
-            return Some(0);
-        }
-        (self.max_scheduled > 0).then(|| {
-            let on = self
-                .cars
-                .iter()
-                .filter(|c| c.is_bus() || !c.state.route.is_empty())
-                .count();
-            (self.max_scheduled as usize).saturating_sub(on)
-        })
-    }
-
-    /// Whether the vehicle bodies on the road leave a gap at `p` (`SPAWN_GAP`), and nobody
-    /// drives up to it so close that they would have to brake hard for a vehicle put there.
-    pub fn spawn_gap(&self, p: DVec3) -> bool {
-        self.cars.iter().all(|c| {
-            if (c.vehicle.position - p).length() < SPAWN_GAP {
-                return false;
-            }
-            let rel = p - c.vehicle.position;
-            let h = c.vehicle.heading.to_radians();
-            let (along, across) = (
-                rel.x * h.sin() + rel.y * h.cos(),
-                (rel.x * h.cos() - rel.y * h.sin()).abs(),
-            );
-            let braking = (c.state.speed * c.state.speed / (2.0 * c.state.decel.max(1.0))) as f64;
-            !(along > 0.0 && along < 20.0 + braking * 1.5 && across < 3.0)
-        })
-    }
-}
+impl TrafficSim {}
 
 #[cfg(test)]
 mod tests {

@@ -288,7 +288,6 @@ impl World {
                 self.parked_percent
             );
         }
-        let omsi_traffic = omsi_sim::omsi_traffic::asked();
         let mut omsi_objects = Vec::new();
         let mut objects: Vec<PlacedObject> = Vec::new();
         let mut trees = Vec::new();
@@ -332,7 +331,7 @@ impl World {
             }
             let ot = o.ot.clone();
             let heading = Pose { pos, rot: xf }.heading();
-            if omsi_traffic {
+            {
                 let (sx, sy) = (xf.x_axis.z, xf.y_axis.z);
                 let tilted = sx.abs() > 1e-5 || sy.abs() > 1e-5;
                 let field = ot.deform.as_ref();
@@ -581,7 +580,7 @@ impl World {
                     parked: parked_cars,
                 });
         }
-        if omsi_traffic {
+        {
             let input = omsi_sim::omsi_traffic::TileInput {
                 coord: key,
                 origin: st.origin.truncate(),

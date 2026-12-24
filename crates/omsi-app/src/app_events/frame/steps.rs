@@ -43,14 +43,6 @@ pub(crate) fn traffic_tick(
             .map(|(id, _)| *id)
             .collect();
         t.player_blinker = player.map(|p| lan::indicator(&p.vehicle)).unwrap_or(0);
-        t.note_high_beam(
-            player
-                .and_then(|p| p.vehicle.var("lights_fern"))
-                .is_some_and(|v| v > 0.5),
-            dt,
-        );
-        // (the cars it let go thank it with their hazards, #3437)
-        t.note_thanks(dt);
         // (the lanes under the player's rear sections keep their lights asked, #3248)
         t.player_tail = player
             .map(|p| {
@@ -179,13 +171,12 @@ pub(crate) fn schedule_tick(
     s: &mut schedule::Schedule,
     world: &World,
     t: &mut traffic::Traffic,
-    view: &mut TrafficView,
-    r: &Renderer,
-    scene: &mut Scene,
-    first: bool,
+    _view: &mut TrafficView,
+    _r: &Renderer,
+    _scene: &mut Scene,
+    _first: bool,
 ) {
-    let window = if first { 20.0 * 60.0 } else { 2.5 };
-    s.tick(world, t, view, r, scene, t.day_time, window);
+    s.tick(world, t);
 }
 
 /// The street lamps (`lamps`: switched to the daylight's state) and the lit windows of the

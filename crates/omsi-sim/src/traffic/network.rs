@@ -36,12 +36,6 @@ impl Network {
             .collect()
     }
 
-    /// The sign of a lateral offset (positive to the right) towards the oncoming lane:
-    /// -1 on the right-hand side of the road, +1 on a left-hand-traffic map.
-    pub fn oncoming_sign(&self) -> f32 {
-        if self.left_hand { 1.0 } else { -1.0 }
-    }
-
     /// Lane with the given key, preferring the direction flag.
     pub fn find(&self, key: LaneKey, reversed: Option<bool>) -> Option<usize> {
         let list = self.by_key.get(&key)?;
@@ -91,49 +85,6 @@ impl Network {
         self.beside(la, lb)
     }
 
-    /// A route can name two branches of the same junction as a lane change, even after
-    /// the branches have parted. Only begin the manoeuvre while their centres are still
-    /// beside one another at the vehicle and a little way ahead.
-    pub fn route_change_locally_possible(&self, a: usize, b: usize, s: f32) -> bool {
-        let (Some(la), Some(lb)) = (self.lanes.get(a), self.lanes.get(b)) else {
-            return false;
-        };
-        let end = la.length();
-        if s >= end - 3.0 {
-            return false;
-        }
-        for along in [s, (s + 6.0).min(end)] {
-            let (p, h) = la.at(along);
-            let Some((sb, distance)) = lb.nearest_point(p) else {
-                return false;
-            };
-            let (q, hb) = lb.at(sb);
-            if distance > 5.5
-                || (p.z - q.z).abs() > 1.0
-                || wrap_deg(hb - h).abs() > 30.0
-                || sb >= lb.length() - 1.0
-            {
-                return false;
-            }
-        }
-        true
-    }
-
-    /// If the target lane is occupied, wait before the two lanes part so the change
-    /// remains possible when a gap opens. Waiting at the end of the source lane is too
-    /// late for a junction fork or a bus lane that peels away before that end.
-    pub fn route_change_wait_distance(&self, a: usize, b: usize, s: f32) -> f32 {
-        let end = self.lanes[a].length();
-        let mut probe = s + 2.0;
-        while probe < end && probe < s + 100.0 {
-            if !self.route_change_locally_possible(a, b, probe) {
-                return (probe - s - 8.0).max(0.0);
-            }
-            probe += 2.0;
-        }
-        (end - s - 1.0).max(0.0)
-    }
-
     /// Does lane `b` run beside `a` (a lane's width or so to the side, the same way) along
     /// at least 8 m of it?
     fn beside(&self, la: &Lane, lb: &Lane) -> bool {
@@ -157,19 +108,6 @@ impl Network {
         along >= 8.0 - 1e-3
     }
 
-    /// Where on lane `b`, beside `a` (see `parallel`), the car at distance `s` along `a` is.
-    /// Even lanes that start together can have very different lengths after a fork: mapping
-    /// by their length ratio would aim a lane change far ahead on the longer branch.
-    pub fn beside_s(&self, a: usize, b: usize, s: f32) -> f32 {
-        let (la, lb) = (&self.lanes[a], &self.lanes[b]);
-        if (lb.start() - la.start()).truncate().length() < 8.0 {
-            if let Some((at, _)) = lb.nearest_point(la.at(s.clamp(0.0, la.length())).0) {
-                return at;
-            }
-        }
-        (s + self.beside_delta(a, b)).clamp(0.0, lb.length())
-    }
-
     /// How much further along `b` than along `a` a point beside both lies (see `parallel`):
     /// 0 for lanes that start together, the distance `b` starts before `a` (positive) or
     /// after it (negative) otherwise.
@@ -185,12 +123,6 @@ impl Network {
                 .map(|(sb, _)| sb)
                 .unwrap_or(0.0),
         }
-    }
-
-    /// Point on a lane sequence closest to `p`: (index into `route`, distance along that lane).
-    pub fn project_on_route(&self, route: &[usize], p: DVec3) -> Option<(usize, f32)> {
-        self.project_on_route_lateral(route, p)
-            .map(|(ri, s, _)| (ri, s))
     }
 
     /// Like `project_on_route`, plus the lateral offset of `p` from the lane (m, right of
@@ -221,22 +153,6 @@ impl Network {
             }
         }
         best.map(|(ri, s, _, lat)| (ri, s, lat))
-    }
-
-    /// Where a bus stop at `p` lies on `route`: like [`Network::project_on_route_lateral`],
-    /// but among the points within `reach` (when given) and not before route index
-    /// `from`, a lane with the stop on its kerb side (right, or left with left-hand traffic)
-    /// goes before a nearer one with the stop across it - a route back along the same
-    /// street passes each stop twice, once from the other side, and the bus stopped at the
-    /// stop across the road on its way out. Falls back to the nearest point.
-    pub fn project_stop_on_route(
-        &self,
-        route: &[usize],
-        p: DVec3,
-        reach: Option<f64>,
-        from: usize,
-    ) -> Option<(usize, f32, f32)> {
-        self.project_stop_on_route_side(route, p, reach, from, 0)
     }
 
     /// The same for a platform opposite the usual kerb (1), or either side (2).
@@ -420,45 +336,6 @@ impl Network {
         (la.priority - lb.priority).abs() > 0.5 || la.ring != lb.ring
     }
 
-    /// Must a vehicle on lane `a` let one on lane `b` go first where they meet? The path with
-    /// the higher `[rule] priority` goes first; between equals a turn across the oncoming
-    /// traffic (left, or right when driving on the left) waits for it, and otherwise nobody
-    /// has to: who comes first goes first, by the claims the cars make (`junction_stop`).
-    /// That is Omsi.exe's rule (FUN_00716970: TrafficPriority, then a path reserved or taken
-    /// already, then `[rule] priority`, then the vehicle going straight before the one
-    /// turning left - no priority to the right). A right-before-left of our own made the
-    /// main road's cars stop for every car out of a side road on their right where a map
-    /// sets no priorities, the player's bus included (#2058, #1452). A train always goes
-    /// first.
-    pub fn must_yield(&self, a: usize, b: usize) -> bool {
-        let (la, lb) = (&self.lanes[a], &self.lanes[b]);
-        if la.kind == LaneKind::Rail {
-            return false;
-        }
-        if lb.kind == LaneKind::Rail {
-            return true;
-        }
-        if (la.priority - lb.priority).abs() > 0.5 {
-            return la.priority < lb.priority;
-        }
-        // Where the map sets no priorities on a roundabout the ring goes before the entry
-        // (StVO §8(1a), and how drivers everywhere take a ring). Omsi.exe has no ring rule:
-        // there it is first come, first served unless the map gives the ring a higher
-        // `[rule] priority`.
-        if la.ring != lb.ring {
-            return lb.ring;
-        }
-        let rel = wrap_deg(lb.start_heading() - la.start_heading());
-        // (the turn across the oncoming traffic: left, or right when driving on the left)
-        let across = if self.left_hand { 2 } else { 1 };
-        if rel.abs() > 135.0 {
-            // oncoming
-            return la.turn == across && lb.turn != across;
-        }
-        // side by side from the same direction: the one turning across the other waits
-        rel.abs() <= 30.0 && la.turn != 0 && lb.turn == 0
-    }
-
     /// The lane beside `lane` at `s` that carries the traffic the other way (the other half
     /// of a two-way street): (lane, distance along it at the same place, how far its middle
     /// lies over to the oncoming side - the left, or the right on a left-hand-traffic map;
@@ -507,58 +384,6 @@ impl Network {
             }
         }
         best
-    }
-
-    /// The lanes traffic comes from towards distance `s` of `lane`, walked backwards over
-    /// joints and through junctions for up to `within` metres: (lane, offset, the lane it
-    /// leads into on the way to `lane`). A vehicle at distance `x` along such a lane is at
-    /// `x + offset` in `lane`'s own distances (negative before its start); the first entry
-    /// is `lane` itself with offset 0. Where several ways lead to one lane, the shortest
-    /// counts. At most `max` lanes.
-    pub fn upstream(
-        &self,
-        lane: usize,
-        s: f32,
-        within: f32,
-        max: usize,
-    ) -> Vec<(usize, f32, Option<usize>)> {
-        let mut out: Vec<(usize, f32, Option<usize>)> = vec![(lane, 0.0, None)];
-        if lane >= self.lanes.len() {
-            return out;
-        }
-        // nearest first (a junction's lanes can be reached two ways)
-        let mut done = vec![false];
-        while let Some(k) = (0..out.len())
-            .filter(|&k| !done[k])
-            .max_by(|&a, &b| out[a].1.total_cmp(&out[b].1))
-        {
-            done[k] = true;
-            let (l, off, _) = out[k];
-            // this lane starts `s - off` metres before the place: nothing before it is in reach
-            if s - off > within {
-                continue;
-            }
-            for &p in self.prev.get(l).map(|v| v.as_slice()).unwrap_or(&[]) {
-                if p == lane || self.lanes[p].kind != self.lanes[lane].kind {
-                    continue;
-                }
-                let o = off - self.lanes[p].length();
-                match out.iter().position(|e| e.0 == p) {
-                    Some(e) => {
-                        if o > out[e].1 && !done[e] {
-                            out[e] = (p, o, Some(l));
-                        }
-                    }
-                    None => {
-                        if out.len() < max {
-                            out.push((p, o, Some(l)));
-                            done.push(false);
-                        }
-                    }
-                }
-            }
-        }
-        out
     }
 
     /// Connect lane ends to lane starts that lie within `tol` metres with a compatible heading.
@@ -784,109 +609,6 @@ impl Network {
                 self.grid.entry(c).or_default().push(i);
             }
         }
-    }
-
-    /// Lane indices whose starts lie in cells intersecting a circle around `p`.
-    /// Callers still apply their own exact distance and lane-kind tests. Sorting keeps
-    /// their traversal (and seeded traffic selection) in map order.
-    pub fn lanes_starting_near(&self, p: DVec3, radius: f64) -> Vec<usize> {
-        let min_x = ((p.x - radius) / GRID_CELL).floor() as i32;
-        let max_x = ((p.x + radius) / GRID_CELL).floor() as i32;
-        let min_y = ((p.y - radius) / GRID_CELL).floor() as i32;
-        let max_y = ((p.y + radius) / GRID_CELL).floor() as i32;
-        let cells = (max_x as i64 - min_x as i64 + 1) * (max_y as i64 - min_y as i64 + 1);
-        if self.start_grid.is_empty() || cells > self.start_grid.len() as i64 * 2 {
-            return (0..self.lanes.len()).collect();
-        }
-        let mut out = Vec::new();
-        for x in min_x..=max_x {
-            for y in min_y..=max_y {
-                if let Some(lanes) = self.start_grid.get(&(x, y)) {
-                    out.extend_from_slice(lanes);
-                }
-            }
-        }
-        out.sort_unstable();
-        out
-    }
-
-    /// The pieces of the lanes that run within `radius` of `p` (on the ground plan): (lane,
-    /// from, to), in metres along the lane, in map order. A lane is in range where it runs,
-    /// not where it starts: chosen by its start, a long spline that passed right by the
-    /// player but began further off than `radius` never had a car put on it (no oncoming
-    /// traffic on a long road, none on a side street whose spline reached beyond its tile,
-    /// #3518), and one that began just inside had cars put anywhere along it, far out of
-    /// range.
-    pub fn lane_spans_within(&self, p: DVec3, radius: f64) -> Vec<(usize, f32, f32)> {
-        let min_x = ((p.x - radius) / GRID_CELL).floor() as i32;
-        let max_x = ((p.x + radius) / GRID_CELL).floor() as i32;
-        let min_y = ((p.y - radius) / GRID_CELL).floor() as i32;
-        let max_y = ((p.y + radius) / GRID_CELL).floor() as i32;
-        let cells = (max_x as i64 - min_x as i64 + 1) * (max_y as i64 - min_y as i64 + 1);
-        let mut near: Vec<usize> = if self.grid.is_empty() || cells > self.grid.len() as i64 * 2 {
-            (0..self.lanes.len()).collect()
-        } else {
-            let mut v = Vec::new();
-            for x in min_x..=max_x {
-                for y in min_y..=max_y {
-                    if let Some(lanes) = self.grid.get(&(x, y)) {
-                        v.extend_from_slice(lanes);
-                    }
-                }
-            }
-            v
-        };
-        near.sort_unstable();
-        near.dedup();
-        let c = p.truncate();
-        let r2 = radius * radius;
-        let mut out: Vec<(usize, f32, f32)> = Vec::new();
-        for i in near {
-            let l = &self.lanes[i];
-            let mut span: Option<(f32, f32)> = None;
-            for k in 0..l.points.len().saturating_sub(1) {
-                // the part of the segment inside the circle: |a + t d - c|² <= r²
-                let (a, b) = (l.points[k].truncate(), l.points[k + 1].truncate());
-                let d = b - a;
-                let f = a - c;
-                let qa = d.length_squared();
-                let qc = f.length_squared() - r2;
-                let (t0, t1) = if qa < 1e-12 {
-                    if qc > 0.0 {
-                        continue;
-                    }
-                    (0.0, 1.0)
-                } else {
-                    let qb = d.dot(f);
-                    let disc = qb * qb - qa * qc;
-                    if disc < 0.0 {
-                        continue;
-                    }
-                    let root = disc.sqrt();
-                    let (t0, t1) = (((-qb - root) / qa).max(0.0), ((-qb + root) / qa).min(1.0));
-                    if t0 > t1 {
-                        continue;
-                    }
-                    (t0, t1)
-                };
-                let (d0, d1) = (l.dist[k], l.dist[k + 1]);
-                let s0 = d0 + (d1 - d0) * t0 as f32;
-                let s1 = d0 + (d1 - d0) * t1 as f32;
-                span = match span {
-                    // (still inside from the segment before: the same piece goes on)
-                    Some((from, to)) if s0 <= to + 1e-3 => Some((from, s1.max(to))),
-                    Some(done) => {
-                        out.push((i, done.0, done.1));
-                        Some((s0, s1))
-                    }
-                    None => Some((s0, s1)),
-                };
-            }
-            if let Some((from, to)) = span {
-                out.push((i, from, to));
-            }
-        }
-        out
     }
 
     /// The nearest lane of `kind` to `p`: (lane, distance along it, distance to it). With

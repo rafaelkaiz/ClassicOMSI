@@ -275,32 +275,6 @@ impl TrafficLightController {
             .unwrap_or(DEFAULT_APPROACH)
     }
 
-    /// Whether light `i` is asked by a vehicle `gap` m before its stop line (below 0: over
-    /// it) going `speed` m/s, the light's path found by the vehicle's path search. Omsi.exe's
-    /// search (0x716970) marks a path's light asked when the path starts nearer than the
-    /// light's `[approachdist]`, or whatever the distance when the path is a rail one
-    /// (`[path]` type 2, `rail`): a level crossing's or a signal's track light is asked as
-    /// far ahead as the search runs (`ai_search_range`, 1500 m for a train), its own
-    /// distance notwithstanding. Whoever waits at the line asks.
-    pub fn is_asked_by(&self, i: usize, gap: f32, speed: f32, rail: bool) -> bool {
-        if speed.abs() < 0.5 && gap <= WAITING_AT_LINE {
-            return true;
-        }
-        rail || gap < self.approach_dist(i)
-    }
-
-    pub fn is_asked_by_player(
-        &self,
-        i: usize,
-        middle: f32,
-        half_len: f32,
-        speed: f32,
-        rail: bool,
-    ) -> bool {
-        rail || middle <= self.approach_dist(i)
-            || (speed.abs() < 0.5 && middle - half_len <= WAITING_AT_LINE)
-    }
-
     /// Whether a stop or jump point's condition holds for this frame's requests.
     fn stop_active(&self, p: &LightStop) -> bool {
         let asked = if p.if_request {
@@ -574,22 +548,6 @@ impl TrafficLightController {
             t += 0.25;
         }
         None
-    }
-
-    /// Index of the phase light `i` is in (debugging).
-    pub fn phase_index(&self, i: usize) -> i32 {
-        let phases = match self.lights.get(i) {
-            Some(p) if !p.is_empty() => p,
-            _ => return -1,
-        };
-        let mut x = self.time.rem_euclid(self.cycle_len()) as f32;
-        for (k, (_, dur)) in phases.iter().enumerate() {
-            if x < *dur {
-                return k as i32;
-            }
-            x -= dur;
-        }
-        phases.len() as i32 - 1
     }
 
     /// Seconds until light `i` leaves the state it shows now while the clock runs on

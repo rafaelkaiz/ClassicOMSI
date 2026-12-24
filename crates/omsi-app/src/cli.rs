@@ -166,14 +166,9 @@ pub(crate) struct Args {
     /// stands in the lane where there is no way round, and the traffic behind it froze).
     #[arg(long)]
     pub(crate) ai_drive_through_parked: bool,
-    /// The AI traffic that follows Omsi.exe's rules (docs/OMSI_TRAFFIC.md): the default
-    /// now, the option is kept for the shortcuts that have it.
-    #[arg(long)]
+    /// Accepted and ignored: the AI traffic that follows Omsi.exe's rules is the only one.
+    #[arg(long, hide = true)]
     pub(crate) omsi_traffic: bool,
-    /// ClassicOMSI's earlier AI traffic instead of the one that follows Omsi.exe's rules
-    /// (as `ai_old_traffic=1` in settings.cfg).
-    #[arg(long)]
-    pub(crate) old_traffic: bool,
     /// Date at start, YYYY-MM-DD (default 1989-05-30).
     #[arg(long)]
     pub(crate) date: Option<String>,

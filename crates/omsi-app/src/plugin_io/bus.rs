@@ -317,47 +317,12 @@ pub(crate) fn traffic_remove(app: &mut App, id: u64) -> bool {
 /// Put an extra AI bus on a trip of a timetable tour now (a plugin's on-demand departure);
 /// its id, or why it could not be put on the road.
 pub(crate) fn traffic_spawn_on_trip(
-    app: &mut App,
-    line: &str,
-    tour: &str,
-    trip: usize,
+    _app: &mut App,
+    _line: &str,
+    _tour: &str,
+    _trip: usize,
 ) -> Result<u64, String> {
-    if app
-        .net
-        .lan
-        .as_ref()
-        .is_some_and(|l| l.role == omsi_net::Role::Client)
-    {
-        return Err("in a LAN session the host controls the traffic".into());
-    }
-    let day_time = app
-        .session
-        .traffic
-        .as_ref()
-        .ok_or("no AI traffic")?
-        .day_time;
-    let (Some(sch), Some(traffic), Some(world), Some(renderer), Some(scene)) = (
-        app.session.schedule.as_mut(),
-        app.session.traffic.as_mut(),
-        app.world.as_ref(),
-        app.renderer.as_ref(),
-        app.scene.as_mut(),
-    ) else {
-        return Err("the map is not ready".into());
-    };
-    if traffic.placed_from_outside() {
-        return Err("AI traffic is not this traffic's own".into());
-    }
-    let id = sch.spawn_plugin_trip(world, traffic, day_time, line, tour, trip)?;
-    crate::view_sync::apply_traffic(
-        traffic,
-        &mut app.gfx.sim_view.traffic,
-        world,
-        renderer,
-        scene,
-    );
-    log::info!("traffic: plugin spawned bus {id} on {line} {tour} trip {trip}");
-    Ok(id)
+    Err("the timetable puts its own vehicles on the road".into())
 }
 
 pub(crate) fn traffic_clear(app: &mut App) -> Option<usize> {

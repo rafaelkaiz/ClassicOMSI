@@ -134,7 +134,7 @@ impl ScheduleSim {
         let terminus = self.trip_of(i).terminus.clone();
         let names = self.trip_stop_names(self.trip_index(i));
         let last_stop = trip_stations(&self.trip_of(i)).last().copied();
-        let (always, early, holds) = self.special_stops(i);
+        let (always, early, _holds) = self.special_stops(i);
         let car = &mut traffic.cars[ci];
         if let Some(k) = car.vehicle.ty.program.str_var("Linie") {
             car.vehicle.state.str_vars[k as usize] = line.clone();
@@ -157,7 +157,6 @@ impl ScheduleSim {
             b.last_stop = last_stop;
             b.always = always;
             b.serve_early = early;
-            b.holds = holds;
         }
         let id = car.id;
         self.bus_runs(id, i);

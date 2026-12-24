@@ -159,28 +159,6 @@ pub fn trip_has_stations(trip: &omsi_timetable::Trip) -> bool {
             .any(|s| s.first().is_some_and(|id| id.trim().parse::<i64>().is_ok()))
 }
 
-/// A type-1 station names its entry in the trip's .ttr, not just a nearby pole.
-/// In Recife, paired boarding/alighting boxes sit on opposite sides of the same
-/// path; a platform-side search across the whole route can move one to another visit.
-pub fn trip_station_steps(
-    trip: &omsi_timetable::Trip,
-    track: bool,
-    steps: usize,
-) -> Vec<Option<usize>> {
-    if !track || !trip.stations.is_empty() {
-        return vec![None; trip_stations(trip).len()];
-    }
-    trip.stations_legacy
-        .iter()
-        .filter(|s| s.first().is_some_and(|id| id.trim().parse::<i64>().is_ok()))
-        .map(|s| {
-            s.get(1)
-                .and_then(|i| i.trim().parse::<usize>().ok())
-                .filter(|&i| i < steps)
-        })
-        .collect()
-}
-
 /// Map the authored entry into a streamed section after absent paths and inserted
 /// connectors. A station beyond this section waits for its own path to load.
 pub fn station_route(
