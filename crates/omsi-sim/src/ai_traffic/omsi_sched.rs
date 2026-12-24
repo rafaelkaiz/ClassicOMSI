@@ -133,7 +133,32 @@ impl TrafficSim {
             .flat_map(|l| &l.tours)
             .filter(|t| t.aigroup_index.is_some())
             .count();
-        let mut sched = Schedule::new(tt, start.stations, fleet, start.priority, max);
+        let mut stations = start.stations;
+        let mut unlisted = 0;
+        for stop in tt.trips.iter_mut().flat_map(|t| t.busstops.iter_mut()) {
+            if stop.station >= 0 {
+                continue;
+            }
+            let at = stations.iter().position(|s| s.id_code == stop.id_code);
+            let at = at.unwrap_or_else(|| {
+                unlisted += 1;
+                stations.push(Station {
+                    id_code: stop.id_code,
+                    pos: glam::DVec3::splat(1e9),
+                    heading: 0.0,
+                    anschmiegdist: None,
+                    side: 0,
+                });
+                stations.len() - 1
+            });
+            stop.station = at as i32;
+        }
+        if unlisted > 0 {
+            log::info!(
+                "omsi traffic: {unlisted} stops of the trips are not in the map's stop list"
+            );
+        }
+        let mut sched = Schedule::new(tt, stations, fleet, start.priority, max);
         sched.network_changed(&run.game.net);
         log::info!(
             "omsi traffic: timetable of {lines} lines and {tours} tours ({with_group} with a vehicle group), {} vehicle files in the depots, at most {max} vehicles, priority {}",
@@ -153,6 +178,29 @@ impl TrafficSim {
     }
 
     /// The car to make for the timetable vehicle `id`, if it is one.
+    /// The stations are placed anew when the loaded tiles are another set than `generation`
+    /// (a stop's object has a place only while its tile is loaded).
+    pub fn omsi_place_stations(
+        &mut self,
+        generation: u64,
+        place: impl Fn(u32) -> Option<crate::omsi_traffic::Station>,
+    ) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        if run.sched_places == Some(generation) {
+            return;
+        }
+        if let Some(s) = run.game.schedule.as_mut() {
+            run.sched_places = Some(generation);
+            for st in &mut s.stations {
+                if let Some(new) = place(st.id_code) {
+                    *st = new;
+                }
+            }
+        }
+    }
+
     pub fn omsi_bus_wanted(&self, id: u64) -> Option<BusWanted> {
         let run = self.omsi.as_ref()?;
         let bus = run.game.bus(ActorId(id as u32))?;

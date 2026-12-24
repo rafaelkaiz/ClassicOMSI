@@ -1283,3 +1283,15 @@ fn a_bus_short_of_its_new_list_s_first_path_is_put_on_it_by_position() {
         Some(1)
     );
 }
+
+#[test]
+fn the_stop_wishes_answer_for_the_people_aboard_at_the_stop_and_at_the_doors() {
+    let mut w = super::game::StopWishes::default();
+    assert!(!w.wants_stop(ActorId(7), 40) && !w.still_using(ActorId(7), 40));
+    w.waiting.insert(40);
+    assert!(w.wants_stop(ActorId(7), 40) && !w.wants_stop(ActorId(7), 41));
+    w.aboard.insert(8);
+    assert!(w.wants_stop(ActorId(8), 41) && !w.wants_stop(ActorId(7), 41));
+    w.using.insert(8);
+    assert!(w.still_using(ActorId(8), 41) && !w.still_using(ActorId(7), 41));
+}

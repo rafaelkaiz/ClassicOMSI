@@ -52,14 +52,13 @@ impl Traffic {
             .bus_stops
             .iter()
             .map(|b| {
-                let place = data.objects.get(&b.object_id);
-                omsi_traffic::Station {
+                station_at(&data, b.object_id as u32).unwrap_or(omsi_traffic::Station {
                     id_code: b.object_id as u32,
-                    pos: place.map_or(glam::DVec3::splat(1e9), |p| p.0),
-                    heading: place.map_or(0.0, |p| p.1[0].to_radians()),
-                    anschmiegdist: Some(data.stop_length(b.object_id)),
-                    side: data.stop_side(b.object_id) as i8,
-                }
+                    pos: glam::DVec3::splat(1e9),
+                    heading: 0.0,
+                    anschmiegdist: None,
+                    side: 0,
+                })
             })
             .collect();
         let mut depots: Vec<_> = sched
@@ -88,6 +87,10 @@ impl Traffic {
     /// Every vehicle Omsi.exe's traffic made since the last call gets its car: the
     /// vehicle's scripts, sounds and picture, placed by the traffic each frame.
     pub(crate) fn make_omsi_cars(&mut self, world: &World) {
+        let data = world.data();
+        let generation = omsi_sim::people::World::tiles_generation(&*data);
+        self.sim
+            .omsi_place_stations(generation, |id| station_at(&data, id));
         let wanted = match self.sim.omsi.as_mut() {
             Some(run) => std::mem::take(&mut run.wanted),
             None => return,
@@ -135,6 +138,18 @@ impl Traffic {
             });
         }
     }
+}
+
+/// The station of stop object `id`, while its tile is loaded.
+fn station_at(data: &omsi_sim::world_data::WorldData, id: u32) -> Option<omsi_traffic::Station> {
+    let place = data.objects.get(&(id as i64))?;
+    Some(omsi_traffic::Station {
+        id_code: id,
+        pos: place.0,
+        heading: place.1[0].to_radians(),
+        anschmiegdist: Some(data.stop_length(id as i64)),
+        side: data.stop_side(id as i64) as i8,
+    })
 }
 
 /// A depot bus as Omsi.exe makes it (0x70a174): the fleet number of its line of the AI

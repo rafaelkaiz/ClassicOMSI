@@ -10,7 +10,7 @@ use omsi_scenery::{SceneryObject, Spline};
 
 use super::ailist::{AiGroup, AiList, AiType};
 use super::bodies::UserVehicle;
-use super::bus::{Bus, NoPassengers, ScriptVars, VehicleScript};
+use super::bus::{Bus, Passengers, ScriptVars, VehicleScript};
 use super::density::{DayKind, Settings, VehGroup};
 use super::drive::{Env, Vehicle, player_look};
 use super::lights::{LampLink, LampVars, LightProgram, Lights};
@@ -327,6 +327,7 @@ pub struct Game {
     pub schedule: Option<Schedule>,
     /// The day the clock is on, for the timetable.
     pub today: Option<Today>,
+    pub pax: StopWishes,
     buses_known: hashbrown::HashSet<ActorId>,
     closed_before: HashMap<PathId, u8>,
 }
@@ -360,6 +361,7 @@ impl Game {
             known: Default::default(),
             schedule: None,
             today: None,
+            pax: StopWishes::default(),
             buses_known: Default::default(),
         }
     }
@@ -605,7 +607,7 @@ impl Game {
                 &self.traffic.near,
                 &others,
                 &sf,
-                &NoPassengers,
+                &self.pax,
                 &mut GameDoors,
                 &drawn,
             );
@@ -964,6 +966,25 @@ pub fn locate(net: &Network, centre: (i32, i32), pos: DVec3, heading_deg: f64) -
 
 /// The doors of a timetable vehicle are the game's script's: it answers the request to
 /// close them by storing 0 (§5.7), which the game carries back with `Game::bus_mut`.
+/// The people as the buses ask after them (§5.6, §5.7), told from outside each frame: the
+/// buses somebody aboard wants out of, the stations somebody waits at or walks to, and the
+/// buses somebody is still getting on or off.
+#[derive(Debug, Clone, Default)]
+pub struct StopWishes {
+    pub aboard: hashbrown::HashSet<u32>,
+    pub waiting: hashbrown::HashSet<u32>,
+    pub using: hashbrown::HashSet<u32>,
+}
+
+impl Passengers for StopWishes {
+    fn wants_stop(&self, bus: ActorId, station: u32) -> bool {
+        self.aboard.contains(&bus.0) || self.waiting.contains(&station)
+    }
+    fn still_using(&self, bus: ActorId, _station: u32) -> bool {
+        self.using.contains(&bus.0)
+    }
+}
+
 struct GameDoors;
 
 impl VehicleScript for GameDoors {

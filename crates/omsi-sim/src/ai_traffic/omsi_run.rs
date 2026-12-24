@@ -47,6 +47,7 @@ pub struct OmsiRun {
     /// The day number the timetable started on and the time of day then; when it was given.
     pub(super) sched_day: Option<(i32, f64)>,
     pub(super) sched_since: f32,
+    pub(super) sched_places: Option<u64>,
     lane_changes: HashMap<u64, (bool, Option<(f32, f32, f32)>)>,
     pub(super) sched_shown: HashMap<u64, (String, String)>,
     odometer: HashMap<u64, f32>,
@@ -71,6 +72,7 @@ impl OmsiRun {
             sched_types: Vec::new(),
             sched_day: None,
             sched_since: 0.0,
+            sched_places: None,
             lane_changes: HashMap::new(),
             sched_shown: HashMap::new(),
             odometer: HashMap::new(),
@@ -238,6 +240,22 @@ impl TrafficSim {
             mue: path_grip(self.ground_weather),
         };
         run.timetable_clock(self.time, self.day_time, self.weekday, self.holidays);
+        let pax = &mut run.game.pax;
+        pax.aboard.clear();
+        pax.waiting.clear();
+        pax.using.clear();
+        if let Some((aboard, waiting)) = &self.stop_wishes {
+            pax.aboard.extend(aboard.iter().map(|id| *id as u32));
+            pax.waiting.extend(waiting.iter().map(|id| *id as u32));
+        }
+        for c in &mut self.cars {
+            if let Some(b) = c.bus.as_mut() {
+                if b.boarding > 0.0 {
+                    pax.using.insert(c.id as u32);
+                }
+                b.boarding = (b.boarding - dt).max(0.0);
+            }
+        }
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
@@ -406,11 +424,14 @@ impl TrafficSim {
                     })
                     .collect();
                 log::debug!(
-                    "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop; {}",
+                    "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop, people wait at {} stops, want out of {} buses, use the doors of {}; {}",
                     self.time,
                     s.buses.len(),
                     on_road.len(),
                     on_road.iter().filter(|b| b.at_station != 0).count(),
+                    run.game.pax.waiting.len(),
+                    run.game.pax.aboard.len(),
+                    run.game.pax.using.len(),
                     list.join(" | ")
                 );
             }
@@ -471,10 +492,14 @@ impl TrafficSim {
                     }
                 }
             }
-            let station = run
-                .game
-                .bus(ActorId(c.id as u32))
-                .map(|b| (b.at_station, b.station_side, b.engine));
+            let station = run.game.bus(ActorId(c.id as u32)).map(|b| {
+                (
+                    b.at_station,
+                    b.station_side,
+                    b.engine,
+                    b.next_busstop_id_code,
+                )
+            });
             let sign = run.game.bus(ActorId(c.id as u32)).and_then(|b| {
                 let shown = run.sched_shown.get(&c.id);
                 (shown.is_none_or(|(l, t)| *l != b.linie || *t != b.terminus))
@@ -485,6 +510,30 @@ impl TrafficSim {
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
+            if let Some((at, side, _, stop)) = station {
+                let b = c
+                    .bus
+                    .get_or_insert_with(|| Box::new(BusService::new(Vec::new())));
+                b.phase = if at == 1 {
+                    Phase::Boarding
+                } else {
+                    Phase::Running
+                };
+                if b.stops.front().map(|s| s.id) != Some(stop as i64) {
+                    b.stops.clear();
+                    b.stops.push_back(bus_service::Stop::from_tuple((
+                        0,
+                        0.0,
+                        0.0,
+                        0.0,
+                        stop as i64,
+                        side as f32,
+                    )));
+                }
+                if let Some((_, terminus)) = &sign {
+                    b.terminus = terminus.clone();
+                }
+            }
             let car = &mut c.vehicle;
             if let Some((line, terminus)) = sign {
                 let hof = car.host.hof.clone();
@@ -510,7 +559,7 @@ impl TrafficSim {
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
-            if let Some((at, side, engine)) = station {
+            if let Some((at, side, engine, _)) = station {
                 frame.at_station = at as i32;
                 frame.at_station_side = side as f32;
                 frame.engine_off |= engine < 0;
