@@ -134,9 +134,6 @@ pub struct BusService {
     /// that comes to the first stop of its next trip waits there with its doors open, as
     /// Omsi.exe's buses do (#2433).
     pub put_out: bool,
-    /// The timetable still carries the route on as tiles bring their lanes: at the end of
-    /// what it has, it waits for more.
-    pub route_open: bool,
     /// The terminus of its trip, the name the waiting people read off it (Omsi.exe's bus
     /// +0x7bc) to see whether it goes their way.
     pub terminus: String,
@@ -149,7 +146,6 @@ pub struct BusService {
     /// Stops the timetable has it serve in any case, and those it serves when it would be
     /// more than `EARLY_STOP_SHORT` early (`schedule::TripTimes::kinds`).
     pub always: Vec<i64>,
-    pub serve_early: Vec<i64>,
     /// It serves (or served) its front stop from behind the bus holding the berth: it holds
     /// no berth, and on a layover it moves up once the berth is free (`move_up`).
     pub behind: bool,
@@ -194,13 +190,11 @@ impl BusService {
             boarded: false,
             delay: 0.0,
             layover: false,
-            route_open: false,
             terminus: String::new(),
             near_d: f32::INFINITY,
             serve: None,
             last_stop: None,
             always: Vec::new(),
-            serve_early: Vec::new(),
             behind: false,
             put_out: false,
             moving_up: false,
@@ -301,19 +295,4 @@ impl BusService {
         self.rest_t = 0.0;
         self.fault = None;
     }
-}
-
-/// How far before a station's point a vehicle stops with its origin, as Omsi.exe measures
-/// the way to the station (0x7da4e3): from the origin of the vehicle that leads, less half
-/// its length for a train (its front comes to rest at the station, not its middle - the
-/// S-Bahn stopped with half a car past the end of the platform), plus the holding point
-/// offset of its `[ai_brakeperformance]` ("to correct unprecise braking").
-pub fn stop_shift(ty: &crate::VehicleType, rail: bool) -> f32 {
-    let hold = ty.def.ai_brake_performance.map(|b| b[4]).unwrap_or(0.0);
-    let half = if rail {
-        ty.half_length().unwrap_or(0.0)
-    } else {
-        0.0
-    };
-    half - hold
 }

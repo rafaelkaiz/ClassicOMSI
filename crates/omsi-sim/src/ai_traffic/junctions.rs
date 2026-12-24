@@ -44,25 +44,6 @@ impl ClaimBook {
         }
         self.exits.entry(exit).or_default().push((i, need, at));
     }
-
-    /// What car `i` (`c`) holds as the step begins: its claims, those its tail still
-    /// keeps, the room on its exit while it is not on it yet.
-    pub fn add_car(&mut self, i: usize, c: &AiCar) {
-        for &l in c.reserved.iter().chain(c.tail_claims.iter().map(|t| &t.0)) {
-            let list = self.lanes.entry(l).or_default();
-            if !list.contains(&i) {
-                list.push(i);
-            }
-        }
-        // (only a car still holding its claims is going there: one queued or waiting at a
-        // line far back promised nothing)
-        if let Some((exit, need, at)) = c
-            .exit_claim
-            .filter(|e| e.0 != c.state.lane && !c.reserved.is_empty())
-        {
-            self.exits.entry(exit).or_default().push((i, need, at));
-        }
-    }
 }
 
 /// Where a vehicle meets a crossing lane on its way: its lane in the sequence, the distance

@@ -203,10 +203,6 @@ impl AiCar {
         self.bus.as_ref().map(|b| b.trip_done()).unwrap_or(false)
     }
 
-    pub fn route_open(&self) -> bool {
-        self.bus.as_ref().map(|b| b.route_open).unwrap_or(false)
-    }
-
     /// The next stop: (route index, distance along that lane).
     pub fn next_stop(&self) -> Option<(usize, f32)> {
         self.bus.as_ref()?.stops.front().map(|s| (s.ri, s.s))
@@ -238,20 +234,6 @@ pub struct Footprint {
 }
 
 impl Footprint {
-    pub fn from_obb(car: usize, b: &crate::collision::Obb, speed: f32) -> Footprint {
-        let (sh, ch) = (b.heading.sin(), b.heading.cos());
-        Footprint {
-            car,
-            center: b.center,
-            fwd: DVec2::new(sh, ch),
-            right: DVec2::new(ch, -sh),
-            half_len: b.half.y,
-            half_w: b.half.x,
-            speed,
-            z: b.z0,
-        }
-    }
-
     /// The footprint as a collision box (no height range).
     pub fn obb(&self) -> Obb {
         Obb {

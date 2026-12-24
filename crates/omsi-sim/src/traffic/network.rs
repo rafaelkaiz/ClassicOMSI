@@ -125,36 +125,6 @@ impl Network {
         }
     }
 
-    /// Like `project_on_route`, plus the lateral offset of `p` from the lane (m, right of
-    /// the driving direction positive).
-    pub fn project_on_route_lateral(&self, route: &[usize], p: DVec3) -> Option<(usize, f32, f32)> {
-        let mut best: Option<(usize, f32, f64, f32)> = None;
-        for (ri, &li) in route.iter().enumerate() {
-            let l = &self.lanes[li];
-            for k in 0..l.points.len().saturating_sub(1) {
-                let a = l.points[k];
-                let b = l.points[k + 1];
-                let ab = b - a;
-                let t = ((p - a).dot(ab) / ab.length_squared().max(1e-9)).clamp(0.0, 1.0);
-                let q = a + ab * t;
-                let d = (q - p).truncate().length();
-                if best.map(|b| d < b.2).unwrap_or(true) {
-                    let dir = ab.truncate().normalize_or_zero();
-                    let rel = (p - q).truncate();
-                    // right vector of (dir.x, dir.y) is (dir.y, -dir.x)
-                    let lateral = (rel.x * dir.y - rel.y * dir.x) as f32;
-                    best = Some((
-                        ri,
-                        l.dist[k] + (l.dist[k + 1] - l.dist[k]) * t as f32,
-                        d,
-                        lateral,
-                    ));
-                }
-            }
-        }
-        best.map(|(ri, s, _, lat)| (ri, s, lat))
-    }
-
     /// The same for a platform opposite the usual kerb (1), or either side (2).
     /// The side is the stop object's OMSI value, relative to the map's traffic hand.
     pub fn project_stop_on_route_side(

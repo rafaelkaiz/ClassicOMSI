@@ -9,40 +9,30 @@
 pub mod accident;
 #[cfg(test)]
 mod accident_tests;
-pub mod admission;
 pub mod blind_spot;
 pub mod blocks;
-pub mod body_link;
 #[cfg(test)]
 mod body_tests;
 pub mod bus_service;
 pub mod control;
-pub mod deadlock;
 pub mod density;
 pub mod dormant;
-pub mod emergency;
 pub mod fixed_step;
-pub mod foot_grid;
-pub mod horn;
 pub mod junctions;
-pub mod lateral;
 pub mod light_paths;
 pub mod lights;
 #[cfg(test)]
 mod livery_tests;
 pub mod mirror;
 pub mod model;
-pub mod obstacles;
 pub mod omsi_run;
 pub mod omsi_sched;
 pub mod parked;
-pub mod planning;
 pub mod random;
 #[cfg(test)]
 mod request_tests;
 #[cfg(test)]
 mod scenario_tests;
-pub mod scenery;
 #[cfg(test)]
 pub(crate) mod service_tests;
 pub mod setup;
@@ -52,7 +42,6 @@ pub mod stats;
 #[cfg(test)]
 mod tests;
 pub mod tick;
-pub mod trolley_route;
 pub mod viewer;
 
 use crate::ai_motion::{AiBody, MotionKind};
@@ -280,9 +269,6 @@ pub struct TrafficSim {
     pub index_of: HashMap<u64, usize>,
     /// `pull_out_room` by vehicle file.
     pub pull_out_rooms: HashMap<std::path::PathBuf, f32>,
-    /// Timetable buses taken off the road because the tile under them was unloaded (their
-    /// ids), for the timetable to put them back when the tiles come again.
-    pub removed_scheduled: Vec<u64>,
     /// One-way lanes that have had their reverse twin added (`add_reverse_twins`).
     pub twinned: hashbrown::HashSet<usize>,
     /// Bodies besides the AI vehicles' that no timetable vehicle may be put into: the
@@ -303,9 +289,6 @@ pub struct TrafficSim {
     /// vehicle. The stock cars' sounds have nothing on `ev_AI_Horn`, so the game plays
     /// OMSI's own AI horn for them.
     pub honked: Vec<(u64, bool)>,
-    /// The LAN players' vehicles as of this tick (`others` is taken for the tick's scene):
-    /// the lane changes look at them (`players_on`).
-    pub others_now: Vec<PlayerBox>,
     /// `OMSI_TRAFFIC_STATS`: the flow statistics of the run (see `stats`).
     pub stats: Option<Box<stats::TrafficStats>>,
     /// Whether the scripts and animations of the cars run in this call's last step (the

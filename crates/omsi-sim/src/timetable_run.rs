@@ -71,13 +71,6 @@ pub struct TripTimes {
     pub duration: f64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum StopRoute {
-    Nearest,
-    Track(usize),
-    Outside,
-}
-
 /// One stop of a planned trip with its scheduled times (seconds since midnight).
 #[derive(Debug, Clone)]
 pub struct PlannedStop {

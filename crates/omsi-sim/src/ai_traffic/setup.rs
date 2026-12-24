@@ -216,7 +216,6 @@ impl TrafficSim {
             frame_split: [0.0; 3],
             index_of: HashMap::new(),
             pull_out_rooms: HashMap::new(),
-            removed_scheduled: Vec::new(),
             twinned: Default::default(),
             keep_clear: Vec::new(),
             mirror: false,
@@ -230,7 +229,6 @@ impl TrafficSim {
             step_scripts: true,
             frame_alpha: 1.0,
             poses: Default::default(),
-            others_now: Vec::new(),
             removals: [0; Removal::COUNT],
             omsi: None,
         };

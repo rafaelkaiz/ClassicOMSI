@@ -202,83 +202,9 @@ impl TrafficStats {
     }
 }
 
-/// The cycles of a waits-for graph in which every car waits for at most one other
-/// (`waits[k]` the index it waits for): the members of each cycle.
-pub fn waits_for_cycles(waits: &[Option<usize>]) -> Vec<Vec<usize>> {
-    // 0 not seen, 1 on the path being followed, 2 done
-    let mut mark = vec![0u8; waits.len()];
-    let mut cycles = Vec::new();
-    for start in 0..waits.len() {
-        if mark[start] != 0 {
-            continue;
-        }
-        let mut path = Vec::new();
-        let mut k = start;
-        loop {
-            if mark[k] == 1 {
-                // back on the path: from where it was first met on, a cycle
-                let from = path.iter().position(|&p| p == k).unwrap_or(0);
-                cycles.push(path[from..].to_vec());
-                break;
-            }
-            if mark[k] == 2 {
-                break;
-            }
-            mark[k] = 1;
-            path.push(k);
-            match waits[k] {
-                Some(n) if n < waits.len() => k = n,
-                _ => break,
-            }
-        }
-        for p in path {
-            mark[p] = 2;
-        }
-    }
-    cycles
-}
-
-/// The head of the chain car `k` waits in (the first that waits for nobody waiting, or a
-/// member of the cycle the chain runs into: then None).
-pub fn chain_head(waits: &[Option<usize>], k: usize) -> Option<usize> {
-    let mut seen = hashbrown::HashSet::new();
-    let mut at = k;
-    loop {
-        if !seen.insert(at) {
-            return None;
-        }
-        match waits[at] {
-            Some(n) if n < waits.len() => at = n,
-            _ => return Some(at),
-        }
-    }
-}
-
 impl TrafficSim {}
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_ring_of_waiting_cars_is_one_cycle() {
-        // 0 -> 1 -> 2 -> 0, 3 -> 1 (queued into the ring), 4 alone, 5 -> 4
-        let waits = vec![Some(1), Some(2), Some(0), Some(1), None, Some(4)];
-        let cycles = waits_for_cycles(&waits);
-        assert_eq!(cycles.len(), 1);
-        let mut c = cycles[0].clone();
-        c.sort();
-        assert_eq!(c, vec![0, 1, 2]);
-        assert_eq!(chain_head(&waits, 3), None, "queued into a cycle");
-        assert_eq!(chain_head(&waits, 5), Some(4));
-        assert_eq!(chain_head(&waits, 4), Some(4));
-    }
-
-    #[test]
-    fn two_cars_waiting_on_each_other_are_a_cycle() {
-        let cycles = waits_for_cycles(&[Some(1), Some(0)]);
-        assert_eq!(cycles.len(), 1);
-        assert_eq!(cycles[0].len(), 2);
-        assert!(waits_for_cycles(&[None, Some(0), Some(1)]).is_empty());
-    }
 }

@@ -10,14 +10,6 @@ use super::*;
 
 /// One step of the traffic (s).
 pub const SIM_DT: f32 = 0.02;
-/// At most this many steps of time are kept to be made up: after a long stall (a hitch, a
-/// breakpoint) the traffic does not try to make up for all of it, the rest is dropped.
-pub const MAX_SIM_STEPS: u32 = 8;
-/// At most this many steps in one frame; what is left of `MAX_SIM_STEPS` is made up in the
-/// next frames. Eight steps at once after a hitch made the frame after it a hitch of its
-/// own; four keep the traffic on time at any frame rate above 12.5 a second (below that it
-/// runs that much slower, as it did below 6.25 before).
-pub const STEPS_PER_FRAME: u32 = 4;
 /// A part that moved further than this between two steps was put somewhere (placed, taken
 /// over, recovered): it is drawn where it is, not swept there.
 const JUMP: f64 = 10.0;
@@ -249,78 +241,6 @@ mod tests {
             (between(from[0], to[0], w).0.y - (OLDER_STEPS as f64 - 1.0)).abs() < 1e-9,
             "past the steps kept: the oldest"
         );
-    }
-
-    /// The same seconds give the same steps whether they come as 15, 30, 60 or 144 frames
-    /// a second.
-    #[test]
-    fn the_steps_depend_on_the_time_not_the_frame_rate() {
-        for fps in [12.5f32, 15.0, 30.0, 60.0, 144.0, 240.0] {
-            let mut accum = 0.0;
-            let frames = (10.0 * fps).round() as u32;
-            let steps: u32 = (0..frames)
-                .map(|_| {
-                    advance_fixed_clock(
-                        &mut accum,
-                        1.0 / fps,
-                        SIM_DT,
-                        STEPS_PER_FRAME,
-                        MAX_SIM_STEPS,
-                    )
-                })
-                .sum();
-            assert_eq!(steps, 500, "{fps} fps");
-        }
-    }
-
-    #[test]
-    fn a_frame_runs_at_most_four_steps_and_the_next_ones_make_up_for_it() {
-        let mut accum = 0.0;
-        // a hitch of 0.14 s: seven steps, four now and three in the next frame
-        assert_eq!(
-            advance_fixed_clock(&mut accum, 0.14, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            4
-        );
-        assert_eq!(
-            advance_fixed_clock(&mut accum, 0.005, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            3
-        );
-        assert_eq!(
-            advance_fixed_clock(&mut accum, 0.005, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            0
-        );
-    }
-
-    #[test]
-    fn a_long_stall_keeps_at_most_the_cap_and_drops_the_rest() {
-        let mut accum = 0.0;
-        let mut steps =
-            advance_fixed_clock(&mut accum, 1.0, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS);
-        assert_eq!(steps, STEPS_PER_FRAME);
-        assert!(accum < MAX_SIM_STEPS as f64 * SIM_DT as f64);
-        for _ in 0..10 {
-            steps += advance_fixed_clock(&mut accum, 1e-4, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS);
-        }
-        assert_eq!(steps, MAX_SIM_STEPS);
-        // and the next frame is ordinary again
-        assert_eq!(
-            advance_fixed_clock(&mut accum, 0.021, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            1
-        );
-    }
-
-    #[test]
-    fn nothing_runs_for_no_time() {
-        let mut accum = 0.0;
-        assert_eq!(
-            advance_fixed_clock(&mut accum, 0.0, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            0
-        );
-        assert_eq!(
-            advance_fixed_clock(&mut accum, f32::NAN, SIM_DT, STEPS_PER_FRAME, MAX_SIM_STEPS),
-            0
-        );
-        assert_eq!(accum, 0.0);
     }
 
     #[test]
