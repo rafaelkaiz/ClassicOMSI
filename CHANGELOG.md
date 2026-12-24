@@ -15,10 +15,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   on the map's switches and signal routes, with every coupled car. The traffic settings mean what they mean in OMSI 2
   (amount of traffic, maximum cars, timetable vehicles, schedule priority, parked cars, people at once, reduced AI list).
   In a network session the host runs this traffic round every player and the others draw it.
-- **The earlier traffic is still there for this version**: `--old-traffic` on the command line, or `ai_old_traffic=1` in
-  `settings.cfg`, brings ClassicOMSI's earlier AI traffic back. What only that traffic had is not in the new one, because
-  OMSI 2 has none of it: cars parking in a free space and parked cars driving off, traffic kept alive far from the
-  player, the reaction time and horn settings, emergency vehicles clearing their way, accidents.
+- **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
+  is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
+  cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
+  setting, emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
 
 ## 1.0.4 (1.0 beta 5)
 

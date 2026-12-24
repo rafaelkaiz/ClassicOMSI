@@ -92,8 +92,7 @@ classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 | `--whole-tour` | with `--trip`: drive on with the rest of the tour | |
 | `--passengers` | people at the stops | |
 | `--ai-drive-through-parked` | AI drives through a parked car in its lane, as OMSI's traffic does | |
-| `--old-traffic` | ClassicOMSI's earlier AI traffic instead of the one that follows Omsi.exe's rules ([OMSI traffic](OMSI_TRAFFIC.md)), which is the default: random cars, timetable buses and trains, pedestrians, passengers and traffic lights. The same as `ai_old_traffic=1` in `settings.cfg`. The client of a network session draws the host's traffic either way | |
-| `--omsi-traffic` | the default now; kept for the shortcuts that have it (it also overrides `ai_old_traffic=1`) | |
+| `--omsi-traffic` | accepted and ignored: the traffic that follows Omsi.exe's rules ([OMSI traffic](OMSI_TRAFFIC.md)) is the only one | |
 
 ## Graphics and controls
 
