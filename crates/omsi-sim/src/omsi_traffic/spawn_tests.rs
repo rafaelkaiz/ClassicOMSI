@@ -1151,3 +1151,31 @@ fn the_tiles_round_every_player_are_near() {
     near.update(&net, &TrafficDensities::default(), (0, 0), 11);
     assert_eq!(count(&near), 2);
 }
+
+/// §2.2: a tile read again while the player stands still is a new near tile, so its
+/// paths get their emission times again.
+#[test]
+fn a_near_tile_that_is_unloaded_and_comes_back_is_new_again() {
+    let (mut net, _) = strip(3, &[(0.0, 0)], &[]);
+    let t = traffic(&net, 10);
+    let mut near = NearTiles::default();
+    near.update(&net, &t.dens, (0, 0), 11);
+    near.update(&net, &t.dens, (0, 0), 11);
+    assert!(near.is_near(1) && !near.is_new(1));
+    net.unload_tile(1);
+    net.post_calc();
+    near.update(&net, &t.dens, (0, 0), 11);
+    assert!(!near.is_near(1));
+    let tile = net.tile((0, 1));
+    net.add_spline(
+        tile,
+        2,
+        line(0.0, TILE as f64, 0.0, TILE as f64),
+        false,
+        &[lane(0.0)],
+        &[],
+    );
+    net.post_calc();
+    near.update(&net, &t.dens, (0, 0), 11);
+    assert!(near.is_near(1) && near.is_new(1));
+}

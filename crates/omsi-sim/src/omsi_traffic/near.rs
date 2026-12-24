@@ -93,9 +93,10 @@ impl NearTiles {
     fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {
         self.near.resize(net.tiles.len(), false);
         for (i, t) in net.tiles.iter().enumerate() {
-            self.near[i] = std::iter::once(&centre)
-                .chain(&self.others)
-                .any(|c| (t.coord.0 - c.0).abs() <= 1 && (t.coord.1 - c.1).abs() <= 1);
+            self.near[i] = net.tile_loaded(i as u32)
+                && std::iter::once(&centre)
+                    .chain(&self.others)
+                    .any(|c| (t.coord.0 - c.0).abs() <= 1 && (t.coord.1 - c.1).abs() <= 1);
         }
     }
 
