@@ -235,18 +235,21 @@ impl TrafficSim {
             })
             .collect();
         let (ailist, veh_groups) = lists(&vehicles, &groups, &self.uvg_defaults);
+        let most = self
+            .max_random
+            .map_or(self.target, |m| self.target.min(m as usize));
         log::info!(
             "omsi traffic: {} vehicle files in {} groups, at most {} vehicles, factor {:.0} %",
             vehicles.len(),
             veh_groups.len(),
-            self.target,
+            most,
             self.unsched_factor * 100.0
         );
         let game = Game::new(Setup {
             lht: start.lht,
             map_version: start.map_version,
             settings: Settings {
-                max_random: self.target as u32,
+                max_random: most as u32,
                 unsched_factor: self.unsched_factor * 100.0,
                 max_parked: start.max_parked,
             },
@@ -483,7 +486,7 @@ impl TrafficSim {
                     .take(16)
                     .map(|b| {
                         format!(
-                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?} ({} times, last {:?}), tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0} on {:?} list {:?}",
+                            "{} to {} stop {} in {:.0} m, {:.0} km/h, mode {:?}, at station {}, leaves in {:.0} s, lost {:?} ({} times, last {:?}), seen {} soll {:.0} pedals {:.2}/{:.2} forces {:?} engine {}, tile {} path {} z {:.0}, free {:.0} koll {} by {} {}, holds {}, entry {:?} of {:?} link {:?} valid {} x {:.1} aims {:?} rev {} wide {:.1} off {:.1} dir {} stop x {:?} id {} at ({:.0}, {:.0}, {:.0}) hdg {:.0} on {:?} list {:?}",
                             b.linie,
                             b.terminus,
                             b.next_busstop,
@@ -495,6 +498,12 @@ impl TrafficSim {
                             b.veh.lost,
                             b.veh.losses.0,
                             b.veh.losses.1,
+                            b.veh.visible,
+                            b.veh.soll.v,
+                            b.veh.pedals.throttle,
+                            b.veh.pedals.brake,
+                            b.veh.forces.map(|f| (f.drive.round(), f.brake.round())),
+                            b.engine,
                             b.veh.info.path.tile,
                             b.veh.info.path.path,
                             b.veh.info.path_pos.z,
@@ -520,7 +529,7 @@ impl TrafficSim {
                             b.veh.pose.pos.z,
                             b.veh.pose.heading.to_degrees(),
                             b.veh.info.path,
-                            b.stnlink.and_then(|l| s.tt.stn_links.get(l)).map(|l| l.entries.iter().take(12).map(|e| e.path).collect::<Vec<_>>())
+                            (b.veh.track.as_ref().map(|t| t.entries.iter().skip(t.entry.saturating_sub(2)).take(8).map(|p| (p.tile, p.path)).collect::<Vec<_>>()), run.game.net.path(b.veh.info.path).map(|p| (p.length, p.next.iter().map(|l| (l.path.tile, l.path.path, l.rev, run.game.net.path(l.path).is_some())).collect::<Vec<_>>(), p.previous.iter().map(|l| (l.path.tile, l.path.path, l.rev)).collect::<Vec<_>>(), p.centre(0.0), p.centre(p.length), p.heading(p.length), b.veh.track.as_ref().and_then(|t| t.entries.iter().position(|e| *e == b.veh.info.path).and_then(|i| t.entries.get(i + 1))).and_then(|n| run.game.net.path(*n)).map(|n| (n.length, n.centre(0.0), n.centre(n.length), n.heading(0.0), n.typ, p.typ, n.parent_id, n.parent_path)), p.parent_id, p.parent_path)))
                         )
                     })
                     .collect();

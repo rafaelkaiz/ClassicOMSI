@@ -441,11 +441,14 @@ impl Game {
                 self.lights.add_object(tile, o.id, p);
                 self.object_tile.insert(o.id, tile);
             }
-            let ids = self.net.add_object(
+            let ids = self.net.add_object_scaled(
                 tile,
                 o.id,
-                o.pos,
-                o.heading_deg,
+                (
+                    o.pos,
+                    o.heading_deg,
+                    omsi_map::world_tile_scale(input.coord.1),
+                ),
                 &o.paths,
                 &o.rules,
                 o.program.as_ref(),

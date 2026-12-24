@@ -69,6 +69,9 @@ pub struct SchedType {
 /// The models of the cars behind a train's leading car count from here into `car_types`.
 pub const CAR_BASE: usize = 1 << 24;
 
+/// The settings' "All" (kept as 0) for the timetable vehicles at once.
+const NO_LIMIT: usize = 1000;
+
 impl super::omsi_run::OmsiRun {
     /// The vehicle file of model `model` of a timetable vehicle and the model of the depot's
     /// file it came with.
@@ -128,7 +131,11 @@ impl TrafficSim {
     /// The map's timetable runs in Omsi.exe's traffic from now on. The depot groups join
     /// its AI list after the random traffic's.
     pub fn start_omsi_schedule(&mut self, start: SchedStart<'_>) {
-        let (time, max) = (self.time, self.max_scheduled as usize);
+        let max = match self.max_scheduled {
+            0 => NO_LIMIT,
+            n => n as usize,
+        };
+        let time = self.time;
         let Some(run) = self.omsi.as_mut() else {
             return;
         };

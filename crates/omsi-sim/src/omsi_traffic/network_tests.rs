@@ -490,3 +490,28 @@ fn an_object_paths_gradients_are_rises_per_metre() {
     assert!((c.offset_point(25.0, 0.0, 0.0).z - 0.5).abs() < 1e-6);
     assert!((c.slope_at(25.0) - 0.04).abs() < 1e-9);
 }
+
+#[test]
+fn a_wide_object_on_a_scaled_tile_meets_the_spline_of_the_tile_beyond() {
+    let scale = (1.0009, 1.0009);
+    let path = object_path(270.0, 300.0, 0.0, 10.0);
+    let joined = |scaled: bool| {
+        let mut net = Network::new();
+        let (a, b) = (net.tile((0, 0)), net.tile((1, 1)));
+        let s = if scaled { scale } else { (1.0, 1.0) };
+        let o = net.add_object_scaled(a, 1, (DVec3::ZERO, 0.0, s), &[path], &[], None)[0];
+        let start = (270.0 * scale.0, 310.0 * scale.1);
+        let l = net.add_spline(
+            b,
+            2,
+            line(start.0, start.1, 0.0, 20.0),
+            false,
+            &[lane(0.0, 0)],
+            &[],
+        )[0];
+        net.post_calc();
+        net.path(o).unwrap().next.iter().any(|n| n.path == l)
+    };
+    assert!(joined(true));
+    assert!(!joined(false));
+}

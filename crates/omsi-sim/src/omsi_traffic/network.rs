@@ -75,7 +75,7 @@ pub fn deform_specs(specs: &mut [ObjectPathSpec], ground: ObjectGround<'_>) {
     for p in specs {
         let flat = SplineCurve {
             start: DVec3::new(p.pos[0] as f64, p.pos[1] as f64, p.pos[2] as f64),
-            ..object_curve(p, DVec3::ZERO, 0.0)
+            ..object_curve(p, DVec3::ZERO, 0.0, (1.0, 1.0))
         };
         let end = flat.end_point();
         let slopes = |heading_deg: f64, sx: f32, sy: f32| {
@@ -102,18 +102,25 @@ pub fn deform_specs(specs: &mut [ObjectPathSpec], ground: ObjectGround<'_>) {
 
 /// The helper curve of an object's path, the object standing at `pos` with that heading. An
 /// object path's gradients and cants are rises per metre, a spline's per cent.
-fn object_curve(p: &ObjectPathSpec, pos: DVec3, heading_deg: f64) -> SplineCurve {
+fn object_curve(
+    p: &ObjectPathSpec,
+    pos: DVec3,
+    heading_deg: f64,
+    scale: (f64, f64),
+) -> SplineCurve {
     let (sh, ch) = heading_deg.to_radians().sin_cos();
     let (x, y) = (p.pos[0] as f64, p.pos[1] as f64);
+    let (ph, pc) = (p.heading_deg as f64 + heading_deg).to_radians().sin_cos();
+    let along = (ph * scale.0).hypot(pc * scale.1);
     SplineCurve {
         start: DVec3::new(
-            pos.x + x * ch + y * sh,
-            pos.y - x * sh + y * ch,
+            pos.x + (x * ch + y * sh) * scale.0,
+            pos.y + (y * ch - x * sh) * scale.1,
             pos.z + p.pos[2] as f64,
         ),
         heading_deg: p.heading_deg as f64 + heading_deg,
-        length: p.length as f64,
-        radius: p.radius as f64,
+        length: p.length as f64 * along,
+        radius: p.radius as f64 * along,
         grad_start: 100.0 * p.grad_start as f64,
         grad_end: 100.0 * p.grad_end as f64,
         delta_h: p.delta_h.map(f64::from),
@@ -395,16 +402,39 @@ impl Network {
         rules: &[MapRule],
         lights: Option<&LightProgram>,
     ) -> Vec<PathId> {
+        self.add_object_scaled(
+            tile,
+            id,
+            (pos, heading_deg, (1.0, 1.0)),
+            paths,
+            rules,
+            lights,
+        )
+    }
+
+    /// As [`Network::add_object`] on a tile whose contents are laid out `scale` times as
+    /// wide and as high as its files say (a `[worldcoordinates]` map's tile on the one grid):
+    /// the paths lie where the tile's frame, carried on past the object's origin, puts them,
+    /// which is where the splines of the tiles around meet them.
+    pub fn add_object_scaled(
+        &mut self,
+        tile: u32,
+        id: i64,
+        (pos, heading_deg, scale): (DVec3, f64, (f64, f64)),
+        paths: &[ObjectPathSpec],
+        rules: &[MapRule],
+        lights: Option<&LightProgram>,
+    ) -> Vec<PathId> {
         if paths.is_empty() {
             return Vec::new();
         }
         let group = self.new_group(tile, GroupKind::Object, id);
         let mut ids = Vec::with_capacity(paths.len());
         for (i, p) in paths.iter().enumerate() {
-            let curve = object_curve(p, pos, heading_deg);
+            let curve = object_curve(p, pos, heading_deg, scale);
             let mut seg = blank_segment(id, i as u32, p.typ, curve, group);
             seg.width = p.width;
-            seg.length = p.length;
+            seg.length = curve.length as f32;
             seg.reverse = p.reverse;
             seg.blinker = p.blinker;
             seg.switchdir = p.switchdir;
