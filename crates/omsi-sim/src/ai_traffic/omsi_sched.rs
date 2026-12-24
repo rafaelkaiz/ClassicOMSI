@@ -201,6 +201,27 @@ impl TrafficSim {
         }
     }
 
+    /// Omsi.exe's traffic gets its people: `count` of them, made once.
+    pub fn omsi_start_people(&mut self, count: usize) {
+        if let Some(run) = self.omsi.as_mut() {
+            run.game.start_people(count);
+        }
+    }
+
+    /// The pedestrians of Omsi.exe's traffic that are to be seen: id, place, heading
+    /// (degrees) and speed (m/s). None without that traffic or before it has its people.
+    pub fn omsi_walkers(&self) -> Option<Vec<(u32, glam::DVec3, f64, f32)>> {
+        let people = self.omsi.as_ref()?.game.people.as_ref()?;
+        let seen = people.persons.iter().filter(|p| p.walks() && p.renderme);
+        Some(
+            seen.map(|p| {
+                let heading = p.heading.to_degrees().rem_euclid(360.0);
+                (p.id().0, p.pos, heading, p.act_speed)
+            })
+            .collect(),
+        )
+    }
+
     pub fn omsi_bus_wanted(&self, id: u64) -> Option<BusWanted> {
         let run = self.omsi.as_ref()?;
         let bus = run.game.bus(ActorId(id as u32))?;

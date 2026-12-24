@@ -258,3 +258,22 @@ fn the_tile_of_a_place_goes_by_the_spacing_of_the_loaded_tiles() {
     assert_eq!(at(2399.9, 11269.9), Some((2399, 11269)));
     assert_eq!(at(2410.4, 11280.6), Some((2410, 11280)));
 }
+
+#[test]
+fn the_people_are_made_once_and_stay_in_the_pool_where_no_footpath_is() {
+    let mut g = game(12);
+    for k in 0..4 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+    g.start_people(20);
+    g.start_people(5);
+    for f in 0..200 {
+        g.step(&tick(f as f64 * 0.05), None);
+    }
+    let p = g.people.as_ref().unwrap();
+    assert_eq!(p.persons.len(), 20);
+    assert_eq!(p.persons[0].id(), ActorId(super::game::PEOPLE_FIRST_ID));
+    assert_eq!(p.walkers(), 0);
+    assert!(!g.traffic.vehicles.is_empty(), "{}", g.report());
+}

@@ -499,6 +499,10 @@ pub struct PeopleSim {
     pub tiles_seen: u64,
     /// LAN play: this game draws the host's people instead of its own (`lan_world`).
     pub mirror: bool,
+    /// Omsi.exe's traffic walks the pedestrians (`omsi_walkers`): none are made here.
+    pub no_strollers: bool,
+    /// The pedestrians of Omsi.exe's traffic that have a figure here.
+    pub omsi_shown: hashbrown::HashSet<u32>,
     /// LAN play: where the other players are (host): people are kept around them too.
     pub lan_centers: Vec<DVec3>,
     /// A dedicated server: nobody plays at its own place (`center`, the map's camera), so

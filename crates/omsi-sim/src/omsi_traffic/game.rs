@@ -17,7 +17,9 @@ use super::lights::{LampLink, LampVars, LightProgram, Lights};
 use super::network::{
     Network, ObjectGround, ObjectPathSpec, SplinePathSpec, deform_specs, object_specs, spline_specs,
 };
+use super::passengers::{NoTickets, PeopleFrame};
 use super::path::{PathId, TYP_ROAD};
+use super::people::People;
 use super::place::{ActorId, Driver, PathInfo, Pose};
 use super::schedule::{SchedFrame, Schedule};
 use super::spawn::{Frame, MainBody, Traffic};
@@ -29,6 +31,8 @@ use super::vehicle::{DelphiRandom, VehicleParams};
 pub const TILE: f64 = 300.0;
 /// The `IDCode` the player's vehicle has on the network; random traffic counts from 1.
 pub const PLAYER_ID: ActorId = ActorId(0);
+/// The people's `IDCode`s start here: above the random vehicles, below the timetable's.
+pub const PEOPLE_FIRST_ID: u32 = 0x2000_0000;
 /// How far beside a path's edge, and above or below it, a body still counts as on it (m).
 const ON_PATH_SIDE: f32 = 0.5;
 const ON_PATH_HEIGHT: f64 = 4.0;
@@ -328,6 +332,8 @@ pub struct Game {
     /// The day the clock is on, for the timetable.
     pub today: Option<Today>,
     pub pax: StopWishes,
+    /// The people (part 6), once the game said how many there are.
+    pub people: Option<People>,
     buses_known: hashbrown::HashSet<ActorId>,
     closed_before: HashMap<PathId, u8>,
 }
@@ -362,6 +368,7 @@ impl Game {
             schedule: None,
             today: None,
             pax: StopWishes::default(),
+            people: None,
             buses_known: Default::default(),
         }
     }
@@ -420,6 +427,9 @@ impl Game {
             return;
         }
         self.traffic.tile_unloading(&mut self.net, tile);
+        if let Some(p) = self.people.as_mut() {
+            p.tile_unloading(&mut self.net, tile);
+        }
         if let Some(s) = self.schedule.as_mut() {
             s.tile_unloading(&mut self.net, tile);
         }
@@ -437,6 +447,9 @@ impl Game {
         }
         self.net.post_calc();
         self.traffic.network_changed(&self.net);
+        if let Some(p) = self.people.as_mut() {
+            p.network_changed(&self.net);
+        }
         if let Some(s) = self.schedule.as_mut() {
             s.network_changed(&self.net);
         }
@@ -613,11 +626,48 @@ impl Game {
             );
             main.extend(s.main_bodies());
         }
+        let vehicles = main.len();
+        if let Some(p) = self.people.as_ref() {
+            main.extend(p.bodies());
+        }
         let gone = self
             .traffic
             .frame(net, &mut self.rng, &mut main, &f, &drawn);
+        main.truncate(vehicles);
         if let Some(s) = self.schedule.as_mut() {
             s.take_back(&main[own..]);
+        }
+        if let Some(p) = self.people.as_mut() {
+            let random = self.traffic.vehicles.iter().filter(|v| v.lost.is_none());
+            main.extend(random.map(|v| MainBody {
+                info: v.info.clone(),
+                visible: v.visible,
+            }));
+            let pf = PeopleFrame {
+                now: tick.now,
+                dt: tick.dt,
+                frame: self.frame,
+                buses: &[],
+                tt: None,
+                today: self.today.unwrap_or(Today {
+                    date: 0,
+                    weekday: 0,
+                    holiday: false,
+                    school_holidays: false,
+                    time: tick.hour as f64 * 3600.0,
+                }),
+                tour_vehicles: &[],
+            };
+            p.frame(
+                net,
+                &mut self.traffic.dens,
+                &self.traffic.near,
+                &mut self.rng,
+                &main,
+                &pf,
+                &mut NoTickets,
+                &drawn,
+            );
         }
         self.lights.refresh_blockings(&mut self.net, self.frame);
         let gone: Vec<ActorId> = gone
@@ -642,6 +692,16 @@ impl Game {
         made.extend(on_road.difference(&self.buses_known).copied());
         self.buses_known = on_road;
         FrameChanges { made, gone }
+    }
+
+    /// §6.2 `SetAIVehicles`: the pool of `count` people, made once.
+    pub fn start_people(&mut self, count: usize) {
+        if self.people.is_none() {
+            let version = self.traffic.map_version;
+            let mut p = People::new(count, PEOPLE_FIRST_ID, version, &mut self.rng);
+            p.network_changed(&self.net);
+            self.people = Some(p);
+        }
     }
 
     /// Figures for the log: tiles, paths, joined ends, crossings, lit paths, programs

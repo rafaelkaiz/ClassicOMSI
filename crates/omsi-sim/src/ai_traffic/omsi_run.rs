@@ -423,6 +423,34 @@ impl TrafficSim {
                         )
                     })
                     .collect();
+                if let Some(p) = run.game.people.as_ref() {
+                    let walk: Vec<_> = p.persons.iter().filter(|p| p.walks()).collect();
+                    let foot =
+                        run.game.traffic.near.starts[crate::omsi_traffic::TYP_FOOT as usize].len();
+                    log::debug!(
+                        "omsi people t={:.0}: {} of {} walk, {} seen, {} standing, {} footpath starts, passenger density {:.2}; {}",
+                        self.time,
+                        walk.len(),
+                        p.persons.len(),
+                        walk.iter().filter(|p| p.renderme).count(),
+                        walk.iter().filter(|p| p.act_speed < 0.1).count(),
+                        foot,
+                        run.game.traffic.dens.act_passenger,
+                        walk.iter()
+                            .take(4)
+                            .map(|p| format!(
+                                "at ({:.0}, {:.0}, {:.1}) hdg {:.0} {:.1} m/s x {:.1}",
+                                p.pos.x,
+                                p.pos.y,
+                                p.pos.z,
+                                p.heading.to_degrees(),
+                                p.act_speed,
+                                p.info.path_pos.x
+                            ))
+                            .collect::<Vec<_>>()
+                            .join(" | "),
+                    );
+                }
                 log::debug!(
                     "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop, people wait at {} stops, want out of {} buses, use the doors of {}; {}",
                     self.time,

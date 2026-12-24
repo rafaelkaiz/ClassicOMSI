@@ -442,6 +442,7 @@ pub(crate) fn humans_after_step(
     }
     if let Some(t) = traffic {
         let (alighting, waiting) = h.stop_wishes();
+        t.sim.omsi_start_people(h.max_people);
         t.set_stop_wishes(alighting, waiting);
         t.bus_loads = h.bus_loads();
         for (id, stop, secs) in h.take_holds() {

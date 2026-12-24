@@ -429,3 +429,56 @@ impl PeopleSim {
         }
     }
 }
+
+impl PeopleSim {
+    /// The pedestrians Omsi.exe's traffic walks along the pavements (id, place, heading in
+    /// degrees, speed), drawn here with a figure each; nobody strolls by this module's own
+    /// rules any more.
+    pub fn omsi_walkers(&mut self, world: &dyn World, walkers: &[(u32, DVec3, f64, f32)]) {
+        self.no_strollers = true;
+        let now: hashbrown::HashSet<u32> = walkers.iter().map(|w| w.0).collect();
+        let gone: Vec<u32> = self
+            .omsi_shown
+            .iter()
+            .copied()
+            .filter(|id| !now.contains(id))
+            .collect();
+        for id in gone {
+            self.omsi_shown.remove(&id);
+            self.mirror_remove(id);
+        }
+        for &(id, pos, heading, speed) in walkers {
+            let mut pos = pos;
+            if let Some(z) = world.walk_height_near(pos.x, pos.y, pos.z) {
+                if (z - pos.z).abs() < 3.0 {
+                    pos.z = z;
+                }
+            }
+            if self.omsi_shown.insert(id) {
+                let Some(i) = self.spawn_as(world, pos, heading, State::Idle, None) else {
+                    self.omsi_shown.remove(&id);
+                    continue;
+                };
+                self.next_id -= 1;
+                let p = &mut self.people[i];
+                self.bodies.renamed(p.id, id);
+                p.id = id;
+                p.remote = true;
+            }
+            let h = heading.to_radians();
+            let pose = MirrorPose {
+                pos,
+                heading,
+                vel: DVec2::new(h.sin(), h.cos()) * speed as f64,
+                activity: if speed > 0.05 {
+                    Activity::Walk
+                } else {
+                    Activity::Stand
+                },
+                aboard: None,
+                waiting: None,
+            };
+            self.mirror_set(id, &pose);
+        }
+    }
+}
