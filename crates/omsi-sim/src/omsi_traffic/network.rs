@@ -545,6 +545,45 @@ impl Network {
         }
     }
 
+    /// The road path ends nothing joins, each with the nearest other such end within `reach`.
+    pub fn open_ends(&self, reach: f64) -> Vec<String> {
+        let ends = self.ends();
+        let open: Vec<&End> = ends
+            .iter()
+            .enumerate()
+            .filter(|(i, e)| {
+                let s = self.path(e.path).unwrap();
+                e.typ == 0
+                    && if i % 2 == 0 {
+                        s.previous.is_empty()
+                    } else {
+                        s.next.is_empty()
+                    }
+            })
+            .map(|(_, e)| e)
+            .collect();
+        let mut out = Vec::new();
+        for (i, a) in open.iter().enumerate() {
+            let best = open
+                .iter()
+                .enumerate()
+                .filter(|(j, b)| *j > i && b.path != a.path)
+                .map(|(_, b)| ((a.pos - b.pos).length(), b))
+                .filter(|(d, _)| *d <= reach)
+                .min_by(|x, y| x.0.total_cmp(&y.0));
+            if let Some((d, b)) = best {
+                let (sa, sb) = (self.path(a.path).unwrap(), self.path(b.path).unwrap());
+                out.push(format!(
+                    "({:.1}, {:.1}, {:.2}) tile {:?} parent {} path {} len {:.1} | ({:.1}, {:.1}, {:.2}) tile {:?} parent {} path {} len {:.1} | gap {:.2} dz {:.2} angle {:.0}",
+                    a.pos.x, a.pos.y, a.pos.z, a.coord, sa.parent_id, sa.parent_path, sa.length,
+                    b.pos.x, b.pos.y, b.pos.z, b.coord, sb.parent_id, sb.parent_path, sb.length,
+                    d, b.pos.z - a.pos.z, wrap_pi(a.inward - b.inward).to_degrees()
+                ));
+            }
+        }
+        out
+    }
+
     fn add_link(&mut self, at: PathId, at_start: bool, to: PathId, rev: bool) {
         let seg = self.path_mut(at).unwrap();
         let list = if at_start {

@@ -405,6 +405,16 @@ impl Traffic {
         self.vehicles.retain(|v| {
             if let Some(why) = v.lost {
                 self.losses[why as usize] += 1;
+                log::debug!(
+                    "omsi lost: {why:?} {:?} id {:?} at ({:.0}, {:.0}) on {:?} at {:?} reverse {}",
+                    v.info.veh_type,
+                    v.info.id,
+                    v.pose.pos.x,
+                    v.pose.pos.y,
+                    v.info.path,
+                    v.info.path_pos,
+                    v.info.reverse
+                );
                 if why == Lost::EndOfNetwork {
                     self.end_speed = self.end_speed.max(v.tacho);
                 }

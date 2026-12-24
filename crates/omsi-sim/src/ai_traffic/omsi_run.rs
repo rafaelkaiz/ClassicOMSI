@@ -456,6 +456,11 @@ impl TrafficSim {
                         .join("; ")
                 );
             }
+            if log::log_enabled!(log::Level::Debug) {
+                for l in run.game.net.open_ends(12.0) {
+                    log::debug!("omsi open ends: {l}");
+                }
+            }
             log::info!(
                 "omsi traffic t={:.0}: {}; {} made, {} gone, {} cars drawn",
                 self.time,
