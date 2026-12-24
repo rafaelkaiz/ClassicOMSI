@@ -6,8 +6,9 @@
 use super::*;
 use crate::handover::Inbox;
 use crate::omsi_traffic::{
-    ActorId, DayKind, Forces, FrameChanges, Game, ListedGroup, ListedVehicle, PaiMode, PlayerBody,
-    Settings, Setup, Tick, TileChange, Vehicle as OmsiVehicle, VehicleParams, lists,
+    ActorId, BusView, Cabin as OmsiCabin, DayKind, EntryProp, Forces, FrameChanges, Game,
+    ListedGroup, ListedVehicle, PaiMode, PlayerBody, Pose, Seat as OmsiSeat, Settings, Setup, Tick,
+    TileChange, Vehicle as OmsiVehicle, VehicleParams, lists,
 };
 
 /// Seconds between two lines of figures in the log.
@@ -20,6 +21,36 @@ pub fn path_grip(weather: Option<crate::vehicle::GroundWeather>) -> f32 {
         ..Default::default()
     };
     crate::vehicle::omsi_body_mu(&weather.unwrap_or(mild))
+}
+
+/// A cabin of the game's people as Omsi.exe's people take it: the places, the doors'
+/// thresholds and what the doors are for, in the front vehicle's frame.
+fn omsi_cabin(c: &crate::people::cabin::Cabin) -> OmsiCabin {
+    let at = |d: &crate::people::cabin::Door| d.inside.as_dvec3();
+    OmsiCabin {
+        seats: c
+            .seats
+            .iter()
+            .map(|s| OmsiSeat {
+                pos: s.pos.as_dvec3(),
+                heading: (s.rot as f64).to_radians(),
+                flag: s.seated as u8,
+            })
+            .collect(),
+        entries: c.entries.iter().map(at).collect(),
+        entries_prop: c
+            .entries
+            .iter()
+            .map(|d| EntryProp {
+                noticketsale: !d.sells,
+                withbutton: d.button,
+            })
+            .collect(),
+        exits: c.exits.iter().map(at).collect(),
+        stamper: None,
+        ticket_sale: None,
+        has_path_points: true,
+    }
 }
 
 /// What the map and the options give the traffic of Omsi.exe when a session starts.
@@ -48,9 +79,13 @@ pub struct OmsiRun {
     pub(super) sched_day: Option<(i32, f64)>,
     pub(super) sched_since: f32,
     pub(super) sched_places: Option<u64>,
+    pub(super) stops_placed: Option<u64>,
     lane_changes: HashMap<u64, (bool, Option<(f32, f32, f32)>)>,
     pub(super) sched_shown: HashMap<u64, (String, String)>,
     odometer: HashMap<u64, f32>,
+    /// Each bus's cabin as the game's people read it, and as Omsi.exe's people do.
+    pub(super) cabins: HashMap<u64, Option<(Arc<crate::people::cabin::Cabin>, OmsiCabin)>>,
+    pub(super) inside: std::sync::Mutex<HashMap<u32, super::omsi_sched::InsideWalk>>,
     /// The crossing object of each light program of `TrafficSim::lights`, by its number.
     objects: Vec<i64>,
     report_in: f32,
@@ -73,9 +108,12 @@ impl OmsiRun {
             sched_day: None,
             sched_since: 0.0,
             sched_places: None,
+            stops_placed: None,
             lane_changes: HashMap::new(),
             sched_shown: HashMap::new(),
             odometer: HashMap::new(),
+            cabins: HashMap::new(),
+            inside: std::sync::Mutex::new(HashMap::new()),
             objects: Vec::new(),
             report_in: 0.0,
             made: 0,
@@ -256,6 +294,7 @@ impl TrafficSim {
                 b.boarding = (b.boarding - dt).max(0.0);
             }
         }
+        run.game.bus_views = self.omsi_bus_views(&mut run);
         let changes = run.game.step(&tick, body.as_ref());
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
@@ -425,17 +464,44 @@ impl TrafficSim {
                     .collect();
                 for b in run.game.schedule.iter().flat_map(|s| &s.buses) {
                     if b.at_station != 0 {
+                        use crate::omsi_traffic::ModeEx;
+                        let stop = b.next_busstop_id_code;
+                        let riders = match run.game.people.as_ref().filter(|p| !p.stops.is_empty())
+                        {
+                            Some(p) => {
+                                let of = |q: &&crate::omsi_traffic::Person| {
+                                    q.my_station.and_then(|s| p.stops.get(s)).map(|s| s.id_code)
+                                };
+                                let here = p.persons.iter().filter(|q| of(q) == Some(stop));
+                                let waits = here.filter(|q| q.mode_ex == ModeEx::WaitingForBus);
+                                let mine = p.persons.iter().filter(|q| q.my_bus == Some(b.id()));
+                                let (mut aboard, mut doors) = (0, 0);
+                                for q in mine {
+                                    aboard += !q.in_world as usize;
+                                    doors += matches!(
+                                        q.mode_ex,
+                                        ModeEx::WalkingToBus | ModeEx::WalkingInBusToExit
+                                    ) as usize;
+                                }
+                                (waits.count(), aboard, doors)
+                            }
+                            None => (
+                                run.game.pax.waiting.contains(&stop) as usize,
+                                run.game.pax.aboard.contains(&b.id().0) as usize,
+                                run.game.pax.using.contains(&b.id().0) as usize,
+                            ),
+                        };
                         log::debug!(
-                            "omsi stop t={:.0}: bus {} line {} to {} at stop {} state {}, somebody waits there {}, wants out {}, at the doors {}",
+                            "omsi stop t={:.0}: bus {} line {} to {} at stop {} state {}, somebody waits there {}, aboard or wants out {}, at the doors {}",
                             self.time,
                             b.id().0,
                             b.linie,
                             b.terminus,
                             b.next_busstop_id_code,
                             b.at_station,
-                            run.game.pax.waiting.contains(&b.next_busstop_id_code),
-                            run.game.pax.aboard.contains(&b.id().0),
-                            run.game.pax.using.contains(&b.id().0),
+                            riders.0,
+                            riders.1,
+                            riders.2,
                         );
                     }
                 }
@@ -444,7 +510,7 @@ impl TrafficSim {
                     let foot =
                         run.game.traffic.near.starts[crate::omsi_traffic::TYP_FOOT as usize].len();
                     log::debug!(
-                        "omsi people t={:.0}: {} of {} walk, {} seen, {} standing, {} footpath starts, passenger density {:.2}; {}",
+                        "omsi people t={:.0}: {} of {} walk, {} seen, {} standing, {} footpath starts, passenger density {:.2}; {} stops ({} active, {} places, want {}), modes {:?}, {} buses read; {}",
                         self.time,
                         walk.len(),
                         p.persons.len(),
@@ -452,10 +518,34 @@ impl TrafficSim {
                         walk.iter().filter(|p| p.act_speed < 0.1).count(),
                         foot,
                         run.game.traffic.dens.act_passenger,
-                        walk.iter()
-                            .take(4)
+                        p.stops.len(),
+                        p.stops.iter().filter(|s| s.active).count(),
+                        p.stops
+                            .iter()
+                            .filter(|s| s.active)
+                            .map(|s| s.places.len())
+                            .sum::<usize>(),
+                        p.stops
+                            .iter()
+                            .filter(|s| s.active)
+                            .map(|s| s.wanted)
+                            .sum::<usize>(),
+                        {
+                            let mut modes = std::collections::BTreeMap::new();
+                            for q in p.persons.iter().filter(|q| !q.in_pool()) {
+                                *modes.entry(format!("{:?}", q.mode_ex)).or_insert(0) += 1;
+                            }
+                            modes
+                        },
+                        run.game.bus_views.len(),
+                        p.persons
+                            .iter()
+                            .filter(|q| q.in_world && !q.in_pool() && q.renderme)
+                            .filter(|q| q.mode_ex != crate::omsi_traffic::ModeEx::WalkStreet)
+                            .take(5)
                             .map(|p| format!(
-                                "at ({:.0}, {:.0}, {:.1}) hdg {:.0} {:.1} m/s x {:.1}",
+                                "{:?} at ({:.0}, {:.0}, {:.1}) hdg {:.0} {:.1} m/s x {:.1}",
+                                p.mode_ex,
                                 p.pos.x,
                                 p.pos.y,
                                 p.pos.z,
@@ -489,6 +579,68 @@ impl TrafficSim {
             );
         }
         self.omsi = Some(run);
+    }
+
+    /// §6.6: the timetable buses on the road as Omsi.exe's people read them this frame;
+    /// none before the people have their stops.
+    fn omsi_bus_views(&self, run: &mut OmsiRun) -> Vec<BusView> {
+        let mut views = Vec::new();
+        if !run
+            .game
+            .people
+            .as_ref()
+            .is_some_and(|p| !p.stops.is_empty())
+        {
+            return views;
+        }
+        for c in &self.cars {
+            let id = ActorId(c.id as u32);
+            let Some(b) = run.game.bus(id).filter(|b| b.has_path()) else {
+                continue;
+            };
+            let cabin = run.cabins.entry(c.id).or_insert_with(|| {
+                let parts = crate::people::cabin::train_parts(&c.vehicle);
+                let cabin = crate::people::cabin::Cabin::load_train(&parts)?;
+                let own = omsi_cabin(&cabin);
+                Some((Arc::new(cabin), own))
+            });
+            let Some((cabin, own)) = cabin.as_ref() else {
+                continue;
+            };
+            let (entry, exit) = crate::people::PeopleSim::doors_open_cabin(&c.vehicle, cabin);
+            let open = |doors: &[bool]| {
+                let mut out = [0.0; 8];
+                for (o, d) in out.iter_mut().zip(doors) {
+                    *o = *d as u8 as f32;
+                }
+                out
+            };
+            let bb = c.vehicle.ty.def.bounding_box;
+            let bb = bb.unwrap_or([2.5, 11.0, 3.0, 0.0, 0.0, 1.5]);
+            let terminus = b.terminus.trim();
+            views.push(BusView {
+                id,
+                pose: Pose {
+                    pos: b.veh.pose.pos,
+                    heading: b.veh.pose.heading,
+                },
+                x_l: bb[3] - bb[0] * 0.5,
+                x_r: bb[3] + bb[0] * 0.5,
+                veloc: b.veh.info.veloc,
+                pathfixed: b.path_fixed,
+                player: false,
+                ai_drives: true,
+                rail: false,
+                target: (!terminus.is_empty()).then(|| terminus.to_string()),
+                pass_off: None,
+                kmcounter: run.odometer.get(&c.id).copied().unwrap_or(0.0) as f64 / 1000.0,
+                cabin: own.clone(),
+                entries_open: open(&entry),
+                exits_open: open(&exit),
+                drawn: b.veh.visible,
+            });
+        }
+        views
     }
 
     /// Every car takes its vehicle's place on the path, its scripts run on the pedals of
@@ -548,6 +700,16 @@ impl TrafficSim {
                 let shown = run.sched_shown.get(&c.id);
                 (shown.is_none_or(|(l, t)| *l != b.linie || *t != b.terminus))
                     .then(|| (b.linie.clone(), b.terminus.clone()))
+            });
+            let asked = run.game.people.as_ref();
+            let asked = asked.and_then(|p| p.buses.get(&ActorId(c.id as u32)));
+            let doors = asked.map(|st| {
+                let on = |req: &[f32; 8]| req.iter().map(|r| *r > 0.5).collect::<Vec<bool>>();
+                crate::people::DoorWants {
+                    entry_req: on(&st.entries_req),
+                    exit_req: on(&st.exits_req),
+                    ..Default::default()
+                }
             });
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
@@ -616,6 +778,9 @@ impl TrafficSim {
             c.script_owed += dt;
             if !scripts || c.script_owed < car.ai_script_period {
                 continue;
+            }
+            if let (Some(doors), Some(Some((cabin, _)))) = (&doors, run.cabins.get(&c.id)) {
+                crate::people::PeopleSim::write_door_requests_cabin(car, doors, cabin);
             }
             car.update_ai(std::mem::take(&mut c.script_owed), &frame);
             let (drive, brake) = car.ai_path_forces();

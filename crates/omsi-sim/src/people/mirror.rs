@@ -431,12 +431,22 @@ impl PeopleSim {
 }
 
 impl PeopleSim {
-    /// The pedestrians Omsi.exe's traffic walks along the pavements (id, place, heading in
-    /// degrees, speed), drawn here with a figure each; nobody strolls by this module's own
-    /// rules any more.
-    pub fn omsi_walkers(&mut self, world: &dyn World, walkers: &[(u32, DVec3, f64, f32)]) {
+    /// The people of Omsi.exe's traffic, drawn here with a figure each: on the pavements, at
+    /// the stops and aboard the timetable buses. Nobody is made by this module's own rules
+    /// any more but for the player's bus, which takes its people from the stops as a LAN
+    /// client's does (`claim_waiting`, `grant`).
+    pub fn omsi_figures(
+        &mut self,
+        world: &dyn World,
+        figures: &[crate::ai_traffic::omsi_sched::OmsiFigure],
+    ) {
         self.no_strollers = true;
-        let now: hashbrown::HashSet<u32> = walkers.iter().map(|w| w.0).collect();
+        self.set_mirror(true);
+        let now: hashbrown::HashSet<u32> = figures
+            .iter()
+            .filter(|f| f.aboard.is_none_or(|a| self.knows_bus(a.0)))
+            .map(|f| f.id)
+            .collect();
         let gone: Vec<u32> = self
             .omsi_shown
             .iter()
@@ -445,40 +455,70 @@ impl PeopleSim {
             .collect();
         for id in gone {
             self.omsi_shown.remove(&id);
+            self.omsi_seat_h.remove(&id);
             self.mirror_remove(id);
         }
-        for &(id, pos, heading, speed) in walkers {
-            let mut pos = pos;
-            if let Some(z) = world.walk_height_near(pos.x, pos.y, pos.z) {
-                if (z - pos.z).abs() < 3.0 {
-                    pos.z = z;
+        for f in figures.iter().filter(|f| now.contains(&f.id)) {
+            let mut pos = f.pos;
+            if f.aboard.is_none() && !f.sitting {
+                if let Some(z) = world.walk_height_near(pos.x, pos.y, pos.z) {
+                    if (z - pos.z).abs() < 3.0 {
+                        pos.z = z;
+                    }
                 }
             }
-            if self.omsi_shown.insert(id) {
-                let Some(i) = self.spawn_as(world, pos, heading, State::Idle, None) else {
-                    self.omsi_shown.remove(&id);
+            if self.omsi_shown.insert(f.id) {
+                if self.people.iter().any(|p| p.id == f.id) {
+                    self.omsi_shown.remove(&f.id);
+                    continue;
+                }
+                let Some(i) = self.spawn_as(world, pos, f.heading, State::Idle, None) else {
+                    self.omsi_shown.remove(&f.id);
                     continue;
                 };
                 self.next_id -= 1;
                 let p = &mut self.people[i];
-                self.bodies.renamed(p.id, id);
-                p.id = id;
+                self.bodies.renamed(p.id, f.id);
+                p.id = f.id;
                 p.remote = true;
             }
-            let h = heading.to_radians();
+            let seat_h = match (f.sitting, f.waiting) {
+                (false, _) => 0.0,
+                (true, Some((stop, place))) => self
+                    .stops
+                    .get(&stop)
+                    .and_then(|s| s.spots.get(place))
+                    .map_or(0.0, |s| s.height),
+                (true, None) => f.seat_h,
+            };
+            let own = self.people.iter().find(|p| p.id == f.id);
+            let hip = own.map_or(0.0, |p| p.ty.def.seat_height) as f64;
+            let mut aboard = f.aboard;
+            if seat_h > 0.0 {
+                self.omsi_seat_h.insert(f.id, seat_h);
+                pos.z -= hip;
+                if let Some(a) = aboard.as_mut() {
+                    a.1.z -= hip as f32;
+                }
+            } else {
+                self.omsi_seat_h.remove(&f.id);
+            }
+            let h = f.heading.to_radians();
             let pose = MirrorPose {
                 pos,
-                heading,
-                vel: DVec2::new(h.sin(), h.cos()) * speed as f64,
-                activity: if speed > 0.05 {
+                heading: f.heading,
+                vel: DVec2::new(h.sin(), h.cos()) * f.speed as f64,
+                activity: if f.sitting {
+                    Activity::Sit
+                } else if f.speed > 0.05 {
                     Activity::Walk
                 } else {
                     Activity::Stand
                 },
-                aboard: None,
-                waiting: None,
+                aboard,
+                waiting: f.waiting,
             };
-            self.mirror_set(id, &pose);
+            self.mirror_set(f.id, &pose);
         }
     }
 }

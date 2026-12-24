@@ -13,6 +13,23 @@ use crate::timetable_run::DepotVehicle;
 /// (§5.2, a situation loading), not one a pass.
 const FILL_SECONDS: f32 = 10.0;
 
+/// One of the people of Omsi.exe's traffic as the game draws them: the place and the heading
+/// (degrees) in the world, or aboard a bus (its id, the place and heading in its frame, the
+/// seat when seated), and the stop and waiting place of somebody waiting.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OmsiFigure {
+    pub id: u32,
+    pub pos: glam::DVec3,
+    pub heading: f64,
+    /// m/s.
+    pub speed: f32,
+    pub sitting: bool,
+    /// The height of the seat they sit on in a bus (0: none, or a seat at a stop).
+    pub seat_h: f32,
+    pub aboard: Option<(u64, glam::Vec3, f64, Option<usize>)>,
+    pub waiting: Option<(i64, usize)>,
+}
+
 /// What the map gives the timetable vehicles when a session starts.
 pub struct SchedStart<'a> {
     pub data: &'a omsi_timetable::TimetableData,
@@ -208,18 +225,130 @@ impl TrafficSim {
         }
     }
 
-    /// The pedestrians of Omsi.exe's traffic that are to be seen: id, place, heading
-    /// (degrees) and speed (m/s). None without that traffic or before it has its people.
-    pub fn omsi_walkers(&self) -> Option<Vec<(u32, glam::DVec3, f64, f32)>> {
-        let people = self.omsi.as_ref()?.game.people.as_ref()?;
-        let seen = people.persons.iter().filter(|p| p.walks() && p.renderme);
-        Some(
-            seen.map(|p| {
-                let heading = p.heading.to_degrees().rem_euclid(360.0);
-                (p.id().0, p.pos, heading, p.act_speed)
-            })
-            .collect(),
-        )
+    /// The people of Omsi.exe's traffic that are to be seen. None without that traffic or
+    /// before it has its people.
+    pub fn omsi_figures(&self) -> Option<Vec<OmsiFigure>> {
+        use crate::omsi_traffic::ModeEx;
+        let run = self.omsi.as_ref()?;
+        let people = run.game.people.as_ref()?;
+        let mut out = Vec::new();
+        for p in people.persons.iter().filter(|p| p.renderme && !p.in_pool()) {
+            let heading = p.heading.to_degrees().rem_euclid(360.0);
+            let stop = p.my_station.and_then(|s| people.stops.get(s));
+            let aboard = match (p.in_world, p.my_bus) {
+                (false, Some(bus)) => {
+                    let cabin = run.cabins.get(&(bus.0 as u64)).and_then(|c| c.as_ref());
+                    let (at, facing) = match cabin.filter(|_| p.state != 2) {
+                        Some(c) => run.inside_walk(p.id().0, &c.0, p.pos, p.target, heading),
+                        None => (p.pos.as_vec3(), heading),
+                    };
+                    Some((
+                        bus.0 as u64,
+                        at,
+                        facing,
+                        p.seat_bus.filter(|_| p.state == 2),
+                    ))
+                }
+                (false, None) => continue,
+                _ => None,
+            };
+            let waiting = match (p.mode_ex, stop, p.seat_stn) {
+                (ModeEx::WaitingForBus, Some(s), Some(place)) if aboard.is_none() => {
+                    Some((s.id_code as i64, place))
+                }
+                _ => None,
+            };
+            out.push(OmsiFigure {
+                id: p.id().0,
+                pos: p.pos,
+                heading,
+                speed: if p.state == 1 {
+                    p.act_speed.max(0.1)
+                } else {
+                    0.0
+                },
+                sitting: p.state == 2,
+                seat_h: match (aboard, p.seat_bus) {
+                    (Some((bus, ..)), Some(seat)) if p.state == 2 => run
+                        .cabins
+                        .get(&bus)
+                        .and_then(|c| c.as_ref())
+                        .and_then(|c| c.0.seats.get(seat))
+                        .map_or(0.0, |s| s.height),
+                    _ => 0.0,
+                },
+                aboard,
+                waiting,
+            });
+        }
+        Some(out)
+    }
+
+    /// §6.5: the stops of Omsi.exe's people are due their places: the people are there, the
+    /// timetable too, and the loaded tiles are another set than when they were last placed.
+    /// Gives the stations' id codes in the stops' order.
+    pub fn omsi_stops_due(
+        &mut self,
+        generation: u64,
+        name: impl Fn(u32) -> String,
+    ) -> Option<Vec<u32>> {
+        let run = self.omsi.as_mut()?;
+        if run.stops_placed == Some(generation) {
+            return None;
+        }
+        let ids: Vec<u32> = run
+            .game
+            .schedule
+            .as_ref()?
+            .stations
+            .iter()
+            .map(|s| s.id_code)
+            .collect();
+        let names: Vec<String> = ids.iter().map(|id| name(*id)).collect();
+        if !run.game.start_stops(&names) {
+            return None;
+        }
+        run.stops_placed = Some(generation);
+        Some(ids)
+    }
+
+    /// Stop `i` of Omsi.exe's people stands here with these waiting places (place, heading
+    /// in radians, a seat).
+    pub fn omsi_place_stop(
+        &mut self,
+        i: usize,
+        pos: glam::DVec3,
+        heading: f64,
+        length: f32,
+        side: u8,
+        presets: (f32, f32, f32),
+        places: &[(glam::DVec3, f64, bool)],
+    ) {
+        if let Some(run) = self.omsi.as_mut() {
+            run.game
+                .place_stop(i, pos, heading, length, side, presets, places);
+        }
+    }
+
+    /// The player's bus takes a person waiting at a stop of Omsi.exe's people: they are back
+    /// in its pool. False when they no longer wait there.
+    pub fn omsi_hand_over(&mut self, id: u32) -> bool {
+        use crate::omsi_traffic::ModeEx;
+        let Some(run) = self.omsi.as_mut() else {
+            return false;
+        };
+        let game = &mut run.game;
+        let Some(people) = game.people.as_mut() else {
+            return false;
+        };
+        let at = people.persons.iter().position(|p| p.id().0 == id);
+        match at.filter(|i| people.persons[*i].mode_ex == ModeEx::WaitingForBus) {
+            Some(i) => {
+                people.run_over(&mut game.net, i);
+                true
+            }
+            None => false,
+        }
     }
 
     pub fn omsi_bus_wanted(&self, id: u64) -> Option<BusWanted> {
@@ -280,5 +409,68 @@ mod tests {
         assert_eq!(day_number(19940301) - day_number(19940228), 1);
         assert_eq!(day_number(19960301) - day_number(19960228), 2);
         assert_eq!(day_number(19950101) - day_number(19941231), 1);
+    }
+}
+
+/// Somebody walking inside a bus as they are drawn: the way along the cabin's path points
+/// from where they set out to where they go, and the straight distance between the two.
+pub(super) struct InsideWalk {
+    target: glam::DVec3,
+    way: Vec<glam::Vec3>,
+    straight: f64,
+}
+
+impl super::omsi_run::OmsiRun {
+    /// Where person `id`, walking straight from `pos` to `target` inside a bus (its frame),
+    /// is drawn: as far along the cabin's path points between the two as they have come
+    /// along the straight line. The place and the heading (degrees) in the bus's frame.
+    fn inside_walk(
+        &self,
+        id: u32,
+        cabin: &crate::people::cabin::Cabin,
+        pos: glam::DVec3,
+        target: glam::DVec3,
+        heading: f64,
+    ) -> (glam::Vec3, f64) {
+        let mut walks = self.inside.lock().unwrap();
+        let fresh = walks.get(&id).is_none_or(|w| w.target != target);
+        if fresh {
+            let (from, to) = (pos.as_vec3(), target.as_vec3());
+            let mut way = vec![from];
+            if !cabin.graph.is_empty() {
+                way.extend(cabin.graph.route(from, to));
+            }
+            way.push(to);
+            let straight = (target - pos).truncate().length();
+            walks.insert(
+                id,
+                InsideWalk {
+                    target,
+                    way,
+                    straight,
+                },
+            );
+        }
+        let w = &walks[&id];
+        if w.straight < 0.05 {
+            return (pos.as_vec3(), heading);
+        }
+        let left = (target - pos).truncate().length();
+        let done = (1.0 - left / w.straight).clamp(0.0, 1.0) as f32;
+        let length: f32 = w.way.windows(2).map(|s| (s[1] - s[0]).length()).sum();
+        let mut along = done * length;
+        for s in w.way.windows(2) {
+            let step = (s[1] - s[0]).length();
+            if along <= step && step > 1e-3 {
+                let d = s[1] - s[0];
+                let facing = (d.x as f64)
+                    .atan2(d.y as f64)
+                    .to_degrees()
+                    .rem_euclid(360.0);
+                return (s[0] + d * (along / step), facing);
+            }
+            along -= step;
+        }
+        (target.as_vec3(), heading)
     }
 }

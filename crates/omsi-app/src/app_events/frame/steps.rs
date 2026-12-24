@@ -443,6 +443,12 @@ pub(crate) fn humans_after_step(
     if let Some(t) = traffic {
         let (alighting, waiting) = h.stop_wishes();
         t.sim.omsi_start_people(h.max_people);
+        omsi_stops(h, &mut t.sim, world);
+        for id in h.sim.take_claims() {
+            if t.sim.omsi_hand_over(id) {
+                h.sim.grant(id);
+            }
+        }
         t.set_stop_wishes(alighting, waiting);
         t.bus_loads = h.bus_loads();
         for (id, stop, secs) in h.take_holds() {
@@ -455,6 +461,60 @@ pub(crate) fn humans_after_step(
             t.sim.request_stop(id);
         }
     }
+}
+
+/// §6.5: the stops of Omsi.exe's people get their places once their tiles are loaded: each
+/// station of the timetable that stands on the map, with the waiting places the game's own
+/// stop has there, in the same order.
+fn omsi_stops(h: &mut humans::Humans, sim: &mut omsi_sim::ai_traffic::TrafficSim, world: &World) {
+    let data = world.data();
+    let generation = omsi_sim::people::World::tiles_generation(&*data);
+    let listed: std::collections::HashMap<i64, (glam::DVec3, f64, String)> =
+        omsi_sim::people::World::bus_stops(&*data)
+            .iter()
+            .map(|s| (s.0, (s.1, s.2, s.3.clone())))
+            .collect();
+    let name = |id: u32| {
+        listed
+            .get(&(id as i64))
+            .map_or(String::new(), |s| s.2.clone())
+    };
+    let Some(ids) = sim.omsi_stops_due(generation, name) else {
+        return;
+    };
+    let mut placed = 0;
+    for (i, id) in ids.iter().enumerate() {
+        let Some((pos, rot, name)) = listed.get(&(*id as i64)) else {
+            continue;
+        };
+        let stop = h
+            .sim
+            .build_pax_stop(&*data, None, *id as i64, *pos, *rot, name);
+        let places: Vec<(glam::DVec3, f64, bool)> = stop
+            .spots
+            .iter()
+            .map(|s| (s.pos, s.face.to_radians(), s.height != 0.0))
+            .collect();
+        let length = omsi_sim::people::World::stop_length(&*data, *id as i64);
+        let side = omsi_sim::people::World::stop_side(&*data, *id as i64);
+        let (max, min) = omsi_sim::people::World::stop_enter(&*data, *id as i64);
+        let exit = omsi_sim::people::World::stop_exit_weight(&*data, *id as i64);
+        let presets = (max, min, exit);
+        sim.omsi_place_stop(
+            i,
+            *pos,
+            rot.to_radians(),
+            length,
+            side as u8,
+            presets,
+            &places,
+        );
+        placed += 1;
+    }
+    log::info!(
+        "omsi traffic: {placed} of {} stops stand on the loaded tiles",
+        ids.len()
+    );
 }
 
 /// The people's counts in the personnel file.

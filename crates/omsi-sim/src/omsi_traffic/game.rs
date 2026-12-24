@@ -17,13 +17,14 @@ use super::lights::{LampLink, LampVars, LightProgram, Lights};
 use super::network::{
     Network, ObjectGround, ObjectPathSpec, SplinePathSpec, deform_specs, object_specs, spline_specs,
 };
-use super::passengers::{NoTickets, PeopleFrame};
+use super::passengers::{BusView, NoTickets, PeopleFrame};
 use super::path::{PathId, TYP_ROAD};
 use super::people::People;
 use super::place::{ActorId, Driver, PathInfo, Pose};
 use super::schedule::{SchedFrame, Schedule};
 use super::spawn::{Frame, MainBody, Traffic};
 use super::speed::{kurven_a_max_driving, max_speed, planned};
+use super::stops::{Stop, TourVehicle, WaitPlace};
 use super::timetable::Today;
 use super::vehicle::{DelphiRandom, VehicleParams};
 
@@ -335,6 +336,8 @@ pub struct Game {
     /// The people (part 6), once the game said how many there are.
     pub people: Option<People>,
     people_fill: bool,
+    /// The trains as the people read them this frame, given before the step.
+    pub bus_views: Vec<BusView>,
     buses_known: hashbrown::HashSet<ActorId>,
     closed_before: HashMap<PathId, u8>,
 }
@@ -371,6 +374,7 @@ impl Game {
             pax: StopWishes::default(),
             people: None,
             people_fill: false,
+            bus_views: Vec::new(),
             buses_known: Default::default(),
         }
     }
@@ -622,7 +626,10 @@ impl Game {
                 &self.traffic.near,
                 &others,
                 &sf,
-                &self.pax,
+                &Riders {
+                    people: self.people.as_ref().filter(|p| !p.stops.is_empty()),
+                    wishes: &self.pax,
+                },
                 &mut GameDoors,
                 &drawn,
             );
@@ -645,12 +652,25 @@ impl Game {
                 info: v.info.clone(),
                 visible: v.visible,
             }));
+            let tour_vehicles: Vec<TourVehicle> = self
+                .schedule
+                .iter()
+                .flat_map(|s| &s.buses)
+                .map(|b| TourVehicle {
+                    line: b.line,
+                    tour: b.tour,
+                    tour_entry: b.tour_entry,
+                    next_busstop: b.next_busstop,
+                    aussetzen: b.aussetzen_before_tourentry,
+                })
+                .collect();
+            let with_stops = !p.stops.is_empty();
             let pf = PeopleFrame {
                 now: tick.now,
                 dt: tick.dt,
                 frame: self.frame,
-                buses: &[],
-                tt: None,
+                buses: if with_stops { &self.bus_views } else { &[] },
+                tt: self.schedule.as_ref().filter(|_| with_stops).map(|s| &s.tt),
                 today: self.today.unwrap_or(Today {
                     date: 0,
                     weekday: 0,
@@ -658,7 +678,7 @@ impl Game {
                     school_holidays: false,
                     time: tick.hour as f64 * 3600.0,
                 }),
-                tour_vehicles: &[],
+                tour_vehicles: &tour_vehicles,
             };
             if self.people_fill && self.traffic.near.renew(net, &self.traffic.dens) {
                 self.people_fill = false;
@@ -708,6 +728,62 @@ impl Game {
             self.people = Some(p);
             self.people_fill = true;
         }
+    }
+
+    /// §6.5: the people get the stops, one for each station of the timetable and in that
+    /// order, not yet placed. False while there are no people or no timetable.
+    pub fn start_stops(&mut self, names: &[String]) -> bool {
+        let (Some(p), Some(s)) = (self.people.as_mut(), self.schedule.as_ref()) else {
+            return false;
+        };
+        if !p.stops.is_empty() {
+            return true;
+        }
+        let nowhere = DVec3::splat(1e9);
+        let stops = s.stations.iter().zip(names);
+        let stops = stops.map(|(st, name)| Stop::new(st.id_code, name, u32::MAX, nowhere, 0.0));
+        p.set_stops(stops.collect(), &self.net, Some(&s.tt));
+        true
+    }
+
+    /// §6.5 `InitStation`, `FindPassengerPositions`: stop `i` stands at `pos` with these
+    /// waiting places (place, heading, a seat) and the object's `pass_enter_max`,
+    /// `pass_enter_min` and its weight as a destination. A stop that stands as before is left alone.
+    pub fn place_stop(
+        &mut self,
+        i: usize,
+        pos: DVec3,
+        heading: f64,
+        length: f32,
+        side: u8,
+        presets: (f32, f32, f32),
+        places: &[(DVec3, f64, bool)],
+    ) {
+        let tile = self.tile_of(pos).and_then(|c| self.net.tile_at(c));
+        let (Some(p), Some(tile)) = (self.people.as_mut(), tile) else {
+            return;
+        };
+        let Some(s) = p.stops.get_mut(i) else {
+            return;
+        };
+        (s.preset_max, s.preset_min, s.preset_aussteiger) = presets;
+        if s.tile == tile && s.pos == pos && s.places.len() == places.len() {
+            return;
+        }
+        s.tile = tile;
+        s.pos = pos;
+        s.heading = heading;
+        s.anschmiegdist = length;
+        s.side = side;
+        let place = |(pos, heading, sitting): &(DVec3, f64, bool)| WaitPlace {
+            pos: *pos,
+            heading: *heading,
+            sitting: *sitting,
+            tile,
+        };
+        s.set_places(places.iter().map(place).collect());
+        p.remove_passengers(i);
+        p.network_changed(&self.net);
     }
 
     /// Figures for the log: tiles, paths, joined ends, crossings, lit paths, programs
@@ -1048,6 +1124,29 @@ impl Passengers for StopWishes {
     }
     fn still_using(&self, bus: ActorId, _station: u32) -> bool {
         self.using.contains(&bus.0)
+    }
+}
+
+/// Who answers the buses: the people of part 6 once they have their stops, else the
+/// wishes the game's own people gave.
+struct Riders<'a> {
+    people: Option<&'a People>,
+    wishes: &'a StopWishes,
+}
+
+impl Passengers for Riders<'_> {
+    fn wants_stop(&self, bus: ActorId, station: u32) -> bool {
+        match self.people {
+            Some(p) => p.wants_stop(bus, station),
+            None => self.wishes.wants_stop(bus, station),
+        }
+    }
+
+    fn still_using(&self, bus: ActorId, station: u32) -> bool {
+        match self.people {
+            Some(p) => p.still_using(bus, station),
+            None => self.wishes.still_using(bus, station),
+        }
     }
 }
 

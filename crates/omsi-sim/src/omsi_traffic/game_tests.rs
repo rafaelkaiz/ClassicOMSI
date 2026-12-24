@@ -297,3 +297,40 @@ fn people_made_after_their_tiles_find_them_just_become_near_once() {
     g.step(&tick(1.1), None);
     assert!(!g.traffic.near.new_exist);
 }
+
+#[test]
+fn the_stops_are_made_from_the_stations_and_placed_once_their_tile_is_there() {
+    let mut g = game(12);
+    g.apply(TileChange::Loaded(tile(0)));
+    assert!(!g.start_stops(&["A".to_string()]));
+    g.start_people(4);
+    let station = |id_code| super::bus::Station {
+        id_code,
+        pos: DVec3::splat(1e9),
+        heading: 0.0,
+        anschmiegdist: None,
+        side: 0,
+    };
+    let stations = vec![station(7), station(9)];
+    g.schedule = Some(Schedule::new(
+        Timetable::default(),
+        stations,
+        Fleet::default(),
+        10,
+        10,
+    ));
+    assert!(g.start_stops(&["A".to_string(), "B".to_string()]));
+    let stops = &g.people.as_ref().unwrap().stops;
+    assert_eq!(stops.iter().map(|s| s.id_code).collect::<Vec<_>>(), [7, 9]);
+    assert!(stops.iter().all(|s| s.places.is_empty()));
+
+    let at = DVec3::new(0.0, 150.0, 0.0);
+    let places = [(at, 0.0, false), (at + DVec3::X, 0.0, true)];
+    g.place_stop(1, at, 0.0, 30.0, 0, (4.0, 1.0, 1.0), &places);
+    let stop = &g.people.as_ref().unwrap().stops[1];
+    assert_eq!((stop.places.len(), stop.preset_max, stop.pos), (2, 4.0, at));
+    assert!(stop.places[1].sitting);
+
+    g.place_stop(0, DVec3::splat(5e8), 0.0, 30.0, 0, (4.0, 1.0, 1.0), &places);
+    assert!(g.people.as_ref().unwrap().stops[0].places.is_empty());
+}

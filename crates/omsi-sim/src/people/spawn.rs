@@ -186,6 +186,7 @@ impl PeopleSim {
             mirror: false,
             no_strollers: false,
             omsi_shown: hashbrown::HashSet::new(),
+            omsi_seat_h: hashbrown::HashMap::new(),
             lan_centers: Vec::new(),
             players_only: false,
             remote_now: Vec::new(),
