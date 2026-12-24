@@ -61,6 +61,9 @@ fn omsi_cabin(c: &crate::people::cabin::Cabin) -> OmsiCabin {
 }
 
 /// What the map and the options give the traffic of Omsi.exe when a session starts.
+/// `AIMaxCountRandom` with the setting at its end, "all": Omsi.exe's own slider ends there.
+const NO_CAP: usize = 1000;
+
 pub struct OmsiStart {
     pub lht: bool,
     pub map_version: u32,
@@ -72,6 +75,8 @@ pub struct OmsiStart {
     /// `[realrail]` and the routes of `signalroutes.cfg` (docs part 8).
     pub realrail: bool,
     pub routes: Vec<crate::omsi_traffic::RouteInput>,
+    /// The map's tiles in the order of its `global.cfg`.
+    pub tile_order: Vec<(i32, i32)>,
     /// Where the world hands over the tiles that come and go.
     pub inbox: Arc<Inbox<TileChange>>,
 }
@@ -238,9 +243,11 @@ impl TrafficSim {
             })
             .collect();
         let (ailist, veh_groups) = lists(&vehicles, &groups, &self.uvg_defaults);
-        let most = self
-            .max_random
-            .map_or(self.target, |m| self.target.min(m as usize));
+        let most = match (self.target, self.max_random) {
+            (0, _) => 0,
+            (_, Some(m)) => m as usize,
+            (_, None) => NO_CAP,
+        };
         log::info!(
             "omsi traffic: {} vehicle files in {} groups, at most {} vehicles, factor {:.0} %",
             vehicles.len(),
@@ -248,7 +255,7 @@ impl TrafficSim {
             most,
             self.unsched_factor * 100.0
         );
-        let game = Game::new(Setup {
+        let mut game = Game::new(Setup {
             lht: start.lht,
             map_version: start.map_version,
             settings: Settings {
@@ -264,6 +271,7 @@ impl TrafficSim {
             realrail: start.realrail,
             routes: start.routes,
         });
+        game.net.reserve(&start.tile_order);
         self.omsi = Some(Box::new(OmsiRun::new(game, start.inbox)));
     }
 

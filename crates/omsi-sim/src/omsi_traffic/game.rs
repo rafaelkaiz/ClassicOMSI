@@ -1002,6 +1002,32 @@ impl Game {
         let standing = v.iter().filter(|v| v.info.veloc.abs() < 0.1).count();
         let waiting = v.iter().filter(|v| v.waittime > 30.0).count();
         let mean = v.iter().map(|v| v.info.veloc.abs()).sum::<f32>() / v.len().max(1) as f32;
+        let starts = &self.traffic.near.starts[TYP_ROAD as usize];
+        let emitting = starts
+            .iter()
+            .filter(|id| {
+                self.traffic
+                    .dens
+                    .paths
+                    .get(*id)
+                    .is_some_and(|p| p.next_emit.iter().any(|t| *t != 0 && *t < 4_000_000_000))
+            })
+            .count();
+        let known = starts
+            .iter()
+            .filter(|id| self.net.path(**id).is_some())
+            .count();
+        let asked: f32 = starts
+            .iter()
+            .filter_map(|id| self.traffic.dens.paths.get(id))
+            .map(|p| p.ai_dens.iter().sum::<f32>())
+            .sum();
+        let near = (0..self.net.tiles.len() as u32)
+            .filter(|t| self.traffic.near.is_near(*t))
+            .count();
+        let starts_note = format!(
+            "; starts: {emitting} emitting, {known} on the net, density {asked:.1}, {near} near tiles"
+        );
         format!(
             "{loaded} tiles ({} placed again), {paths} paths ({road} road, {joined} joined, {crossing} crossing, {lit} lit of which {closed} closed), {} light programs ({} running, {} lamps tied), {} vehicles ({standing} standing, {waiting} over 30 s, mean {:.1} km/h), {} road starts, densities road {:.2} groups {:?}",
             self.repeats,
@@ -1018,7 +1044,7 @@ impl Game {
                 .iter()
                 .map(|g| (g.act_trafficdensity * 100.0).round() / 100.0)
                 .collect::<Vec<_>>(),
-        )
+        ) + &starts_note
     }
 
     /// Figures of the rail for the log: rail paths, switches, routes (those with every path

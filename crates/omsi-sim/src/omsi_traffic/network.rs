@@ -225,6 +225,24 @@ impl Network {
         }
     }
 
+    /// The map's tiles in the order of its `global.cfg`, which numbers them as Omsi.exe
+    /// does: each gets its index now and stays unloaded until it comes.
+    pub fn reserve(&mut self, coords: &[(i32, i32)]) {
+        for &coord in coords {
+            if self.by_coord.contains_key(&coord) {
+                continue;
+            }
+            let t = self.tiles.len() as u32;
+            self.tiles.push(Tile {
+                coord,
+                loaded: false,
+                paths: Vec::new(),
+                groups: Vec::new(),
+            });
+            self.by_coord.insert(coord, t);
+        }
+    }
+
     /// The index of the tile at `coord`, made (loaded and empty) if the network has none.
     pub fn tile(&mut self, coord: (i32, i32)) -> u32 {
         if let Some(&t) = self.by_coord.get(&coord) {
