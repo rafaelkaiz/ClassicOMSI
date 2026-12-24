@@ -65,6 +65,18 @@ impl NearTiles {
         }
     }
 
+    /// The near tiles count as just become near for the rest of this frame: for bodies
+    /// made after their tiles came, which Omsi.exe makes before. False without a near tile.
+    pub fn renew(&mut self, net: &Network, dens: &TrafficDensities) -> bool {
+        if !self.near.iter().any(|n| *n) {
+            return false;
+        }
+        self.new = self.near.clone();
+        self.new_exist = true;
+        self.calc_ai_sum(net, dens);
+        true
+    }
+
     fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {
         self.near.resize(net.tiles.len(), false);
         for (i, t) in net.tiles.iter().enumerate() {

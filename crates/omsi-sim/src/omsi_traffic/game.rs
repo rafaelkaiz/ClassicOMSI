@@ -334,6 +334,7 @@ pub struct Game {
     pub pax: StopWishes,
     /// The people (part 6), once the game said how many there are.
     pub people: Option<People>,
+    people_fill: bool,
     buses_known: hashbrown::HashSet<ActorId>,
     closed_before: HashMap<PathId, u8>,
 }
@@ -369,6 +370,7 @@ impl Game {
             today: None,
             pax: StopWishes::default(),
             people: None,
+            people_fill: false,
             buses_known: Default::default(),
         }
     }
@@ -658,6 +660,9 @@ impl Game {
                 }),
                 tour_vehicles: &[],
             };
+            if self.people_fill && self.traffic.near.renew(net, &self.traffic.dens) {
+                self.people_fill = false;
+            }
             p.frame(
                 net,
                 &mut self.traffic.dens,
@@ -701,6 +706,7 @@ impl Game {
             let mut p = People::new(count, PEOPLE_FIRST_ID, version, &mut self.rng);
             p.network_changed(&self.net);
             self.people = Some(p);
+            self.people_fill = true;
         }
     }
 

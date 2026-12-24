@@ -277,3 +277,23 @@ fn the_people_are_made_once_and_stay_in_the_pool_where_no_footpath_is() {
     assert_eq!(p.walkers(), 0);
     assert!(!g.traffic.vehicles.is_empty(), "{}", g.report());
 }
+
+#[test]
+fn people_made_after_their_tiles_find_them_just_become_near_once() {
+    let mut g = game(12);
+    for k in 0..4 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+    for f in 0..20 {
+        g.step(&tick(f as f64 * 0.05), None);
+    }
+    assert!(!g.traffic.near.new_exist);
+    g.start_people(4);
+    g.step(&tick(1.0), None);
+    assert!(g.traffic.near.new_exist);
+    assert!(g.traffic.near.ai_sum.iter().any(|s| *s > 0.0));
+    g.step(&tick(1.05), None);
+    g.step(&tick(1.1), None);
+    assert!(!g.traffic.near.new_exist);
+}
