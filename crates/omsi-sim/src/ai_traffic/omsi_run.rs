@@ -743,7 +743,14 @@ impl TrafficSim {
         let scripts = self.step_scripts;
         let mut honks = Vec::new();
         let mut released = Vec::new();
+        let wires = self.trolley_wires.clone();
         for c in &mut self.cars {
+            if let (Some(w), true) = (wires.as_ref(), c.vehicle.supports_ai_trolley())
+                && let Some(v) = run.game.vehicle(ActorId(c.id as u32))
+            {
+                c.vehicle.attach_wires(Some(w.clone()));
+                super::omsi_wires::throw_switches(w, &run.game.net, v, c.vehicle.position, c.id);
+            }
             let on = run
                 .game
                 .vehicle(ActorId(c.id as u32))

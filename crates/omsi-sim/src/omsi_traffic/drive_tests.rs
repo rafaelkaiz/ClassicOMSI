@@ -1386,3 +1386,31 @@ fn with_the_option_a_car_goes_round_a_bus_standing_at_its_stop_and_comes_back() 
     assert!(!pass_run(true, false, false).0);
     assert!(!pass_run(true, true, true).0);
 }
+
+/// ClassicOMSI's overhead wire (`ai_traffic::omsi_wires`), not Omsi.exe's.
+#[test]
+fn a_trolleybus_sets_the_wire_switch_ahead_to_the_way_its_track_list_goes() {
+    use crate::ai_traffic::omsi_wires::{path_ahead, throw_switches};
+    let (net, ids) = road(&[(80.0, 0.0), (80.0, 0.0)], &[0.0]);
+    let mut v = car(&net, 8, ids[0][0], 40.0);
+    v.track = Some(super::lanes::TrackList {
+        entries: vec![ids[0][0], ids[1][0]],
+        entry: 0,
+    });
+    let way = path_ahead(&net, &v);
+    let end = *way.last().unwrap();
+    assert!(end.y > 120.0 && end.x.abs() < 0.1, "{end:?}");
+    let wires = omsi_trolley::WireNet::parse(
+        "[trolley_net]\nvoltage 600\n[trolley_section]\nid 1\nlive 1\n\
+         [trolley_span]\nsection 1\np 0 0 5.5\np 0 40 5.5\np 0 80 5.5\n\
+         [trolley_span]\nsection 1\np 0 80 5.5\np 0 120 5.5\np 0 160 5.5\n\
+         [trolley_span]\nsection 1\np 0 80 5.5\np 20 100 5.5\np 40 120 5.5\n\
+         [trolley_switch]\npos 0 80 5.5\nmode indicator\ntrigger 8\nsense 10\n",
+    );
+    wires.set_switch(0, true);
+    let at = DVec3::new(0.0, 40.0, 0.0);
+    assert_eq!(throw_switches(&wires, &net, &v, at, 8), 1);
+    assert!(!wires.switch_branch(0));
+    let far = DVec3::new(0.0, -200.0, 0.0);
+    assert_eq!(throw_switches(&wires, &net, &v, far, 8), 0);
+}

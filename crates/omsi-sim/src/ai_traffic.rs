@@ -27,6 +27,7 @@ pub mod mirror;
 pub mod model;
 pub mod omsi_run;
 pub mod omsi_sched;
+pub mod omsi_wires;
 pub mod parked;
 pub mod random;
 #[cfg(test)]
@@ -289,6 +290,8 @@ pub struct TrafficSim {
     /// vehicle. The stock cars' sounds have nothing on `ev_AI_Horn`, so the game plays
     /// OMSI's own AI horn for them.
     pub honked: Vec<(u64, bool)>,
+    /// The map's overhead wire, for the AI's trolleybuses (`omsi_wires`).
+    pub trolley_wires: Option<std::sync::Arc<omsi_trolley::WireNet>>,
     /// `OMSI_TRAFFIC_STATS`: the flow statistics of the run (see `stats`).
     pub stats: Option<Box<stats::TrafficStats>>,
     /// Whether the scripts and animations of the cars run in this call's last step (the

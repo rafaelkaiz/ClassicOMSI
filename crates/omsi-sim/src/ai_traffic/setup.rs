@@ -224,6 +224,7 @@ impl TrafficSim {
             retired: Vec::new(),
             accident: Default::default(),
             honked: Vec::new(),
+            trolley_wires: None,
             stats: stats::TrafficStats::from_env(),
             scripts_due: true,
             step_scripts: true,
