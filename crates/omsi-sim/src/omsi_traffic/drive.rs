@@ -149,6 +149,9 @@ pub struct Vehicle {
     pub allow_horn: bool,
     /// Set when the vehicle's path became −1; part 2 takes the vehicle off.
     pub lost: Option<Lost>,
+    /// A crash took it off its path (`pathfixed` cleared, 0x7ae334 through 0x613c4c): it
+    /// stands where it is until `reset_crash`.
+    pub crashed: bool,
     /// The last times it was taken off its path, for the log: why, where, how often.
     pub losses: (u32, Vec<(Lost, super::path::PathId, f32)>),
     /// Vehicles this one pushed on in its last look ahead (§3.4).
@@ -356,6 +359,7 @@ impl Vehicle {
             horn: false,
             allow_horn: false,
             lost: None,
+            crashed: false,
             losses: (0, Vec::new()),
             pushes: Vec::new(),
             hold_routes_after: None,
@@ -518,7 +522,7 @@ impl Vehicle {
     ) -> Option<f32> {
         self.horn = false;
         self.pushes.clear();
-        if self.lost.is_some() || env.net.path(self.info.path).is_none() {
+        if self.lost.is_some() || self.crashed || env.net.path(self.info.path).is_none() {
             return None;
         }
         if self.info.pushed >= 0.0 && env.now - self.info.pushed_time > PUSH_LAPSE {
@@ -632,6 +636,13 @@ impl Vehicle {
         );
     }
 
+    /// §2.5 `ResetCrash` (0x7eaa98): path-bound again with path −1.
+    pub fn reset_crash(&mut self, net: &mut Network) {
+        if std::mem::take(&mut self.crashed) && self.lost.is_none() {
+            self.lose(net, Lost::Unplaced);
+        }
+    }
+
     pub(super) fn lose(&mut self, net: &mut Network, why: Lost) {
         net.release(self.info.id);
         self.lost = Some(why);
@@ -647,6 +658,12 @@ impl Vehicle {
     /// §3.10 `CalculatePath` (0x7df1f8, 0x612ec0): the speed, the move along the path, the
     /// change of path at its end and the body's pose.
     pub fn calculate_path<D: Densities>(&mut self, env: &mut Env<'_, D>) {
+        if self.crashed {
+            self.info.veloc = 0.0;
+            self.tacho = 0.0;
+            self.moving = 0.0;
+            return;
+        }
         if self.lost.is_some() {
             return;
         }

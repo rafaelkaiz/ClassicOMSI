@@ -616,6 +616,22 @@ impl Game {
         Some(t.lead.reversed && t.lead.bogies.is_none())
     }
 
+    /// A crash takes the vehicle `id` off its path (0x7ae334), or the settled accident puts
+    /// it back with path −1 (`ResetCrash`, 0x7eaa98).
+    pub fn set_crashed(&mut self, id: ActorId, crashed: bool) {
+        let random = self.traffic.vehicles.iter_mut().find(|v| v.info.id == id);
+        let buses = self.schedule.as_mut().map(|s| &mut s.buses);
+        let v = random.or_else(|| {
+            let b = buses?.iter_mut().find(|b| b.id() == id)?;
+            Some(&mut b.veh)
+        });
+        match v {
+            Some(v) if crashed => v.crashed = true,
+            Some(v) => v.reset_crash(&mut self.net),
+            None => {}
+        }
+    }
+
     pub fn vehicle_mut(&mut self, id: ActorId) -> Option<&mut Vehicle> {
         let random = self.traffic.vehicles.iter_mut().find(|v| v.info.id == id);
         let buses = self.schedule.as_mut().map(|s| &mut s.buses);
@@ -774,7 +790,7 @@ impl Game {
                 net.add_occupancy(&mut m.info);
             }
             for v in self.traffic.vehicles.iter_mut() {
-                if v.lost.is_none() {
+                if v.lost.is_none() && !v.crashed {
                     net.add_occupancy(&mut v.info);
                     others.push(MainBody {
                         info: v.info.clone(),
@@ -841,7 +857,8 @@ impl Game {
             s.take_back(&main[own..]);
         }
         if let Some(p) = self.people.as_mut() {
-            let random = self.traffic.vehicles.iter().filter(|v| v.lost.is_none());
+            let random = self.traffic.vehicles.iter();
+            let random = random.filter(|v| v.lost.is_none() && !v.crashed);
             main.extend(random.map(|v| MainBody {
                 info: v.info.clone(),
                 visible: v.visible,

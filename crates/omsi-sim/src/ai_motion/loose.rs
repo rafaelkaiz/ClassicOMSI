@@ -55,6 +55,26 @@ impl AiBody {
     /// The steps of `settle_collision` for a loose body: it slides and turns on its locked
     /// wheels until they hold it, and nothing draws it back to its route.
     pub(super) fn settle_loose(&mut self, steps: usize, step: f64) {
+        self.slide_loose(steps, step);
+        self.position.x += self.impact_offset.x;
+        self.position.y += self.impact_offset.y;
+    }
+
+    /// How far a loose body has slid from where it was hit and how far it has turned (deg),
+    /// `dt` on: for a car whose place comes from outside this body. Zero while it is not
+    /// loose.
+    pub fn slide(&mut self, dt: f32) -> (DVec2, f64) {
+        if !self.loose {
+            return (DVec2::ZERO, 0.0);
+        }
+        if dt > 0.0 {
+            let steps = (dt / 0.015).ceil().clamp(1.0, 20.0) as usize;
+            self.slide_loose(steps, (dt / steps as f32).min(0.25) as f64);
+        }
+        (self.impact_offset, self.impact_yaw)
+    }
+
+    fn slide_loose(&mut self, steps: usize, step: f64) {
         for _ in 0..steps {
             let v = self.impact_velocity.length();
             let dv = (LOOSE_FRICTION * step).min(v);
@@ -68,8 +88,6 @@ impl AiBody {
             self.impact_yaw = (self.impact_yaw + self.impact_yaw_rate * step).rem_euclid(360.0);
         }
         self.impact_offset = self.impact_offset.clamp_length_max(LOOSE_MAX_OFFSET);
-        self.position.x += self.impact_offset.x;
-        self.position.y += self.impact_offset.y;
     }
 }
 

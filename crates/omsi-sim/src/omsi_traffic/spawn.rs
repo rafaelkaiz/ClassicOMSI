@@ -329,7 +329,11 @@ impl Traffic {
             net.add_occupancy(&mut m.info);
         }
         let mut bodies: Vec<MainBody> = main.to_vec();
-        for v in self.vehicles.iter_mut().filter(|v| v.lost.is_none()) {
+        for v in self
+            .vehicles
+            .iter_mut()
+            .filter(|v| v.lost.is_none() && !v.crashed)
+        {
             net.add_occupancy(&mut v.info);
             bodies.push(MainBody {
                 info: v.info.clone(),

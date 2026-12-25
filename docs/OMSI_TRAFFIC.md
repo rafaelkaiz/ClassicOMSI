@@ -800,6 +800,16 @@ The path becomes −1 in these cases:
 | Against a one-way path | `TMovingMapObjInst.CalculatePath` 0x612f30..0x612f78 | `reverse` of the path is 0 and the vehicle drives against it, or 1 and it drives with it. Road vehicles go through it: `TRoadVehicleInst.CalculatePath` calls `TVehicleInst.CalculatePath` (0x7df6bc), which calls this method (0x61606d) |
 | After an accident | 0x7eaa98 | when the player has an accident settled (0x6e3ada..0x6e3aed, the code of the "police" messages), every vehicle of both lists with `PAI` set (+0x624) that the crash took off its path (`pathfixed` +0x2de clear) is put back on path driving with path −1 and `PAI_crashsum` 0 |
 
+What takes a vehicle off its path in a crash is the contact handler of the physics
+(0x7ae280..0x7ae338): for a road vehicle whose type does not forbid it (`+0x154` of the type
+clear), every contact sets `bew_crash` (+0x79d), stores the time (+0x2d8), raises
+`PAI_crashsum` (+0x87c) to the contact's impulse when that is larger (vehicles with `PAI`
+only), and clears `pathfixed` on the vehicle and every vehicle coupled behind it (0x613c4c,
+the chain of +0x4dc). Nothing but `ResetCrash` sets `pathfixed` again: the vehicle lies where
+the crash left it until the player has the accident settled (`Clearcrash` 0x6e3878, which
+sums `PAI_crashsum` over both lists, 0x74a4ec). In ClassicOMSI the hit car slides as a loose
+body (`ai_motion/loose.rs`), holds no lane, and is a body off the lanes for the others.
+
 The write at 0x7d61c2 is for the trailing part of a bus whose leading part has no path (the
 leading vehicle runs over its train there, §8.6). 0x6fdd5b is in `AddMissingScheduledAIVehicles`
 (part 5).

@@ -440,3 +440,41 @@ fn a_vehicle_standing_off_the_lanes_is_still_in_the_way() {
     let (free, held) = (nearest(false), nearest(true));
     assert!(free < 1.0 && held > 2.5, "{free} {held}");
 }
+
+/// 0x7ae334 and `ResetCrash` (0x7eaa98): a crash takes a vehicle off its path, where it
+/// stands and holds no lane; the settled accident gives it path -1.
+#[test]
+fn a_crashed_vehicle_stands_off_its_lane_until_the_accident_is_settled() {
+    let mut g = game(12);
+    for k in 0..3 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+    for f in 0..400 {
+        g.step(&tick(f as f64 * 0.05), None);
+    }
+    let moving = |v: &&Vehicle| v.lost.is_none() && v.info.veloc > 2.0;
+    let id = g.traffic.vehicles.iter().find(moving).unwrap().info.id;
+    g.set_crashed(id, true);
+    let at = g.vehicle(id).unwrap().info.pose.pos;
+    for f in 400..460 {
+        g.step(&tick(f as f64 * 0.05), None);
+    }
+    let v = g.vehicle(id).unwrap();
+    assert!(v.crashed && v.lost.is_none() && v.info.veloc == 0.0);
+    assert_eq!(v.info.pose.pos, at, "it stands where it was hit");
+    let path = v.info.path;
+    let group = g.net.path(path).and_then(|s| g.net.group(s.group)).unwrap();
+    assert!(
+        group.occupancy.iter().all(|o| o.actor != id),
+        "it holds no lane"
+    );
+    let lost =
+        g.traffic.losses[Lost::Unplaced as usize] + g.traffic.replaced[Lost::Unplaced as usize];
+    g.set_crashed(id, false);
+    g.step(&tick(460.0 * 0.05), None);
+    let after =
+        g.traffic.losses[Lost::Unplaced as usize] + g.traffic.replaced[Lost::Unplaced as usize];
+    assert_eq!(after, lost + 1, "path -1: placed anew or taken off");
+    assert!(g.vehicle(id).is_none_or(|v| !v.crashed));
+}

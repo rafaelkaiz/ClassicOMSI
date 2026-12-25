@@ -113,6 +113,8 @@ pub struct OmsiRun {
     /// Vehicles that left a crossing's paths, and the seconds all vehicles lived.
     crossed: u64,
     on_crossing: HashMap<u64, bool>,
+    /// The cars a crash took off their path.
+    crashed: hashbrown::HashSet<u64>,
     lived: f64,
 }
 
@@ -140,6 +142,7 @@ impl OmsiRun {
             gone: 0,
             crossed: 0,
             on_crossing: HashMap::new(),
+            crashed: hashbrown::HashSet::new(),
             lived: 0.0,
         }
     }
@@ -338,7 +341,18 @@ impl TrafficSim {
         run.game.map_camera = self.map_camera;
         run.game.bus_views = self.omsi_bus_views(&mut run);
         run.game.set_other_centres(&self.lan_centers);
-        let others = std::mem::take(&mut self.others);
+        let mut others = std::mem::take(&mut self.others);
+        for c in self.cars.iter().filter(|c| c.body.is_loose()) {
+            let v = &c.vehicle;
+            let bb =
+                v.ty.def
+                    .bounding_box
+                    .unwrap_or([2.0, 4.5, 1.5, 0.0, 0.0, 0.75]);
+            others.push((
+                0xFFE0_0000 | (c.id as u32 & 0x000F_FFFF),
+                light_paths::box_outline(v.position, v.heading, bb, 0.0),
+            ));
+        }
         run.game.guests = others
             .iter()
             .map(
@@ -352,10 +366,10 @@ impl TrafficSim {
                         blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
                         light_horn: false,
                     };
-                    let own = id >= 0xFFF0_0000;
+                    let own = id >= 0xFFE0_0000;
                     (
                         if own {
-                            0x00F0_0000 | (id & 0x000F_FFFF)
+                            ((id >> 20 & 0xF) << 20) | (id & 0x000F_FFFF)
                         } else {
                             id
                         },
@@ -833,6 +847,16 @@ impl TrafficSim {
                     ..Default::default()
                 }
             });
+            let loose = c.body.is_loose();
+            if loose != run.crashed.contains(&c.id) {
+                if loose {
+                    run.crashed.insert(c.id);
+                } else {
+                    run.crashed.remove(&c.id);
+                }
+                run.game.set_crashed(ActorId(c.id as u32), loose);
+            }
+            let (slid, spun) = c.body.slide(dt);
             let turned = run.game.train_car(ActorId(c.id as u32)) == Some(true);
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
@@ -877,13 +901,13 @@ impl TrafficSim {
             }
             let (lift, delta) = car.ai_rest_offset();
             let up = (lift - v.params.ai_deltaheight) as f64;
-            car.position = v.pose.pos + DVec3::new(0.0, 0.0, up);
+            car.position = v.pose.pos + DVec3::new(slid.x, slid.y, up);
             for axle in &mut car.physics.wheels {
                 axle[0].suspension = delta;
                 axle[1].suspension = delta;
             }
             let (turn, way) = if turned { (180.0, -1.0) } else { (0.0, 1.0) };
-            car.heading = (v.pose.heading.to_degrees() + turn).rem_euclid(360.0);
+            car.heading = (v.pose.heading.to_degrees() + turn + spun).rem_euclid(360.0);
             car.pitch = way * v.pose.pitch.to_degrees() as f32;
             car.bank = way * v.pose.roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
