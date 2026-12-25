@@ -271,7 +271,6 @@ impl TrafficSim {
             realrail: start.realrail,
             routes: start.routes,
         });
-        game.traffic.spawn_as_read = omsi_cfg::flags::OMSI_TRAFFIC_SPAWN_AS_READ.is_set();
         game.net.reserve(&start.tile_order);
         self.omsi = Some(Box::new(OmsiRun::new(game, start.inbox)));
     }

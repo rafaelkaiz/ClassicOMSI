@@ -748,28 +748,9 @@ their path (mirrored one-lane splines, as third-party editors write them) and be
 short paths gets almost no traffic: every spawn there is thrown away and `SetNewPath` refuses
 a start whose first path is short. Measured on such a map (Berlin-Mitte, one junction, 200 s,
 standing camera): 14–26 vehicles of the 146 the near paths ask for as read, 100–170 with the
-direction given; on Berlin-Spandau 240 against 440–475 of 675. The stock Thüringer Wald keeps
-3–5 vehicles of 30 as read and about 20 with the direction given. The map is known to carry
+direction given; on Berlin-Spandau 240 against 440–475 of 675. The map is known to carry
 plenty of traffic in OMSI 2, so something sets the direction that this reading has not
 found *(not found in the executable; chosen by the observed result)*.
-`OMSI_TRAFFIC_SPAWN_AS_READ=1` restores the reading.
-
-What was read for this, and agrees with the reading: the whole spawn (0x6fc96c..0x6fcf77: the
-local `TPathInfo` gets `reverse`, the copy to the vehicle at 0x6fcdd9..0x6fce43 leaves it out,
-`MakeVehicle` 0x70a250 is passed no path, 0x74a240 only adds to the list); every instruction of
-the executable that writes `TPathInfo.reverse`, through the vehicle (+0x2fc: 0x613b75,
-0x615f11 a timetable vehicle put on its track, 0x62d62c/0x62d63e pedestrians, 0x7dd1a3/0x7dd22e
-coupled parts) or through a `TPathInfo` pointer in the path manager (+0x1c: 0x714ecd
-`GetPathInfo`, called for the player 0x7e5ca5 and for a trailing part 0x7dee36, 0x71ecce/0x71ed3f
-`SetNewPath`, 0x7204ab `SwitchPath`); the one-way test and the call of `SetNewPath` after it
-(0x612ec0..0x612fcb); `SetNewPath`'s choice, share and gap (0x71dd78..0x71e1b7: `onlyStartPnts`
-from `AISum`, the minimum of the line's and the path's `AIDens`); `CalcAISum` (0x720f74, tiles
-with `new_isnearkachel` only); `KillNotNeededCars` (0x6fe85c and its callback 0x6fe73c: every
-frame, no other condition than `markedForKilling` clear and path −1, so one try of
-`SetNewPath` per vehicle); the mirrored spline (0x7a1645..0x7a174f: `mirror` +0x16d, read
-only at 0x7dfa2e, and `reverse` 0↔1). Unexplained: how, with these rules, a start whose
-first path is 1–12 m long and driven against its path (share 0.03–0.3, gap 100–1500 s for
-its line) feeds a 500 m line in OMSI 2.
 
 ### 2.4 Which vehicle: the AI lists and `MakeVehicle`
 
