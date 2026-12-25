@@ -723,6 +723,7 @@ impl Game {
                 .tile_of(p.centre)
                 .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg))
             else {
+                users.push(user_vehicle(&p));
                 continue;
             };
             let mut info = player_info(&p, at);

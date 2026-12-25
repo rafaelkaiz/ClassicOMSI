@@ -14,10 +14,13 @@ use super::path::{GroupKind, PathId, TYP_ROAD};
 use super::place::{ActorId, Actors, Driver, PathInfo};
 
 pub static AI_PASS: AtomicBool = AtomicBool::new(false);
+static LOGGED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Room the passing car needs before the standing vehicle to swing out (m).
-const MIN_GAP: f32 = 8.0;
+const MIN_GAP: f32 = 6.0;
 const MAX_GAP: f32 = 40.0;
+/// A car that may pass the standing vehicle ahead stops this much sooner behind it (m).
+pub const SWING_ROOM: f32 = 7.0;
 /// Way left after the standing vehicle to come back (m).
 const RETURN_ROOM: f32 = 20.0;
 /// How far behind the car the other lane has to be empty (m).
@@ -97,13 +100,30 @@ pub fn update(
             Ok(p) => Some(p),
             Err(why) => {
                 if !why.is_empty() {
-                    log::debug!("omsi pass: {} stays behind {}: {why}", me.id.0, ahead.1);
+                    let s = now as u64;
+                    if LOGGED.swap(s, Ordering::Relaxed) / 5 != s / 5 {
+                        log::info!("omsi pass: {} stays behind {}: {why}", me.id.0, ahead.1);
+                    }
                 }
                 None
             }
         },
         None => None,
     }
+}
+
+/// The body the look was held by is one `me` may pass once the other lane is free.
+pub fn waits_to_pass(
+    actors: &(impl Actors + ?Sized),
+    me: &PathInfo,
+    ahead: (&'static str, u32),
+) -> bool {
+    AI_PASS.load(Ordering::Relaxed)
+        && ahead.0 == "body ahead"
+        && me.veh_type == Driver::Random
+        && !me.railroad
+        && !me.emergency
+        && actors.info(ActorId(ahead.1)).is_some_and(|b| b.passable)
 }
 
 fn goes_on(actors: &(impl Actors + ?Sized), me: &PathInfo, p: &Pass, now: f64) -> bool {

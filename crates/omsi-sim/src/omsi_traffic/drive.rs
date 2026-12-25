@@ -488,6 +488,9 @@ impl Vehicle {
         self.freedist = out.freedist;
         self.kolltype = out.kolltype;
         self.held_by = out.held_by;
+        if self.pass.is_none() && super::passing::waits_to_pass(actors, &self.info, self.held_by) {
+            self.freedist = (self.freedist - super::passing::SWING_ROOM).max(0.0);
+        }
         self.look_v = state.v;
         self.soll.curve_x_offset = curve;
         self.pushes = state.pushes;
