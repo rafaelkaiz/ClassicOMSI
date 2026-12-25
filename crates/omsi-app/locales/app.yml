@@ -9339,3 +9339,7 @@ _version: 2
   en: "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
 "odometer":
   en: "odometer"
+"Stop list under the map":
+  en: "Stop list under the map"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.":
+  en: "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown."

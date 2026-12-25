@@ -3220,3 +3220,5 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 ต้องใช้การอัปสเกล DLSS หรือ FSR 3 ส่วนการสร้างเฟรมของ NVIDIA DLSS ต้องใช้การอัปสเกล DLSS ทั้งสองต้องใช้ DirectX 12 และรันไทม์ของผู้ผลิต ซึ่งตรวจสอบการ์ดและตัวคูณที่รองรับ"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR ต้องใช้การอัปสเกล DLSS หรือ FSR ส่วนการสร้างเฟรมของ NVIDIA DLSS ต้องใช้การอัปสเกล DLSS ทั้งสองต้องใช้ DirectX 12 และรันไทม์ของผู้ผลิต ซึ่งตรวจสอบการ์ดและตัวคูณที่รองรับ"
 "odometer": "มาตรวัดระยะทาง"
+"Stop list under the map": "รายการป้ายหยุดรถใต้แผนที่"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "แสดงป้ายถัดไปและเวลาไว้ใต้แผนที่ของตัวนำทางขณะขับตามสาย เมื่อปิดจะแสดงเฉพาะป้ายถัดไป"
