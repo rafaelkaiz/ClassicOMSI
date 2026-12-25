@@ -31,13 +31,8 @@ impl Navigator {
             Rect::new(hdr.x, hdr.bottom() - 1.0 * s, hdr.w, 1.0 * s),
             ink,
         );
-        let time_text = format!(
-            "{} {}",
-            wd.days[f.weekday.clamp(0, 6) as usize],
-            omsi_ui::units::ClockFormat::now().time(f.time, false)
-        );
-        let time_w = self.fonts.width(&time_text, 12.5 * s, Weight::Bold);
-        ui.text_in(
+        let time_text = omsi_ui::units::ClockFormat::now().time(f.time, false);
+        let clock_w = ui.text_in(
             &mut self.atlas,
             &self.fonts,
             &time_text,
@@ -47,6 +42,17 @@ impl Navigator {
             Align::Right,
             ink,
         );
+        let day_w = ui.text_in(
+            &mut self.atlas,
+            &self.fonts,
+            wd.days[f.weekday.clamp(0, 6) as usize],
+            12.5 * s,
+            Weight::Bold,
+            Rect::new(hdr.x, hdr.y, hdr.w - pad - clock_w - 5.0 * s, hdr.h),
+            Align::Right,
+            ink,
+        );
+        let time_w = clock_w + day_w + 5.0 * s;
         let mut x = hdr.x + pad;
         if let Some(l) = f.line.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
             let l = self.fonts.fit(l, 12.5 * s, Weight::Bold, 52.0 * s);
@@ -70,7 +76,7 @@ impl Navigator {
             .clone()
             .filter(|t| !t.trim().is_empty())
             .or_else(|| self.street_here.clone())
-            .unwrap_or_default();
+            .unwrap_or_else(|| wd.no_duty.to_string());
         let room = hdr.right() - pad - time_w - 8.0 * s - x;
         if !heading.is_empty() && room > 20.0 * s {
             let heading = self

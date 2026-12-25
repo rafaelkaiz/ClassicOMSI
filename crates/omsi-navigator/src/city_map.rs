@@ -396,8 +396,7 @@ impl Navigator {
 
     /// How far the view should tilt at a zoom (0 flat from above … 1 in 3D).
     fn tilt_for(&self, mpp: f64) -> f32 {
-        if self.classic_2d || !self.city.three_d.unwrap_or(self.show_3d) || self.map_data.is_none()
-        {
+        if !self.city.three_d.unwrap_or(false) || self.map_data.is_none() {
             return 0.0;
         }
         smoothstep(1.3, 0.45, mpp as f32)
@@ -519,8 +518,8 @@ impl Navigator {
             Some(1) => self.city.mpp = (self.city.mpp / 1.6).max(MIN_MPP),
             Some(2) => self.city.mpp = (self.city.mpp * 1.6).min(self.max_mpp()),
             Some(3) => self.city.open = false,
-            Some(4) if !self.classic_2d => {
-                let on = !self.city.three_d.unwrap_or(self.show_3d);
+            Some(4) => {
+                let on = !self.city.three_d.unwrap_or(false);
                 self.city.three_d = Some(on);
                 // (switched on far out: zoomed in to where the houses stand)
                 if on && self.city.mpp > 0.9 {
@@ -684,32 +683,18 @@ impl Navigator {
             }
         };
         if stale && arrived.is_none() {
-            let look = if self.classic_2d {
-                GroundLook {
-                    surfaces: false,
-                    trees: false,
-                    dashes: false,
-                    tol: (mpp * 0.5).max(0.3) as f32,
-                }
-            } else {
-                GroundLook {
-                    surfaces: mpp < 0.7,
-                    trees: mpp < 0.7,
-                    dashes: mpp < 3.5,
-                    tol: 0.0,
-                }
+            let look = GroundLook {
+                surfaces: mpp < 0.7,
+                trees: false,
+                dashes: false,
+                tol: 0.0,
             };
             let mut parts = self.ground_parts(net, band.map(|b| b.0));
             parts.house_reach =
                 Some((w.max(h) as f64 * mpp * (0.8 + 1.4 * tilt as f64)).max(500.0));
-            if self.classic_2d {
-                parts.md = None;
-                parts.surface = None;
-                parts.contours = None;
-            }
             let pal2 = *pal;
-            let houses = !self.classic_2d && mpp < 6.0;
-            let paved = !self.classic_2d && mpp < 2.2;
+            let houses = mpp < 6.0;
+            let paved = mpp < 2.2;
             let job = move || {
                 super::build::build(
                     &parts,
@@ -1271,7 +1256,7 @@ impl Navigator {
         let col = Rect::new(bx, close.bottom() + 12.0 * s, bs, bs * 4.0);
         ui.shadow(col, 12.0 * s, 8.0 * s, Color::rgba(0, 0, 0, 0.14));
         ui.rounded(col, 12.0 * s, pal.card);
-        let three = self.city.three_d.unwrap_or(self.show_3d);
+        let three = self.city.three_d.unwrap_or(false);
         for (k, id) in [4u8, 1, 2, 0].into_iter().enumerate() {
             let r = Rect::new(col.x, col.y + k as f32 * bs, bs, bs);
             if k > 0 {

@@ -1,7 +1,7 @@
-//! The small navigator: the map filling a rounded panel, tilted behind the bus, with the
-//! houses standing in 3D (or flat, the `nav_3d` setting), the route over the roads, the traffic,
-//! and cards floating over it after Apple Maps' driving view - the next turn top left, the time
-//! and temperatures top right, the speed and its limit bottom left, the next stop at the bottom.
+//! The small navigator: a paper city plan filling the panel, seen from straight above and
+//! turning with the bus, with the houses as flat patches, the route over the roads, the traffic,
+//! and over it a header with the line and the time, the next turn top left, the speed and its
+//! limit bottom left, the next stop and the stop list at the bottom.
 //! Under a plugin's panel that fills the frame (`frame_panel`) the card alone, in the panel's
 //! colour where it gives one, and the map where that panel says, with its own corners.
 
@@ -586,7 +586,13 @@ impl Navigator {
                 let Some(l) = net.lanes.get(lane) else {
                     continue;
                 };
-                if (l.start() - f.bus).truncate().length() > 900.0 || l.kind != LaneKind::Street {
+                if (l.start() - f.bus).truncate().length() > 900.0
+                    || l.kind != LaneKind::Street
+                    || l.length() < 25.0
+                    || l.points
+                        .iter()
+                        .any(|p| (*p - f.bus).truncate().length() < 6.0)
+                {
                     continue;
                 }
                 let pts: Vec<Vec3> = l.points.iter().map(|p| rel(*p)).collect();
@@ -1104,16 +1110,14 @@ impl Navigator {
         }
         if let Some(bp) = project(vpm, vp, rel(f.bus)) {
             let a = (angle_diff(camera_heading, f.heading) as f32).to_radians();
-            bus_arrow(ui, bp, a, 11.0 * s, pal.card_text, pal.land);
+            bus_arrow(ui, bp, a, 13.0 * s, pal.card_text, pal.land);
         }
     }
 
     /// A key that changes with everything the ground's look depends on.
     pub(super) fn look_key(&self) -> u64 {
         (self.light as u64)
-            | (self.show_3d as u64) << 1
             | (self.show_surface as u64) << 2
-            | (self.classic_2d as u64) << 15
             | self.surface_version << 3
             | (self.map_version << 20)
             | (self.roads_version << 36)
