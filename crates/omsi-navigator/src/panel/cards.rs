@@ -24,7 +24,7 @@ impl Navigator {
         let (plate, ink) = if self.light {
             (Color::hex(0xf08a1c), Color::hex(0x2c2c2c))
         } else {
-            (Color::hex(0x8f4f12), Color::hex(0x1a1912))
+            (Color::hex(0xa8621c), Color::hex(0x1c1a14))
         };
         ui.rect(hdr, plate);
         ui.rect(

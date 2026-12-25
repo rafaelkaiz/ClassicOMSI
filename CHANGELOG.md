@@ -7,7 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
-- **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock the plan is a dark sheet.
+- **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
 
 ### Fixes
 
