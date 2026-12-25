@@ -727,6 +727,8 @@ impl Game {
             };
             let mut info = player_info(&p, at);
             info.id = ActorId(GUEST_FIRST_ID + n);
+            let kerb = if self.net.lht { 1 } else { 2 };
+            info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
             self.guests_on.push(info.id);
             let mut env = Env {
                 net: &mut self.net,

@@ -30,6 +30,8 @@ const MARGIN: f32 = 0.3;
 /// The car's rear this far past the vehicle's front ends the pass (m).
 const PAST: f32 = 2.0;
 const LONGEST: f64 = 60.0;
+/// Sections of one vehicle stand this near behind one another (m).
+const COUPLED: f32 = 3.0;
 
 /// One path of the way, with the lane beside it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -189,6 +191,44 @@ fn way(net: &Network, me: &PathInfo, far: f32) -> (Vec<Leg>, &'static str) {
     (legs, end)
 }
 
+/// The front section of the standing train `first` is the rear of: the passable bodies that
+/// stand within `COUPLED` ahead of one another on the way.
+fn front_of_train<'a>(
+    net: &Network,
+    actors: &'a (impl Actors + ?Sized),
+    legs: &[Leg],
+    me: ActorId,
+    mut of: ActorId,
+    mut b: &'a PathInfo,
+) -> (ActorId, &'a PathInfo) {
+    for _ in 0..4 {
+        let Some(front) = at(legs, b).map(|z| z + b.z_f) else {
+            break;
+        };
+        let next = legs.iter().find_map(|l| {
+            let group = net.path(l.path).and_then(|s| net.group(s.group))?;
+            group.occupancy.iter().find_map(|o| {
+                if o.path != l.path || o.actor == me || o.actor == of {
+                    return None;
+                }
+                let lo = if l.rev {
+                    l.start + l.length - o.zmax
+                } else {
+                    l.start + o.zmin
+                };
+                let n = actors.info(o.actor)?;
+                ((front - 1.0..front + COUPLED).contains(&lo) && n.passable).then_some((o.actor, n))
+            })
+        });
+        let Some((id, n)) = next else {
+            break;
+        };
+        of = id;
+        b = n;
+    }
+    (of, b)
+}
+
 fn begin(
     net: &Network,
     actors: &(impl Actors + ?Sized),
@@ -199,18 +239,22 @@ fn begin(
     if me.veh_type != Driver::Random || me.railroad || me.emergency || me.spurwechsel != 0 {
         return Err("");
     }
-    let b = actors.info(of).ok_or("")?;
-    if !b.passable {
+    let first = actors.info(of).ok_or("")?;
+    if !first.passable {
         return Err("");
     }
     let (mut legs, end) = way(net, me, 400.0);
-    let (Some(mine), Some(its)) = (at(&legs, me), at(&legs, b)) else {
+    let (Some(mine), Some(rear)) = (at(&legs, me), at(&legs, first)) else {
+        return Err(end);
+    };
+    let (of, b) = front_of_train(net, actors, &legs, me.id, of, first);
+    let Some(its) = at(&legs, b) else {
         return Err(end);
     };
     if legs.iter().find(|l| l.path == b.path).map(|l| l.rev) != Some(b.reverse) {
         return Err("it faces the other way");
     }
-    let gap = its + b.z_b - (mine + me.z_f);
+    let gap = rear + first.z_b - (mine + me.z_f);
     if !(MIN_GAP..=MAX_GAP).contains(&gap) {
         return Err(if gap < MIN_GAP {
             "too near to swing out"

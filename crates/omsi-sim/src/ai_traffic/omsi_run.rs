@@ -341,7 +341,6 @@ impl TrafficSim {
         let others = std::mem::take(&mut self.others);
         run.game.guests = others
             .iter()
-            .filter(|(id, _)| *id < 0xFFF0_0000)
             .map(
                 |&(id, (centre, heading_deg, half_length, half_width, speed))| {
                     let body = PlayerBody {
@@ -353,7 +352,15 @@ impl TrafficSim {
                         blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
                         light_horn: false,
                     };
-                    (id, body)
+                    let own = id >= 0xFFF0_0000;
+                    (
+                        if own {
+                            0x00F0_0000 | (id & 0x000F_FFFF)
+                        } else {
+                            id
+                        },
+                        body,
+                    )
                 },
             )
             .collect();
