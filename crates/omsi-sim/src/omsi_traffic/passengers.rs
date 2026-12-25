@@ -485,6 +485,15 @@ impl People {
         true
     }
 
+    /// "Reset Passengers..." after the clock is set (0x61ee44, 0x61c030): every stop gives
+    /// its waiting people back and is no longer active, so that a near one starts afresh.
+    pub fn reset_passengers(&mut self) {
+        for s in 0..self.stops.len() {
+            self.remove_passengers(s);
+            self.stops[s].active = false;
+        }
+    }
+
     /// §6.5 `RemovePassenger` (0x61bf30): everybody waiting at stop `s` (modes 1 and 6)
     /// is back in the pool, and the stop's places are free.
     pub(super) fn remove_passengers(&mut self, s: usize) {

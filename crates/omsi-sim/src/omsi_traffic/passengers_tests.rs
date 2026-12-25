@@ -647,3 +647,15 @@ fn to_the_exit_they_walk_the_path_points_of_the_bus_one_after_the_other() {
     assert!(up(&t).iter().any(waits));
     assert!(up(&t).iter().all(|p| p.pos.distance(door) < 2.5));
 }
+
+/// 0x61ee44, after the clock is set
+#[test]
+fn after_the_clock_is_set_every_stop_gives_its_people_back_and_starts_afresh() {
+    let mut t = waiting_for_c();
+    t.people.reset_passengers();
+    assert_eq!(t.count(ModeEx::WaitingForBus), 0);
+    assert!(t.people.stops.iter().all(|s| !s.active));
+    assert!(t.people.stops[0].taken.iter().all(|x| !x));
+    t.run(0.1);
+    assert!(t.people.stops[0].active);
+}

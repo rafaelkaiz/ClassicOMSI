@@ -2104,7 +2104,8 @@ for a start day **is never given another for that day**, whatever became of the 
 
 **After the clock is set** (0x70d160, called right after `SetTime` at 0x6449e8, 0x676ad2,
 0x6e3ad5, 0x70dfdd and 0x7576af; it logs "Reset Passengers...", "Initialize Scheduled AI..."
-and "Refresh All Vehicle Indices..."): every human is reset (0x61ee44), then for every vehicle
+and "Refresh All Vehicle Indices..."): every stop of `TStationMan` gives its waiting people
+back (`RemovePassenger`, §6.5) and is no longer active (0x61ee44, 0x61c030), then for every vehicle
 of the main list that is not deleted, has `veh_type` 1 and a `PAI` (callback 0x70d0f4):
 `AI_Scheduled_Initialize(time)` (§5.3) puts it where its tour is at the new time, and it is
 deleted (0x703c8c) if its `AI_Scheduled_Info_Valid` is then false. With the map's flag
