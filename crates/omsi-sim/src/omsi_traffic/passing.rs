@@ -17,10 +17,10 @@ pub static AI_PASS: AtomicBool = AtomicBool::new(false);
 static LOGGED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Room the passing car needs before the standing vehicle to swing out (m).
-const MIN_GAP: f32 = 6.0;
+const MIN_GAP: f32 = 10.0;
 const MAX_GAP: f32 = 40.0;
 /// A car that may pass the standing vehicle ahead stops this much sooner behind it (m).
-pub const SWING_ROOM: f32 = 7.0;
+pub const SWING_ROOM: f32 = 10.0;
 /// Way left after the standing vehicle to come back (m).
 const RETURN_ROOM: f32 = 20.0;
 /// How far behind the car the other lane has to be empty (m).

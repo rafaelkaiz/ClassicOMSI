@@ -402,3 +402,41 @@ fn the_traffic_lives_round_the_map_camera_while_it_is_the_view() {
     g.step(&tick(0.1), Some(&body));
     assert!(g.traffic.near.is_near(0) && !g.traffic.near.is_near(4));
 }
+
+/// A vehicle the player placed across the lanes, its middle on none of them.
+#[test]
+fn a_vehicle_standing_off_the_lanes_is_still_in_the_way() {
+    let nearest = |placed: bool| {
+        let mut g = game(12);
+        for k in 0..3 {
+            g.apply(TileChange::Loaded(tile(k)));
+        }
+        g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+        let at = DVec3::new(4.3, 450.0, 0.3);
+        if placed {
+            g.guests = vec![(
+                0x00FE_0000,
+                PlayerBody {
+                    centre: at,
+                    heading_deg: 90.0,
+                    half_length: 6.0,
+                    half_width: 1.25,
+                    speed: 0.0,
+                    blinker: 0,
+                    light_horn: false,
+                },
+            )];
+        }
+        let mut nearest = f64::MAX;
+        for f in 0..3000 {
+            g.step(&tick(f as f64 * 0.05), None);
+            let on_lane = |v: &&Vehicle| v.lost.is_none() && v.info.pose.pos.x > 0.0;
+            for v in g.traffic.vehicles.iter().filter(on_lane) {
+                nearest = nearest.min((v.info.pose.pos.y - at.y).abs());
+            }
+        }
+        nearest
+    };
+    let (free, held) = (nearest(false), nearest(true));
+    assert!(free < 1.0 && held > 2.5, "{free} {held}");
+}

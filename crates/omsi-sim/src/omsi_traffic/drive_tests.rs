@@ -1334,10 +1334,13 @@ fn a_body_driving_against_its_path_lies_behind_its_point_on_the_far_side() {
     assert_eq!((all[0].freedist, all[0].kolltype), (45.5, 1));
 }
 
+static PASS_OPTION: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// One car against a standing body on the right lane of two; `oncoming`: a third body far
 /// ahead on the left lane. Returns whether the car got past, and its nearest to the body
 /// sideways while alongside it.
 fn pass_run(option: bool, passable: bool, oncoming: bool) -> (bool, f32) {
+    let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
     super::passing::AI_PASS.store(option, std::sync::atomic::Ordering::Relaxed);
     let (net, left, right) = two_lanes();
     let mut w = World::new(net);
@@ -1385,6 +1388,82 @@ fn with_the_option_a_car_goes_round_a_bus_standing_at_its_stop_and_comes_back() 
     assert!(!pass_run(false, true, false).0);
     assert!(!pass_run(true, false, false).0);
     assert!(!pass_run(true, true, true).0);
+}
+
+/// A car comes up behind a standing bus of one or two sections with its lights asking to
+/// be passed; somebody stands on the other lane for the first `taken` frames. Returns
+/// whether the car got past all of it and came back, its nearest sideways while alongside,
+/// and how near it came up behind while it waited.
+fn pass_train_run(sections: usize, taken: usize) -> (bool, f32, f32) {
+    let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
+    super::passing::AI_PASS.store(true, std::sync::atomic::Ordering::Relaxed);
+    let (net, left, right) = two_lanes();
+    let mut w = World::new(net);
+    let mut me = car(&w.net, 8, right, 100.0);
+    me.info.veloc = 8.0;
+    let mut bodies: Vec<Vehicle> = (0..sections)
+        .map(|k| {
+            let mut b = car(&w.net, 16 + 4 * k as u32, right, 135.0 + 12.5 * k as f32);
+            (b.info.x_l, b.info.x_r, b.info.z_b, b.info.z_f) = (-1.25, 1.25, -6.0, 6.0);
+            b.info.passable = true;
+            b
+        })
+        .collect();
+    let mut other = car(&w.net, 40, left, 220.0);
+    other.info.reverse = true;
+    let front = bodies.last().unwrap().info.path_pos.z;
+    let (mut nearest, mut waited) = (f32::MAX, f32::MAX);
+    for f in 0..2400 {
+        w.net.clear_occupancy();
+        w.net.add_occupancy(&mut me.info);
+        let mut infos = vec![me.info.clone()];
+        for b in &mut bodies {
+            w.net.add_occupancy(&mut b.info);
+            infos.push(b.info.clone());
+        }
+        if f < taken {
+            w.net.add_occupancy(&mut other.info);
+            infos.push(other.info.clone());
+        }
+        me.calculate_pai(&mut w.env(0.05), &infos);
+        me.calculate_path(&mut w.env(0.05));
+        w.now += 0.05;
+        w.frame += 1;
+        for b in &bodies {
+            let dz = me.info.path_pos.z - b.info.path_pos.z;
+            if dz + me.info.z_f > b.info.z_b && dz + me.info.z_b < b.info.z_f {
+                nearest = nearest.min((me.info.path_pos.x - b.info.path_pos.x).abs());
+            }
+        }
+        if f < taken {
+            let rear = bodies[0].info.path_pos.z + bodies[0].info.z_b;
+            waited = waited.min(rear - (me.info.path_pos.z + me.info.z_f));
+        }
+        if me.info.path_pos.z > front + 40.0 {
+            break;
+        }
+    }
+    super::passing::AI_PASS.store(false, std::sync::atomic::Ordering::Relaxed);
+    let past = me.info.path_pos.z > front + 40.0;
+    let back = (me.info.path_pos.x - 1.75).abs() < 0.5 && me.pass.is_none();
+    (past && back, nearest, waited)
+}
+
+/// ClassicOMSI's option (`passing`), not Omsi.exe's.
+#[test]
+fn with_the_option_a_car_goes_round_both_sections_of_an_articulated_bus() {
+    let (done, nearest, _) = pass_train_run(2, 0);
+    assert!(done, "{nearest}");
+    assert!(nearest > 2.3, "{nearest}");
+}
+
+/// ClassicOMSI's option (`passing`), not Omsi.exe's.
+#[test]
+fn with_the_option_a_car_waits_with_room_to_swing_out_and_passes_when_the_lane_is_free() {
+    let (done, nearest, waited) = pass_train_run(1, 600);
+    assert!(waited > 10.0, "{waited}");
+    assert!(done, "{nearest} {waited}");
+    assert!(nearest > 2.3, "{nearest}");
 }
 
 /// ClassicOMSI's overhead wire (`ai_traffic::omsi_wires`), not Omsi.exe's.

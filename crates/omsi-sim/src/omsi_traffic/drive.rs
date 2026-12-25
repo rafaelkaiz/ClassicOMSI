@@ -573,7 +573,7 @@ impl Vehicle {
             (None, Some(x)) => x,
             (None, None) => target_x(seg, &self.info) + self.soll.curve_x_offset,
         };
-        self.steering.approaching_busstop = self.approach_x.is_some();
+        self.steering.approaching_busstop = self.approach_x.is_some() || round.is_some();
         let nbd = self.info.normbrakedist;
         if self.tacho > 10.0
             && nbd > 0.0
