@@ -349,6 +349,23 @@ fn a_pedestrian_keeps_the_place_across_the_path_they_were_given() {
     assert!((t.people.persons[0].info.path_pos.x - 5.6).abs() < 0.02);
 }
 
+/// §3.7 (0x720708..0x72076c)
+#[test]
+fn a_pedestrian_keeps_the_place_across_the_path_onto_the_next_path() {
+    let mut t = town(2, &[foot(5.0, 0)], 2, 0);
+    t.dens.act_passenger = 0.0;
+    let (first, second) = (t.paths[0][0], t.paths[1][0]);
+    t.net.path_mut(second).unwrap().offset_x = -3.0;
+    t.walker(0, first, 299.5, false);
+    t.people.persons[0].info.path_pos.x = 5.3;
+    t.people.persons[0].soll_x = 5.3;
+    t.run(1.0);
+    let p = &t.people.persons[0];
+    assert_eq!(p.info.path, second);
+    assert!((p.info.path_pos.x + 2.7).abs() < 0.02, "{}", p.info.path_pos.x);
+    assert!((p.soll_x + 2.7).abs() < 1e-3, "{}", p.soll_x);
+}
+
 /// §6.4, §3.4
 #[test]
 fn a_pedestrian_stops_behind_a_slower_one_and_walks_through_one_coming_the_other_way() {

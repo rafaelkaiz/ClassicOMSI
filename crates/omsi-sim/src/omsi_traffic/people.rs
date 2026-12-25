@@ -763,6 +763,8 @@ fn check_path(
         let reverse = p.info.reverse != link.rev;
         p.info.path_pos.z = if reverse { next.length - over } else { over };
         p.info.reverse = reverse;
+        let across = p.info.path_pos.x - seg.offset_x;
+        p.info.path_pos.x = next.offset_x + if link.rev { -across } else { across };
         p.soll_x += next.offset_x - seg.offset_x;
         p.info.path = link.path;
     }
