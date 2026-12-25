@@ -198,6 +198,32 @@ impl TrafficDensities {
                     l.ai_dens[g] += self.paths[p].ai_dens[g];
                 }
             }
+            if log::log_enabled!(log::Level::Debug) && n > 0 && l.length > 300.0 {
+                let road = l
+                    .paths
+                    .first()
+                    .and_then(|p| net.path(*p))
+                    .is_some_and(|s| s.typ != TYP_FOOT);
+                if road && l.ai_dens[0] < 0.01 * l.length {
+                    let parts: Vec<String> = l
+                        .paths
+                        .iter()
+                        .filter_map(|p| Some((net.path(*p)?, self.paths.get(p)?)))
+                        .map(|(s, d)| {
+                            format!(
+                                "{}:{} len {:.0} dens {:.2} rule {:?}",
+                                s.parent_id, s.parent_path, s.length, d.ai_dens[0], s.rule.density
+                            )
+                        })
+                        .collect();
+                    log::debug!(
+                        "omsi thin line {line}: length {:.0} dens {:.2}: {}",
+                        l.length,
+                        l.ai_dens[0],
+                        parts.join("; ")
+                    );
+                }
+            }
         }
     }
 
