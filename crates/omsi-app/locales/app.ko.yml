@@ -3271,3 +3271,5 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3에는 DLSS 또는 FSR 3 업스케일링이 필요하고, NVIDIA DLSS 프레임 생성에는 DLSS 업스케일링이 필요합니다. 둘 다 DirectX 12와 제조사 런타임이 필요하며, 지원 카드와 배수는 그 런타임이 확인합니다"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR에는 DLSS 또는 FSR 업스케일링이 필요하고, NVIDIA DLSS 프레임 생성에는 DLSS 업스케일링이 필요합니다. 둘 다 DirectX 12와 제조사 런타임이 필요하며, 지원 카드와 배수는 그 런타임이 확인합니다"
 "odometer": "주행거리계"
+"Stop list under the map": "지도 아래 정류장 목록"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "노선을 운행하는 동안 내비게이터 지도 아래에 다음 정류장과 시간을 표시합니다. 끄면 다음 정류장만 표시됩니다."

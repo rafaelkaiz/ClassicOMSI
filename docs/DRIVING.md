@@ -449,7 +449,7 @@ A click on the navigator, or **Shift+M**, opens the **city map**: the whole map 
 street names, the route with its stops and times, the bus and the traffic. Drag to move, the
 wheel zooms, the buttons centre on the bus. `Esc` or a click outside closes it.
 
-The navigator's options (corner, size, widget, 2D, 3D buildings, arrows, AI vehicles) are in
+The navigator's options (corner, size, widget, stop list, arrows, AI vehicles) are in
 **Settings → General → Navigator** (see [Launcher and settings](LAUNCHER.md#general-settings)). A map can
 bring water, green land and rail for the navigator, see [Map packages](MAP_PACKAGE.md).
 

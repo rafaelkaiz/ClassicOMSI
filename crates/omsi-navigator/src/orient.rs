@@ -32,7 +32,7 @@ impl Navigator {
         s: f32,
         panel_left: Option<f32>,
     ) {
-        let pal = super::style::palette(self.light);
+        let pal = super::style::paper(!self.light);
         let r = 24.0 * s;
         let c = compass_centre(w, h, s, panel_left);
         let north = self.surface.as_ref().map_or(0.0, |sf| sf.north() as f64);

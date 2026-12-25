@@ -375,7 +375,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_NAV_LINES` | text | Offscreen: open the city map's lines panel on the line with this number (a route, then a departure time, after semicolons: 5;1 or 5;1;14:07, which opens its timetable). |
 | `OMSI_NAV_ORIENT` | default `map` | Offscreen: how the city map is turned: map (as it is drawn), north (real north up, where the package says it lies) or heading (the bus's heading up). |
 | `OMSI_NAV_CONTOURS` | flag | Offscreen: the city map in its terrain view (contour lines and their heights, when the map's package has them). |
-| `OMSI_NAV_2D` | flag | Navigator pictures with flat houses (the nav_3d setting off). |
 | `OMSI_NAV_PROBE` | text | x,y[,r]: the network lanes that start or end within r of that point. |
 | `OMSI_NO_MAP_CACHE` | flag | Read the map's navigator layers (houses, ground, paving) again instead of from the cache. |
 

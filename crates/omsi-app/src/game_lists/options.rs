@@ -649,12 +649,11 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
             .navigator
             .as_ref()
             .map_or(s.nav_surface, |n| n.show_surface),
-        "nav_3d" => app.menus.navigator.as_ref().map_or(s.nav_3d, |n| n.show_3d),
-        "nav_classic_2d" => app
+        "nav_stop_list" => app
             .menus
             .navigator
             .as_ref()
-            .map_or(s.nav_classic_2d, |n| n.classic_2d),
+            .map_or(s.nav_stop_list, |n| n.schedule),
         "nav_widget" => app
             .menus
             .navigator
@@ -855,19 +854,12 @@ fn toggle_set_gameplay(
             app.settings.nav_surface = on;
             Some(("nav_surface", bit))
         }
-        "nav_classic_2d" => {
+        "nav_stop_list" => {
             if let Some(n) = app.menus.navigator.as_mut() {
-                n.classic_2d = on;
+                n.schedule = on;
             }
-            app.settings.nav_classic_2d = on;
-            Some(("nav_classic_2d", bit))
-        }
-        "nav_3d" => {
-            if let Some(n) = app.menus.navigator.as_mut() {
-                n.show_3d = on;
-            }
-            app.settings.nav_3d = on;
-            Some(("nav_3d", bit))
+            app.settings.nav_stop_list = on;
+            Some(("nav_stop_list", bit))
         }
         "nav_widget" => {
             if let Some(n) = app.menus.navigator.as_mut() {

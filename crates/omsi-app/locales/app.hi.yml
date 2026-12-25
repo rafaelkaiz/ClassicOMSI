@@ -3505,3 +3505,5 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 के लिए DLSS या FSR 3 अपस्केलिंग ज़रूरी है; NVIDIA DLSS फ़्रेम जनरेशन के लिए DLSS अपस्केलिंग ज़रूरी है। दोनों के लिए DirectX 12 और निर्माता का रनटाइम ज़रूरी है, जो समर्थित कार्ड और गुणक जाँचता है"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR के लिए DLSS या FSR अपस्केलिंग ज़रूरी है; NVIDIA DLSS फ़्रेम जनरेशन के लिए DLSS अपस्केलिंग ज़रूरी है। दोनों के लिए DirectX 12 और निर्माता का रनटाइम ज़रूरी है, जो समर्थित कार्ड और गुणक जाँचता है"
 "odometer": "ओडोमीटर"
+"Stop list under the map": "मानचित्र के नीचे स्टॉप की सूची"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "लाइन चलाते समय नेविगेटर के मानचित्र के नीचे अगले स्टॉप और उनके समय दिखाता है। बंद होने पर केवल अगला स्टॉप दिखता है।"

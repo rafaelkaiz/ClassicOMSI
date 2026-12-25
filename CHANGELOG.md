@@ -5,12 +5,21 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.5 (1.0 beta 6)
 
+### Changes
+
+- **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
+
 ### Fixes
 
 - **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls
   missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
   mirrored ones. They are drawn as OMSI 2 draws them now.
+
+### Performance
+
+- **The navigator costs half as much to draw**: it built a dot for every car of the traffic within more than a
+  kilometre, though its map shows a few hundred metres; now only the cars inside its picture are drawn.
 
 ## 1.0.4 (1.0 beta 5)
 

@@ -1,7 +1,7 @@
 //! Destination and entry markers use the same projection as the map beneath them.
 use super::*;
 
-const ENTRY: Color = Color::rgba(239, 145, 35, 1.0);
+const ENTRY: Color = Color::rgba(240, 138, 28, 1.0);
 
 impl Navigator {
     pub(crate) fn draw_destination_markers(

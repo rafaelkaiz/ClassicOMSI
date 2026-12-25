@@ -46,8 +46,7 @@ const DOT: Color = Color::rgba(70, 140, 255, 1.0);
 /// The public transport's kinds: trolleybuses, buses, trams.
 const TROLLEY: Color = Color::rgba(46, 184, 92, 1.0);
 /// The public transport's drops and their line numbers.
-const TRANSIT: Color = Color::rgba(52, 168, 83, 1.0);
-const TRANSIT_TEXT: Color = Color::rgba(80, 200, 110, 1.0);
+const TRANSIT: Color = Color::rgba(44, 44, 44, 1.0);
 const BUS: Color = Color::rgba(226, 58, 52, 1.0);
 const TRAM: Color = Color::rgba(240, 190, 30, 1.0);
 
@@ -148,7 +147,7 @@ fn transit_drop(
             Weight::Bold,
             tag,
             Align::Center,
-            TRANSIT_TEXT,
+            pal.card_text,
         );
         return;
     }
@@ -476,10 +475,6 @@ pub struct Navigator {
     pub map_data: Option<std::sync::Arc<mapmesh::MapData>>,
     map_version: u64,
     layers_rx: Option<std::sync::mpsc::Receiver<mapmesh::MapData>>,
-    /// Houses standing in 3D (the `nav_3d` setting); flat roofs otherwise.
-    pub show_3d: bool,
-    /// Simpler top-down 2D map style, independent of the 3D buildings toggle.
-    pub classic_2d: bool,
     /// The navigator is a widget: dragged anywhere and resized by its corner (`nav_widget`).
     pub widget: bool,
     /// Its size against the usual one (`nav_size`, 0.6 - 2).
@@ -618,7 +613,7 @@ impl Navigator {
             draw_every: 1,
             frames_since_drawn: u32::MAX,
             enabled,
-            schedule: false,
+            schedule: true,
             dock: None,
             dock_slot: None,
             frame_panel: None,
@@ -686,8 +681,6 @@ impl Navigator {
             map_data: None,
             map_version: 0,
             layers_rx: None,
-            show_3d: true,
-            classic_2d: false,
             widget: true,
             size: 1.0,
             resizing: None,
@@ -979,6 +972,7 @@ impl Navigator {
         self.time += f.dt;
         self.date = f.date;
         self.day_clock = (f.time, f.weekday);
+        self.light = (6.5 * 3600.0..20.0 * 3600.0).contains(&f.time);
         if let Some(rx) = self.building.as_ref() {
             match rx.try_recv() {
                 Ok((net, pos, streets, surface, hints)) => {
@@ -1171,7 +1165,7 @@ impl Navigator {
             .min((sh * 0.7).max(300.0) * self.size.clamp(1.0, 2.0))
             .min(sw * 0.92)
             .round();
-        let map_h = (pw * 0.8).round();
+        let map_h = (pw * 0.95).round();
         let look = panel::PanelLook::hud(self, pw);
         let s = look.scale;
         // (a plugin's board takes the stop list's place, as tall as its panel came to and
