@@ -779,7 +779,7 @@ impl TrafficSim {
                         v.tacho,
                         v.freedist
                     );
-                    honks.push((c.id, v.info.radius > 4.0));
+                    honks.push((c.id, v.info.z_f - v.info.z_b > 7.0));
                 }
                 let off = run
                     .game
