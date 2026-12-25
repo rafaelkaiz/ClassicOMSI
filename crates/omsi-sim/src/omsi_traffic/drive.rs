@@ -137,6 +137,14 @@ pub struct Vehicle {
     pub approach_x: Option<f32>,
     /// ClassicOMSI's own: the pass of a standing vehicle under way (`passing`).
     pub pass: Option<super::passing::Pass>,
+    /// Since when it stands behind a body (`passing`).
+    pub behind_since: Option<f64>,
+    /// It asked for a lane change to get round a standing body (`passing`).
+    pub round_change: bool,
+    /// The side it last asked for in vain.
+    pub round_tried: i8,
+    /// The clock when that lane change was made.
+    pub changed_round: f64,
     passing: bool,
     /// Which vehicle of the AI list it is (§2.4).
     pub model: usize,
@@ -346,6 +354,10 @@ impl Vehicle {
             track: None,
             approach_x: None,
             pass: None,
+            behind_since: None,
+            round_change: false,
+            round_tried: 0,
+            changed_round: f64::MIN,
             passing: false,
             model: 0,
             pose: BodyPose {
@@ -393,6 +405,11 @@ impl Vehicle {
             return false;
         };
         self.allow_horn = false;
+        if !super::passing::held(self.held_by) || self.info.veloc.abs() > 0.3 {
+            self.behind_since = None;
+        } else if self.behind_since.is_none() {
+            self.behind_since = Some(env.now);
+        }
         let pass = super::passing::update(
             env.net,
             actors,
@@ -400,6 +417,7 @@ impl Vehicle {
             self.pass.take(),
             self.held_by,
             env.now,
+            self.behind_since.map_or(0.0, |t| env.now - t),
         );
         if pass.is_some() != self.passing {
             log::debug!(
@@ -412,6 +430,39 @@ impl Vehicle {
         }
         self.passing = pass.is_some();
         self.pass = pass;
+        if self.round_change && self.info.spurwechsel == 0 {
+            self.round_change = false;
+            self.changed_round = env.now;
+            log::debug!("omsi pass: {} changed lane", self.info.id.0);
+        } else if self.round_change
+            && (self.held_by.0 != "body ahead" || env.now - self.info.spurwechsel_time > 12.0)
+        {
+            self.round_tried = self.info.spurwechsel;
+            log::debug!("omsi pass: {} gives the lane change up", self.info.id.0);
+            self.info.spurwechsel = 0;
+            self.round_change = false;
+        }
+        if self.pass.is_none() && env.now - self.changed_round > 20.0 {
+            let waited = self.behind_since.map_or(0.0, |t| env.now - t);
+            if let Some(side) = super::passing::change_round(
+                env.net,
+                actors,
+                &self.info,
+                self.held_by,
+                waited,
+                self.round_tried,
+            ) {
+                self.info.spurwechsel = side;
+                self.info.spurwechsel_time = env.now;
+                self.round_change = true;
+                log::debug!(
+                    "omsi pass: {} asks for the lane to the {} round {}",
+                    self.info.id.0,
+                    if side < 0 { "left" } else { "right" },
+                    self.held_by.1
+                );
+            }
+        }
         let info = &mut self.info;
         info.rel_pos_error = if info.railroad {
             0
@@ -492,7 +543,10 @@ impl Vehicle {
         self.freedist = out.freedist;
         self.kolltype = out.kolltype;
         self.held_by = out.held_by;
-        if self.pass.is_none() && super::passing::waits_to_pass(actors, &self.info, self.held_by) {
+        if self.pass.is_none()
+            && env.now - self.changed_round > 20.0
+            && super::passing::waits_to_pass(env.net, actors, &self.info, self.held_by)
+        {
             self.freedist = (self.freedist - super::passing::SWING_ROOM).max(0.0);
         }
         self.look_v = state.v;
@@ -577,7 +631,8 @@ impl Vehicle {
             (None, Some(x)) => x,
             (None, None) => target_x(seg, &self.info) + self.soll.curve_x_offset,
         };
-        self.steering.approaching_busstop = self.approach_x.is_some() || round.is_some();
+        self.steering.approaching_busstop =
+            self.approach_x.is_some() || round.is_some() || env.now - self.changed_round < 20.0;
         let nbd = self.info.normbrakedist;
         if self.tacho > 10.0
             && nbd > 0.0
@@ -644,6 +699,7 @@ impl Vehicle {
     }
 
     pub(super) fn lose(&mut self, net: &mut Network, why: Lost) {
+        self.info.stands = true;
         net.release(self.info.id);
         self.lost = Some(why);
         self.losses.0 += 1;

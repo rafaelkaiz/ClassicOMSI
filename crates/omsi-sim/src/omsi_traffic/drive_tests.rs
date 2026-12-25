@@ -1336,13 +1336,22 @@ fn a_body_driving_against_its_path_lies_behind_its_point_on_the_far_side() {
 
 static PASS_OPTION: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// The lanes of a street with one lane each way are no neighbours to change to.
+fn each_way(net: &mut Network, ids: &[Vec<PathId>]) {
+    for id in ids.iter().flatten() {
+        let p = net.path_mut(*id).unwrap();
+        (p.next_l, p.next_r) = (None, None);
+    }
+}
+
 /// One car against a standing body on the right lane of two; `oncoming`: a third body far
 /// ahead on the left lane. Returns whether the car got past, and its nearest to the body
 /// sideways while alongside it.
 fn pass_run(option: bool, passable: bool, oncoming: bool) -> (bool, f32) {
     let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
     super::passing::AI_PASS.store(option, std::sync::atomic::Ordering::Relaxed);
-    let (net, left, right) = two_lanes();
+    let (mut net, left, right) = two_lanes();
+    each_way(&mut net, &[vec![left, right]]);
     let mut w = World::new(net);
     let mut me = car(&w.net, 8, right, 100.0);
     me.info.veloc = 8.0;
@@ -1351,6 +1360,8 @@ fn pass_run(option: bool, passable: bool, oncoming: bool) -> (bool, f32) {
     bus.info.passable = passable;
     let mut other = car(&w.net, 24, left, 220.0);
     other.info.reverse = true;
+    other.info.veloc = 12.0;
+    other.info.pose.heading = std::f64::consts::PI;
     let mut nearest = f32::MAX;
     for _ in 0..1200 {
         w.net.clear_occupancy();
@@ -1397,7 +1408,8 @@ fn with_the_option_a_car_goes_round_a_bus_standing_at_its_stop_and_comes_back() 
 fn pass_train_run(sections: usize, taken: usize) -> (bool, f32, f32) {
     let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
     super::passing::AI_PASS.store(true, std::sync::atomic::Ordering::Relaxed);
-    let (net, left, right) = two_lanes();
+    let (mut net, left, right) = two_lanes();
+    each_way(&mut net, &[vec![left, right]]);
     let mut w = World::new(net);
     let mut me = car(&w.net, 8, right, 100.0);
     me.info.veloc = 8.0;
@@ -1411,6 +1423,8 @@ fn pass_train_run(sections: usize, taken: usize) -> (bool, f32, f32) {
         .collect();
     let mut other = car(&w.net, 40, left, 220.0);
     other.info.reverse = true;
+    other.info.veloc = 12.0;
+    other.info.pose.heading = std::f64::consts::PI;
     let front = bodies.last().unwrap().info.path_pos.z;
     let (mut nearest, mut waited) = (f32::MAX, f32::MAX);
     for f in 0..2400 {
@@ -1464,6 +1478,90 @@ fn with_the_option_a_car_waits_with_room_to_swing_out_and_passes_when_the_lane_i
     assert!(waited > 10.0, "{waited}");
     assert!(done, "{nearest} {waited}");
     assert!(nearest > 2.3, "{nearest}");
+}
+
+/// A car comes up behind a user's vehicle standing with no signal, 19 m before the end of
+/// its path; `light`: the next path has a traffic light. Returns the clock when the car went
+/// out, if it did, and how long it had stood by then.
+fn pass_user_run(light: bool) -> Option<(f64, f64)> {
+    let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
+    super::passing::AI_PASS.store(true, std::sync::atomic::Ordering::Relaxed);
+    let (mut net, ids) = road(&[(160.0, 0.0), (300.0, 0.0)], &[-1.75, 1.75]);
+    each_way(&mut net, &ids);
+    let mut w = World::new(net);
+    if light {
+        w.net.path_mut(ids[1][1]).unwrap().light = Some(super::path::LightLink {
+            index: 0,
+            approach_dist: None,
+        });
+    }
+    let mut me = car(&w.net, 8, ids[0][1], 80.0);
+    me.info.veloc = 8.0;
+    let mut bus = car(&w.net, 16, ids[0][1], 135.0);
+    (bus.info.x_l, bus.info.x_r, bus.info.z_b, bus.info.z_f) = (-1.25, 1.25, -6.0, 6.0);
+    bus.info.stands = true;
+    let (mut out, mut stood) = (None, None);
+    for _ in 0..1200 {
+        w.net.clear_occupancy();
+        w.net.add_occupancy(&mut me.info);
+        w.net.add_occupancy(&mut bus.info);
+        let infos = vec![me.info.clone(), bus.info.clone()];
+        me.calculate_pai(&mut w.env(0.05), &infos);
+        me.calculate_path(&mut w.env(0.05));
+        w.now += 0.05;
+        w.frame += 1;
+        if me.info.veloc.abs() < 0.05 && stood.is_none() {
+            stood = Some(w.now);
+        }
+        if me.pass.is_some() {
+            out = Some((w.now, w.now - stood.unwrap_or(w.now)));
+            break;
+        }
+    }
+    super::passing::AI_PASS.store(false, std::sync::atomic::Ordering::Relaxed);
+    out
+}
+
+/// ClassicOMSI's option (`passing`), not Omsi.exe's.
+#[test]
+fn with_the_option_a_car_goes_round_a_users_standing_vehicle_after_a_wait_but_not_at_a_light() {
+    let (_, stood) = pass_user_run(false).expect("it goes out");
+    assert!((3.0..5.0).contains(&stood), "{stood}");
+    assert_eq!(pass_user_run(true), None);
+}
+
+/// ClassicOMSI's option (`passing`), not Omsi.exe's.
+#[test]
+fn with_the_option_a_car_changes_lane_round_a_standing_bus_where_the_road_has_two_lanes_its_way() {
+    let _one = PASS_OPTION.lock().unwrap_or_else(|e| e.into_inner());
+    super::passing::AI_PASS.store(true, std::sync::atomic::Ordering::Relaxed);
+    let (net, left, right) = two_lanes();
+    let mut w = World::new(net);
+    let mut me = car(&w.net, 8, right, 100.0);
+    me.info.veloc = 8.0;
+    let mut bus = car(&w.net, 16, right, 135.0);
+    (bus.info.x_l, bus.info.x_r, bus.info.z_b, bus.info.z_f) = (-1.25, 1.25, -6.0, 6.0);
+    bus.info.passable = true;
+    for _ in 0..1600 {
+        w.net.clear_occupancy();
+        w.net.add_occupancy(&mut me.info);
+        w.net.add_occupancy(&mut bus.info);
+        let infos = vec![me.info.clone(), bus.info.clone()];
+        me.calculate_pai(&mut w.env(0.05), &infos);
+        me.calculate_path(&mut w.env(0.05));
+        w.now += 0.05;
+        w.frame += 1;
+        if me.info.path_pos.z > 175.0 {
+            break;
+        }
+    }
+    super::passing::AI_PASS.store(false, std::sync::atomic::Ordering::Relaxed);
+    assert_eq!(me.info.path, left);
+    assert!(
+        me.pass.is_none() && me.info.path_pos.z > 175.0,
+        "{}",
+        me.info.path_pos.z
+    );
 }
 
 /// ClassicOMSI's overhead wire (`ai_traffic::omsi_wires`), not Omsi.exe's.

@@ -100,6 +100,9 @@ pub struct PathInfo {
     pub ai_veh_type: u8,
     /// ClassicOMSI's own (`passing`): it stands where a car may go round it.
     pub passable: bool,
+    /// ClassicOMSI's own (`passing`): a user's vehicle standing with no signal; a car goes
+    /// round it after waiting behind it.
+    pub stands: bool,
 }
 
 impl PathInfo {
@@ -146,6 +149,7 @@ impl PathInfo {
             vehtype: 0,
             ai_veh_type: 0,
             passable: false,
+            stands: false,
         }
     }
 

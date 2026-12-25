@@ -608,6 +608,7 @@ pub fn set_new_path(
     v.info.path_pos.z = place.z;
     v.info.reverse = place.reverse;
     v.info.veloc = 0.0;
+    v.info.stands = false;
     let why = v.lost.take();
     v.place(net);
     let blocked = too_near(bodies, v.info.id, v.info.pose.pos, v.info.radius);

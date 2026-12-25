@@ -626,7 +626,10 @@ impl Game {
             Some(&mut b.veh)
         });
         match v {
-            Some(v) if crashed => v.crashed = true,
+            Some(v) if crashed => {
+                v.crashed = true;
+                v.info.stands = true;
+            }
             Some(v) => v.reset_crash(&mut self.net),
             None => {}
         }
@@ -696,6 +699,7 @@ impl Game {
             if let Some(info) = self.player.as_mut() {
                 let kerb = if self.net.lht { 1 } else { 2 };
                 info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
+                info.stands = p.speed.abs() < 0.1 && !info.passable;
             }
             if let Some(info) = self.player.clone() {
                 main.push(MainBody {
@@ -746,6 +750,7 @@ impl Game {
             info.id = ActorId(GUEST_FIRST_ID + n);
             let kerb = if self.net.lht { 1 } else { 2 };
             info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
+            info.stands = p.speed.abs() < 0.1 && !info.passable;
             self.guests_on.push(info.id);
             let mut env = Env {
                 net: &mut self.net,
