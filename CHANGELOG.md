@@ -3,6 +3,15 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.5 (1.0 beta 6)
+
+### Fixes
+
+- **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls
+  missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
+  Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
+  mirrored ones. They are drawn as OMSI 2 draws them now.
+
 ## 1.0.4 (1.0 beta 5)
 
 The fifth beta of ClassicOMSI 1.0: drops run over the windows, the water has waves, the traffic options are sliders
