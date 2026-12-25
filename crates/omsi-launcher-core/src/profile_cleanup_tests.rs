@@ -40,10 +40,17 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
     );
     let names: Vec<&str> = graphics_presets().iter().map(|(n, _)| *n).collect();
     assert_eq!(names, ["Low", "Medium", "High", "Extra", "Max", "Ultra"]);
-    // Medium is what the game starts with
+    // Medium is the graphics the game starts with; the traffic it starts with is Ultra's
     let defaults = settings_from_text(None);
     let medium = &graphics_presets()[1].1;
+    let ultra = &graphics_presets()[5].1;
+    for k in TRAFFIC_PRESET_KEYS {
+        assert_eq!(defaults[k], ultra[k], "{k}");
+    }
     for (k, x) in medium.as_object().unwrap() {
+        if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) {
+            continue;
+        }
         assert_eq!(
             defaults[k.as_str()].to_string().trim_matches('"'),
             x.to_string().trim_matches('"'),

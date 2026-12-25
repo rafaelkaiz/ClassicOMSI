@@ -27,8 +27,8 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
   and horn patience settings (gone from the launcher too), emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
 - **The quality presets set the traffic too**: Low to Ultra now also set the amount of traffic, the maximum of cars, the
-  parked cars and the people at once, so a weaker computer gets less AI traffic and a stronger one more. Medium and High
-  are OMSI 2's own amounts; moving a traffic slider afterwards shows the preset as Custom. Saved graphics profiles do
+  parked cars and the people at once, so a weaker computer gets less AI traffic. Max and Ultra
+  are OMSI 2's own amounts, and each preset below has less; moving a traffic slider afterwards shows the preset as Custom. Saved graphics profiles do
   not touch the traffic.
 - **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
 
