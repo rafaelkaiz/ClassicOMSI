@@ -176,6 +176,9 @@ impl TrafficSim {
     /// every train's timetable route. A train throws the points ahead of it to the
     /// `[switchdir]` of the path its route takes (see `World::set_switches`).
     pub fn switch_requests(&self) -> Vec<(i64, u16)> {
+        if let Some(run) = self.omsi.as_ref() {
+            return run.thrown.clone();
+        }
         let mut out = Vec::new();
         for c in &self.cars {
             let st = &c.state;
@@ -256,12 +259,26 @@ impl TrafficSim {
     /// State of light `li` of controller `c` now and the seconds it keeps showing it (the
     /// pedestrians only start across on a green that lasts).
     pub fn light_state(&self, c: usize, li: usize) -> Option<(i32, f32)> {
+        if let Some(run) = &self.omsi {
+            return Some((run.light_vars(c, li).0 as i32, 0.0));
+        }
         let ctl = self.lights.get(c)?;
         Some((ctl.state(li), ctl.remaining(li)))
     }
 
+    /// Seconds until light `li` of controller `c` changes; none when it is not known.
+    pub fn light_time_to_change(&self, c: usize, li: usize) -> Option<f32> {
+        if self.omsi.is_some() {
+            return None;
+        }
+        self.lights.get(c)?.time_to_change(li)
+    }
+
     /// Seconds until light `li` of controller `c` lets traffic go (0 while it does).
     pub fn light_until_go(&self, c: usize, li: usize) -> Option<f32> {
+        if self.omsi.is_some() {
+            return None;
+        }
         self.lights.get(c)?.time_until_go(li)
     }
 

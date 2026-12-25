@@ -115,10 +115,41 @@ pub struct OmsiRun {
     on_crossing: HashMap<u64, bool>,
     /// The cars a crash took off their path.
     crashed: hashbrown::HashSet<u64>,
+    /// Each switch's position as last seen and the seconds its blades are still asked for.
+    points: Vec<(f32, f32)>,
+    /// The switches the traffic threw: (map object, `[path]` number) of the path each lies at.
+    pub thrown: Vec<(i64, u16)>,
     lived: f64,
 }
 
 impl OmsiRun {
+    /// The switches whose position changed (§8.2), asked of the drawn blades for 2 s.
+    fn note_points(&mut self, dt: f32) {
+        let net = &self.game.net;
+        let switches = &net.rail.switches;
+        if self.points.len() != switches.len() {
+            self.points = switches.iter().map(|s| (s.pos, 0.0)).collect();
+        }
+        self.thrown.clear();
+        for (seen, switch) in self.points.iter_mut().zip(switches) {
+            if seen.0 != switch.pos {
+                *seen = (switch.pos, 2.0);
+            }
+            if seen.1 <= 0.0 {
+                continue;
+            }
+            seen.1 -= dt;
+            let lies = net.group(switch.group).and_then(|g| {
+                g.paths.iter().filter_map(|p| net.path(*p)).find(|s| {
+                    (s.switchdir as f32 - switch.pos).abs() < crate::omsi_traffic::SWITCH_TOLERANCE
+                })
+            });
+            if let Some(s) = lies {
+                self.thrown.push((s.parent_id, s.parent_path as u16));
+            }
+        }
+    }
+
     pub fn new(game: Game, inbox: Arc<Inbox<TileChange>>) -> OmsiRun {
         OmsiRun {
             game,
@@ -143,6 +174,8 @@ impl OmsiRun {
             crossed: 0,
             on_crossing: HashMap::new(),
             crashed: hashbrown::HashSet::new(),
+            points: Vec::new(),
+            thrown: Vec::new(),
             lived: 0.0,
         }
     }
@@ -379,6 +412,7 @@ impl TrafficSim {
             )
             .collect();
         let changes = run.game.step(&tick, body.as_ref());
+        run.note_points(dt);
         for id in run.take(changes) {
             if self.take_off_id(id, Removal::Finished).is_some() {
                 self.retired.push(id);
@@ -794,6 +828,19 @@ impl TrafficSim {
             }
             run.lived += dt as f64;
             if let Some(v) = run.game.vehicle(ActorId(c.id as u32)) {
+                let net = &run.game.net;
+                let key = net.path(v.info.path).and_then(|s| {
+                    let tile = net.tiles.get(v.info.path.tile as usize)?;
+                    Some(crate::traffic::LaneKey {
+                        tile: tile.coord,
+                        id: s.parent_id,
+                        path: s.parent_path as u16,
+                    })
+                });
+                if let Some(lane) = key.and_then(|k| self.net.find(k, None)) {
+                    c.state.lane = lane;
+                    c.state.s = 0.0;
+                }
                 let off = run
                     .game
                     .net

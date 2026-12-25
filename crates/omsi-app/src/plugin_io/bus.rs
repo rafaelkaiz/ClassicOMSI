@@ -361,11 +361,7 @@ pub(crate) fn light_ahead(app: &App, reach: f64) -> Option<op::Light> {
         Aspect::Yellow => "yellow",
         Aspect::Dark => "dark",
     };
-    let change_in = t
-        .lights
-        .get(c)
-        .and_then(|ctl| ctl.time_to_change(li))
-        .unwrap_or(f32::INFINITY);
+    let change_in = t.light_time_to_change(c, li).unwrap_or(f32::INFINITY);
     Some(op::Light {
         aspect,
         change_in: if change_in.is_finite() {
