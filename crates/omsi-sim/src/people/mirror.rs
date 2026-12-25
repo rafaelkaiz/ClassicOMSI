@@ -511,11 +511,8 @@ impl PeopleSim {
         for f in figures.iter().filter(|f| now.contains(&f.id)) {
             let mut pos = f.pos;
             if f.aboard.is_none() && !f.sitting {
-                if let Some(z) = world.walk_height_near(pos.x, pos.y, pos.z) {
-                    if (z - pos.z).abs() < 3.0 {
-                        pos.z = z;
-                    }
-                }
+                let floor = world.walk_height_near(pos.x, pos.y, pos.z);
+                pos.z = figure_height(pos.z, floor, f.on_path);
             }
             if self.omsi_shown.insert(f.id) {
                 if self.people.iter().any(|p| p.id == f.id) {
@@ -570,5 +567,17 @@ impl PeopleSim {
             };
             self.mirror_set(f.id, &pose);
         }
+    }
+}
+
+/// Omsi.exe keeps a pedestrian on the surface of their path's spline or object
+/// (docs/OMSI_TRAFFIC.md §6.9, 0x62ac55): the floor found under somebody on a path counts
+/// below them within a step only, so stairs and bridges nobody can stand on still carry
+/// them; a floor up to 1 m over the path (a platform laid on it) is stood on.
+pub(crate) fn figure_height(at: f64, floor: Option<f64>, on_path: bool) -> f64 {
+    let (below, above) = if on_path { (0.3, 1.0) } else { (3.0, 3.0) };
+    match floor {
+        Some(z) if z - at > -below && z - at < above => z,
+        _ => at,
     }
 }

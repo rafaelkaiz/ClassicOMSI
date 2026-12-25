@@ -24,6 +24,8 @@ pub struct OmsiFigure {
     /// m/s.
     pub speed: f32,
     pub sitting: bool,
+    /// Walking a footpath of the network, at the height of the path's own spline or object.
+    pub on_path: bool,
     /// The height of the seat they sit on in a bus (0: none, or a seat at a stop).
     pub seat_h: f32,
     pub aboard: Option<(u64, glam::Vec3, f64, Option<usize>)>,
@@ -406,6 +408,11 @@ impl TrafficSim {
                     0.0
                 },
                 sitting: p.state == 2,
+                on_path: p.has_path
+                    && matches!(
+                        p.mode,
+                        crate::omsi_traffic::Mode::WalkStreet | crate::omsi_traffic::Mode::Stand
+                    ),
                 seat_h: match (aboard, p.seat_bus) {
                     (Some((bus, ..)), Some(seat)) if p.state == 2 => run
                         .cabins
