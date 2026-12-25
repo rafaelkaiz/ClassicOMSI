@@ -484,6 +484,7 @@ impl Vehicle {
             copy.path_pos.x = x;
             copy.rel_pos_error = 0;
             copy.blinker = 0;
+            copy.rounding = true;
         }
         let req = LookRequest {
             max_dist: self.params.max_dist(info.emergency),
@@ -657,7 +658,15 @@ impl Vehicle {
         } else if !self.stop {
             self.waittime = 0.0;
         }
-        let (soll_x, held) = held_back(&self.info, self.soll.x, last_soll_x);
+        let lined = env
+            .net
+            .group(seg.group)
+            .is_some_and(|g| g.kind == super::path::GroupKind::Spline);
+        let (soll_x, held) = if round.is_some() && !lined {
+            (self.soll.x, false)
+        } else {
+            held_back(&self.info, self.soll.x, last_soll_x)
+        };
         self.soll.x = soll_x;
         if held {
             q = q.max(if self.info.veloc.abs() < 2.0 {

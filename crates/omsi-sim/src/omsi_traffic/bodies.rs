@@ -104,6 +104,7 @@ pub fn bodies_on_path(
         }
         let (mut bmin, mut bmax) = (occ.xmin, occ.xmax);
         if same_way
+            && !me.rounding
             && (b.veloc - me.veloc).abs() < WIDEN_SPEED
             && (b.spurwechsel != 0 || b.rel_pos_error != 0 || b.veh_type == Driver::Player)
         {
@@ -402,7 +403,7 @@ pub fn user_vehicle(
     let rel = v_o - me.veloc;
     for pass in 0..2 {
         let (mut xl, mut xr) = (u.x_l, u.x_r);
-        if pass == 1 {
+        if pass == 1 && !me.rounding {
             (xl, xr) = widened(xl, xr, u.blinker, false);
         }
         // (rear left, rear right, front left, front right in the looking vehicle's frame)

@@ -43,6 +43,13 @@ const PASS_SPEED: f32 = 8.0;
 const SPARE: f32 = 2.5;
 /// The other lane lies this far to the side (m).
 const LANE_STEP: std::ops::RangeInclusive<f32> = 2.5..=6.5;
+/// Somebody on the other lane who faces the car comes at least this fast (m/s), even one
+/// who stands: it may set off.
+const ONCOMING: f32 = 10.0;
+/// How far beyond the way the other lane is searched for somebody coming (m).
+const SIGHT: f32 = 250.0;
+/// The room kept to the side of a body while passing it (m).
+const CLEAR: f32 = 0.5;
 const MARGIN: f32 = 0.3;
 /// The car's rear this far past the vehicle's front ends the pass (m).
 const PAST: f32 = 2.0;
@@ -142,7 +149,13 @@ pub fn update(
         return None;
     }
     match pass {
-        Some(p) => goes_on(net, actors, me, &p, now).then_some(p),
+        Some(p) => match goes_on(net, actors, me, &p, now) {
+            Ok(()) => Some(p),
+            Err(why) => {
+                log::debug!("omsi pass: {} ends: {why}", me.id.0);
+                None
+            }
+        },
         None if held(ahead) => match begin(net, actors, me, ActorId(ahead.1), now, waited) {
             Ok(p) => {
                 log::info!(
@@ -218,9 +231,9 @@ pub fn waits_to_pass(
         && me.veh_type == Driver::Random
         && !me.railroad
         && !me.emergency
-        && actors
-            .info(ActorId(ahead.1))
-            .is_some_and(|b| may_be_passed(net, b))
+        && actors.info(ActorId(ahead.1)).is_some_and(|b| {
+            (b.pose.heading - me.pose.heading).cos() > 0.5 && may_be_passed(net, b)
+        })
 }
 
 fn goes_on(
@@ -229,28 +242,29 @@ fn goes_on(
     me: &PathInfo,
     p: &Pass,
     now: f64,
-) -> bool {
-    let Some(b) = actors.info(p.of) else {
-        return false;
-    };
-    let (Some(mine), Some((its, _))) = (p.at(me), place(net, &p.legs, b)) else {
-        return false;
-    };
+) -> Result<(), &'static str> {
+    let b = actors.info(p.of).ok_or("the body is gone")?;
+    let mine = p.at(me).ok_or("the car left the way")?;
+    let (its, _) = place(net, &p.legs, b).ok_or("the body left the way")?;
     if now - p.since > LONGEST {
-        return false;
+        return Err("it took too long");
     }
     let behind = mine + me.z_f < its + b.z_b;
     if behind && b.veloc.abs() > 1.0 {
-        return false;
+        return Err("the body drives on");
     }
-    mine + me.z_b - (its + b.z_f) < PAST
+    if mine + me.z_b - (its + b.z_f) < PAST {
+        Ok(())
+    } else {
+        Err("past it")
+    }
 }
 
-/// How far to the right of `a` the path `b` runs beside it (m), where the two run side by
-/// side all along `a`: paths of an object, each with a line of its own.
+/// How far to the right of `a` the path `b` runs beside it (m): paths of an object, each
+/// with a line of its own. `b` runs beside the middle of `a`, parallel to it, and where it
+/// also reaches the ends of `a` it keeps its distance.
 fn apart(a: &PathSegment, b: &PathSegment) -> Option<f32> {
-    let mut steps = [0.0f32; 3];
-    for (k, part) in [0.1, 0.5, 0.9].into_iter().enumerate() {
+    let at = |part: f32| {
         let z = a.length * part;
         let p = a.centre(z);
         let zb = b.project_free(p.truncate());
@@ -258,15 +272,19 @@ fn apart(a: &PathSegment, b: &PathSegment) -> Option<f32> {
             return None;
         }
         let h = a.heading(z);
-        let right = DVec2::new(h.cos(), -h.sin());
         let to = (b.centre(zb) - p).truncate();
-        if to.dot(DVec2::new(h.sin(), h.cos())).abs() > 0.5 {
+        if to.dot(DVec2::new(h.sin(), h.cos())).abs() > 0.5 || (b.heading(zb) - h).sin().abs() > 0.2
+        {
             return None;
         }
-        steps[k] = to.dot(right) as f32;
-    }
-    let mean = (steps[0] + steps[1] + steps[2]) / 3.0;
-    steps.iter().all(|s| (s - mean).abs() < 0.4).then_some(mean)
+        Some(to.dot(DVec2::new(h.cos(), -h.sin())) as f32)
+    };
+    let mid = at(0.5)?;
+    [0.1, 0.9]
+        .into_iter()
+        .filter_map(at)
+        .all(|s| (s - mid).abs() < 0.6)
+        .then_some(mid)
 }
 
 /// The paths ahead of `me` that have a lane beside them, up to `far` metres ahead of it.
@@ -436,6 +454,38 @@ fn pass_time(dist: f32, v: f32) -> f32 {
     drive + if v < 0.5 { 1.0 } else { 0.0 }
 }
 
+/// How much further out than the middle of the lane beside the car must drive to clear
+/// `body` by `room` (m): the body may stand askew or off the middle of its lane.
+fn reach(net: &Network, legs: &[Leg], body: &PathInfo, room: f32) -> Option<f32> {
+    let pos = body.pose.pos.truncate();
+    let (s, c) = body.pose.heading.sin_cos();
+    let (fwd, right) = (DVec2::new(s, c), DVec2::new(c, -s));
+    legs.iter().find_map(|l| {
+        let seg = net.path(l.path)?;
+        let z = seg.project_free(pos);
+        if !(0.0..=seg.length).contains(&z) {
+            return None;
+        }
+        let h = seg.heading(z);
+        let across = DVec2::new(h.cos(), -h.sin());
+        let axis = seg.point_at(z, 0.0).truncate();
+        if (pos - axis).dot(across).abs() > 6.0 {
+            return None;
+        }
+        let side = (l.x - seg.offset_x).signum();
+        let far = [
+            (body.x_l, body.z_b),
+            (body.x_l, body.z_f),
+            (body.x_r, body.z_b),
+            (body.x_r, body.z_f),
+        ]
+        .into_iter()
+        .map(|(x, z)| (pos + right * x as f64 + fwd * z as f64 - axis).dot(across) as f32 * side)
+        .fold(f32::MIN, f32::max);
+        Some((far + room - l.x * side).max(0.0))
+    })
+}
+
 fn begin(
     net: &Network,
     actors: &(impl Actors + ?Sized),
@@ -496,6 +546,20 @@ fn begin(
         .position(|l| l.start >= back + FAR)
         .unwrap_or(legs.len());
     legs.truncate(keep);
+    let room = (me.x_r - me.x_l) / 2.0 + CLEAR;
+    let extra = [first, b]
+        .into_iter()
+        .filter_map(|body| reach(net, &legs, body, room))
+        .fold(0.0f32, f32::max);
+    for l in legs.iter_mut() {
+        let (Some(seg), Some(lane)) = (net.path(l.path), net.path(l.lane)) else {
+            continue;
+        };
+        if extra > (lane.width / 2.0 - (me.x_r - me.x_l) / 2.0).max(0.0) + 0.3 {
+            return Err("no room beside it");
+        }
+        l.x += (l.x - seg.offset_x).signum() * extra;
+    }
     let home = legs
         .iter()
         .rfind(|l| l.start <= back)
@@ -512,44 +576,66 @@ fn begin(
         let group = net.group(lane.group).ok_or("")?;
         let mine_seg = net.path(l.path).ok_or("")?;
         let same = mine_seg.group == lane.group;
+        let lined = same && group.kind == GroupKind::Spline;
         for o in &group.occupancy {
-            let on = if same && group.kind == GroupKind::Spline {
-                o.xmax > l.x - half && o.xmin < l.x + half
-            } else {
-                o.path == l.lane
-            };
-            if !on {
-                continue;
-            }
-            let along = if same {
+            let along = if lined {
+                if !(o.xmax > l.x - half && o.xmin < l.x + half) {
+                    continue;
+                }
                 if l.rev {
                     (l.start + l.length - o.zmax, l.start + l.length - o.zmin)
                 } else {
                     (l.start + o.zmin, l.start + o.zmax)
                 }
-            } else if let Some(b) = actors.info(o.actor) {
-                let z = mine_seg.project_free(b.pose.pos.truncate());
+            } else {
+                let Some(b) = actors.info(o.actor) else {
+                    continue;
+                };
+                let pos = b.pose.pos.truncate();
+                let z = mine_seg.project_free(pos);
+                if !(0.0..=mine_seg.length).contains(&z) {
+                    continue;
+                }
+                let h = mine_seg.heading(z);
+                let off = (pos - mine_seg.centre(z).truncate()).dot(DVec2::new(h.cos(), -h.sin()));
+                if (off as f32 - (l.x - mine_seg.offset_x)).abs() > half + 1.0 {
+                    continue;
+                }
                 let a = l.start + if l.rev { l.length - z } else { z };
                 let h = (o.zmax - o.zmin) / 2.0;
                 (a - h, a + h)
-            } else {
-                (l.start, l.start + l.length)
             };
             others.push((o.actor, Some(along)));
         }
         others.extend(lane.reservations.iter().map(|r| (r.actor, None)));
     }
-    if let Some(lane) = legs.last().and_then(|l| Some((net.path(l.lane)?, l.rev))) {
-        for link in lane.0.links_ahead(lane.1) {
-            let p = net.path(link.path).ok_or("")?;
-            let g = net.group(p.group).ok_or("")?;
-            others.extend(
-                g.occupancy
-                    .iter()
-                    .filter(|o| o.path == link.path)
-                    .map(|o| (o.actor, None)),
-            );
+    let mut open: Vec<(PathId, bool, f32)> = legs
+        .last()
+        .map(|l| (l.lane, l.rev, 0.0))
+        .into_iter()
+        .collect();
+    let mut walked = 0;
+    while let Some((id, rev, far)) = open.pop() {
+        walked += 1;
+        let Some(lane) = net.path(id) else {
+            continue;
+        };
+        for link in lane.links_ahead(rev) {
+            let (Some(p), true) = (net.path(link.path), walked < 48) else {
+                continue;
+            };
+            if let Some(g) = net.group(p.group) {
+                others.extend(
+                    g.occupancy
+                        .iter()
+                        .filter(|o| o.path == link.path)
+                        .map(|o| (o.actor, None)),
+                );
+            }
             others.extend(p.reservations.iter().map(|r| (r.actor, None)));
+            if far + p.length < SIGHT {
+                open.push((link.path, rev != link.rev, far + p.length));
+            }
         }
     }
     for (id, along) in others {
@@ -568,13 +654,7 @@ fn begin(
         if d > 1.0 && DVec2::new(s, c).dot(to / d) < 0.3 {
             continue;
         }
-        let v = o.veloc.abs();
-        let t = if v < 0.5 {
-            (d as f32).sqrt()
-        } else {
-            d as f32 / v
-        };
-        if t < t_need {
+        if d as f32 / o.veloc.abs().max(ONCOMING) < t_need {
             return Err("somebody comes on the other lane");
         }
     }

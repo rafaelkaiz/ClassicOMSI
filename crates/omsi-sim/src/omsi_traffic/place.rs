@@ -103,6 +103,9 @@ pub struct PathInfo {
     /// ClassicOMSI's own (`passing`): a user's vehicle standing with no signal; a car goes
     /// round it after waiting behind it.
     pub stands: bool,
+    /// ClassicOMSI's own (`passing`): the look of a car that is going round a body, which
+    /// takes a user's vehicle as wide as it is.
+    pub rounding: bool,
 }
 
 impl PathInfo {
@@ -150,6 +153,7 @@ impl PathInfo {
             ai_veh_type: 0,
             passable: false,
             stands: false,
+            rounding: false,
         }
     }
 
