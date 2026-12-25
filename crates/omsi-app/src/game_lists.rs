@@ -2112,7 +2112,7 @@ mod tests {
             {
                 let mut file =
                     omsi_launcher_lib::settings_from_text(Some(&format!("graphics={mode}\n")));
-                omsi_launcher_lib::apply_graphics_profile(&preset, &mut file);
+                omsi_launcher_lib::apply_quality_preset(&preset, &mut file);
                 let mut file = omsi_launcher_lib::settings_from_text(Some(
                     &omsi_launcher_lib::settings_to_text(&file, None),
                 ));

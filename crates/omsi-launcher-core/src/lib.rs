@@ -3243,7 +3243,8 @@ pub fn effective_mode(v: &Value) -> &'static str {
 /// The Graphics settings' quality presets: Low, Medium, High, Extra, Max and Ultra, shared by the
 /// launcher and the game's options. A preset sets the graphics mode as well - Low is Classic (as
 /// OMSI 2 draws), the others Classic Plus, Medium with its defaults. Each is a step up in cost.
-/// The texture memory is left as it is.
+/// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`):
+/// a weaker computer gets less of it. Medium and High are OMSI 2's own amounts.
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
     let msaa = [1, 2, 4, 4, 4, 8];
@@ -3258,6 +3259,10 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
     let rain = ["low", "high", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
+    let traffic = [50, 100, 100, 125, 150, 200];
+    let cars = [100, 500, 500, 500, 0, 0];
+    let parked = [25, 50, 50, 75, 100, 100];
+    let people = [100, 250, 250, 350, 500, 750];
     std::array::from_fn(|i| {
         let low = i == 0;
         let mut preset = json!({
@@ -3267,6 +3272,8 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
             "puddles": puddles[i],
+            "ai_unsched_factor": traffic[i], "ai_max_random": cars[i], "ai_parked_percent": parked[i],
+            "ai_max_humans": people[i],
         });
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
