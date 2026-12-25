@@ -22,9 +22,9 @@ impl Navigator {
         // --- the header: the line on its plate, where it goes (or the street), the time
         let hdr = Rect::new(map.x, map.y, map.w, 24.0 * s);
         let (plate, ink) = if self.light {
-            (Color::hex(0xf2d21b), Color::hex(0x2c2c2c))
+            (Color::hex(0xf08a1c), Color::hex(0x2c2c2c))
         } else {
-            (Color::hex(0x8a7a12), Color::hex(0x1a1912))
+            (Color::hex(0x8f4f12), Color::hex(0x1a1912))
         };
         ui.rect(hdr, plate);
         ui.rect(
@@ -290,7 +290,7 @@ impl Navigator {
                         } else if d < -59.0 {
                             (
                                 format!("-{}:{:02}", (-d / 60.0) as i32, (-d % 60.0) as i32),
-                                style::TRAFFIC[0],
+                                pal.card_text,
                             )
                         } else {
                             (wd.on_time.to_string(), Color::hex(0x2fa84f))
@@ -373,7 +373,7 @@ impl Navigator {
         });
         self.speed_limit = limit;
         let r = 20.0 * s;
-        let c = Vec2::new(card.x + r + 2.0 * s, card.y - r - 7.0 * s);
+        let c = Vec2::new(card.x + r + 8.0 * s, card.y - r - 8.0 * s);
         let over = limit.is_some_and(|l| f.speed_kmh.abs() > l + 3.0);
         ui.circle(c, r + 1.5 * s, pal.card_text);
         ui.circle(c, r, pal.card);
@@ -451,10 +451,10 @@ impl Navigator {
             if k + 1 < f.stops.len().min(5) {
                 ui.rect(
                     Rect::new(dot.x - 1.0 * s, dot.y, 2.0 * s, 22.0 * s),
-                    style::TRAFFIC[0].alpha(0.35),
+                    pal.card_text,
                 );
             }
-            ui.circle(dot, 4.5 * s, style::TRAFFIC[0]);
+            ui.circle(dot, 4.5 * s, pal.card_text);
             ui.circle(dot, 2.3 * s, pal.card);
             let planned = format!(
                 "{:02}:{:02}",
@@ -510,7 +510,7 @@ impl Navigator {
                 if late > 59.0 {
                     style::TRAFFIC[2]
                 } else if late < -59.0 {
-                    style::TRAFFIC[0]
+                    pal.card_text
                 } else {
                     pal.card_dim
                 },

@@ -618,7 +618,7 @@ impl Navigator {
             draw_every: 1,
             frames_since_drawn: u32::MAX,
             enabled,
-            schedule: false,
+            schedule: true,
             dock: None,
             dock_slot: None,
             frame_panel: None,
@@ -1172,7 +1172,7 @@ impl Navigator {
             .min((sh * 0.7).max(300.0) * self.size.clamp(1.0, 2.0))
             .min(sw * 0.92)
             .round();
-        let map_h = (pw * 0.8).round();
+        let map_h = (pw * 0.95).round();
         let look = panel::PanelLook::hud(self, pw);
         let s = look.scale;
         // (a plugin's board takes the stop list's place, as tall as its panel came to and

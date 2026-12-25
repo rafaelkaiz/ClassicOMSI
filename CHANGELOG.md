@@ -5,6 +5,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.5 (1.0 beta 6)
 
+### Changes
+
+- **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven. From 20:00 to 6:30 of the game's clock the plan is a dark sheet.
+
 ### Fixes
 
 - **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls

@@ -276,7 +276,7 @@ impl Navigator {
     }
 
     pub(super) fn stop_list_height(&self, scale: f32, stops: usize) -> f32 {
-        if self.schedule {
+        if self.schedule && stops > 0 {
             (stops.clamp(1, 5) as f32 * 22.0 + 12.0) * scale
         } else {
             0.0
@@ -402,7 +402,7 @@ impl Navigator {
             let mpp =
                 (2.0 * zoom * (FOV.to_radians() as f64 * 0.5).tan() / map.h.max(1.0) as f64) as f32;
             let paved = true;
-            let models = None;
+            let models = Some(30_000);
             if self.global.is_some() {
                 let pal2 = pal;
                 let device = renderer.device.clone();
@@ -1024,6 +1024,82 @@ impl Navigator {
                 s,
                 &mut taken,
                 pal,
+            );
+        }
+        // street names along their roads, as a printed plan has them
+        if let (Some(g), Some(st)) = (self.global.clone(), self.streets.clone()) {
+            let px = 9.5 * s;
+            let mut named: Vec<u32> = Vec::new();
+            let mut labels: Vec<(u32, Vec2, f32)> = Vec::new();
+            for l in roads::lanes_near(&g, f.bus.truncate(), 260.0) {
+                let (Some(&id), Some(lane)) = (st.of_lane.get(l), g.lanes.get(l)) else {
+                    continue;
+                };
+                let len = lane.length();
+                if named.contains(&id) || len < 45.0 || lane.kind != LaneKind::Street {
+                    continue;
+                }
+                let Some(name) = st.names.get(id as usize) else {
+                    continue;
+                };
+                let (Some(p), Some(ahead)) = (
+                    project(vpm, vp, rel(lane.at(len * 0.5).0)),
+                    project(vpm, vp, rel(lane.at(len * 0.5 + 8.0).0)),
+                ) else {
+                    continue;
+                };
+                let dir = ahead - p;
+                let mut ang = dir.y.atan2(dir.x);
+                if ang > std::f32::consts::FRAC_PI_2 {
+                    ang -= std::f32::consts::PI;
+                } else if ang <= -std::f32::consts::FRAC_PI_2 {
+                    ang += std::f32::consts::PI;
+                }
+                let tw = self.fonts.width(name, px, Weight::Medium);
+                let (hx, hy) = (
+                    (ang.cos() * tw * 0.5).abs() + (ang.sin() * px * 0.6).abs(),
+                    (ang.sin() * tw * 0.5).abs() + (ang.cos() * px * 0.6).abs(),
+                );
+                let bb = Rect::new(p.x - hx, p.y - hy, hx * 2.0, hy * 2.0);
+                let inside = bb.x > map.x
+                    && bb.right() < map.right()
+                    && bb.y > map.y + 26.0 * s
+                    && bb.bottom() < map.bottom() - 56.0 * s;
+                if !inside || taken.iter().any(|t| rects_overlap(t, &bb)) {
+                    continue;
+                }
+                taken.push(bb);
+                named.push(id);
+                labels.push((id, p, ang));
+            }
+            for (id, p, ang) in labels {
+                ui.text_rotated(
+                    &mut self.atlas,
+                    &self.fonts,
+                    &st.names[id as usize],
+                    px,
+                    Weight::Medium,
+                    p,
+                    ang,
+                    pal.label,
+                );
+            }
+        }
+        // north, turning with the map
+        {
+            let c = Vec2::new(map.right() - 16.0 * s, map.y + 44.0 * s);
+            let a = -(camera_heading as f32).to_radians();
+            bus_arrow(ui, c, a, 7.0 * s, pal.card_text, pal.land);
+            let n = c + Vec2::new(a.sin(), -a.cos()) * 14.0 * s;
+            ui.text(
+                &mut self.atlas,
+                &self.fonts,
+                "N",
+                8.5 * s,
+                Weight::Bold,
+                Vec2::new(n.x, n.y + 3.0 * s),
+                Align::Center,
+                pal.card_text,
             );
         }
         if let Some(bp) = project(vpm, vp, rel(f.bus)) {
