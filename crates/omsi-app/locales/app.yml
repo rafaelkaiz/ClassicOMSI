@@ -9339,14 +9339,6 @@ _version: 2
   en: "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime"
 "odometer":
   en: "odometer"
-"AI drivers honk":
-  en: "AI drivers honk"
-"They sound the horn when your vehicle is in their way. An extra: in OMSI 2 the AI never honks":
-  en: "They sound the horn when your vehicle is in their way. An extra: in OMSI 2 the AI never honks"
-"AI cars pass standing buses":
-  en: "AI cars pass standing buses"
-"A car coming up behind a bus at its stop, or behind your vehicle standing with its hazard lights or kerb-side indicator on, goes round through the next lane when that is free. An extra: in OMSI 2 they wait behind":
-  en: "A car coming up behind a bus at its stop, or behind your vehicle standing with its hazard lights or kerb-side indicator on, goes round through the next lane when that is free. An extra: in OMSI 2 they wait behind"
 "Sounds at once":
   en: "Sounds at once"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs":

@@ -404,8 +404,6 @@ const gameplay = {
         { type: 'slider', key: 'ai_parked_percent', label: 'Parked cars', min: 0, max: 100, step: 1, def: 50, format: (v) => `${Math.round(v)}%`, store: round },
         // (OMSI's AIMaxHumans, #2087)
         { type: 'slider', key: 'ai_max_humans', label: 'People at once', min: 1, max: 1000, step: 1, def: 250, format: (v) => String(Math.round(v)), store: round },
-        { type: 'toggle', key: 'ai_horn', label: 'AI drivers honk', help: 'They sound the horn when your vehicle is in their way. An extra: in OMSI 2 the AI never honks' },
-        { type: 'toggle', key: 'ai_pass', label: 'AI cars pass standing buses', help: 'A car coming up behind a bus at its stop, or behind your vehicle standing with its hazard lights or kerb-side indicator on, goes round through the next lane when that is free. An extra: in OMSI 2 they wait behind' },
         { type: 'toggle', key: 'ai_reduced_list', label: 'Reduced AI list' },
       ],
     },

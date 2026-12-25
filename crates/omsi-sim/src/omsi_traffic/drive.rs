@@ -3,8 +3,6 @@
 
 use glam::DVec3;
 
-use std::sync::atomic::{AtomicBool, Ordering};
-
 use super::bodies::{BodiesState, UserVehicle, bodies_on_path, check_boxes, user_vehicle};
 use super::lanes::{
     LaneRoom, TrackList, check_path, decide_change, execute_change, must_leave, scheduled_change,
@@ -80,10 +78,6 @@ pub struct BodyPose {
     pub roll: f64,
 }
 
-/// ClassicOMSI's option "AI drivers honk": `allowhupen` reaches the vehicle, which in
-/// Omsi.exe it never does (§3.9). Off, the AI never honks, as there.
-pub static AI_HORN: AtomicBool = AtomicBool::new(false);
-
 /// What a tick needs from the world around the vehicles.
 pub struct Env<'a, D: Densities> {
     pub net: &'a mut Network,
@@ -135,17 +129,6 @@ pub struct Vehicle {
     pub track: Option<TrackList>,
     /// `PAI_approaching_busstop` with its lateral target (§5.6).
     pub approach_x: Option<f32>,
-    /// ClassicOMSI's own: the pass of a standing vehicle under way (`passing`).
-    pub pass: Option<super::passing::Pass>,
-    /// Since when it stands behind a body (`passing`).
-    pub behind_since: Option<f64>,
-    /// It asked for a lane change to get round a standing body (`passing`).
-    pub round_change: bool,
-    /// The side it last asked for in vain.
-    pub round_tried: i8,
-    /// The clock when that lane change was made.
-    pub changed_round: f64,
-    passing: bool,
     /// Which vehicle of the AI list it is (§2.4).
     pub model: usize,
     pub pose: BodyPose,
@@ -153,7 +136,7 @@ pub struct Vehicle {
     /// `PAI_lasthorn` (s) and whether the horn went this tick (§3.9).
     pub last_horn: f64,
     pub horn: bool,
-    /// `allowhupen`: never set in Omsi.exe (§3.9); set with `AI_HORN`.
+    /// `allowhupen`: never set in Omsi.exe (§3.9).
     pub allow_horn: bool,
     /// Set when the vehicle's path became −1; part 2 takes the vehicle off.
     pub lost: Option<Lost>,
@@ -353,12 +336,6 @@ impl Vehicle {
             visible: true,
             track: None,
             approach_x: None,
-            pass: None,
-            behind_since: None,
-            round_change: false,
-            round_tried: 0,
-            changed_round: f64::MIN,
-            passing: false,
             model: 0,
             pose: BodyPose {
                 pos: DVec3::ZERO,
@@ -405,64 +382,6 @@ impl Vehicle {
             return false;
         };
         self.allow_horn = false;
-        if !super::passing::held(self.held_by) || self.info.veloc.abs() > 0.3 {
-            self.behind_since = None;
-        } else if self.behind_since.is_none() {
-            self.behind_since = Some(env.now);
-        }
-        let pass = super::passing::update(
-            env.net,
-            actors,
-            &self.info,
-            self.pass.take(),
-            self.held_by,
-            env.now,
-            self.behind_since.map_or(0.0, |t| env.now - t),
-        );
-        if pass.is_some() != self.passing {
-            log::debug!(
-                "omsi pass: {} {} at ({:.0}, {:.0})",
-                self.info.id.0,
-                if pass.is_some() { "begins" } else { "ends" },
-                self.info.pose.pos.x,
-                self.info.pose.pos.y
-            );
-        }
-        self.passing = pass.is_some();
-        self.pass = pass;
-        if self.round_change && self.info.spurwechsel == 0 {
-            self.round_change = false;
-            self.changed_round = env.now;
-            log::debug!("omsi pass: {} changed lane", self.info.id.0);
-        } else if self.round_change
-            && (self.held_by.0 != "body ahead" || env.now - self.info.spurwechsel_time > 12.0)
-        {
-            self.round_tried = self.info.spurwechsel;
-            log::debug!("omsi pass: {} gives the lane change up", self.info.id.0);
-            self.info.spurwechsel = 0;
-            self.round_change = false;
-        }
-        if self.pass.is_none() && env.now - self.changed_round > 20.0 {
-            let waited = self.behind_since.map_or(0.0, |t| env.now - t);
-            if let Some(side) = super::passing::change_round(
-                env.net,
-                actors,
-                &self.info,
-                self.held_by,
-                waited,
-                self.round_tried,
-            ) {
-                self.info.spurwechsel = side;
-                self.info.spurwechsel_time = env.now;
-                self.round_change = true;
-                log::debug!(
-                    "omsi pass: {} asks for the lane to the {} round {}",
-                    self.info.id.0,
-                    if side < 0 { "left" } else { "right" },
-                    self.held_by.1
-                );
-            }
-        }
         let info = &mut self.info;
         info.rel_pos_error = if info.railroad {
             0
@@ -480,12 +399,6 @@ impl Vehicle {
         };
         let mut copy = info.clone();
         copy.blinker = blinker;
-        if let Some(x) = self.pass.as_ref().and_then(|p| p.x(info.path)) {
-            copy.path_pos.x = x;
-            copy.rel_pos_error = 0;
-            copy.blinker = 0;
-            copy.rounding = true;
-        }
         let req = LookRequest {
             max_dist: self.params.max_dist(info.emergency),
             reserve_paths: reserve,
@@ -524,9 +437,7 @@ impl Vehicle {
                 self.steering.inv_lenk_r_ist,
             );
             for u in env.users {
-                if user_vehicle(info, u, &boxes, &mut out) && AI_HORN.load(Ordering::Relaxed) {
-                    self.allow_horn = true;
-                }
+                user_vehicle(info, u, &boxes, &mut out);
             }
         }
         if let Some(track) = &mut self.track {
@@ -544,12 +455,6 @@ impl Vehicle {
         self.freedist = out.freedist;
         self.kolltype = out.kolltype;
         self.held_by = out.held_by;
-        if self.pass.is_none()
-            && env.now - self.changed_round > 20.0
-            && super::passing::waits_to_pass(env.net, actors, &self.info, self.held_by)
-        {
-            self.freedist = (self.freedist - super::passing::SWING_ROOM).max(0.0);
-        }
         self.look_v = state.v;
         self.soll.curve_x_offset = curve;
         self.pushes = state.pushes;
@@ -626,14 +531,11 @@ impl Vehicle {
         let Some(seg) = env.net.path(self.info.path) else {
             return;
         };
-        let round = self.pass.as_ref().and_then(|p| p.x(self.info.path));
-        self.soll.x = match (self.approach_x, round) {
-            (Some(x), _) => x,
-            (None, Some(x)) => x,
-            (None, None) => target_x(seg, &self.info) + self.soll.curve_x_offset,
+        self.soll.x = match self.approach_x {
+            Some(x) => x,
+            None => target_x(seg, &self.info) + self.soll.curve_x_offset,
         };
-        self.steering.approaching_busstop =
-            self.approach_x.is_some() || round.is_some() || env.now - self.changed_round < 20.0;
+        self.steering.approaching_busstop = self.approach_x.is_some();
         let nbd = self.info.normbrakedist;
         if self.tacho > 10.0
             && nbd > 0.0
@@ -658,15 +560,7 @@ impl Vehicle {
         } else if !self.stop {
             self.waittime = 0.0;
         }
-        let lined = env
-            .net
-            .group(seg.group)
-            .is_some_and(|g| g.kind == super::path::GroupKind::Spline);
-        let (soll_x, held) = if round.is_some() && !lined {
-            (self.soll.x, false)
-        } else {
-            held_back(&self.info, self.soll.x, last_soll_x)
-        };
+        let (soll_x, held) = held_back(&self.info, self.soll.x, last_soll_x);
         self.soll.x = soll_x;
         if held {
             q = q.max(if self.info.veloc.abs() < 2.0 {
@@ -708,7 +602,6 @@ impl Vehicle {
     }
 
     pub(super) fn lose(&mut self, net: &mut Network, why: Lost) {
-        self.info.stands = true;
         net.release(self.info.id);
         self.lost = Some(why);
         self.losses.0 += 1;

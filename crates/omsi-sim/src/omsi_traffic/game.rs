@@ -628,7 +628,6 @@ impl Game {
         match v {
             Some(v) if crashed => {
                 v.crashed = true;
-                v.info.stands = true;
             }
             Some(v) => v.reset_crash(&mut self.net),
             None => {}
@@ -685,9 +684,6 @@ impl Game {
             tick.day,
             tick.hour,
         );
-        for b in self.schedule.iter_mut().flat_map(|s| &mut s.buses) {
-            b.veh.info.passable = b.at_station > 0 && b.veh.info.veloc.abs() < 0.1;
-        }
         let users: Vec<UserVehicle> = player.map(user_vehicle).into_iter().collect();
         let mut main: Vec<MainBody> = Vec::new();
         if let Some(p) = player {
@@ -696,11 +692,6 @@ impl Game {
                 .tile_of(p.centre)
                 .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg));
             self.player = on.map(|at| player_info(p, at));
-            if let Some(info) = self.player.as_mut() {
-                let kerb = if self.net.lht { 1 } else { 2 };
-                info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
-                info.stands = p.speed.abs() < 0.1 && !info.passable;
-            }
             if let Some(info) = self.player.clone() {
                 main.push(MainBody {
                     info,
@@ -748,9 +739,6 @@ impl Game {
             };
             let mut info = player_info(&p, at);
             info.id = ActorId(GUEST_FIRST_ID + n);
-            let kerb = if self.net.lht { 1 } else { 2 };
-            info.passable = p.speed.abs() < 0.1 && (p.blinker == 3 || p.blinker == kerb);
-            info.stands = p.speed.abs() < 0.1 && !info.passable;
             self.guests_on.push(info.id);
             let mut env = Env {
                 net: &mut self.net,

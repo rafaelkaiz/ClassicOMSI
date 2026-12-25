@@ -13,13 +13,6 @@ pub(crate) struct SoundPlan {
     clips: Vec<std::path::PathBuf>,
 }
 
-fn own_horn(cfg: &omsi_vehicle::SoundCfg) -> Option<&str> {
-    cfg.sounds.iter().map(|s| s.file.trim()).find(|f| {
-        let f = f.to_ascii_lowercase();
-        f.contains("hupe") || f.contains("horn")
-    })
-}
-
 /// The `SoundPlan` of `def`, made the first time it is asked for (None, remembered too: the
 /// definition names no sound, or its configuration does not load).
 fn sound_plan(
@@ -212,64 +205,7 @@ impl Traffic {
         for (id, t) in triggers {
             self.sim.set_sound_triggers(id, t);
         }
-        self.play_horns(audio, &frame, listener, muffled, volume);
         self.sound_frame = frame;
-    }
-
-    /// The horns of the cars that honked (`TrafficSim::honked`, in the `SoundFrame`): a car
-    /// whose own sound set answers `ev_AI_Horn` was heard by it already; every other one
-    /// sounds OMSI's own AI horn (`Sounds/AI_Cars`, the lorry's for the heavy ones) where it
-    /// stands - the stock cars have nothing on that trigger, and the AI's honking was never heard.
-    fn play_horns(
-        &mut self,
-        audio: &omsi_audio::AudioEngine,
-        frame: &omsi_sim::view_events::SoundFrame,
-        listener: DVec3,
-        muffled: bool,
-        volume: f32,
-    ) {
-        for (heavy, position, ty) in &frame.honks {
-            if (*position - listener).length() > 250.0 {
-                continue;
-            }
-            let plan = sound_plan(&mut self.sound_plans, &mut self.sound_cfgs, &ty.def);
-            if plan.as_ref().is_some_and(|p| {
-                p.cfg.sounds.iter().any(|s| {
-                    s.triggers
-                        .iter()
-                        .any(|t| t.trim().eq_ignore_ascii_case("ev_AI_Horn"))
-                })
-            }) {
-                continue;
-            }
-            let file = if *heavy {
-                "Sounds/AI_Cars/Hupe_Lkw.wav"
-            } else {
-                "Sounds/AI_Cars/hupe.wav"
-            };
-            let path = plan
-                .as_ref()
-                .and_then(|p| own_horn(&p.cfg).map(|f| omsi_cfg::resolve_path(&p.dir, f)))
-                .filter(|p| omsi_cfg::vfs::is_file(p))
-                .unwrap_or_else(|| omsi_cfg::resolve_path(&self.sim.root, file));
-            let Some(clip) = audio.load_clip(&path) else {
-                continue;
-            };
-            let at = *position + DVec3::Z * 0.8;
-            audio.play(
-                clip,
-                omsi_audio::mixer::VoiceParams {
-                    gain: volume,
-                    pitch: 1.0,
-                    looping: false,
-                    position: Some(at.as_vec3()),
-                    doppler: true,
-                    range: 12.0,
-                    lowpass_hz: if muffled { 1500.0 } else { 0.0 },
-                    important: false,
-                },
-            );
-        }
     }
 
     /// The AI bus ridden in on foot: its full `[sound]` set from inside ([viewpoint] 2, the
@@ -374,19 +310,5 @@ impl Traffic {
                 ss.play_file_trigger(audio, t, f, &|n| v.var(n), &xf);
             }
         }
-    }
-}
-
-#[cfg(test)]
-mod horn_tests {
-    #[test]
-    fn an_ai_bus_honks_with_the_horn_of_its_own_sound_set() {
-        let dir = std::env::temp_dir().join(format!("classicomsi_horn_{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let cfg = dir.join("sound_AI.cfg");
-        std::fs::write(&cfg, "[sound]\nengine.wav\n1\n\n[sound]\nSD_hupe_lang.wav\n1\n\n[volcurve]\ncockpit_hupe_volume\n").unwrap();
-        let loaded = omsi_vehicle::SoundCfg::load(&cfg).unwrap();
-        let _ = std::fs::remove_dir_all(&dir);
-        assert_eq!(super::own_horn(&loaded), Some("SD_hupe_lang.wav"));
     }
 }

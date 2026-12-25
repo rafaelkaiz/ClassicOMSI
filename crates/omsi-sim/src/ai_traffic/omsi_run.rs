@@ -766,7 +766,6 @@ impl TrafficSim {
     fn omsi_cars(&mut self, run: &mut OmsiRun, dt: f32) {
         let lights = self.night;
         let scripts = self.step_scripts;
-        let mut honks = Vec::new();
         let mut released = Vec::new();
         let wires = self.trolley_wires.clone();
         for c in &mut self.cars {
@@ -786,15 +785,6 @@ impl TrafficSim {
             }
             run.lived += dt as f64;
             if let Some(v) = run.game.vehicle(ActorId(c.id as u32)) {
-                if v.horn {
-                    log::debug!(
-                        "omsi horn: {} at {:.0} km/h, {:.1} m free",
-                        c.id,
-                        v.tacho,
-                        v.freedist
-                    );
-                    honks.push((c.id, v.info.z_f - v.info.z_b > 7.0));
-                }
                 let off = run
                     .game
                     .net
@@ -942,7 +932,6 @@ impl TrafficSim {
                 released.push(ActorId(c.id as u32));
             }
         }
-        self.honked.extend(honks);
         for id in released {
             if let Some(b) = run.game.bus_mut(id) {
                 b.at_station = 0;

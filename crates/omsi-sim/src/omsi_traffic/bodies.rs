@@ -104,7 +104,6 @@ pub fn bodies_on_path(
         }
         let (mut bmin, mut bmax) = (occ.xmin, occ.xmax);
         if same_way
-            && !me.rounding
             && (b.veloc - me.veloc).abs() < WIDEN_SPEED
             && (b.spurwechsel != 0 || b.rel_pos_error != 0 || b.veh_type == Driver::Player)
         {
@@ -386,15 +385,13 @@ fn user_box(u: &UserVehicle) -> FlatBox {
 }
 
 /// §3.4 block V (0x7157e0): one of the player's vehicles against the looking vehicle.
-/// Lowers `leftfree` and `rightfree` of `me` and the free distances. True when it is
-/// the nearest thing ahead in pass 0, where Omsi.exe writes `allowhupen` (0x716688).
+/// Lowers `leftfree` and `rightfree` of `me` and the free distances.
 pub fn user_vehicle(
     me: &mut PathInfo,
     u: &UserVehicle,
     boxes: &(FlatBox, FlatBox),
     out: &mut LookAhead,
-) -> bool {
-    let mut in_the_way = false;
+) {
     let ub = user_box(u);
     let hit_l = to_world(&me.pose, &boxes.0).intersects(&ub);
     let hit_s = to_world(&me.pose, &boxes.1).intersects(&ub);
@@ -403,7 +400,7 @@ pub fn user_vehicle(
     let rel = v_o - me.veloc;
     for pass in 0..2 {
         let (mut xl, mut xr) = (u.x_l, u.x_r);
-        if pass == 1 && !me.rounding {
+        if pass == 1 {
             (xl, xr) = widened(xl, xr, u.blinker, false);
         }
         // (rear left, rear right, front left, front right in the looking vehicle's frame)
@@ -454,10 +451,8 @@ pub fn user_vehicle(
         }
         gap *= closing_factor(v_o >= 0.0, v_o, me.veloc);
         if gap < out.freedist && (pass == 0 || gap > 0.7 * me.normbrakedist) {
-            in_the_way |= pass == 0;
             out.lower_all(gap);
             out.kolltype = 1;
         }
     }
-    in_the_way
 }

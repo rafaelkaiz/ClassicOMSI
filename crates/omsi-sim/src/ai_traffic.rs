@@ -281,10 +281,6 @@ pub struct TrafficSim {
     /// for the game to let go (see omsi-app's `Traffic::tick`).
     pub retired: Vec<u64>,
     pub accident: accident::Accidents,
-    /// The cars that honked since the game last asked (`horn`): id and whether it is a heavy
-    /// vehicle. The stock cars' sounds have nothing on `ev_AI_Horn`, so the game plays
-    /// OMSI's own AI horn for them.
-    pub honked: Vec<(u64, bool)>,
     /// The map's overhead wire, for the AI's trolleybuses (`omsi_wires`).
     pub trolley_wires: Option<std::sync::Arc<omsi_trolley::WireNet>>,
     /// `OMSI_TRAFFIC_STATS`: the flow statistics of the run (see `stats`).
