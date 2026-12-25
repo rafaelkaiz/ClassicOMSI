@@ -123,6 +123,10 @@ pub fn bodies_on_path(
             bmin < hi && bmax > lo
         });
         let [present, left, right, mid] = in_way;
+        // (0x7193af..0x7193d1: a body in the way at none of the four places is not looked at)
+        if !(present || left || right || mid) {
+            continue;
+        }
         // (0x719426..0x71957a: alongside, and its reference point the one further on)
         let further = if b.path_pos.z == my_z {
             b.id > me.id

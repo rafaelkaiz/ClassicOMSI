@@ -385,20 +385,20 @@ fn a_body_overlapping_the_vehicle_is_a_collision() {
     assert!(all[0].stop);
 }
 
-/// §3.4
+/// §3.4 (0x7193af, 0x719723)
 #[test]
-fn a_body_alongside_on_any_lane_with_its_reference_point_further_on_slows_the_vehicle() {
+fn a_body_alongside_slows_the_vehicle_only_where_it_reaches_into_the_vehicles_lane() {
     let (net, left, right) = two_lanes();
     let mut w = World::new(net);
     let mut all = [car(&w.net, 8, right, 100.0), car(&w.net, 16, left, 101.0)];
     w.pai(&mut all, 0);
-    assert_eq!(all[0].kolltype, -1);
-    assert_eq!(all[0].look_v, 5.0);
+    assert_eq!((all[0].kolltype, all[0].look_v), (-1, 55.0));
+    all[1].info.path_pos.x = -0.5;
+    w.pai(&mut all, 0);
+    assert_eq!((all[0].kolltype, all[0].look_v), (-1, 5.0));
     all[1].info.path_pos.z = 99.0;
     w.pai(&mut all, 0);
     assert_eq!(all[0].look_v, 55.0);
-    w.pai(&mut all, 1);
-    assert_eq!(all[1].look_v, 5.0);
 }
 
 /// §3.4
