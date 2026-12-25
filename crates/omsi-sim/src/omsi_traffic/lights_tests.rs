@@ -602,3 +602,21 @@ fn two_junctions_keep_their_own_clocks() {
     run(&mut lights, 1.0);
     assert!((clock(&lights, a) - 1.0).abs() < 0.01 && (clock(&lights, b) - 9.0).abs() < 0.01);
 }
+
+/// §4.4
+#[test]
+fn a_frame_without_time_is_no_wrap_and_fires_no_jump_behind_the_clock() {
+    let mut program = light_program(38.0, &[MAIN, SIDE]);
+    program.stops = vec![jump(1, 5.0, true, 20.0)];
+    let mut g = running(&program);
+    let mut frame = 0;
+    run(&mut g, 6.0, &mut frame);
+    run(&mut g, 4.0, &mut frame);
+    let at = g.ampeltime;
+    assert!(at > 23.0);
+    for _ in 0..5 {
+        frame += 1;
+        g.calculate(0.0, frame);
+    }
+    assert_eq!(g.ampeltime, at);
+}

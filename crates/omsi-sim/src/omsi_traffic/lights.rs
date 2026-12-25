@@ -135,7 +135,7 @@ impl LightGroup {
         }
         let mut passed = true;
         for s in &self.stops {
-            let reached = if t > old {
+            let reached = if t >= old {
                 t >= s.time && old < s.time
             } else {
                 t >= s.time || old < s.time
