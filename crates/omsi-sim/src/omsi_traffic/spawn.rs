@@ -217,8 +217,9 @@ impl Traffic {
     }
 
     /// §2.3 (0x6fc96c): a vehicle of group `g` on `path`, at a random point of it or at
-    /// its start; a start is left alone while another vehicle is too near. The vehicle drives
-    /// the way of its path (§2.3, where this departs from the executable as read).
+    /// its start; a start is left alone while another vehicle is too near. The vehicle's
+    /// own direction is not set: on a path driven against its direction it loses the path
+    /// at its first move and `SetNewPath` places it (§2.6).
     pub(super) fn place(
         &mut self,
         net: &Network,
@@ -258,7 +259,6 @@ impl Traffic {
         info.path_pos.x = seg.offset_x;
         info.uvg = g as u16;
         info.spurwechsel_auto = true;
-        info.reverse = seg.reverse == 1;
         let mut v = Vehicle::new(info, self.ailist.all_veh[model].clone(), net);
         v.model = model;
         v.visible = false;

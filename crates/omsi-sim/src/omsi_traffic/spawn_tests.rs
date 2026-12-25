@@ -799,16 +799,14 @@ fn in_the_frame_tiles_turn_near_the_path_is_drawn_among_them_by_density() {
 
 /// §2.3, §2.6
 #[test]
-fn a_car_spawned_on_a_lane_driven_against_its_path_drives_that_way_and_stays() {
+fn a_car_spawned_on_a_lane_against_its_direction_is_moved_to_a_path_start_or_removed() {
     let (mut net, ids, mut t) = start_due(5, &[(1.75, 0), (-1.75, 1)], (0, 2));
     for p in t.dens.paths.values_mut() {
         p.next_emit[0] = EMIT_NEVER;
     }
     let mut rng = DelphiRandom::new(6);
     assert!(t.place(&net, &mut rng, &[], ids[2][1], 0, true));
-    assert!(t.place(&net, &mut rng, &[], ids[2][0], 0, true));
-    assert!(t.vehicles[0].info.reverse);
-    assert!(!t.vehicles[1].info.reverse);
+    assert!(!t.vehicles[0].info.reverse);
     let gone = t.frame(
         &mut net,
         &mut rng,
@@ -817,9 +815,23 @@ fn a_car_spawned_on_a_lane_driven_against_its_path_drives_that_way_and_stays() {
         &|_| true,
     );
     assert!(gone.is_empty());
-    assert_eq!(t.vehicles[0].info.path, ids[2][1]);
-    assert!(t.vehicles[0].info.reverse);
-    assert_eq!(t.vehicles[1].info.path, ids[2][0]);
+    let v = &t.vehicles[0];
+    assert!(t.near.starts[0].contains(&v.info.path));
+    assert_eq!(v.info.reverse, v.info.path == ids[3][1]);
+    assert!(t.place(&net, &mut rng, &[], ids[2][1], 0, true));
+    let second = t.vehicles[1].info.id;
+    let gone = t.frame(
+        &mut net,
+        &mut rng,
+        &mut [],
+        &at((0, 2), 100.05, 2001),
+        &|_| true,
+    );
+    let moved = t.vehicles.iter().find(|v| v.info.id == second);
+    match moved {
+        Some(v) => assert!(t.near.starts[0].contains(&v.info.path)),
+        None => assert_eq!(gone, [second]),
+    }
 }
 
 /// §2.5

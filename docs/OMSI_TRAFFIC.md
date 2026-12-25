@@ -742,16 +742,6 @@ line has room; otherwise the vehicle stays without a path and `KillNotNeededCars
 Traffic on lanes driven against their path comes onto them this way and through the joints
 of the network, never straight from a spawn.
 
-**ClassicOMSI gives the vehicle the direction of its path** (`reverse` = true on a `reverse` 1
-path), against the reading above. As read, a map whose entry lanes are all driven against
-their path (mirrored one-lane splines, as third-party editors write them) and begin with
-short paths gets almost no traffic: every spawn there is thrown away and `SetNewPath` refuses
-a start whose first path is short. Measured on such a map (Berlin-Mitte, one junction, 200 s,
-standing camera): 14–26 vehicles of the 146 the near paths ask for as read, 100–170 with the
-direction given; on Berlin-Spandau 240 against 440–475 of 675. The map is known to carry
-plenty of traffic in OMSI 2, so something sets the direction that this reading has not
-found *(not found in the executable; chosen by the observed result)*.
-
 ### 2.4 Which vehicle: the AI lists and `MakeVehicle`
 
 **`ailists.cfg`** (or `ailists_#low.cfg`; loader around 0x780c25..0x7814c7) fills
