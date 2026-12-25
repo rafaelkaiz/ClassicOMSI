@@ -848,7 +848,7 @@ impl Navigator {
 
     pub(super) fn city(&mut self, renderer: &Renderer, scene: &mut Scene, f: &NavFrame) {
         self.atlas.begin_frame();
-        let pal = *style::palette(self.light);
+        let pal = *style::paper(!self.light);
         let (sw, sh) = f.screen;
         let (w, h) = ((sw * 0.86).round(), (sh * 0.86).round());
         let (x0, y0) = (((sw - w) * 0.5).round(), ((sh - h) * 0.5).round());

@@ -127,6 +127,80 @@ pub fn palette(light: bool) -> &'static Palette {
     if light { &LIGHT } else { &DARK }
 }
 
+pub const PAPER: Palette = Palette {
+    land: hex(0xefe9d6),
+    grass: hex(0xefe9d6),
+    forest: hex(0xcfdcb4),
+    field: hex(0xece5c8),
+    paved_land: hex(0xece6d4),
+    sand: hex(0xf0e6c8),
+    water: hex(0xbfd6e6),
+    road: hex(0xffffff),
+    road_edge: hex(0xb8ae96),
+    foot: hex(0xe6dfca),
+    area: hex(0xe9e2cf),
+    lane_paint: hex(0xd8d0bb),
+    lane_amber: hex(0xd8d0bb),
+    roof: hex(0xddd5be),
+    roof_edge: hex(0xcfc6ac),
+    wall_lit: hex(0xddd5be),
+    wall_dark: hex(0xcfc6ac),
+    shadow: Color::rgba(0, 0, 0, 0.0),
+    tree: hex(0xcfdcb4),
+    tree_edge: hex(0xc3d2a6),
+    rail: hex(0x8a8272),
+    rail_dash: hex(0xefe9d6),
+    tram: hex(0x8a8272),
+    route: hex(0xc0392b),
+    route_edge: hex(0x8e2a20),
+    driven: hex(0xd9a59d),
+    card: hex(0xf4efe2),
+    card_text: hex(0x2c2c2c),
+    card_dim: hex(0x5e5a4e),
+    label: hex(0x5e5a4e),
+    label_halo: Color::rgba(239, 233, 214, 0.9),
+    contour: Color::rgba(150, 105, 60, 1.0),
+};
+
+pub const PAPER_NIGHT: Palette = Palette {
+    land: hex(0x23221d),
+    grass: hex(0x23221d),
+    forest: hex(0x283222),
+    field: hex(0x2a2920),
+    paved_land: hex(0x272620),
+    sand: hex(0x2c2a20),
+    water: hex(0x243442),
+    road: hex(0x4a473c),
+    road_edge: hex(0x1a1912),
+    foot: hex(0x33312a),
+    area: hex(0x2e2c25),
+    lane_paint: hex(0x3d3a31),
+    lane_amber: hex(0x3d3a31),
+    roof: hex(0x2e2c25),
+    roof_edge: hex(0x38362d),
+    wall_lit: hex(0x2e2c25),
+    wall_dark: hex(0x38362d),
+    shadow: Color::rgba(0, 0, 0, 0.0),
+    tree: hex(0x283222),
+    tree_edge: hex(0x2f3a28),
+    rail: hex(0x6e6a5c),
+    rail_dash: hex(0x23221d),
+    tram: hex(0x6e6a5c),
+    route: hex(0xe0604f),
+    route_edge: hex(0x9c3a2e),
+    driven: hex(0x6b3b34),
+    card: hex(0x2b2a24),
+    card_text: hex(0xe8e2cf),
+    card_dim: hex(0x9c9684),
+    label: hex(0x9c9684),
+    label_halo: Color::rgba(35, 34, 29, 0.9),
+    contour: Color::rgba(190, 150, 100, 1.0),
+};
+
+pub fn paper(night: bool) -> &'static Palette {
+    if night { &PAPER_NIGHT } else { &PAPER }
+}
+
 /// Traffic on a road: free (the route's own blue), slow, heavy, standing.
 pub const TRAFFIC: [Color; 4] = [hex(0x2f7cf6), hex(0xff9f0a), hex(0xff453a), hex(0xa4161a)];
 

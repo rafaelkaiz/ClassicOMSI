@@ -13,12 +13,8 @@ use omsi_ui::Vertex;
 const PANEL_REACH: f64 = 640.0;
 /// The triangles of house models the panel's ground may hold: it is drawn every frame, and rebuilt
 /// as the bus drives.
-const PANEL_MODELS: usize = 30_000;
 
 /// The card behind the next turn (dark in both looks, as a car's guidance banner is).
-const BANNER: Color = Color::rgba(28, 30, 33, 0.95);
-const BANNER_TEXT: Color = Color::rgba(255, 255, 255, 1.0);
-const BANNER_DIM: Color = Color::rgba(205, 208, 214, 1.0);
 
 /// The vertices with their depth turned on (drawn in the depth-tested layer, so that houses
 /// hide them), and a faint copy of them drawn through the houses.
@@ -79,7 +75,7 @@ impl PanelLook {
         let scale = width / PANEL_POINTS_WIDE;
         PanelLook {
             scale,
-            radius: (14.0 * scale).max(10.0),
+            radius: (4.0 * scale).max(3.0),
             fade: nav.shown
                 * if nav.cockpit_display {
                     nav.opacity
@@ -313,7 +309,7 @@ impl Navigator {
             self.cam_heading
         };
         let wd = &WORDS;
-        let pal = *style::palette(self.light);
+        let pal = *style::paper(!self.light);
         self.atlas.begin_frame();
         let panel = Rect::new(0.0, 0.0, pw, ph);
         let radius = look.radius;
@@ -397,31 +393,16 @@ impl Navigator {
             } else {
                 PANEL_REACH
             });
-            // The older-style navigator needs only roads and route data.
-            // Skip terrain meshes, map packages, buildings and their shadows entirely.
-            if self.classic_2d {
-                parts.md = None;
-                parts.surface = None;
-            }
-            let look = if self.classic_2d {
-                GroundLook {
-                    surfaces: false,
-                    trees: false,
-                    dashes: false,
-                    tol: 1.0,
-                }
-            } else {
-                GroundLook {
-                    surfaces: true,
-                    trees: true,
-                    dashes: true,
-                    tol: 0.0,
-                }
+            let look = GroundLook {
+                surfaces: true,
+                trees: false,
+                dashes: false,
+                tol: 0.5,
             };
             let mpp =
                 (2.0 * zoom * (FOV.to_radians() as f64 * 0.5).tan() / map.h.max(1.0) as f64) as f32;
-            let paved = !self.classic_2d;
-            let models = (!self.classic_2d).then_some(PANEL_MODELS);
+            let paved = true;
+            let models = None;
             if self.global.is_some() {
                 let pal2 = pal;
                 let device = renderer.device.clone();
@@ -462,21 +443,10 @@ impl Navigator {
         let hd = camera_heading.to_radians();
         let fwd = DVec2::new(hd.sin(), hd.cos());
         let look_at = look.camera_target(f.bus.truncate() - anchor, fwd, zoom);
-        let pitch = (if self.classic_2d {
-            90.0
-        } else if self.show_3d {
-            PITCH
-        } else {
-            PITCH + 8.0
-        })
-        .to_radians();
+        let pitch = 90.0f64.to_radians();
         let back = fwd * zoom * pitch.cos();
         let eye = DVec3::new(look_at.x - back.x, look_at.y - back.y, zoom * pitch.sin());
-        let up = if self.classic_2d {
-            Vec3::new(fwd.x as f32, fwd.y as f32, 0.0)
-        } else {
-            Vec3::Z
-        };
+        let up = Vec3::new(fwd.x as f32, fwd.y as f32, 0.0);
         let view = Mat4::look_at_rh(
             eye.as_vec3(),
             Vec3::new(look_at.x as f32, look_at.y as f32, 0.0),
@@ -765,7 +735,7 @@ impl Navigator {
             l.opacity *= look.fade;
         }
         let solid_n = self.roads.as_ref().map_or(0, |r| r.houses[1] as u32);
-        let three = self.show_3d && !self.classic_2d;
+        let three = false;
         let route_n = route_count;
         let mpp = map_layer.px_scale * zoom as f32 * 4.0;
         let seen = |part: usize, on: bool| match (&self.roads, on) {
@@ -1058,7 +1028,7 @@ impl Navigator {
         }
         if let Some(bp) = project(vpm, vp, rel(f.bus)) {
             let a = (angle_diff(camera_heading, f.heading) as f32).to_radians();
-            puck(ui, bp, a, 10.0 * s, style::LIGHT.route);
+            bus_arrow(ui, bp, a, 11.0 * s, pal.card_text, pal.land);
         }
     }
 
@@ -1085,11 +1055,11 @@ pub(super) fn stop_pin(
     s: f32,
 ) {
     let fill = if next {
-        style::LIGHT.route
+        Color::hex(0x2c2c2c)
     } else if last {
-        Color::hex(0xe5483d)
+        Color::hex(0xc0392b)
     } else {
-        Color::hex(0x5d6b80)
+        Color::hex(0x7a7566)
     };
     stop_pin_color(ui, atlas, p, next, last, s, fill);
 }
@@ -1147,6 +1117,25 @@ pub(super) fn puck(ui: &mut Painter, at: Vec2, angle: f32, r: f32, fill: Color) 
     let rr = at + rot(Vec2::new(0.72, 0.75) * k);
     ui.tri(tip, l, m, Color::WHITE, Color::WHITE, Color::WHITE);
     ui.tri(tip, m, rr, Color::WHITE, Color::WHITE, Color::WHITE);
+}
+
+/// The bus on the paper map: an arrowhead in ink the way it faces (`angle`: radians, clockwise
+/// from up on the screen), with a rim in the paper's colour.
+pub(super) fn bus_arrow(ui: &mut Painter, at: Vec2, angle: f32, r: f32, ink: Color, paper: Color) {
+    let rot = |v: Vec2| {
+        Vec2::new(
+            v.x * angle.cos() - v.y * angle.sin(),
+            v.x * angle.sin() + v.y * angle.cos(),
+        )
+    };
+    for (k, c) in [(r * 1.3, paper), (r, ink)] {
+        let tip = at + rot(Vec2::new(0.0, -1.0) * k);
+        let l = at + rot(Vec2::new(-0.72, 0.8) * k);
+        let m = at + rot(Vec2::new(0.0, 0.42) * k);
+        let rr = at + rot(Vec2::new(0.72, 0.8) * k);
+        ui.tri(tip, l, m, c, c, c);
+        ui.tri(tip, m, rr, c, c, c);
+    }
 }
 
 /// A car on the map: a small dot with a pale ring (as the other drivers were always shown).

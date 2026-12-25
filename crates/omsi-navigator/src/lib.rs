@@ -979,6 +979,7 @@ impl Navigator {
         self.time += f.dt;
         self.date = f.date;
         self.day_clock = (f.time, f.weekday);
+        self.light = (6.5 * 3600.0..20.0 * 3600.0).contains(&f.time);
         if let Some(rx) = self.building.as_ref() {
             match rx.try_recv() {
                 Ok((net, pos, streets, surface, hints)) => {
