@@ -465,6 +465,9 @@ impl TrafficSim {
                 );
             }
             if log::log_enabled!(log::Level::Debug) {
+                for l in run.game.net.loose_ends() {
+                    log::debug!("omsi loose end: {l}");
+                }
                 for l in run.game.net.open_ends(12.0) {
                     log::debug!("omsi open ends: {l}");
                 }

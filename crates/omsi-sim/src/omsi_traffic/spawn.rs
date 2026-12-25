@@ -482,15 +482,32 @@ pub fn draw_place(
     let (line_dens, path_dens) = (l.ai_dens.get(g).copied()?, path_dens?);
     let share = factor * line_dens.min(path_dens);
     if typ == TYP_ROAD && !type_fits(net, seg, info) {
+        log::debug!("omsi new path: refused, the type does not fit {path:?}");
         return None;
     }
     if l.act[g] as f32 >= share {
+        log::debug!(
+            "omsi new path: refused, line {line} of {path:?} rev {} carries {} of share {share:.2} (line dens {line_dens:.2}, path dens {path_dens:.2}, factor {factor:.2}, length {:.0})",
+            seg.reverse,
+            l.act[g],
+            l.length
+        );
         return None;
     }
     let gap = (1000.0 * l.length / (EMIT_SPEED * share)).round() as u64;
     if only_starts && (t as u64) < l.last_emit as u64 + gap {
+        log::debug!(
+            "omsi new path: refused, line {line} of {path:?} rev {} emitted {} ms ago, gap {gap} ms (share {share:.2}, length {:.0})",
+            seg.reverse,
+            t as u64 - l.last_emit as u64,
+            l.length
+        );
         return None;
     }
+    log::debug!(
+        "omsi new path: given {path:?} rev {} on line {line}",
+        seg.reverse
+    );
     l.last_emit = t;
     l.act[g] += 1;
     let x = if typ == TYP_ROAD {

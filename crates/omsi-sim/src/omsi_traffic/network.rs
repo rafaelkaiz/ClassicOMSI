@@ -602,6 +602,60 @@ impl Network {
         out
     }
 
+    /// Every road end without a link, with the nearest end of another parent.
+    pub fn loose_ends(&self) -> Vec<String> {
+        let ends = self.ends();
+        let mut out = Vec::new();
+        for (i, a) in ends.iter().enumerate() {
+            let s = self.path(a.path).unwrap();
+            let start = i % 2 == 0;
+            let open = if start {
+                s.previous.is_empty()
+            } else {
+                s.next.is_empty()
+            };
+            if a.typ != 0 || !open {
+                continue;
+            }
+            let best = ends
+                .iter()
+                .enumerate()
+                .filter(|(_, b)| b.typ == 0 && self.path(b.path).unwrap().parent_id != s.parent_id)
+                .map(|(j, b)| ((a.pos - b.pos).length(), j, b))
+                .min_by(|x, y| x.0.total_cmp(&y.0));
+            let near = best.map_or(String::new(), |(d, j, b)| {
+                let sb = self.path(b.path).unwrap();
+                format!(
+                    "nearest {:.2} m dz {:.2}: {} of parent {} path {} rev {} links {}",
+                    d,
+                    b.pos.z - a.pos.z,
+                    if j % 2 == 0 { "start" } else { "end" },
+                    sb.parent_id,
+                    sb.parent_path,
+                    sb.reverse,
+                    if j % 2 == 0 {
+                        sb.previous.len()
+                    } else {
+                        sb.next.len()
+                    }
+                )
+            });
+            out.push(format!(
+                "({:.1}, {:.1}, {:.2}) {} of parent {} path {} rev {} len {:.1} crossing {} | {near}",
+                a.pos.x,
+                a.pos.y,
+                a.pos.z,
+                if start { "start" } else { "end" },
+                s.parent_id,
+                s.parent_path,
+                s.reverse,
+                s.length,
+                !s.crossings.is_empty()
+            ));
+        }
+        out
+    }
+
     fn add_link(&mut self, at: PathId, at_start: bool, to: PathId, rev: bool) {
         let seg = self.path_mut(at).unwrap();
         let list = if at_start {
