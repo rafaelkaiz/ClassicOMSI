@@ -644,7 +644,14 @@ impl Navigator {
                 let (color, line) = traffic_kind(c);
                 let at = self.smoothed_position(c);
                 if color == DOT {
-                    if self.show_cars {
+                    let seen = |q: Vec2| {
+                        let m = 24.0 * s;
+                        q.x > map.x - m
+                            && q.x < map.right() + m
+                            && q.y > map.y - m
+                            && q.y < map.bottom() + m
+                    };
+                    if self.show_cars && project(vpm, vp, rel(at)).is_some_and(seen) {
                         car_dot(&mut dy, rel(at), self.light);
                     }
                 } else {

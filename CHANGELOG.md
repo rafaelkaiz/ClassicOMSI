@@ -12,6 +12,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
   mirrored ones. They are drawn as OMSI 2 draws them now.
 
+### Performance
+
+- **The navigator costs half as much to draw**: it built a dot for every car of the traffic within more than a
+  kilometre, though its map shows a few hundred metres; now only the cars inside its picture are drawn.
+
 ## 1.0.4 (1.0 beta 5)
 
 The fifth beta of ClassicOMSI 1.0: drops run over the windows, the water has waves, the traffic options are sliders
