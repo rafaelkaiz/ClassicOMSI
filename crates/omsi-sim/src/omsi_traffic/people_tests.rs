@@ -362,7 +362,11 @@ fn a_pedestrian_keeps_the_place_across_the_path_onto_the_next_path() {
     t.run(1.0);
     let p = &t.people.persons[0];
     assert_eq!(p.info.path, second);
-    assert!((p.info.path_pos.x + 2.7).abs() < 0.02, "{}", p.info.path_pos.x);
+    assert!(
+        (p.info.path_pos.x + 2.7).abs() < 0.02,
+        "{}",
+        p.info.path_pos.x
+    );
     assert!((p.soll_x + 2.7).abs() < 1e-3, "{}", p.soll_x);
 }
 
