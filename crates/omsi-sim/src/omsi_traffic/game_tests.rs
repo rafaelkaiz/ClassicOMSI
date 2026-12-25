@@ -374,3 +374,31 @@ fn the_vehicle_of_another_player_is_a_body_the_traffic_stops_behind() {
     let (free, held) = (nearest(false), nearest(true));
     assert!(free < 4.0 && held > 6.0, "{free} {held}");
 }
+
+#[test]
+fn the_traffic_lives_round_the_map_camera_while_it_is_the_view() {
+    let mut g = game(0);
+    for k in 0..6 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    let body = PlayerBody {
+        centre: DVec3::new(1.75, 120.0, 0.3),
+        heading_deg: 0.0,
+        half_length: 6.0,
+        half_width: 1.25,
+        speed: 0.0,
+        blinker: 0,
+        light_horn: false,
+    };
+    g.step(&tick(0.0), Some(&body));
+    assert!(g.traffic.near.is_near(0) && g.traffic.near.is_near(1));
+    assert!(!g.traffic.near.is_near(4));
+    g.map_camera = Some(DVec3::new(0.0, TILE * 4.5, 30.0));
+    g.step(&tick(0.05), Some(&body));
+    assert!(!g.traffic.near.is_near(0) && !g.traffic.near.is_near(1));
+    assert!(g.traffic.near.is_near(3) && g.traffic.near.is_near(4) && g.traffic.near.is_near(5));
+    assert_eq!(g.player.as_ref().map(|p| p.id), Some(PLAYER_ID));
+    g.map_camera = None;
+    g.step(&tick(0.1), Some(&body));
+    assert!(g.traffic.near.is_near(0) && !g.traffic.near.is_near(4));
+}

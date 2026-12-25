@@ -71,6 +71,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
         traffic_inputs(
             t,
             cx.view.camera.as_ref(),
+            *cx.view.view == "free",
             aspect,
             sight,
             fog,

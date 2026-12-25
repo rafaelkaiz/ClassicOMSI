@@ -324,6 +324,7 @@ impl Offscreen<'_> {
             traffic_inputs(
                 t,
                 Some(&view_cam),
+                false,
                 w as f64 / h.max(1) as f64,
                 triple_extent(settings, &view_cam, w, h),
                 weather.fog.0 as f64,

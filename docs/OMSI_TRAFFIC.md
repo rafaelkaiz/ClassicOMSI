@@ -621,7 +621,11 @@ this; `SetNewPath` (§2.6), the forks (§3.7) and the lane changes (§3.8) do.
 
 **Near tiles.** `TMapKachel.SetPosMat` (0x7a07f0) sets `isnearkachel` (+0xb9) for the tile the
 player is on and its eight neighbours: tile offset |dx| ≤ 1 and |dz| ≤ 1 from the centre tile
-(0x7a08ac..0x7a08d6). `TMap.CheckNewNearKacheln` (0x7a63bc) then sets `new_isnearkachel`
+(0x7a08ac..0x7a08d6). The centre tile is moved by `TProgMan.CheckKachelSprung` (0x7077ac, every
+frame from 0x82a871): while the active camera ([0x859c20]) is `TProgMan.MapCam` (+0x14), or
+there is no vehicle of the player, it follows `mapcamTargetPos` (+0x18; 0x7077f6..0x707811);
+else the player's vehicle (its tile +0x74, 0x707875..0x7078b7). Flying the free camera away
+from the bus takes the traffic with it. `TMap.CheckNewNearKacheln` (0x7a63bc) then sets `new_isnearkachel`
 (+0xba) = near now and not near before (`prev_isnearkachel` +0xb8), and when any tile is new
 calls `CalcAISum` (0x720f74, the summed `AIDens` per group of the new tiles' road paths
 without crossings, kept in `TTrafficPathManager.AISum` +0x18) and sets

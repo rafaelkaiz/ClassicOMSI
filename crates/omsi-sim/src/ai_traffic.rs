@@ -196,6 +196,9 @@ pub struct TrafficSim {
     pub no_timetable_buses: bool,
     /// Where the player looks from (set every frame).
     pub viewer: Option<Viewer>,
+    /// The free camera while it is the view: the traffic lives round it, not round the
+    /// player's vehicle (`CheckKachelSprung` 0x7077ac).
+    pub map_camera: Option<DVec3>,
     /// Buildings that hide what is behind them (the player's collision world).
     pub occluders: Option<Arc<crate::collision::CollisionWorld>>,
     /// Pedestrians on the footpaths: (lane, distance along it, still waiting to cross), for giving way at crossings

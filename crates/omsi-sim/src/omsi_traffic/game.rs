@@ -347,6 +347,8 @@ pub struct Game {
     routes: Vec<RouteInput>,
     /// Where the traffic lives round: the player's vehicle, or the camera without one.
     pub centre: Option<DVec3>,
+    /// `TProgMan.mapcamTargetPos` while the map camera is the view: it is the centre then.
+    pub map_camera: Option<DVec3>,
     pub player: Option<PathInfo>,
     /// The vehicles of the other players of a network session, by player.
     pub guests: Vec<(u32, PlayerBody)>,
@@ -394,6 +396,7 @@ impl Game {
             changed: false,
             repeats: 0,
             centre: None,
+            map_camera: None,
             player: None,
             guests: Vec::new(),
             guests_on: Vec::new(),
@@ -650,7 +653,7 @@ impl Game {
     /// random traffic, then the lights' states onto the paths.
     pub fn step(&mut self, tick: &Tick, player: Option<&PlayerBody>) -> FrameChanges {
         self.settle();
-        let centre = player.map(|p| p.centre).or(self.centre);
+        let centre = self.map_camera.or(player.map(|p| p.centre)).or(self.centre);
         let Some(centre_tile) = centre.and_then(|c| self.tile_of(c)) else {
             return FrameChanges::default();
         };
@@ -670,7 +673,9 @@ impl Game {
         let mut main: Vec<MainBody> = Vec::new();
         if let Some(p) = player {
             self.net.release(PLAYER_ID);
-            let on = locate(&self.net, centre_tile, p.centre, p.heading_deg);
+            let on = self
+                .tile_of(p.centre)
+                .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg));
             self.player = on.map(|at| player_info(p, at));
             if let Some(info) = self.player.as_mut() {
                 let kerb = if self.net.lht { 1 } else { 2 };

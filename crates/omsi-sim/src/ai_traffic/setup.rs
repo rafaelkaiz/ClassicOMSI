@@ -188,6 +188,7 @@ impl TrafficSim {
             max_random: None,
             no_timetable_buses: false,
             viewer: None,
+            map_camera: None,
             occluders: None,
             walkers: Vec::new(),
             people: Vec::new(),

@@ -336,6 +336,7 @@ impl TrafficSim {
                 b.boarding = (b.boarding - dt).max(0.0);
             }
         }
+        run.game.map_camera = self.map_camera;
         run.game.bus_views = self.omsi_bus_views(&mut run);
         run.game.set_other_centres(&self.lan_centers);
         let others = std::mem::take(&mut self.others);

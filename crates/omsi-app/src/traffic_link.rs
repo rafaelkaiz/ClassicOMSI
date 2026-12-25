@@ -132,6 +132,7 @@ pub(crate) fn outline_indicators(
 pub(crate) fn traffic_inputs(
     t: &mut traffic::Traffic,
     cam: Option<&Camera>,
+    free: bool,
     aspect: f64,
     extent: Option<(f64, f64)>,
     fog: f64,
@@ -140,6 +141,7 @@ pub(crate) fn traffic_inputs(
     player: Option<&Player>,
     render: &omsi_render::RenderOptions,
 ) {
+    t.map_camera = cam.filter(|_| free).map(|c| c.position);
     if let Some(c) = cam {
         t.viewer = Some(
             traffic::Viewer::from_camera(
