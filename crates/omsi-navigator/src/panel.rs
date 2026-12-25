@@ -589,21 +589,7 @@ impl Navigator {
                 if (l.start() - f.bus).truncate().length() > 900.0 || l.kind != LaneKind::Street {
                     continue;
                 }
-                let here = f.bus.truncate();
-                let under_the_bus = l.points.windows(2).any(|w| {
-                    let (a, b) = (w[0].truncate(), w[1].truncate());
-                    let ab = b - a;
-                    let t = ((here - a).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0);
-                    (a + ab * t - here).length() < 5.0
-                });
-                if under_the_bus {
-                    continue;
-                }
-                let pts: Vec<Vec3> = l
-                    .points
-                    .iter()
-                    .map(|p| rel(*p) + Vec3::new(0.0, 0.0, 0.4))
-                    .collect();
+                let pts: Vec<Vec3> = l.points.iter().map(|p| rel(*p)).collect();
                 dy.ribbon(
                     &pts,
                     (l.width * 0.45).max(1.4),
@@ -677,6 +663,19 @@ impl Navigator {
                 false,
                 &pal,
             );
+        }
+        // the bus itself, over every other mark
+        if let Some(bp) = project(
+            vpm,
+            vp,
+            Vec3::new(
+                (f.bus.x - anchor.x) as f32,
+                (f.bus.y - anchor.y) as f32,
+                0.0,
+            ),
+        ) {
+            let a = (angle_diff(camera_heading, f.heading) as f32).to_radians();
+            bus_arrow(&mut ui, bp, a, 13.0 * s, pal.card_text, pal.land);
         }
         // the package's places: its icons on the map, the municipality and the street under it
         let icon_verts = self.minimap_icons(vpm, vp, anchor, f.bus.truncate(), map, s);
@@ -1113,10 +1112,6 @@ impl Navigator {
                 Align::Center,
                 pal.card_text,
             );
-        }
-        if let Some(bp) = project(vpm, vp, rel(f.bus)) {
-            let a = (angle_diff(camera_heading, f.heading) as f32).to_radians();
-            bus_arrow(ui, bp, a, 13.0 * s, pal.card_text, pal.land);
         }
     }
 
