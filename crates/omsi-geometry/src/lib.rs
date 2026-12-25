@@ -1268,8 +1268,18 @@ pub fn turns_round(m: &omsi_o3d::Mesh) -> bool {
         let z = linear.z_axis.normalize_or_zero();
         x.dot(Vec3::X) > 0.9 && y.dot(Vec3::Y) > 0.9 && z.dot(Vec3::Z) > 0.9
     };
-    // (every ordinary mesh of the Blender exporter carries this quarter turn about x: no mirror)
-    let export_turn = linear.abs_diff_eq(glam::Mat3::from_cols(Vec3::X, -Vec3::Z, Vec3::Y), 1e-4);
+    // (every ordinary mesh of the Blender exporter carries this quarter turn about x: no mirror;
+    // a converter that bakes the object's size into the matrix writes the same turn, either
+    // way round, with a scale: the car park of Berlin-Mitte's Jebensstrasse was inside out)
+    let export_turn = {
+        let unit = glam::Mat3::from_cols(
+            linear.x_axis.normalize_or_zero(),
+            linear.y_axis.normalize_or_zero(),
+            linear.z_axis.normalize_or_zero(),
+        );
+        unit.abs_diff_eq(glam::Mat3::from_cols(Vec3::X, -Vec3::Z, Vec3::Y), 1e-4)
+            || unit.abs_diff_eq(glam::Mat3::from_cols(Vec3::X, Vec3::Z, -Vec3::Y), 1e-4)
+    };
     let mirrored = m.has_transform
         && !identity
         && !axis_aligned

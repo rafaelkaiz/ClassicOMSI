@@ -930,6 +930,51 @@ fn the_exporters_quarter_turn_matrix_does_not_turn_a_mesh_round() {
 }
 
 #[test]
+fn a_scaled_quarter_turn_matrix_does_not_turn_a_mesh_round() {
+    let v = |x: f32, y: f32| omsi_o3d::Vertex {
+        position: Vec3::new(x, y, 1.0),
+        normal: Vec3::new(0.0, 0.0, 1.0),
+        uv: Vec2::ZERO,
+    };
+    let quad = |transform: glam::Mat4| omsi_o3d::Mesh {
+        vertices: vec![v(0.0, 0.0), v(0.0, 1.0), v(1.0, 0.0), v(1.0, 1.0)],
+        triangles: vec![
+            omsi_o3d::Triangle {
+                indices: [0, 1, 2],
+                material: 0,
+            },
+            omsi_o3d::Triangle {
+                indices: [2, 1, 3],
+                material: 0,
+            },
+        ],
+        materials: vec![omsi_o3d::Material::default()],
+        transform,
+        has_transform: true,
+        ..Default::default()
+    };
+    let stretched = quad(glam::Mat4::from_cols(
+        glam::Vec4::new(1.352, 0.0, 0.0, 0.0),
+        glam::Vec4::new(0.0, 0.0, -1.299, 0.0),
+        glam::Vec4::new(0.0, 1.268, 0.0, 0.0),
+        glam::Vec4::W,
+    ));
+    assert_eq!(positive_det_faces_forward(&stretched), Some(false));
+    assert!(!turns_round(&stretched));
+    assert_eq!(mesh_from_o3d(&stretched).indices[..3], [0, 1, 2]);
+    let other_way = quad(glam::Mat4::from_cols(
+        glam::Vec4::new(2.627, 0.0, 0.0, -23.1),
+        glam::Vec4::new(0.0, 0.0, 2.627, 0.38),
+        glam::Vec4::new(0.0, -2.627, 0.0, -22.6),
+        glam::Vec4::W,
+    ));
+    assert!(!turns_round(&other_way));
+    assert_eq!(mesh_from_o3d(&other_way).indices[..3], [0, 1, 2]);
+    let half_turn = quad(glam::Mat4::from_scale(Vec3::new(-2.0, -2.0, 2.0)));
+    assert!(turns_round(&half_turn));
+}
+
+#[test]
 fn cone_filtered_rays_hit_what_the_whole_mesh_does() {
     let mut seed = 7u32;
     let mut rnd = move || {
