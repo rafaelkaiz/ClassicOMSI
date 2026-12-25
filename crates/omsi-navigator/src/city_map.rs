@@ -1090,8 +1090,8 @@ impl Navigator {
             }
         }
         for (k, name, r) in stop_labels {
-            ui.shadow(r, 7.0 * s, 4.0 * s, Color::rgba(0, 0, 0, 0.12));
-            ui.rounded(r, 7.0 * s, pal.card);
+            ui.rounded(r.pad(-1.0 * s, -1.0 * s), 3.0 * s, pal.card_text);
+            ui.rounded(r, 2.0 * s, pal.card);
             ui.text_in(
                 &mut self.atlas,
                 &self.fonts,
@@ -1149,8 +1149,8 @@ impl Navigator {
         let pad = 14.0 * s;
         let wd = &WORDS;
         let head = Rect::new(pad, pad, (w * 0.5).min(520.0 * s), 58.0 * s);
-        ui.shadow(head, 14.0 * s, 10.0 * s, Color::rgba(0, 0, 0, 0.14));
-        ui.rounded(head, 14.0 * s, pal.card);
+        ui.rounded(head.pad(-1.5 * s, -1.5 * s), 4.0 * s, pal.card_text);
+        ui.rounded(head, 3.0 * s, pal.card);
         let mut x = head.x + 14.0 * s;
         if let Some(l) = f
             .line
@@ -1162,7 +1162,7 @@ impl Navigator {
             let l = self.fonts.fit(l, px, Weight::Bold, 60.0 * s);
             let lw = self.fonts.width(&l, px, Weight::Bold) + 14.0 * s;
             let r = Rect::new(x, head.y + 10.0 * s, lw, 20.0 * s);
-            ui.rounded(r, 5.0 * s, BUS);
+            ui.rounded(r, 2.0 * s, pal.card_text);
             ui.text_in(
                 &mut self.atlas,
                 &self.fonts,
@@ -1171,7 +1171,7 @@ impl Navigator {
                 Weight::Bold,
                 r,
                 Align::Center,
-                Color::WHITE,
+                pal.card,
             );
             x += lw + 9.0 * s;
         }
@@ -1243,8 +1243,8 @@ impl Navigator {
         let bs = 38.0 * s;
         let bx = w - pad - bs;
         let close = Rect::new(bx, pad, bs, bs);
-        ui.shadow(close, bs * 0.5, 8.0 * s, Color::rgba(0, 0, 0, 0.14));
-        ui.rounded(close, bs * 0.5, pal.card);
+        ui.rounded(close.pad(-1.5 * s, -1.5 * s), 4.0 * s, pal.card_text);
+        ui.rounded(close, 3.0 * s, pal.card);
         ui.icon(
             &mut self.atlas,
             "close",
@@ -1254,8 +1254,8 @@ impl Navigator {
         );
         self.city.buttons.push((close, 3));
         let col = Rect::new(bx, close.bottom() + 12.0 * s, bs, bs * 4.0);
-        ui.shadow(col, 12.0 * s, 8.0 * s, Color::rgba(0, 0, 0, 0.14));
-        ui.rounded(col, 12.0 * s, pal.card);
+        ui.rounded(col.pad(-1.5 * s, -1.5 * s), 4.0 * s, pal.card_text);
+        ui.rounded(col, 3.0 * s, pal.card);
         let three = self.city.three_d.unwrap_or(false);
         for (k, id) in [4u8, 1, 2, 0].into_iter().enumerate() {
             let r = Rect::new(col.x, col.y + k as f32 * bs, bs, bs);
@@ -1459,7 +1459,7 @@ impl Navigator {
         let label = units.distance(metres);
         let lw = self.fonts.width(&label, 11.5 * s, Weight::Medium);
         let card = Rect::new(pad, h - pad - 26.0 * s, len + lw + 30.0 * s, 26.0 * s);
-        ui.rounded(card, 13.0 * s, pal.card);
+        ui.rounded(card, 3.0 * s, pal.card);
         let by = card.center().y;
         ui.rect(
             Rect::new(card.x + 10.0 * s, by - 1.0 * s, len, 2.0 * s),

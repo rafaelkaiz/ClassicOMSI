@@ -586,16 +586,24 @@ impl Navigator {
                 let Some(l) = net.lanes.get(lane) else {
                     continue;
                 };
-                if (l.start() - f.bus).truncate().length() > 900.0
-                    || l.kind != LaneKind::Street
-                    || l.length() < 25.0
-                    || l.points
-                        .iter()
-                        .any(|p| (*p - f.bus).truncate().length() < 6.0)
-                {
+                if (l.start() - f.bus).truncate().length() > 900.0 || l.kind != LaneKind::Street {
                     continue;
                 }
-                let pts: Vec<Vec3> = l.points.iter().map(|p| rel(*p)).collect();
+                let here = f.bus.truncate();
+                let under_the_bus = l.points.windows(2).any(|w| {
+                    let (a, b) = (w[0].truncate(), w[1].truncate());
+                    let ab = b - a;
+                    let t = ((here - a).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0);
+                    (a + ab * t - here).length() < 5.0
+                });
+                if under_the_bus {
+                    continue;
+                }
+                let pts: Vec<Vec3> = l
+                    .points
+                    .iter()
+                    .map(|p| rel(*p) + Vec3::new(0.0, 0.0, 0.4))
+                    .collect();
                 dy.ribbon(
                     &pts,
                     (l.width * 0.45).max(1.4),
@@ -641,12 +649,6 @@ impl Navigator {
         let dy_solid = dy.verts;
 
         let mut ui = Painter::new();
-        // the far end of the map: a haze into the land's colour
-        ui.gradient(
-            Rect::new(map.x, map.y, map.w, map.h * 0.16),
-            pal.land.alpha(0.7),
-            pal.land.alpha(0.0),
-        );
         self.draw_map_marks(
             &mut ui,
             f,
@@ -1031,6 +1033,10 @@ impl Navigator {
                 &mut taken,
                 pal,
             );
+        }
+        if let Some(bp) = project(vpm, vp, rel(f.bus)) {
+            let r = 16.0 * s;
+            taken.push(Rect::new(bp.x - r, bp.y - r, 2.0 * r, 2.0 * r));
         }
         // street names along their roads, as a printed plan has them
         if let (Some(g), Some(st)) = (self.global.clone(), self.streets.clone()) {

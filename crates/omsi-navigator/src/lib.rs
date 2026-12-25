@@ -46,8 +46,7 @@ const DOT: Color = Color::rgba(70, 140, 255, 1.0);
 /// The public transport's kinds: trolleybuses, buses, trams.
 const TROLLEY: Color = Color::rgba(46, 184, 92, 1.0);
 /// The public transport's drops and their line numbers.
-const TRANSIT: Color = Color::rgba(52, 168, 83, 1.0);
-const TRANSIT_TEXT: Color = Color::rgba(80, 200, 110, 1.0);
+const TRANSIT: Color = Color::rgba(44, 44, 44, 1.0);
 const BUS: Color = Color::rgba(226, 58, 52, 1.0);
 const TRAM: Color = Color::rgba(240, 190, 30, 1.0);
 
@@ -148,7 +147,7 @@ fn transit_drop(
             Weight::Bold,
             tag,
             Align::Center,
-            TRANSIT_TEXT,
+            pal.card_text,
         );
         return;
     }

@@ -274,12 +274,20 @@ impl Navigator {
             return out;
         }
         let reach = self.zoom * 3.5 + 300.0;
+        let own = project(
+            vpm,
+            vp,
+            Vec3::new((bus.x - anchor.x) as f32, (bus.y - anchor.y) as f32, 0.0),
+        );
         for (i, (m, _)) in self.place.markers.iter().enumerate() {
             if (DVec2::new(m.at.0, m.at.1) - bus).length() > reach {
                 continue;
             }
             let rel = Vec3::new((m.at.0 - anchor.x) as f32, (m.at.1 - anchor.y) as f32, 0.0);
             if let Some(p) = project(vpm, vp, rel).filter(|p| map.contains(*p)) {
+                if own.is_some_and(|o| (o - p).length() < 22.0 * s) {
+                    continue;
+                }
                 self.place.push_icon(i, p, s, &mut out);
             }
         }
