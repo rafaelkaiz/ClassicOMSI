@@ -35,6 +35,28 @@ impl Actors for [MainBody] {
     }
 }
 
+/// The bodies of a frame with where each id stands in the list.
+pub struct Indexed<'a> {
+    pub list: &'a [MainBody],
+    pub at: &'a hashbrown::HashMap<u32, usize>,
+}
+
+impl Actors for Indexed<'_> {
+    fn info(&self, id: ActorId) -> Option<&PathInfo> {
+        let i = *self.at.get(&id.0)?;
+        self.list.get(i).map(|b| &b.info)
+    }
+}
+
+/// Where each id stands first in `list`.
+pub fn index_of(list: &[MainBody]) -> hashbrown::HashMap<u32, usize> {
+    let mut at = hashbrown::HashMap::with_capacity(list.len());
+    for (i, b) in list.iter().enumerate() {
+        at.entry(b.info.id.0).or_insert(i);
+    }
+    at
+}
+
 /// What a frame brings from outside the traffic.
 pub struct Frame<'a> {
     /// The tile the player is on.
@@ -315,8 +337,9 @@ impl Traffic {
             });
         }
         let t = clock_ms(f.now);
+        let mut at = index_of(&bodies);
         for i in 0..self.vehicles.len() {
-            self.tick(net, rng, f, &mut bodies, i, t);
+            self.tick(net, rng, f, &mut bodies, &at, i, t);
             let v = &mut self.vehicles[i];
             v.visible = v.lost.is_none() && drawn(v.info.path.tile);
             let (id, info, visible) = (v.info.id, v.info.clone(), v.visible);
@@ -330,9 +353,12 @@ impl Traffic {
                     b.info.pushed_time = f.now;
                 }
             }
-            match bodies.iter_mut().find(|b| b.info.id == id) {
-                Some(slot) => *slot = MainBody { info, visible },
-                None if self.vehicles[i].lost.is_none() => bodies.push(MainBody { info, visible }),
+            match at.get(&id.0).copied() {
+                Some(slot) => bodies[slot] = MainBody { info, visible },
+                None if self.vehicles[i].lost.is_none() => {
+                    at.insert(id.0, bodies.len());
+                    bodies.push(MainBody { info, visible });
+                }
                 None => {}
             }
         }
@@ -348,6 +374,7 @@ impl Traffic {
         rng: &mut DelphiRandom,
         f: &Frame<'_>,
         bodies: &mut [MainBody],
+        at: &hashbrown::HashMap<u32, usize>,
         i: usize,
         t: u32,
     ) {
@@ -367,7 +394,8 @@ impl Traffic {
             };
         }
         if v.lost.is_none() {
-            v.calculate_pai(&mut env!(), &*bodies);
+            let actors = Indexed { list: &*bodies, at };
+            v.calculate_pai(&mut env!(), &actors);
             if v.lost.is_none() && wrong_way(net, &v.info) {
                 v.lose(net, Lost::WrongWay);
             }
