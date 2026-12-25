@@ -540,6 +540,19 @@ impl Game {
         self.net.relink_routes(&specs, &signals);
     }
 
+    /// What the signals of the routes show (§8.4): go (1, or 2 on a route with a speed
+    /// limit) while a route of theirs is open, stop otherwise.
+    pub fn signal_aspects(&self) -> Vec<(i64, f32)> {
+        self.routes
+            .iter()
+            .zip(&self.net.rail.routes)
+            .map(|(input, route)| {
+                let go = if route.speedlimit > 0.0 { 2.0 } else { 1.0 };
+                (input.signal.0, if route.open { go } else { 0.0 })
+            })
+            .collect()
+    }
+
     /// The tile `pos` is on, counted from the nearest loaded tile by the spacing of its
     /// neighbours: the tiles of a `[worldcoordinates]` map are not 300 m apart.
     pub fn tile_of(&self, pos: DVec3) -> Option<(i32, i32)> {

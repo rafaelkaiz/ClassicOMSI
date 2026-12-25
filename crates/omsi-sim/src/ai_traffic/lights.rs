@@ -163,6 +163,12 @@ impl TrafficSim {
             let e = out.entry(r.signal.0).or_insert(0.0);
             *e = e.max(aspect);
         }
+        if let Some(run) = self.omsi.as_ref() {
+            for (signal, aspect) in run.game.signal_aspects() {
+                let e = out.entry(signal).or_insert(0.0);
+                *e = e.max(aspect);
+            }
+        }
         out
     }
 
