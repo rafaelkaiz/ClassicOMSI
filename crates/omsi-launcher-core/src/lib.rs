@@ -3183,6 +3183,8 @@ const RETIRED_SETTINGS: &[&str] = &[
     "nav_light",
     "mx_graphics",
     "ai_max_parked",
+    "ai_reaction",
+    "ai_honk_factor",
 ];
 
 /// A window size as the settings keep it: "WxH" in pixels (each 320..16384), else "auto".
@@ -3600,8 +3602,8 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     for (k, d) in [
         ("maintenance", json!(0)),
         ("ai_unsched_factor", json!(100)),
-        ("ai_reaction", json!(100)),
-        ("ai_honk_factor", json!(100)),
+        ("ai_horn", json!(false)),
+        ("ai_pass", json!(false)),
         ("standing_chance", json!(5)),
         ("ai_max_random", json!(500)),
         ("ai_max_scheduled", json!(500)),
@@ -3927,6 +3929,8 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "ssao"
             | "shadows"
             | "shadow_blobs"
+            | "ai_horn"
+            | "ai_pass"
             | "navigator"
             | "triple_screen"
             | "triple_span"
@@ -3958,8 +3962,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "driverview_smooth"
             | "alt_view"
             | "precision_zoom" => v[&k] = json!(b(val)),
-            "maintenance" | "ai_unsched_factor" | "ai_reaction" | "ai_honk_factor"
-            | "ai_max_scheduled" | "standing_chance" => {
+            "maintenance" | "ai_unsched_factor" | "ai_max_scheduled" | "standing_chance" => {
                 v[&k] = json!(
                     val.trim_end_matches('%')
                         .parse::<f64>()
@@ -4829,11 +4832,11 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and
     // the share of random traffic, the real clock and calendar, collisions, head movement
     let text = format!(
-        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_random={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
+        "{text}maintenance={}\nai_unsched_factor={}\nai_horn={}\nai_pass={}\nai_max_random={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
         n("maintenance", 0).clamp(0, 4),
         n("ai_unsched_factor", 100).clamp(0, 300),
-        n("ai_reaction", 100).clamp(25, 200),
-        n("ai_honk_factor", 100).clamp(25, 400),
+        b("ai_horn", false),
+        b("ai_pass", false),
         n("ai_max_random", 500).max(-1),
         n("ai_max_scheduled", 500).max(0),
         n("ai_priority_scheduled", 4).clamp(1, 4),

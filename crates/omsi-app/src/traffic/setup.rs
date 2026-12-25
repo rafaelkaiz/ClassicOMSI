@@ -210,8 +210,6 @@ impl Traffic {
             .store(settings.ai_horn, std::sync::atomic::Ordering::Relaxed);
         omsi_sim::omsi_traffic::AI_PASS
             .store(settings.ai_pass, std::sync::atomic::Ordering::Relaxed);
-        sim.reaction_factor = settings.ai_reaction;
-        sim.honk_factor = settings.ai_honk_factor;
         sim.extended = extended;
         Ok(Traffic::with_sim(sim, root))
     }

@@ -16,11 +16,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   (amount of traffic, maximum cars, timetable vehicles, schedule priority, parked cars, people at once, reduced AI list).
   In a network session the host runs this traffic round every player and the others draw it.
 - **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
-- **AI drivers honk (optional)**: a switch in the options, off by default. On, an AI driver sounds the horn when your vehicle is suddenly close in front of it while it is moving, the rule OMSI 2 has but never lets act. Off, the AI never honks, as in OMSI 2.
-- **AI cars pass standing buses (optional)**: a new switch with the traffic settings, off by default. With it, a car coming up behind a timetable bus at its stop, or behind your vehicle standing with its hazard lights or its kerb-side indicator on, goes round through the next lane when that lane is free along the way and beyond, the street goes on without a fork, light or junction, and the map does not forbid overtaking there. It never passes a moving vehicle, and a car already stopped right behind stays there. OMSI 2 has no overtaking; without the switch the traffic is unchanged.
   is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
-  setting, emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
+  and horn patience settings (gone from the launcher too), emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
+- **AI drivers honk (optional)**: a switch in the options, off by default. On, an AI driver sounds the horn when your vehicle is suddenly close in front of it while it is moving, the rule OMSI 2 has but never lets act. Off, the AI never honks, as in OMSI 2.
+- **AI cars pass standing buses (optional)**: a new switch with the traffic settings, off by default. With it, a car coming up behind a timetable bus at its stop, or behind your vehicle standing with its hazard lights or its kerb-side indicator on, goes round through the next lane when that lane is free along the way and beyond, the street goes on without a fork, light or junction, and the map does not forbid overtaking there. It never passes a moving vehicle, and a car already stopped right behind stays there. OMSI 2 has no overtaking; without the switch the traffic is unchanged.
+- **Launcher**: the two optional switches above are also on its Traffic settings page.
+- **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
 
 ## 1.0.4 (1.0 beta 5)
 

@@ -105,7 +105,7 @@ pub(crate) struct Pack {
 
 /// Adapt stock limits to the sound entries within their nominal audible range.
 fn adaptive_limit(packs: &[Pack], configured: i32) -> i32 {
-    if !matches!(configured, 100 | 200) {
+    if configured < 0 {
         return configured;
     }
     let mut own = 0usize;
@@ -117,6 +117,11 @@ fn adaptive_limit(packs: &[Pack], configured: i32) -> i32 {
         if p.key <= 1.0 {
             nearby = nearby.saturating_add(p.entries);
         }
+    }
+    // (a limit of the user's own stands, unless the vehicle driven alone is over it: then
+    // nothing else would ever be heard)
+    if !matches!(configured, 100 | 200) && own <= configured as usize {
+        return configured;
     }
     let ceiling = if own >= 256 { 1024 } else { 512 };
     // Round up in buckets rather than changing the limit for every entry.
@@ -304,7 +309,12 @@ mod tests {
         let limit = adaptive_limit(&packs, 200);
         assert_eq!(limit, 896);
         assert!(Sorted::of(&mut packs, limit).too_far.is_empty());
-        assert_eq!(adaptive_limit(&packs, 512), 512);
+        assert_eq!(adaptive_limit(&packs, 800), 800);
+        assert_eq!(
+            adaptive_limit(&packs, 315),
+            896,
+            "the driven vehicle alone is over it"
+        );
         assert_eq!(adaptive_limit(&packs, -1), -1);
     }
 

@@ -92,6 +92,7 @@ pub(super) fn option_now(app: &App, verb: &str, arg: &str) -> Option<f32> {
         "ai_parked_percent" => s.ai_parked_percent,
         "standing_chance" => s.standing_chance * 100.0,
         "ai_max_humans" => s.ai_max_humans as f32,
+        "sound_maxcount" => s.sound_maxcount as f32,
         "volume" => s.volume,
         "fsr_sharpness" => s.fsr_sharpness,
         "dlss_sharpness" => s.dlss_sharpness,
@@ -300,6 +301,10 @@ pub(super) fn option_set(
         "ai_max_humans" => {
             app.settings.ai_max_humans = v as u32;
             Some(("ai_max_humans", format!("{v:.0}")))
+        }
+        "sound_maxcount" => {
+            app.settings.sound_maxcount = v as i32;
+            Some(("sound_maxcount", format!("{v:.0}")))
         }
         "volume" => {
             app.settings.volume = v;

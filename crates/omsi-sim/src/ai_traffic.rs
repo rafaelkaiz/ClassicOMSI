@@ -191,14 +191,6 @@ pub struct TrafficSim {
     pub max_random: Option<u32>,
     /// The options' `[AIMaxCountScheduled]` (0 = no limit).
     pub max_scheduled: u32,
-    /// The `ai_reaction` setting: a factor on every AI driver's reaction time (1.0: as
-    /// `model::personality` draws it, about 0.8 s). Below 1.0 a queue pulls away closer
-    /// together; `model::scale_reaction` keeps it from going under `PULL_OUT_WAIT`.
-    pub reaction_factor: f32,
-    /// The `ai_honk_factor` setting: a factor on the time a driver waits before he honks at
-    /// somebody who just stands in front of him, and between his later honks. 1.0 keeps the
-    /// drawn 20-45 s (15-30 s between repeats), a factor below 1.0 makes traffic honk sooner.
-    pub honk_factor: f32,
     /// `--no-timetable-buses`: the timetable runs for the player's duty, but puts no AI
     /// bus on the road (#1762).
     pub no_timetable_buses: bool,
