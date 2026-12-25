@@ -388,7 +388,9 @@ impl TrafficSim {
         run.report_in -= dt;
         if run.report_in <= 0.0 {
             run.report_in = REPORT_EVERY;
-            self.omsi_report(&mut run, player);
+            if log::log_enabled!(log::Level::Debug) {
+                self.omsi_report(&mut run, player);
+            }
         }
         self.omsi = Some(run);
     }
@@ -500,7 +502,7 @@ impl TrafficSim {
                 log::debug!("omsi open ends: {l}");
             }
         }
-        log::info!(
+        log::debug!(
             "omsi traffic t={:.0}: {}; {} made, {} gone, {} cars drawn",
             self.time,
             run.game.report(),
@@ -508,15 +510,15 @@ impl TrafficSim {
             run.gone,
             self.cars.len()
         );
-        log::info!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
+        log::debug!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
         if !run.game.guests.is_empty() {
-            log::info!(
+            log::debug!(
                 "omsi guests t={:.0}: {}",
                 self.time,
                 run.game.guests_report()
             );
         }
-        log::info!(
+        log::debug!(
             "omsi trains t={:.0}: {}",
             self.time,
             run.game.trains_report()
@@ -525,7 +527,7 @@ impl TrafficSim {
             log::debug!("omsi traffic: {}", run.game.loose_ends());
         }
         self.omsi_report_schedule(run);
-        log::info!(
+        log::debug!(
             "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
             self.time,
             run.game

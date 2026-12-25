@@ -156,7 +156,9 @@ impl Traffic {
         }
         {
             static CALLS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
-            if CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 600 == 0 {
+            if CALLS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) % 600 == 0
+                && log::log_enabled!(log::Level::Debug)
+            {
                 let heard = frame.cars().iter().filter(|c| c.heard).count();
                 let near_cars = frame
                     .cars()
@@ -193,7 +195,7 @@ impl Traffic {
                         ));
                     }
                 }
-                log::info!(
+                log::debug!(
                     "traffic sound: {} cars, {heard} in earshot, {sets} with a sound set of {} kept, {no_plan} of a file without sound, volume {volume}, muffled {muffled}; nearest {}",
                     frame.cars().len(),
                     self.sounds.len(),
