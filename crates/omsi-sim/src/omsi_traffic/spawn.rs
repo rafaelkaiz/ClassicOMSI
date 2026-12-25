@@ -63,6 +63,8 @@ pub struct Traffic {
     pub next_id: u32,
     /// §2.3: the timetable thread is busy; path starts emit nothing meanwhile.
     pub scheduled_busy: bool,
+    /// §2.3: a spawned vehicle gets no direction, as the executable reads.
+    pub spawn_as_read: bool,
     /// How many vehicles went for each reason of `Lost`, and how many `SetNewPath` placed
     /// again instead.
     pub losses: [u32; 6],
@@ -97,6 +99,7 @@ impl Traffic {
             vehicles: Vec::new(),
             next_id: 1,
             scheduled_busy: false,
+            spawn_as_read: false,
             losses: [0; 6],
             replaced: [0; 6],
             end_speed: 0.0,
@@ -258,7 +261,7 @@ impl Traffic {
         info.path_pos.x = seg.offset_x;
         info.uvg = g as u16;
         info.spurwechsel_auto = true;
-        info.reverse = seg.reverse == 1;
+        info.reverse = seg.reverse == 1 && !self.spawn_as_read;
         let mut v = Vehicle::new(info, self.ailist.all_veh[model].clone(), net);
         v.model = model;
         v.visible = false;
