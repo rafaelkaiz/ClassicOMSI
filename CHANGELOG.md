@@ -5,6 +5,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.5 (1.0 beta 6)
 
+The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
+lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier traffic is gone.
+
 ### Changes
 
 - **The AI traffic follows OMSI 2's own rules**: the random cars, the timetable buses and trains, the pedestrians, the
@@ -14,13 +17,23 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   ask for them as OMSI 2's do; timetable vehicles are placed by the clock and keep their stops and layovers; trains run
   on the map's switches and signal routes, with every coupled car. The traffic settings mean what they mean in OMSI 2
   (amount of traffic, maximum cars, timetable vehicles, schedule priority, parked cars, people at once, reduced AI list).
-  In a network session the host runs this traffic round every player and the others draw it.
+  In a network session the host runs this traffic round every player and the others draw it. With the free
+  camera the traffic lives round the camera, as in OMSI 2. The cars see the rear section of an articulated bus and
+  the vehicles you place by hand, and an AI vehicle that crashes stays where it is until the accident is settled.
+  Setting the clock places the timetable vehicles and the people at the stops anew. AI trolleybuses hang on the
+  map's wire.
 - **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
   is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
   and horn patience settings (gone from the launcher too), emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
-- **Launcher**: the two optional switches above are also on its Traffic settings page.
 - **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
+
+### Fixes
+
+- **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls
+  missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
+  Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
+  mirrored ones. They are drawn as OMSI 2 draws them now.
 
 ## 1.0.4 (1.0 beta 5)
 
