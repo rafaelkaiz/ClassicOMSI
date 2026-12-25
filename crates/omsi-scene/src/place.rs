@@ -276,18 +276,6 @@ impl World {
             Vec::new()
         };
         let mut parked_cars: Vec<(DVec3, f64)> = Vec::new();
-        let spaces = st.objects.iter().filter(|o| o.parked).count();
-        let taken = st
-            .objects
-            .iter()
-            .filter(|o| o.parked && crate::parked_share::space_taken(o.key, self.parked_percent));
-        if spaces > 0 {
-            log::debug!(
-                "parked cars: {} of {spaces} spaces of a tile at {:.0} %",
-                taken.count(),
-                self.parked_percent
-            );
-        }
         let mut omsi_objects = Vec::new();
         let mut objects: Vec<PlacedObject> = Vec::new();
         let mut trees = Vec::new();

@@ -119,8 +119,6 @@ when the game closes or after `--exit-after`. `OMSI_BENCH` works on offscreen ru
 | `OMSI_FOOT_RUN` | number; default `3.8` | On foot: the pace of a run (Shift) in m/s. |
 | `OMSI_IBIS_BUDGET` | number; default `10` | Seconds the IBIS typist may take per entry. |
 | `OMSI_RUNNER_CHANCE` | number; default `0.05` | Chance a late passenger runs for a bus standing at a stop (0: never, 1: every bus). |
-| `OMSI_PARK_IN` | number; default `0.04` | Chance per step a car parks. |
-| `OMSI_PARKED_PULL_OUT` | number; default `0.035` | Chance per step a parked car pulls out. |
 | `OMSI_STORM` | `activity[,azimuth]` | A thunderstorm of this activity (0..1) whatever the weather. With an azimuth (degrees, 0 east, 90 north) the flash stays frozen there at its first stroke, for checks. |
 | `OMSI_IGNORE_TRANSPORT` | flag | Run a vehicle on a map built for other transport modes (the log still says so). |
 | `OMSI_TRAFFIC_ALL_GROUPS` | flag | Let restricted AI groups (aircraft, depot fleets) drive everywhere. |
@@ -204,13 +202,11 @@ files, or show a debug view.
 | `OMSI_DEBUG_ANIM` | text | Log the animations of the meshes whose file name contains this text. |
 | `OMSI_DEBUG_BOARDS` | flag | Log boarding at bus stops. |
 | `OMSI_DEBUG_CABLES` | flag | Log every control cable value a train car reads when it changes. |
-| `OMSI_DEBUG_CAR` | number | Log the state of the AI car with this id every step. |
 | `OMSI_DEBUG_CAREER` | flag | Log the jolts the career scoring counts. |
 | `OMSI_DEBUG_CAR_VARS` | text | Log each change, per car of a train, of the script variables and strings whose name contains one of these comma-separated texts. |
 | `OMSI_DEBUG_COLLISION` | flag | Log the player's collision state. |
 | `OMSI_DEBUG_CONES` | flag | Log the light coronas and beams prepared per frame. |
 | `OMSI_DEBUG_CULL` | number; unset: off | Log what near and in the picture is left out of the draw list, and why. |
-| `OMSI_DEBUG_DOORS` | flag | Log the door variables of AI buses twice a second. |
 | `OMSI_DEBUG_DRAWS` | flag | Log how many instances changed per prepare. |
 | `OMSI_DEBUG_FLICKER` | flag | Log near instances drawn in one frame and not the next (objects blinking). |
 | `OMSI_DEBUG_FLOAT` | flag | Log objects floating over the ground while placing them. |
@@ -218,7 +214,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_HUMANS` | flag | Log the people (passengers, pedestrians) and their placement. |
 | `OMSI_DEBUG_IBIS` | flag | Log the IBIS typist's reasoning. |
 | `OMSI_DEBUG_INTERIOR` | flag | Log the interior lamps of each vehicle type. |
-| `OMSI_DEBUG_JUNCTION` | flag | Log why AI cars wait at a junction. |
 | `OMSI_DEBUG_LAMPS` | flag | Log traffic lights without a crossing, and the moving lamps (barriers). |
 | `OMSI_DEBUG_LAN` | flag | LAN: every few seconds what we know of every player, counts and bytes a second. |
 | `OMSI_DEBUG_LANES` | text | Log the lanes with these ids (comma-separated). |
@@ -233,7 +228,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_OBJMAT` | text | Log how the material slots of the objects whose file name contains this text are made. |
 | `OMSI_DEBUG_PAD` | flag | Log every game controller button event: the raw buttons the assignment menu waits for, and the system gamepad ones. |
 | `OMSI_DEBUG_PARTICLES` | flag | Log the smoke particles. |
-| `OMSI_DEBUG_PASS` | flag | Log twice a second why a car standing behind something does not go round it. |
 | `OMSI_DEBUG_PAX` | flag | Log every change of state of the passengers. |
 | `OMSI_DEBUG_PHYSICS` | number; unset: off | Log the player's pose, speed, wheel contacts and crashes (offscreen: =secs, the interval). |
 | `OMSI_DEBUG_POPULATION` | flag | Log where cars appear and vanish relative to the view. |
@@ -250,7 +244,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_SOUND` | number; default `5` | Log which sounds were heard (number: the interval in seconds). |
 | `OMSI_DEBUG_SPLINES` | flag | Log the splines and lanes built per tile. |
 | `OMSI_DEBUG_STARTUP` | flag | Log the start-up steps of a vehicle's systems. |
-| `OMSI_DEBUG_STOPS` | flag | Log the bus stops a bus missed. |
 | `OMSI_DEBUG_STUCK` | flag | Log the report of stuck AI cars (also explains junction waits). |
 | `OMSI_DEBUG_SURFACES` | flag | Log the painted ground layers per tile. |
 | `OMSI_DEBUG_SWITCHES` | flag | Log railway switches thrown for a train. |
@@ -296,7 +289,6 @@ frame by frame.
 | `OMSI_SUSP_TRACE` | text | Offscreen CSV: body height and each wheel's travel and load every frame. |
 | `OMSI_SUSP_TRACE_WINDOW` | text | Window CSV: each wheel's travel every frame. |
 | `OMSI_TRACE_AI` | text | CSV: every AI car's pose, steering and speed every frame. |
-| `OMSI_TRACE_AI_BUSES` | flag | With `OMSI_TRACE_AI`: the timetable buses only. |
 | `OMSI_TRACE_FFB` | text | CSV: the force feedback frame by frame (Windows): the wheel's position and the force sent. |
 | `OMSI_TRACE_LOOK` | text | CSV: the mouse look frame by frame and event by event - the cursor, the head's turn and the camera drawn. |
 | `OMSI_TRACE_PAX` | text | File: trace the passengers. |
@@ -359,7 +351,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_PAX_WAITING` | number | Number of passengers waiting at each stop. |
 | `OMSI_PAX_CROSS` | text | x,y: send pedestrians across the signalised crossing nearest that point. |
 | `OMSI_FLEET_AHEAD` | number; default: built-in | Minutes ahead the timetable fleet is planned (for tests). |
-| `OMSI_FLEET_IDLE` | number; default: built-in | Seconds a fleet vehicle idles (shortened for tests). |
 | `OMSI_CABIN_LOG` | flag | Offscreen `--drive`: print the cabin air and the film on the windscreen, sides and rear every 20 s. |
 | `OMSI_CONDENSATION` | text | Offscreen: minutes,people[,engine] - the cabin air and condensation on the glass after that long. |
 | `OMSI_GLASS_WIND` | number | Offscreen: the rain on the glass as met at this speed in m/s. |
@@ -389,7 +380,6 @@ Each check logs what it finds while the map loads or the bus drives.
 | `OMSI_CHECK_GROUND` | flag | Check: people on foot with a walkable surface above their heads, every two seconds. |
 | `OMSI_CHECK_OBJECTS` | flag | Map check: report placed objects that float or are out of place while loading tiles. |
 | `OMSI_CHECK_OBSTACLES` | flag | Map check: sweep a bus-sized box along every lane and list the obstacle boxes it hits. |
-| `OMSI_CHECK_OVERLAP` | flag | Check: every AI vehicle whose body has got into another's or into an obstacle. |
 | `OMSI_CHECK_ROADS` | flag | Map check: lanes with no road surface drawn under them, and road points under the ground. |
 | `OMSI_CHECK_SPIKES` | flag | Map check: road faces standing taller than profile, gradient and cant allow. |
 | `OMSI_CHECK_SPLINES` | flag | Map check: chained splines whose ends do not meet in height. |
@@ -541,7 +531,6 @@ comparing the two.
 | `OMSI_DEBUG_CLOCK_AT` | text | `seconds:shift`: move the clock by `shift` seconds this many seconds into the run (for checks). |
 | `OMSI_AI_MODEL_LOCK` | flag | AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns). |
 | `OMSI_AI_WAY_ONLY` | flag | AI vehicles stand on their way with the plain ground sampler, as before (A/B). |
-| `OMSI_AI_YIELD_OUT_CHANGE` | flag | AI cars change to a free neighbouring lane at once when the player's bus indicates out of a stop; off: they stop and let it out (A/B). |
 | `OMSI_CROSSING_DEFORM` | flag | Apply the crossings' ground deformation again (A/B; Omsi.exe does not). |
 | `OMSI_DEBUG_RAIL` | flag | Log a rail vehicle's speed, requested drive and brake, and adhesion, twice a second. |
 | `OMSI_HEIGHTPROFILE_GROUND` | flag | The wheels stand on the splines' [heightprofile]s again (A/B). |

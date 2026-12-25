@@ -3271,3 +3271,5 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3에는 DLSS 또는 FSR 3 업스케일링이 필요하고, NVIDIA DLSS 프레임 생성에는 DLSS 업스케일링이 필요합니다. 둘 다 DirectX 12와 제조사 런타임이 필요하며, 지원 카드와 배수는 그 런타임이 확인합니다"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR에는 DLSS 또는 FSR 업스케일링이 필요하고, NVIDIA DLSS 프레임 생성에는 DLSS 업스케일링이 필요합니다. 둘 다 DirectX 12와 제조사 런타임이 필요하며, 지원 카드와 배수는 그 런타임이 확인합니다"
 "odometer": "주행거리계"
+"Sounds at once": "동시에 재생되는 소리"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "동시에 재생되는 소리의 수입니다. 가장 가까운 차량과 오브젝트부터 바깥쪽으로 셉니다(OMSI 2의 소리 수). 나머지는 소리가 나지 않습니다. 운전 중인 차량에 필요한 수보다 낮아지지 않습니다"

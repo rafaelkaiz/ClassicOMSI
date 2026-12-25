@@ -388,75 +388,81 @@ impl TrafficSim {
         run.report_in -= dt;
         if run.report_in <= 0.0 {
             run.report_in = REPORT_EVERY;
-            let eye = run.game.centre.or(player.map(|p| p.0));
-            if let Some(eye) = eye.filter(|_| log::log_enabled!(log::Level::Debug)) {
-                let mut near: Vec<(f64, String)> = self
-                    .cars
-                    .iter()
-                    .map(|c| {
-                        let d = c.vehicle.position - eye;
-                        (
-                            d.truncate().length(),
-                            format!(
-                                "({:.0}, {:.0}, {:.1}) {:.0} deg {:.0} km/h",
-                                d.x,
-                                d.y,
-                                d.z,
-                                c.vehicle.heading,
-                                c.state.speed * 3.6
-                            ),
-                        )
-                    })
-                    .collect();
-                near.sort_by(|a, b| a.0.total_cmp(&b.0));
-                let near: Vec<String> = near.into_iter().take(4).map(|n| n.1).collect();
-                let mut busy: HashMap<i64, (u32, DVec3)> = HashMap::new();
-                for v in &run.game.traffic.vehicles {
-                    if let Some(s) = run.game.net.path(v.info.path) {
-                        if !s.crossings.is_empty() {
-                            let e = busy.entry(s.parent_id).or_insert((0, DVec3::ZERO));
-                            e.0 += 1;
-                            e.1 += v.pose.pos;
-                        }
+            self.omsi_report(&mut run, player);
+        }
+        self.omsi = Some(run);
+    }
+
+    fn omsi_report(&self, run: &mut OmsiRun, player: Option<PlayerBox>) {
+        let eye = run.game.centre.or(player.map(|p| p.0));
+        if let Some(eye) = eye.filter(|_| log::log_enabled!(log::Level::Debug)) {
+            let mut near: Vec<(f64, String)> = self
+                .cars
+                .iter()
+                .map(|c| {
+                    let d = c.vehicle.position - eye;
+                    (
+                        d.truncate().length(),
+                        format!(
+                            "({:.0}, {:.0}, {:.1}) {:.0} deg {:.0} km/h",
+                            d.x,
+                            d.y,
+                            d.z,
+                            c.vehicle.heading,
+                            c.state.speed * 3.6
+                        ),
+                    )
+                })
+                .collect();
+            near.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let near: Vec<String> = near.into_iter().take(4).map(|n| n.1).collect();
+            let mut busy: HashMap<i64, (u32, DVec3)> = HashMap::new();
+            for v in &run.game.traffic.vehicles {
+                if let Some(s) = run.game.net.path(v.info.path) {
+                    if !s.crossings.is_empty() {
+                        let e = busy.entry(s.parent_id).or_insert((0, DVec3::ZERO));
+                        e.0 += 1;
+                        e.1 += v.pose.pos;
                     }
                 }
-                let mut busy: Vec<(u32, DVec3)> = busy
-                    .into_values()
-                    .map(|(n, sum)| (n, sum / n as f64))
-                    .collect();
-                busy.sort_by(|a, b| b.0.cmp(&a.0));
-                let busy: Vec<String> = busy
-                    .iter()
-                    .take(4)
-                    .map(|(n, p)| format!("{n} at ({:.0}, {:.0}, {:.0})", p.x, p.y, p.z))
-                    .collect();
-                log::debug!(
-                    "omsi traffic: centre ({:.1}, {:.1}, {:.1}), busiest crossings {}; nearest to the centre {}",
-                    eye.x,
-                    eye.y,
-                    eye.z,
-                    busy.join(", "),
-                    near.join(", ")
-                );
-                let mut off: Vec<(f64, String)> = Vec::new();
-                let mut level = 0;
-                for c in &self.cars {
-                    let Some(v) = run.game.vehicle(ActorId(c.id as u32)) else {
-                        continue;
-                    };
-                    let p = c.vehicle.position;
-                    let Some((lane, s, d)) = self.net.nearest_lane(p, LaneKind::Street) else {
-                        continue;
-                    };
-                    let (q, lane_heading) = self.net.lanes[lane].at(s);
-                    let object = run
-                        .game
-                        .net
-                        .path(v.info.path)
-                        .is_some_and(|s| !s.crossings.is_empty());
-                    let dz = p.z - q.z - c.vehicle.ai_rest_offset().0 as f64;
-                    level += (dz.abs() <= 0.15) as usize;
-                    off.push((
+            }
+            let mut busy: Vec<(u32, DVec3)> = busy
+                .into_values()
+                .map(|(n, sum)| (n, sum / n as f64))
+                .collect();
+            busy.sort_by(|a, b| b.0.cmp(&a.0));
+            let busy: Vec<String> = busy
+                .iter()
+                .take(4)
+                .map(|(n, p)| format!("{n} at ({:.0}, {:.0}, {:.0})", p.x, p.y, p.z))
+                .collect();
+            log::debug!(
+                "omsi traffic: centre ({:.1}, {:.1}, {:.1}), busiest crossings {}; nearest to the centre {}",
+                eye.x,
+                eye.y,
+                eye.z,
+                busy.join(", "),
+                near.join(", ")
+            );
+            let mut off: Vec<(f64, String)> = Vec::new();
+            let mut level = 0;
+            for c in &self.cars {
+                let Some(v) = run.game.vehicle(ActorId(c.id as u32)) else {
+                    continue;
+                };
+                let p = c.vehicle.position;
+                let Some((lane, s, d)) = self.net.nearest_lane(p, LaneKind::Street) else {
+                    continue;
+                };
+                let (q, lane_heading) = self.net.lanes[lane].at(s);
+                let object = run
+                    .game
+                    .net
+                    .path(v.info.path)
+                    .is_some_and(|s| !s.crossings.is_empty());
+                let dz = p.z - q.z - c.vehicle.ai_rest_offset().0 as f64;
+                level += (dz.abs() <= 0.15) as usize;
+                off.push((
                         d,
                         format!(
                             "{:.1} m (dz {:.2}, x {:.2}, rev {}, crossing {object}, heading {:.0} lane {:.0} {})",
@@ -469,59 +475,71 @@ impl TrafficSim {
                             self.net.lanes[lane].name
                         ),
                     ));
-                }
-                off.sort_by(|a, b| b.0.total_cmp(&a.0));
-                let within = |m: f64| off.iter().filter(|o| o.0 <= m).count();
-                log::debug!(
-                    "omsi traffic: off the old lanes: {} within 15 cm of their height, {} within 0.3 m, {} within 1 m, {} within 2.5 m of {}; worst {}",
-                    level,
-                    within(0.3),
-                    within(1.0),
-                    within(2.5),
-                    off.len(),
-                    off.iter()
-                        .take(6)
-                        .map(|o| o.1.clone())
-                        .collect::<Vec<_>>()
-                        .join("; ")
-                );
             }
-            if log::log_enabled!(log::Level::Debug) {
-                for l in run.game.net.loose_ends() {
-                    log::debug!("omsi loose end: {l}");
-                }
-                for l in run.game.net.open_ends(12.0) {
-                    log::debug!("omsi open ends: {l}");
-                }
-            }
-            log::info!(
-                "omsi traffic t={:.0}: {}; {} made, {} gone, {} cars drawn",
-                self.time,
-                run.game.report(),
-                run.made,
-                run.gone,
-                self.cars.len()
+            off.sort_by(|a, b| b.0.total_cmp(&a.0));
+            let within = |m: f64| off.iter().filter(|o| o.0 <= m).count();
+            log::debug!(
+                "omsi traffic: off the old lanes: {} within 15 cm of their height, {} within 0.3 m, {} within 1 m, {} within 2.5 m of {}; worst {}",
+                level,
+                within(0.3),
+                within(1.0),
+                within(2.5),
+                off.len(),
+                off.iter()
+                    .take(6)
+                    .map(|o| o.1.clone())
+                    .collect::<Vec<_>>()
+                    .join("; ")
             );
-            log::info!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
-            if !run.game.guests.is_empty() {
-                log::info!(
-                    "omsi guests t={:.0}: {}",
-                    self.time,
-                    run.game.guests_report()
-                );
+        }
+        if log::log_enabled!(log::Level::Debug) {
+            for l in run.game.net.loose_ends() {
+                log::debug!("omsi loose end: {l}");
             }
+            for l in run.game.net.open_ends(12.0) {
+                log::debug!("omsi open ends: {l}");
+            }
+        }
+        log::info!(
+            "omsi traffic t={:.0}: {}; {} made, {} gone, {} cars drawn",
+            self.time,
+            run.game.report(),
+            run.made,
+            run.gone,
+            self.cars.len()
+        );
+        log::info!("omsi rail t={:.0}: {}", self.time, run.game.rail_report());
+        if !run.game.guests.is_empty() {
             log::info!(
-                "omsi trains t={:.0}: {}",
+                "omsi guests t={:.0}: {}",
                 self.time,
-                run.game.trains_report()
+                run.game.guests_report()
             );
-            if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
-                log::debug!("omsi traffic: {}", run.game.loose_ends());
-            }
-            if let Some(s) = run.game.schedule.as_ref() {
-                let on_road: Vec<&crate::omsi_traffic::Bus> =
-                    s.buses.iter().filter(|b| b.has_path()).collect();
-                let list: Vec<String> = s
+        }
+        log::info!(
+            "omsi trains t={:.0}: {}",
+            self.time,
+            run.game.trains_report()
+        );
+        if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
+            log::debug!("omsi traffic: {}", run.game.loose_ends());
+        }
+        self.omsi_report_schedule(run);
+        log::info!(
+            "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
+            self.time,
+            run.game
+                .measure(path_grip(self.ground_weather), self.time as f64),
+            run.crossed,
+            run.lived / run.gone.max(1) as f64
+        );
+    }
+
+    fn omsi_report_schedule(&self, run: &mut OmsiRun) {
+        if let Some(s) = run.game.schedule.as_ref() {
+            let on_road: Vec<&crate::omsi_traffic::Bus> =
+                s.buses.iter().filter(|b| b.has_path()).collect();
+            let list: Vec<String> = s
                     .buses
                     .iter()
                     .take(16)
@@ -574,54 +592,53 @@ impl TrafficSim {
                         )
                     })
                     .collect();
-                for b in run.game.schedule.iter().flat_map(|s| &s.buses) {
-                    if b.at_station != 0 {
-                        use crate::omsi_traffic::ModeEx;
-                        let stop = b.next_busstop_id_code;
-                        let riders = match run.game.people.as_ref().filter(|p| !p.stops.is_empty())
-                        {
-                            Some(p) => {
-                                let of = |q: &&crate::omsi_traffic::Person| {
-                                    q.my_station.and_then(|s| p.stops.get(s)).map(|s| s.id_code)
-                                };
-                                let here = p.persons.iter().filter(|q| of(q) == Some(stop));
-                                let waits = here.filter(|q| q.mode_ex == ModeEx::WaitingForBus);
-                                let mine = p.persons.iter().filter(|q| q.my_bus == Some(b.id()));
-                                let (mut aboard, mut doors) = (0, 0);
-                                for q in mine {
-                                    aboard += !q.in_world as usize;
-                                    doors += matches!(
-                                        q.mode_ex,
-                                        ModeEx::WalkingToBus | ModeEx::WalkingInBusToExit
-                                    ) as usize;
-                                }
-                                (waits.count(), aboard, doors)
+            for b in run.game.schedule.iter().flat_map(|s| &s.buses) {
+                if b.at_station != 0 {
+                    use crate::omsi_traffic::ModeEx;
+                    let stop = b.next_busstop_id_code;
+                    let riders = match run.game.people.as_ref().filter(|p| !p.stops.is_empty()) {
+                        Some(p) => {
+                            let of = |q: &&crate::omsi_traffic::Person| {
+                                q.my_station.and_then(|s| p.stops.get(s)).map(|s| s.id_code)
+                            };
+                            let here = p.persons.iter().filter(|q| of(q) == Some(stop));
+                            let waits = here.filter(|q| q.mode_ex == ModeEx::WaitingForBus);
+                            let mine = p.persons.iter().filter(|q| q.my_bus == Some(b.id()));
+                            let (mut aboard, mut doors) = (0, 0);
+                            for q in mine {
+                                aboard += !q.in_world as usize;
+                                doors += matches!(
+                                    q.mode_ex,
+                                    ModeEx::WalkingToBus | ModeEx::WalkingInBusToExit
+                                ) as usize;
                             }
-                            None => (
-                                run.game.pax.waiting.contains(&stop) as usize,
-                                run.game.pax.aboard.contains(&b.id().0) as usize,
-                                run.game.pax.using.contains(&b.id().0) as usize,
-                            ),
-                        };
-                        log::debug!(
-                            "omsi stop t={:.0}: bus {} line {} to {} at stop {} state {}, somebody waits there {}, aboard or wants out {}, at the doors {}",
-                            self.time,
-                            b.id().0,
-                            b.linie,
-                            b.terminus,
-                            b.next_busstop_id_code,
-                            b.at_station,
-                            riders.0,
-                            riders.1,
-                            riders.2,
-                        );
-                    }
-                }
-                if let Some(p) = run.game.people.as_ref() {
-                    let walk: Vec<_> = p.persons.iter().filter(|p| p.walks()).collect();
-                    let foot =
-                        run.game.traffic.near.starts[crate::omsi_traffic::TYP_FOOT as usize].len();
+                            (waits.count(), aboard, doors)
+                        }
+                        None => (
+                            run.game.pax.waiting.contains(&stop) as usize,
+                            run.game.pax.aboard.contains(&b.id().0) as usize,
+                            run.game.pax.using.contains(&b.id().0) as usize,
+                        ),
+                    };
                     log::debug!(
+                        "omsi stop t={:.0}: bus {} line {} to {} at stop {} state {}, somebody waits there {}, aboard or wants out {}, at the doors {}",
+                        self.time,
+                        b.id().0,
+                        b.linie,
+                        b.terminus,
+                        b.next_busstop_id_code,
+                        b.at_station,
+                        riders.0,
+                        riders.1,
+                        riders.2,
+                    );
+                }
+            }
+            if let Some(p) = run.game.people.as_ref() {
+                let walk: Vec<_> = p.persons.iter().filter(|p| p.walks()).collect();
+                let foot =
+                    run.game.traffic.near.starts[crate::omsi_traffic::TYP_FOOT as usize].len();
+                log::debug!(
                         "omsi people t={:.0}: {} of {} walk, {} seen, {} standing, {} footpath starts, passenger density {:.2}; {} stops ({} active, {} places, want {}), modes {:?}, {} buses read; {}",
                         self.time,
                         walk.len(),
@@ -672,29 +689,19 @@ impl TrafficSim {
                             .collect::<Vec<_>>()
                             .join(" | "),
                     );
-                }
-                log::debug!(
-                    "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop, people wait at {} stops, want out of {} buses, use the doors of {}; {}",
-                    self.time,
-                    s.buses.len(),
-                    on_road.len(),
-                    on_road.iter().filter(|b| b.at_station != 0).count(),
-                    run.game.pax.waiting.len(),
-                    run.game.pax.aboard.len(),
-                    run.game.pax.using.len(),
-                    list.join(" | ")
-                );
             }
-            log::info!(
-                "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
+            log::debug!(
+                "omsi buses t={:.0}: {} made, {} on the road, {} standing at a stop, people wait at {} stops, want out of {} buses, use the doors of {}; {}",
                 self.time,
-                run.game
-                    .measure(path_grip(self.ground_weather), self.time as f64),
-                run.crossed,
-                run.lived / run.gone.max(1) as f64
+                s.buses.len(),
+                on_road.len(),
+                on_road.iter().filter(|b| b.at_station != 0).count(),
+                run.game.pax.waiting.len(),
+                run.game.pax.aboard.len(),
+                run.game.pax.using.len(),
+                list.join(" | ")
             );
         }
-        self.omsi = Some(run);
     }
 
     /// §6.6: the timetable buses on the road as Omsi.exe's people read them this frame;
