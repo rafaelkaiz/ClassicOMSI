@@ -41,7 +41,17 @@ fn neighbour_tiles_picked_in_the_game_are_saved() {
     let mut v = omsi_launcher_lib::settings_from_text(Some(""));
     crate::game_lists::apply_pending(&mut v, &[("neighbour_tiles".to_string(), "2".to_string())]);
     let saved = omsi_launcher_lib::settings_to_text(&v, Some(""));
-    assert_eq!(super::Settings::from_text(&saved).neighbour_tiles, 2, "{saved}");
-    assert_eq!(omsi_launcher_lib::settings_from_text(Some(&saved))["neighbour_tiles"], "2");
-    assert_eq!(super::Settings::from_text(&super::Settings::from_text(&saved).to_text()).neighbour_tiles, 2);
+    assert_eq!(
+        super::Settings::from_text(&saved).neighbour_tiles,
+        2,
+        "{saved}"
+    );
+    assert_eq!(
+        omsi_launcher_lib::settings_from_text(Some(&saved))["neighbour_tiles"],
+        "2"
+    );
+    assert_eq!(
+        super::Settings::from_text(&super::Settings::from_text(&saved).to_text()).neighbour_tiles,
+        2
+    );
 }

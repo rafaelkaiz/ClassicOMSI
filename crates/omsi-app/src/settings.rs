@@ -1375,7 +1375,9 @@ pub fn rain_quality(v: &str) -> &'static str {
 /// `neighbour_tiles=<count>` of the settings file: OMSI 2's neighbour tiles, 2 when the
 /// file does not say.
 pub fn neighbour_tiles() -> u32 {
-    let text = Settings::path().and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
+    let text = Settings::path()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .unwrap_or_default();
     text.lines()
         .filter_map(|l| l.trim().split_once('='))
         .find(|(k, _)| k.trim().eq_ignore_ascii_case("neighbour_tiles"))
