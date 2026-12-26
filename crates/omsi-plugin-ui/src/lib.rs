@@ -27,7 +27,9 @@ pub mod input;
 mod nav;
 pub use nav::{Docked, DockedMap};
 mod flat;
+mod glass;
 mod look;
+pub use glass::GlassBehind;
 #[cfg(test)]
 mod preview;
 pub use flat::FLAT_H;
@@ -542,7 +544,7 @@ impl Layout<'_> {
                     kind: HitKind::Click,
                 });
                 let fill = e.color.map(color).unwrap_or(self.colors.button);
-                self.rounded(b, BUTTON_R, fill, Some(hit));
+                self.rounded(b, if self.square { 0.0 } else { BUTTON_R }, fill, Some(hit));
                 // (on the see-through default the card's own light ink; on a colour, what reads on it)
                 let ink = if e.color.is_some() {
                     ink_on(fill, self.colors)
@@ -585,7 +587,7 @@ impl Layout<'_> {
             kind: HitKind::Click,
         });
         let fill = e.color.map(color).unwrap_or(self.colors.tile);
-        self.rounded(b, TILE_R, fill, Some(hit));
+        self.rounded(b, if self.square { 0.0 } else { TILE_R }, fill, Some(hit));
         let (ink, mark) = match e.color {
             Some(_) => (ink_on(fill, self.colors), ink_on(fill, self.colors)),
             None => (self.colors.ink, self.colors.accent),
@@ -843,6 +845,7 @@ pub fn draw_card(
     hot: Option<usize>,
     clear: bool,
     images: &mut widgets::Images,
+    behind: Option<glass::Behind>,
 ) {
     let mut p = Painter::with_scale(k);
     let (w, h) = (size.0 as f32 / k, size.1 as f32 / k);
@@ -879,7 +882,34 @@ pub fn draw_card(
     }
     put(&p, n, 0, 0);
     let n = p.len();
-    p.rect(card, laid.background);
+    match behind {
+        Some((tex, uv, glass)) => {
+            p.sprite(
+                omsi_ui::Sprite {
+                    uv,
+                    w: card.w,
+                    h: card.h,
+                    ascent: 0.0,
+                },
+                Vec2::new(card.x, card.y),
+                Vec2::new(card.w, card.h),
+                Color::WHITE,
+            );
+            put(&p, n, 1, tex);
+            let n = p.len();
+            let fill = Color([
+                laid.background.0[0],
+                laid.background.0[1],
+                laid.background.0[2],
+                glass.opacity,
+            ]);
+            p.rect(card, fill);
+            p.rounded_border(card, laid.radius, 1.0, Color::WHITE.alpha(glass.edge));
+            put(&p, n, 1, 0);
+        }
+        None => p.rect(card, laid.background),
+    }
+    let n = p.len();
     if let Some(a) = laid.accent {
         p.rect(Rect::new(card.x, card.y, STRIPE, card.h), a);
     }
@@ -1075,9 +1105,16 @@ pub struct PluginPanels {
     /// The left button went down on a panel that takes clicks without the mouse (`grab`):
     /// its release is the panel's too, not the cab's.
     pub grabbed: bool,
+    /// The picture of the window, blurred, for cards of glass ([`Self::set_glass`]).
+    glass: glass::GlassState,
 }
 
 impl PluginPanels {
+    /// The blurred picture the cards are drawn over from now on (None: plain cards).
+    pub fn set_glass(&mut self, glass: Option<GlassBehind>) {
+        self.glass.picture = glass;
+    }
+
     /// Lay out, draw what changed and put every card on the screen (`scene.overlays`).
     pub fn frame(&mut self, r: &Renderer, scene: &mut Scene, ui: &mut UiState, f: &PanelsFrame) {
         self.frame += 1;
@@ -1133,6 +1170,10 @@ impl PluginPanels {
         atlas.begin_frame();
         let generation = atlas.generation;
         let focused = ui.focused();
+        let (behind, anew) = self.glass.frame(gpu, &r.device);
+        for c in self.cards.values_mut().filter(|_| anew) {
+            c.drawn = None;
+        }
         let cursor = Vec2::new(f.cursor.0, f.cursor.1);
         // (the caret goes into the field typed into, and out of the one left)
         let typing = ui
@@ -1394,6 +1435,7 @@ impl PluginPanels {
                         hot,
                         true,
                         &mut self.images,
+                        glass::under(behind, card.origin, card.laid.w * k, card.laid.h * k),
                     );
                     card.drawn = Some(hot);
                 }

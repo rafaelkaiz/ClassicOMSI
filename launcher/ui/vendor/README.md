@@ -7,4 +7,4 @@ Copied unchanged from their packages; nothing is fetched at run time.
 | `preact-htm.js` | `htm@3.1.1` (`preact/standalone.module.js`: Preact 10 with its hooks and htm) | Apache-2.0 (htm, `htm-LICENSE.txt`), MIT (Preact) |
 | `../fonts/InterVariable.woff2` | Inter 4.1 (rsms/inter) | SIL Open Font Licence 1.1 (`../fonts/Inter-LICENSE.txt`) |
 
-The icons (`../js/flat-icons.js`) are ClassicOMSI's own (`assets/icons/flat`).
+The icons (`../js/line-icons.js`) are ClassicOMSI's own, drawn for the launcher.

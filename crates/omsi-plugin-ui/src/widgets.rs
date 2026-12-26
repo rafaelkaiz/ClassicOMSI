@@ -723,6 +723,7 @@ mod tests {
             Some(1),
             true,
             &mut images,
+            None,
         );
         let out = omsi_cfg::flags::OMSI_UI_PREVIEW
             .live_var()

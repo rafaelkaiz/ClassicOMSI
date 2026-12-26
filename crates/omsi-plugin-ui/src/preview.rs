@@ -102,6 +102,7 @@ fn preview() {
             hot,
             first,
             &mut images,
+            None,
         );
         first = false;
     }
@@ -154,6 +155,7 @@ fn preview() {
             None,
             false,
             &mut images,
+            None,
         );
         y += laid.h + TOAST_GAP;
     }

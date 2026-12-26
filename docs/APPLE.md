@@ -17,7 +17,7 @@ See [Environment variables](DEBUG_FLAGS.md) for the `OMSI_*` switches.
 
 ## The launcher
 
-The launcher has the look and the pages of the desktop launcher ([Launcher and settings](LAUNCHER.md)). A sidebar with Drive, Depot, Multiplayer, Profile, Mods, Timetable, Settings and Controls; then Running games, Tutorials and Setup; your driver at the foot. Below 1040 points wide, the sidebar shows icons only.
+The launcher has the look and the pages of the desktop launcher ([Launcher and settings](LAUNCHER.md)). A menu bar with Drive, Depot, Multiplayer, Profile, Mods, Timetable, Settings and Controls; then Running games, Tutorials and Setup; your driver at the foot. Below 1040 points wide, the sidebar shows icons only.
 
 The Drive page has the **Map**, **Bus**, **Duty**, **Time and weather** and **On the road** cards beside the summary (destination sign, **Start the duty**) and **Continue**. The map and bus pickers open as sheets.
 

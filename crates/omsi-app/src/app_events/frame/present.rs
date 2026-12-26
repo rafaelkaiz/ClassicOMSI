@@ -475,11 +475,16 @@ impl App {
         }
         // a glass theme's pause menu: the picture under it, as the scene left it, blurred on the
         // graphics card for its panels (where the window's picture can be copied)
+        // (and under the game's own windows: once, on the frame that shows none of them)
+        let panels = self.menus.game_panels.glass == 1;
+        if panels {
+            self.menus.game_panels.glass = 2;
+        }
         match omsi_ui::theme::th()
             .glass
-            .filter(|_| self.menus.game_menu.is_some() && !photo && !mirrored)
+            .filter(|_| (self.menus.game_menu.is_some() || panels) && !photo && !mirrored)
         {
-            Some(glass) if self.shell.glass_due(self.paused) => {
+            Some(glass) if panels || self.shell.glass_due(self.paused) => {
                 if let Some(picture) = frame.as_ref().and_then(|f| s.picture(f)) {
                     self.shell
                         .capture_backdrop(r, &picture, glass.blur * self.shell.scale);

@@ -99,6 +99,7 @@ export function chooseTour(x, trip) {
 export function DrivePage() {
   useStore();
   const layout = launcherLayout();
+  if (layout === 'bigmap') return html`<${LayoutDrive} layout=${layout} />`;
   return html`<${DriveMode} />${layout === 'classic' ? html`<${ClassicDrive} />` : html`<${LayoutDrive} layout=${layout} />`}`;
 }
 

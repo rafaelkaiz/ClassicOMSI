@@ -11,6 +11,7 @@ import { BusPicker } from './bus-picker.js';
 import { DayStep } from './drive-day.js';
 import { DutyStep, Roadbook } from './drive-duty.js';
 import { StartBar, BusStage } from './drive-classic.js';
+import { DriveMode } from './drive-mode.js';
 import { hms, tripAt, TimeInput, DateInput, localNow, seasonOf, weatherFits } from './drive.js';
 
 export function LayoutDrive({ layout }) {
@@ -135,7 +136,7 @@ function BigMap() {
   };
   return html`<div class="lay lay-bigmap">
     <div class="bm-map"><${TripMap} inset=${inset} /></div>
-    <section class="bm-float bm-left drive-panel-body" ref=${keep('l')}><${DutyStep} /></section>
+    <section class="bm-float bm-left drive-panel-body" ref=${keep('l')}><${DriveMode} /><${DutyStep} /></section>
     <div class="bm-float bm-right" ref=${keep('r')}><${Book} /></div>
     <div class="bm-float bm-top" ref=${keep('t')}><${DayCompact} /></div>
     <div class="bm-float bm-bus"><${BusThumb} compact /></div>

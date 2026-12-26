@@ -15,8 +15,8 @@ The menu on the left groups the pages:
 | **Options** | Settings, Controls, Setup |
 | **Help** | Tutorials, Troubleshooting |
 
-The driver's **Profile** is at the foot of the menu. The arrow at the bottom collapses the menu to
-icons. A folder or a `.zip`, `.7z` or `.rar` dropped on the window is installed as a mod.
+The menu is a bar along the top of the window, each section an icon over its name; the driver's
+**Profile** is at its right end. In a narrow window the bar shows the icons alone. A folder or a `.zip`, `.7z` or `.rar` dropped on the window is installed as a mod.
 
 The launcher opens on **Drive**, or on **Setup** when it cannot find OMSI 2. While a game runs
 and the launcher is not in front, it rests (shows nothing) so that the game has the graphics card
@@ -559,6 +559,7 @@ OMSI's own options.
 | Language (`language`) | the interface's language | English |
 | Translate the remaining texts automatically (`machine_translation`) | offline, downloads 620 MB once | off |
 | The launcher rests while a game runs (`launcher_rest`) | gives the graphics card to the game | on |
+| Minimise the launcher while a game runs (`launcher_minimise`) | the window steps aside when a game starts from it and comes back when the last game ends | on |
 | Discord Rich Presence (`discord_status`) | your status in Discord (Discord must run on this computer; shown once `discord_app_id` in `settings.cfg` names a Discord application, as ClassicOMSI has none of its own) | off |
 | Discord: the map / bus / line / next stop / multiplayer / buttons | what Discord shows | on |
 | Disable plugins (`disable_plugins`) | next game without Lua or OMSI plugins | on (new installs) |
