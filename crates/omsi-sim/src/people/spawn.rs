@@ -186,6 +186,7 @@ impl PeopleSim {
             mirror: false,
             no_strollers: false,
             omsi_shown: hashbrown::HashSet::new(),
+            omsi_knocked: Vec::new(),
             omsi_now: Vec::new(),
             omsi_seat_h: hashbrown::HashMap::new(),
             lan_centers: Vec::new(),
@@ -807,7 +808,7 @@ impl PeopleSim {
             let counts = match &p.state {
                 State::Pax(x) => x.task == Task::WaitingForBus,
                 State::Strolling(_) | State::Standing | State::Leaving { .. } => true,
-                State::Idle => false,
+                State::Idle => p.remote && self.omsi_shown.contains(&p.id),
             };
             if p.place != Place::Ground || !counts {
                 continue;
@@ -826,6 +827,10 @@ impl PeopleSim {
         self.under_bus = inside;
         let mut gone = Vec::new();
         for &i in knocked.iter().rev() {
+            if self.people[i].remote {
+                self.omsi_knocked.push(self.people[i].id);
+                continue;
+            }
             // a waiting passenger knocked down leaves the stop and walks off (sub_626818)
             if let State::Pax(x) = &self.people[i].state {
                 let (at, h, stop) = (x.pos, x.yaw.to_degrees(), x.stop);

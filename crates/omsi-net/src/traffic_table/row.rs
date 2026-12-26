@@ -76,7 +76,7 @@ pub const ATTITUDE_STEP: f64 = 0.1;
 /// Heading steps in a turn.
 pub const HEADING_STEPS: u32 = 4096;
 
-pub const FLAGS_BITS: u32 = 6;
+pub const FLAGS_BITS: u32 = 8;
 
 /// The state of one vehicle: position in centimetres (world coordinates, as the map has
 /// them), heading, attitude, and what its scripts read of the drive.
@@ -191,6 +191,28 @@ impl Row {
         self.flags & 8 != 0
     }
 
+    /// The side of the stop a boarding vehicle stands at, as its script reads it: 0, 1, 2,
+    /// or -1 for any negative one.
+    pub fn with_station_side(mut self, side: i8) -> Row {
+        let bits = match side {
+            1 => 1u8,
+            2 => 2,
+            s if s < 0 => 3,
+            _ => 0,
+        };
+        self.flags = self.flags & 0x3f | bits << 6;
+        self
+    }
+
+    pub fn station_side(&self) -> i8 {
+        match self.flags >> 6 & 3 {
+            1 => 1,
+            2 => 2,
+            3 => -1,
+            _ => 0,
+        }
+    }
+
     /// 1 boarding, -1 leaving, 0 not at a stop.
     pub fn at_station(&self) -> i8 {
         match self.flags >> 4 & 3 {
@@ -210,6 +232,19 @@ impl Row {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_stop_side_rides_beside_the_other_flags() {
+        for side in [0i8, 1, 2, -1, -2] {
+            let r = Row::from_state([0.0; 3], 0.0, 0.0, 0.0, 0.0, 0.0, 3, true, true, 1)
+                .with_station_side(side);
+            assert_eq!(r.station_side(), side.max(-1));
+            assert_eq!(
+                (r.blinker(), r.brake(), r.lights(), r.at_station()),
+                (3, true, true, 1)
+            );
+        }
+    }
 
     #[test]
     fn a_row_keeps_what_the_wire_can_carry() {
@@ -233,7 +268,7 @@ mod tests {
             (r.blinker(), r.brake(), r.lights(), r.at_station()),
             (2, true, true, -1)
         );
-        assert!(r.flags < 1 << FLAGS_BITS);
+        assert!((r.flags as u32) < 1 << FLAGS_BITS);
     }
 
     #[test]

@@ -496,6 +496,28 @@ impl TrafficSim {
         }
     }
 
+    /// `AI_Scheduled_AtStation` and the side of the stop of timetable vehicle `id` (1 open
+    /// the doors, -1 shut them, 0 neither), for a network host's table.
+    pub fn omsi_station(&self, id: u64) -> Option<(i8, i8)> {
+        let run = self.omsi.as_ref()?;
+        let (b, _) = run.game.bus_car(ActorId(id as u32))?;
+        Some((b.at_station, b.station_side))
+    }
+
+    /// The player's bus ran over this person of Omsi.exe's people (§6.10): a pedestrian
+    /// loses the path, a waiting person the place, and both are back in the pool.
+    pub fn omsi_run_over(&mut self, id: u32) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        let game = &mut run.game;
+        if let Some(people) = game.people.as_mut() {
+            if let Some(i) = people.persons.iter().position(|p| p.id().0 == id) {
+                people.run_over(&mut game.net, i);
+            }
+        }
+    }
+
     /// The vehicle file of car `id` of a train that is not its leading car, and for any car
     /// of a train whether it is one.
     pub fn omsi_car_wanted(&self, id: u64) -> Option<Arc<VehicleType>> {

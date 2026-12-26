@@ -3275,3 +3275,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "동시에 재생되는 소리의 수입니다. 가장 가까운 차량과 오브젝트부터 바깥쪽으로 셉니다(OMSI 2의 소리 수). 나머지는 소리가 나지 않습니다. 운전 중인 차량에 필요한 수보다 낮아지지 않습니다"
 "Stop list under the map": "지도 아래 정류장 목록"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "노선을 운행하는 동안 내비게이터 지도 아래에 다음 정류장과 시간을 표시합니다. 끄면 다음 정류장만 표시됩니다."
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "시속 5 km가 넘는 속도로 보행자를 치어 중상을 입혔습니다. 이 일은 인사 기록에 남습니다."

@@ -3509,3 +3509,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "एक साथ कितनी ध्वनियाँ बजती हैं, सबसे नज़दीकी वाहनों और वस्तुओं से बाहर की ओर गिनकर (OMSI 2 की ध्वनि संख्या)। बाकी शांत रहती हैं। यह कभी उससे कम नहीं होती जितनी आपके चलाए जा रहे वाहन को चाहिए"
 "Stop list under the map": "मानचित्र के नीचे स्टॉप की सूची"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "लाइन चलाते समय नेविगेटर के मानचित्र के नीचे अगले स्टॉप और उनके समय दिखाता है। बंद होने पर केवल अगला स्टॉप दिखता है।"
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "आपने 5 किमी/घंटा से अधिक गति पर एक पैदल यात्री को टक्कर मार दी, जो गंभीर रूप से घायल हुआ। यह आपकी कार्मिक फ़ाइल में दर्ज होगा।"

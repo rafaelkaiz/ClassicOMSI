@@ -1,8 +1,8 @@
 //! Trusted game UI for native helper requests. Plugin panels cannot approve these.
 use omsi_plugin::api::process::{ProcessDecision, ProcessPrompt};
 mod dialog;
-use dialog::draw;
 pub(crate) use dialog::DialogState;
+use dialog::draw;
 
 #[cfg(test)]
 mod tests;
@@ -15,7 +15,7 @@ impl crate::App {
         event: &winit::event::WindowEvent,
     ) -> bool {
         use winit::event::{ElementState, MouseButton, WindowEvent};
-        if !self.has_process_permission_prompt() {
+        if !self.has_blocking_window() {
             return false;
         }
         match event {

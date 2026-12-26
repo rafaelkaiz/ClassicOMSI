@@ -183,6 +183,7 @@ use omsi_plugin_ui as plugin_ui;
 mod plugin_panels;
 #[rustfmt::skip]
 mod process_permissions;
+mod warning_window;
 #[rustfmt::skip]
 mod plugins;
 #[rustfmt::skip]

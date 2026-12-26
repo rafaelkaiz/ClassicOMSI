@@ -8,6 +8,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
 lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier traffic is gone.
 
+**Not tested yet:** AI trolleybuses and network games (multiplayer) have not been tried with the new traffic. Please
+report what you find with them.
+
 ### Changes
 
 - **The AI traffic follows OMSI 2's own rules**: the random cars, the timetable buses and trains, the pedestrians, the
@@ -23,11 +26,16 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   Setting the clock places the timetable vehicles and the people at the stops anew. AI trolleybuses hang on the
   map's wire. The railway signals show the routes that open for the trains, each with what its next signal shows as
   OMSI 2 tells it, and the blades of the points move with the switches the traffic throws. Block signals, the spray
-  on a wet road and the traffic light ahead that plugins read all follow this traffic.
+  on a wet road and the traffic light ahead that plugins read all follow this traffic. The player's bus knocks
+  down this traffic's pedestrians and the people at its stops, and the departure boards count its riders. In a network game the
+  AI buses and trains open their doors for the other players too, trains on the platform's side (host and players need
+  the same build: network protocol 19). An AI vehicle the player has crashed into stands with its hazard lights on.
+  Knocking a pedestrian down opens a warning window that pauses the game until it is closed, as in OMSI 2. People
+  waiting outside no longer complain about shut doors; only riders who want out do.
 - **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
   is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
-  and horn patience settings (gone from the launcher too), emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
+  and horn patience settings (gone from the launcher too), emergency vehicles clearing their way, late passengers running for the bus. `--omsi-traffic` is still accepted and does nothing.
 - **The quality presets set the traffic too**: Low to Ultra now also set the amount of traffic, the maximum of cars, the
   parked cars and the people at once, so a weaker computer gets less AI traffic. Max and Ultra
   are OMSI 2's own amounts, and each preset below has less; moving a traffic slider afterwards shows the preset as Custom. Saved graphics profiles do

@@ -70,6 +70,8 @@ pub struct Pose {
     pub brake: bool,
     pub lights: bool,
     pub at_station: i8,
+    /// The side of the stop it boards at (`Row::station_side`).
+    pub station_side: i8,
     /// The moment lies past the newest pose: guessed on from it.
     pub extrapolated: bool,
     /// The vehicle was put somewhere else between the two poses (no gliding).
@@ -388,6 +390,7 @@ impl ClientTable {
                 brake,
                 lights,
                 at_station,
+                station_side: f.station_side(),
                 extrapolated,
                 teleported,
             }
