@@ -3566,3 +3566,6 @@
 "Minimise the launcher while a game runs": "ゲームの実行中はランチャーを最小化する"
 "The window comes back when the game ends.": "ゲームが終了するとウィンドウが戻ります。"
 "Paper": "紙"
+"Show ClassicOMSI in Discord?": "Discord に ClassicOMSI を表示しますか？"
+"While you play, your Discord status can show ClassicOMSI with your map, bus and line. You can change this at any time in the settings.": "プレイ中、Discord のステータスに ClassicOMSI とマップ、バス、路線を表示できます。設定でいつでも変更できます。"
+"Yes, show it": "はい、表示する"

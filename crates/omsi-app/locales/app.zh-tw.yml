@@ -4645,3 +4645,6 @@
 "Minimise the launcher while a game runs": "遊戲執行時將啟動器最小化"
 "The window comes back when the game ends.": "遊戲結束後視窗會恢復。"
 "Paper": "紙張"
+"Show ClassicOMSI in Discord?": "要在 Discord 顯示 ClassicOMSI 嗎？"
+"While you play, your Discord status can show ClassicOMSI with your map, bus and line. You can change this at any time in the settings.": "遊玩時，你的 Discord 狀態可以顯示 ClassicOMSI 以及地圖、巴士和路線。你隨時可以在設定中變更。"
+"Yes, show it": "是，顯示"
