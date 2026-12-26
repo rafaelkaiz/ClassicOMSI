@@ -1132,16 +1132,25 @@ pub fn terrain_height(t: &Terrain, x: f32, y: f32) -> f32 {
 }
 
 /// Rotation of a map object: heading (Z), pitch (X), bank (Y). The position is kept apart
-/// as the instance origin (f64). Pitched first, then banked, then turned, as Omsi.exe puts
-/// an object down (sub_79cb18: RotationX(pitch) · RotationZ(bank) · RotationY(heading)) - a
-/// rock both pitched and banked a good deal leant otherwise with the bank taken first.
+/// as the instance origin (f64). Banked first, then pitched, then turned, as Omsi.exe puts
+/// an object down (0x79e5f4..0x79e6d6: RotationZ(bank) · RotationX(pitch) · RotationY(heading)).
 pub fn object_rotation(rot_deg: [f64; 3]) -> Mat4 {
     let heading = (-rot_deg[0]).to_radians() as f32; // clockwise heading → counter-clockwise rotation about +z
     let pitch = rot_deg[1].to_radians() as f32;
     let bank = rot_deg[2].to_radians() as f32;
     let q =
-        Quat::from_rotation_z(heading) * Quat::from_rotation_y(bank) * Quat::from_rotation_x(pitch);
+        Quat::from_rotation_z(heading) * Quat::from_rotation_x(pitch) * Quat::from_rotation_y(bank);
     Mat4::from_quat(q)
+}
+
+/// The frame of a spline at a point: pitched along its run, then banked, then turned.
+pub fn spline_rotation(rot_deg: [f64; 3]) -> Mat4 {
+    let heading = (-rot_deg[0]).to_radians() as f32;
+    let pitch = rot_deg[1].to_radians() as f32;
+    let bank = rot_deg[2].to_radians() as f32;
+    Mat4::from_quat(
+        Quat::from_rotation_z(heading) * Quat::from_rotation_y(bank) * Quat::from_rotation_x(pitch),
+    )
 }
 
 /// The same angles in the order D3DX's `QuaternionRotationYawPitchRoll` applies them (the

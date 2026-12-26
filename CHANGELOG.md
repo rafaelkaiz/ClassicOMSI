@@ -73,6 +73,10 @@ report what you find with them.
   now keeps the reflection it had. Seen from above a puddle was no different from the wet asphalt round it: the
   asphalt under the water is now darker, so a puddle shows from any angle.
 
+- **Objects tilted two ways stand as in OMSI 2**: a map object with both a pitch and a bank was pitched first and
+  banked after, where OMSI 2 banks it first. A building laid on its back in its file and stood up by the map (the
+  hotel at Pferdemarkt on Liestal) leant over the square with its roof gone.
+
 ### Performance
 
 - **The navigator costs half as much to draw**: it built a dot for every car of the traffic within more than a
