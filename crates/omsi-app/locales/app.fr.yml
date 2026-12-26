@@ -4643,3 +4643,5 @@
 "Stop list under the map": "Liste des arrêts sous la carte"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Affiche les prochains arrêts et leurs horaires sous la carte du navigateur pendant qu'une ligne est conduite. Désactivé : seul le prochain arrêt est affiché."
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Vous avez renversé un piéton à plus de 5 km/h et il a été grièvement blessé. Cela sera inscrit dans votre dossier personnel."
+"Minimise the launcher while a game runs": "Réduire le lanceur pendant qu’une partie est en cours"
+"The window comes back when the game ends.": "La fenêtre revient quand la partie se termine."

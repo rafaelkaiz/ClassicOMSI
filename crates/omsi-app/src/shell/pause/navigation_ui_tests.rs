@@ -456,14 +456,13 @@ fn pause_navigation_uses_runtime_theme_palette() {
         light.finish();
     });
 
-    assert!(
-        dark.drawn
-            .as_ref()
-            .unwrap()
-            .verts
-            .iter()
-            .any(|v| v.color == Palette::CLASSICOMSI.sidebar.0)
-    );
+    assert!(dark.drawn.as_ref().unwrap().verts.iter().any(|v| {
+        v.color
+            == Palette::CLASSICOMSI
+                .sidebar
+                .alpha(omsi_ui::theme::Glass::BARE)
+                .0
+    }));
     assert!(
         light
             .drawn
@@ -471,7 +470,7 @@ fn pause_navigation_uses_runtime_theme_palette() {
             .unwrap()
             .verts
             .iter()
-            .any(|v| v.color == Palette::LIGHT.sidebar.0)
+            .any(|v| v.color == Palette::LIGHT.sidebar.alpha(omsi_ui::theme::Glass::BARE).0)
     );
 }
 
@@ -499,7 +498,7 @@ fn quick_actions_editor_uses_runtime_theme_palette() {
                 .unwrap()
                 .verts
                 .iter()
-                .any(|v| v.color == surface.0),
+                .any(|v| v.color == surface.alpha(omsi_ui::theme::Glass::BARE).0),
             "quick actions editor should draw its themed surface in light={light_theme}"
         );
     }

@@ -3895,3 +3895,5 @@
 "Stop list under the map": "地图下方的站点列表"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "行驶线路时，在导航地图下方列出接下来的站点及其时间。关闭后只显示下一站。"
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "您以超过 5 公里/小时的速度撞倒了一名行人，对方伤势严重。此事将记入您的人事档案。"
+"Minimise the launcher while a game runs": "游戏运行时最小化启动器"
+"The window comes back when the game ends.": "游戏结束后窗口会恢复。"

@@ -3564,6 +3564,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     v["remote_cockpit_port"] = json!(8642);
     // the launcher gives the graphics card up while a game runs (off: it stays drawn)
     v["launcher_rest"] = json!(true);
+    v["launcher_minimise"] = json!(true);
     // the window's size in pixels, "auto" to fit the screen (#904)
     v["resolution"] = json!("auto");
     // macOS: the picture's own size in fullscreen, scaled up to the display
@@ -4224,6 +4225,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "discord_buttons"
             | "remote_cockpit"
             | "launcher_rest"
+            | "launcher_minimise"
             | "cross_platform_launcher" => v[&k] = json!(b(val)),
             // (how much of the mip chain an LED panel is held at, 0..4; a file from before
             // it was a number says 1 or 0)
@@ -5000,7 +5002,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         .filter(|p| (1..=65535).contains(p))
         .unwrap_or(8642);
     let text = format!(
-        "{text}vr={}\nvr_scale={vr_scale}\nvr_head_smoothing_ms={vr_head_smoothing_ms}\nvr_mirror_rate={vr_mirror_rate}\nvr_desktop_mirror={}\ndiscord_status={}\ndiscord_map={}\ndiscord_bus={}\ndiscord_line={}\ndiscord_stop={}\ndiscord_players={}\ndiscord_buttons={}\nremote_cockpit={}\nremote_cockpit_port={remote_port}\nlauncher_rest={}\ncross_platform_launcher={}\n",
+        "{text}vr={}\nvr_scale={vr_scale}\nvr_head_smoothing_ms={vr_head_smoothing_ms}\nvr_mirror_rate={vr_mirror_rate}\nvr_desktop_mirror={}\ndiscord_status={}\ndiscord_map={}\ndiscord_bus={}\ndiscord_line={}\ndiscord_stop={}\ndiscord_players={}\ndiscord_buttons={}\nremote_cockpit={}\nremote_cockpit_port={remote_port}\nlauncher_rest={}\nlauncher_minimise={}\ncross_platform_launcher={}\n",
         b("vr", false),
         b("vr_desktop_mirror", true),
         b("discord_status", false),
@@ -5012,6 +5014,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("discord_buttons", true),
         b("remote_cockpit", false),
         b("launcher_rest", true),
+        b("launcher_minimise", true),
         b("cross_platform_launcher", false)
     );
     // what the page does not manage (keys of newer games, hand-written ones) stays as it

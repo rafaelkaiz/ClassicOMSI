@@ -3511,3 +3511,5 @@
 "Stop list under the map": "Megállólista a térkép alatt"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Vonal vezetése közben a navigátor térképe alatt felsorolja a következő megállókat és azok idejét. Kikapcsolva csak a következő megálló látszik."
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Több mint 5 km/h sebességgel elütött egy gyalogost, aki súlyosan megsérült. Ez bekerül a személyi aktájába."
+"Minimise the launcher while a game runs": "Az indító kis méretre tétele, amíg fut egy játék"
+"The window comes back when the game ends.": "Az ablak visszatér, amikor a játék véget ér."

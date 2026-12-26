@@ -166,11 +166,11 @@ const LOOKS = {
     route: '#c0392b', routeEdge: '#8e2a20', pin: '#fbf8ef', card: '#fbf8ef', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#2c2c2c', text: '#2c2c2c', dim: '#5e5a4e', entry: '#f08a1c', end: '#2c2c2c', idle: '#8a8272',
   },
   dark: {
-    land: '#6b6452', grass: '#6b6452', forest: '#5f6a4c', field: '#6f6853', paved: '#70695a', sand: '#756c55', water: '#55687a',
-    park: '#5f6a4c', built: '#70695a', sport: '#5f6a4c', river: '#55687a', border: '#514b3d',
-    road: '#8f8873', roadEdge: '#514b3d', main: '#8f8873', mainEdge: '#3f3a2f', foot: '#7a735f', footEdge: '#665f4d', area: '#746d59', areaEdge: '#665f4d',
-    roof: '#5a5343', roofEdge: '#4f4939', shadow: 'rgba(0,0,0,0)', rail: '#514b3d', railDash: '#6b6452', tram: '#3f3a2f',
-    route: '#a83225', routeEdge: '#6f2018', pin: '#ece6d4', card: '#7a735f', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#16140f', text: '#16140f', dim: '#3a362b', entry: '#f08a1c', end: '#16140f', idle: '#3f3a2f',
+    land: '#3b3e44', grass: '#3b3e44', forest: '#38443a', field: '#3d4045', paved: '#41444a', sand: '#44464a', water: '#2c3e52',
+    park: '#38443a', built: '#41444a', sport: '#38443a', river: '#2c3e52', border: '#2a2c30',
+    road: '#5d6169', roadEdge: '#2a2c30', main: '#5d6169', mainEdge: '#202226', foot: '#474a50', footEdge: '#3b3e44',
+    roof: '#2f3237', roofEdge: '#282a2e', shadow: 'rgba(0,0,0,0)', rail: '#2a2c30', railDash: '#3b3e44', tram: '#202226',
+    route: '#d0483a', routeEdge: '#8e2a20', pin: '#ffffff', card: '#27292c', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#4a4c52', text: '#ffffff', dim: '#cccdd0', entry: '#f08a1c', end: '#ffffff', idle: '#202226',
   },
 };
 let LOOK = LOOKS.light;

@@ -7,7 +7,7 @@ use omsi_launcher_lib as core;
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::time::Duration;
-use tauri::{AppHandle, Emitter};
+use tauri::{AppHandle, Emitter, Manager};
 
 type Answer = Result<Value, String>;
 
@@ -103,12 +103,14 @@ async fn call_bytes(
 }
 
 /// A word to the page when the last running game has ended (its profile, runs and saved
-/// situations are read again).
+/// situations are read again). The window steps aside for a game started while the launcher is
+/// open, and comes back when the last game ends (`launcher_minimise`).
 pub fn start_watch(app: AppHandle) {
     std::thread::Builder::new()
         .name("launcher watch".into())
         .spawn(move || {
             let mut was: Vec<core::instances::Instance> = Vec::new();
+            let (mut first, mut aside) = (true, false);
             loop {
                 std::thread::sleep(std::time::Duration::from_secs(2));
                 let asked = std::time::Instant::now();
@@ -128,7 +130,26 @@ pub fn start_watch(app: AppHandle) {
                 }
                 if !was.is_empty() && running.is_empty() {
                     let _ = app.emit("games-ended", ());
+                    if std::mem::take(&mut aside)
+                        && let Some(w) = app.get_webview_window("main")
+                    {
+                        let _ = w.unminimize();
+                        let _ = w.set_focus();
+                    }
                 }
+                if !first
+                    && was.is_empty()
+                    && !running.is_empty()
+                    && !crate::selftest()
+                    && core::get_settings()
+                        .ok()
+                        .and_then(|s| s["launcher_minimise"].as_bool())
+                        .unwrap_or(true)
+                    && let Some(w) = app.get_webview_window("main")
+                {
+                    aside = w.minimize().is_ok();
+                }
+                first = false;
                 was = running;
             }
         })

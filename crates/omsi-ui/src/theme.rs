@@ -33,6 +33,15 @@ impl Glass {
         edge: 0.16,
         highlight: 0.10,
     };
+    /// The least a pane is filled where the picture behind it cannot be blurred, so text on it
+    /// stays readable over a sharp picture.
+    pub const BARE: f32 = 0.86;
+    pub const OWN: Glass = Glass {
+        opacity: 0.72,
+        blur: 22.0,
+        edge: 0.10,
+        highlight: 0.05,
+    };
 }
 
 /// The colours of the interface, and the corners of its panels.
@@ -111,7 +120,7 @@ impl Palette {
         pick_ink: Color::WHITE,
         pick_accent: Color::rgba(143, 240, 174, 1.0),
         radius: 0.0,
-        glass: None,
+        glass: Some(Glass::OWN),
     };
 
     /// ClassicOMSI's light look (the setting `ui_theme` "light").
@@ -146,7 +155,7 @@ impl Palette {
         pick_ink: Color::WHITE,
         pick_accent: Color::WHITE,
         radius: 0.0,
-        glass: None,
+        glass: Some(Glass::OWN),
     };
 
     /// The colour of `name` (the field's name, as a theme file has it), to set it.
@@ -400,7 +409,7 @@ mod tests {
         assert_eq!(p.radius, THEME_RADIUS);
     }
 
-    /// The light look is a palette of its own, with ClassicOMSI's corners and no glass; a theme's
+    /// The light look is a palette of its own, with ClassicOMSI's corners and its glass; a theme's
     /// colours go over the look chosen, what it leaves out stays that look's.
     #[test]
     fn a_theme_goes_over_the_light_or_the_dark_look() {
@@ -410,7 +419,7 @@ mod tests {
         assert_ne!(Palette::LIGHT.text, Palette::CLASSICOMSI.text);
         assert_eq!(
             (Palette::LIGHT.radius, Palette::LIGHT.glass),
-            (Palette::CLASSICOMSI.radius, None)
+            (Palette::CLASSICOMSI.radius, Some(Glass::OWN))
         );
         let orange = Color::rgba(245, 134, 32, 1.0);
         let (p, _) = Palette::with_colors(palette(true), [("accent", orange)]);

@@ -1,6 +1,6 @@
 /* ClassicOMSI launcher. A printed timetable sheet: paper surfaces with ink edges, one accent
    (ClassicOMSI's green), Inter for every text, tabular figures wherever times and
-   numbers line up. Dark is the same sheet in dim light. No glow, no glass, no gradients but
+   numbers line up. Dark is flat neutral grey, as before. No glow, no glass, no gradients but
    the dimming under pictures. */
 
 @font-face {
@@ -12,29 +12,29 @@
 }
 
 :root {
-  --bg: #1b1915;
-  --sidebar: #15130f;
-  --surface: #24211b;
-  --surface-2: #2e2a22;
-  --surface-3: #3a352b;
-  --control-bg: #5a5446;
-  --line: #322e26;
-  --line-strong: #4d483c;
-  --edge: #4d483c;
-  --text: #ece6d4;
-  --text-2: #cfc8b3;
-  --muted: #9c9684;
+  --bg: #1d1e21;
+  --sidebar: #161719;
+  --surface: #27292c;
+  --surface-2: #303236;
+  --surface-3: #3c3e43;
+  --control-bg: #55585e;
+  --line: #303236;
+  --line-strong: #3e4045;
+  --edge: #4a4c52;
+  --text: #ffffff;
+  --text-2: #cccdd0;
+  --muted: #979a9f;
   --accent: #3dbb63;
   --accent-hover: #58cb7a;
   --accent-fill: #3dbb63;
   --accent-text: #04140a;
-  --accent-soft: #1f3526;
-  --pick: #3a352b;
-  --pick-text: #ece6d4;
-  --pick-text-2: #cfc8b3;
+  --accent-soft: #1d3a29;
+  --pick: #3c3e43;
+  --pick-text: #ffffff;
+  --pick-text-2: #cccdd0;
   --pick-accent: #3dbb63;
   --plate: #3dbb63;
-  --plate-text: #1c1a14;
+  --plate-text: #04140a;
   --ok: #7fb069;
   --warn: #e0a43a;
   --danger: #e5634b;
@@ -695,8 +695,8 @@ table.table { width: 100%; border-collapse: collapse; }
 .cp-pip .routemap .legend, .cp-pip .routemap .credit { display: none; }
 :root:not([data-theme="light"]) .routemap { background: #6b6452; }
 :root:not([data-theme="light"]) .routemap .state { color: #16140f; }
-:root:not([data-theme="light"]) .routemap .legend { color: #ece6d4; background: #24211b; }
-:root:not([data-theme="light"]) .routemap .credit { color: #9c9684; background: #24211b; }
+:root:not([data-theme="light"]) .routemap .legend { color: var(--text-2); background: var(--surface); }
+:root:not([data-theme="light"]) .routemap .credit { color: var(--muted); background: var(--surface); }
 .cp-pip-tag { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 3px 8px; background: rgba(14, 14, 14, 0.75); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lay-classicplus .stage-caption { left: auto; right: 16px; top: auto; bottom: 16px; }
 @container (min-width: 480px) and (max-width: 700px) {
@@ -1251,7 +1251,7 @@ table.table { width: 100%; border-collapse: collapse; }
 /* Paper cards with an ink edge, the current choice marked by a green bar down its left
    side, line numbers as ink plates, small capitals over every group. */
 
-:root { --ink-fill: #ece6d4; --ink-fill-text: #1c1a14; --map-land: #6b6452; }
+:root { --ink-fill: #f2f2f3; --ink-fill-text: #161719; --map-land: #3b3e44; }
 :root[data-theme="light"] { --ink-fill: #2c2c2c; --ink-fill-text: #f4efe2; --map-land: #efe9d6; }
 
 .sidebar { border-right: 1px solid var(--edge); }
@@ -1266,7 +1266,7 @@ table.table { width: 100%; border-collapse: collapse; }
 
 .card, .dialog, .drive-panel, .lay-panel, .bm-float, .drive-bar, .dropdown-list, .toast, .notice { border: 1px solid var(--edge); border-radius: var(--radius); }
 .notice, .toast { border-color: var(--line-strong); }
-.overlay { background: rgba(20, 18, 14, 0.55); }
+.overlay { background: rgba(8, 9, 11, 0.6); }
 .page-head h1 { font-weight: 700; }
 .page-head h1::after { content: ""; display: block; width: 36px; height: 3px; margin-top: 8px; background: var(--accent-fill); }
 
@@ -1360,3 +1360,19 @@ input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top:
   .nav-item .count { top: 7px; right: auto; }
   .driver-chip { padding: 0 8px; }
 }
+
+/* (the big map's play mode: the first thing on the duty card, so the map reaches the menu) */
+.page-drive:has(.lay-bigmap) .bm-left .drive-mode { margin: 0; flex: none; }
+.bm-left .drive-mode-toolbar { gap: 8px; }
+.bm-left .drive-mode-options { flex: 1 1 100%; }
+.bm-left .drive-mode-option { flex: 1; padding: 8px 6px; min-width: 0; }
+.bm-left .drive-mode-option strong, .bm-left .drive-mode-join strong { overflow: hidden; text-overflow: ellipsis; }
+.bm-left .drive-mode-divider { display: none; }
+.bm-left .drive-mode-join { flex: 1 1 100%; justify-content: center; padding: 8px 10px; }
+
+/* (the start bar has one button to press: the other one is plain text beside it) */
+.bar-actions .btn.big:not(.primary) { background: transparent; box-shadow: none; color: var(--text-2); }
+.bar-actions .btn.big:not(.primary):hover { background: var(--surface-2); color: var(--text); }
+
+/* (a notice comes under the menu, clear of the start bar and its buttons) */
+.toasts { top: 74px; bottom: auto; }

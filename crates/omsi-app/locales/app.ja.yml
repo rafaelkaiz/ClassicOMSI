@@ -3563,3 +3563,5 @@
 "Stop list under the map": "地図の下に停留所リスト"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "路線を運行中、ナビゲーターの地図の下に次の停留所とその時刻を一覧表示します。オフの場合は次の停留所のみ表示されます。"
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "時速5 kmを超える速度で歩行者をはね、重傷を負わせました。この件はあなたの人事記録に記載されます。"
+"Minimise the launcher while a game runs": "ゲームの実行中はランチャーを最小化する"
+"The window comes back when the game ends.": "ゲームが終了するとウィンドウが戻ります。"

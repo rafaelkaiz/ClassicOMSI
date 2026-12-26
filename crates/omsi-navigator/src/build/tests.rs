@@ -144,7 +144,7 @@ fn the_launchers_map_is_not_cut_by_the_gpu_budget() {
     assert!(
         built.vertices()[0]
             .iter()
-            .any(|v| v.color == style::paper(true).road.0)
+            .any(|v| v.color == style::launcher(false).road.0)
     );
 }
 

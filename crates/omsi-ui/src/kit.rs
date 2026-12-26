@@ -759,16 +759,20 @@ impl Ui {
         if r.w <= 0.0 || r.h <= 0.0 {
             return;
         }
-        if let Some(tex) = self.backdrop {
-            let (w, h) = (self.size.x.max(1.0), self.size.y.max(1.0));
-            self.image_part(
-                r,
-                tex,
-                radius,
-                [r.x / w, r.y / h, r.right() / w, r.bottom() / h],
-            );
-        }
-        self.p().rounded(r, radius, fill.alpha(g.opacity));
+        let opacity = match self.backdrop {
+            Some(tex) => {
+                let (w, h) = (self.size.x.max(1.0), self.size.y.max(1.0));
+                self.image_part(
+                    r,
+                    tex,
+                    radius,
+                    [r.x / w, r.y / h, r.right() / w, r.bottom() / h],
+                );
+                g.opacity
+            }
+            None => g.opacity.max(Glass::BARE),
+        };
+        self.p().rounded(r, radius, fill.alpha(opacity));
         let sheen = Rect::new(r.x, r.y, r.w, (r.h * 0.45).min(140.0));
         self.p().rounded_gradient(
             sheen,

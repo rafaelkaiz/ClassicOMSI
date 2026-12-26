@@ -4643,3 +4643,5 @@
 "Stop list under the map": "地圖下方的站點列表"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "行駛路線時，在導航地圖下方列出接下來的站點及其時間。關閉後只顯示下一站。"
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "您以超過 5 公里/小時的速度撞倒了一名行人，對方傷勢嚴重。此事將記入您的人事檔案。"
+"Minimise the launcher while a game runs": "遊戲執行時將啟動器最小化"
+"The window comes back when the game ends.": "遊戲結束後視窗會恢復。"

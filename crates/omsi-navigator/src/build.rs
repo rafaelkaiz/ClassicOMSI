@@ -291,7 +291,7 @@ impl MapGround {
             &self.parts,
             anchor,
             reach,
-            style::paper(!light),
+            style::launcher(light),
             look,
             mpp < 2.2,
             (mpp < 6.0).then_some(omsi_mapdraw::MODEL_TRIANGLES),

@@ -36,7 +36,7 @@ const groups = {
     ['simulation', 'Simulation', 'maintenance collision_* realistic_damage use_real_* time_* metar_sync get_up full_tank trip_summary'],
   ],
   general: [
-    ['appearance', 'Interface', '@theme @launcher_layout @launcher_size language machine_translation launcher_rest ui_* tooltips'],
+    ['appearance', 'Interface', '@theme @launcher_layout @launcher_size language machine_translation launcher_rest launcher_minimise ui_* tooltips'],
     ['hud', 'Information on screen', 'show_fps perf_overlay info_bar_style notes* chat* name_tags photo_mode'],
     ['online', 'Online', 'discord_* disable_plugins presence hardware_id'],
     ['navigator', 'Navigator', '#Navigator navigator nav_* @corner'],

@@ -196,6 +196,46 @@ pub const PAPER_NIGHT: Palette = Palette {
     label_halo: Color::rgba(107, 100, 82, 0.9),
     contour: Color::rgba(90, 70, 45, 1.0),
 };
+pub const SLATE: Palette = Palette {
+    land: hex(0x3b3e44),
+    grass: hex(0x3b3e44),
+    forest: hex(0x38443a),
+    field: hex(0x3d4045),
+    paved_land: hex(0x41444a),
+    sand: hex(0x44464a),
+    water: hex(0x2c3e52),
+    road: hex(0x5d6169),
+    road_edge: hex(0x2a2c30),
+    foot: hex(0x474a50),
+    area: hex(0x43464c),
+    lane_paint: hex(0x50535a),
+    lane_amber: hex(0x50535a),
+    roof: hex(0x2f3237),
+    roof_edge: hex(0x282a2e),
+    wall_lit: hex(0x2f3237),
+    wall_dark: hex(0x282a2e),
+    tree: hex(0x38443a),
+    tree_edge: hex(0x314034),
+    rail: hex(0x2a2c30),
+    rail_dash: hex(0x3b3e44),
+    tram: hex(0x202226),
+    route: hex(0xd0483a),
+    route_edge: hex(0x8e2a20),
+    driven: hex(0x6a4a46),
+    card: hex(0x27292c),
+    card_text: hex(0xffffff),
+    card_dim: hex(0xcccdd0),
+    label: hex(0xcccdd0),
+    label_halo: Color::rgba(59, 62, 68, 0.9),
+    ..PAPER_NIGHT
+};
+
+/// The launcher's map: the paper plan in its light theme, the same plan in slate greys in
+/// its dark one.
+pub fn launcher(light: bool) -> &'static Palette {
+    if light { &PAPER } else { &SLATE }
+}
+
 pub fn paper(night: bool) -> &'static Palette {
     if night { &PAPER_NIGHT } else { &PAPER }
 }

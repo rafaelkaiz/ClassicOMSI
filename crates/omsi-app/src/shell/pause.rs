@@ -32,7 +32,7 @@ use omsi_ui::theme::*;
 /// rail alone, and blurred under some of the background behind a page.
 const PAGE_VEIL: f32 = 0.72;
 const HOME_VEIL: f32 = 0.85;
-const GLASS_HOME_VEIL: f32 = 0.3;
+const GLASS_HOME_VEIL: f32 = 0.45;
 const GLASS_PAGE_VEIL: f32 = 0.5;
 /// Compact margins for the existing settings and list pages.
 const NARROW: f32 = 560.0;

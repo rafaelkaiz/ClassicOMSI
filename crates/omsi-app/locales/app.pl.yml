@@ -3772,3 +3772,5 @@
 "Stop list under the map": "Lista przystanków pod mapą"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Podczas jazdy na linii wyświetla kolejne przystanki i ich godziny pod mapą nawigatora. Wyłączone: widoczny jest tylko następny przystanek."
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Potrąciłeś pieszego przy prędkości ponad 5 km/h i został on ciężko ranny. Zostanie to wpisane do twoich akt osobowych."
+"Minimise the launcher while a game runs": "Minimalizuj launcher, gdy działa gra"
+"The window comes back when the game ends.": "Okno wraca, gdy gra się kończy."
