@@ -30,6 +30,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The ground beside aligned roads is cut as OMSI 2 cuts it**: under a spline aligned to the terrain, and under the
+  holes of crossings, the ground mesh is now cut cell by cell along the hole's rim, the way Omsi.exe builds it,
+  instead of being bent towards the road and painted transparent over the hole. The gaps that showed the sky at
+  pavement corners and where a cycle path leaves the pavement are gone, and the hole of an aligned road no longer has
+  walls of soil that OMSI 2 does not draw.
 - **The launcher no longer offers two navigator switches that did nothing**: "Classic 2D navigator" and "3D
   buildings on the map" went with the old navigator and were still listed under Settings, General, Navigator. The
   switch for the stop list under the map is there in their place.

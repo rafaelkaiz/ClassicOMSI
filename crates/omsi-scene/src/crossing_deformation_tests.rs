@@ -130,7 +130,7 @@ fn staged(path: PathBuf, ot: Arc<ObjectType>, pose: Pose) -> StagedTile {
 }
 
 #[test]
-fn aligned_ditch_preparation_keeps_a_solid_floor_without_an_alpha_hole() {
+fn an_aligned_ditch_cuts_the_ground_along_its_rim() {
     let fixture = Fixture::new();
     fixture.write(
         "global.cfg",
@@ -152,108 +152,14 @@ fn aligned_ditch_preparation_keeps_a_solid_floor_without_an_alpha_hole() {
         );
         assert!(
             p.cut.is_none(),
-            "an aligned ditch must not punch a raster hole in its solid backing"
+            "the ground is cut in its mesh, not by an alpha image"
         );
-        assert!(
-            p.hole_walls.is_empty(),
-            "the shoulders are ground geometry, not vertical walls"
-        );
-        // Inject a fitting error at the production result handler. The original
-        // outline must still cut the saved ground, including a neighboring tile.
-        let cache = world.staged.lock();
-        let q = cache.get(&(0, 0)).unwrap();
-        assert!(!q.hole_rims.is_empty());
-        for (key, origin) in [
-            ((0, 0), DVec3::ZERO),
-            ((0, 1), DVec3::new(0.0, tile_size(), 0.0)),
-        ] {
-            let mut ts = TileSurface::new(64);
-            let mut rims = Vec::new();
-            let fallback = crate::cut_terrain::finish_spline_fit(
-                Err("injected triangulation error"),
-                &q.base_terrain,
-                &mut ts,
-                &mut rims,
-                &[q],
-                key,
-                origin,
-            );
-            assert_eq!(
-                fallback.positions,
-                build_terrain_mesh(&q.base_terrain).positions
-            );
-            assert_eq!(rims.len(), q.hole_rims.len());
-            assert_eq!(rims[0][0], q.hole_rims[0].0[0] - origin);
-            if key == (0, 0) {
-                assert!(
-                    ts.cut_at(44.23, 50.0, 0.0, 0.03),
-                    "failure must retain the original ditch hole"
-                );
-            }
-        }
-        drop(cache);
+        assert!(p.hole_walls.is_empty(), "a hole in the ground has no walls");
         let terrain = p.terrain.as_ref().unwrap();
-        assert!(field_height(terrain, 44.23, 50.0).unwrap() < -0.47);
-        for y in [39.5, 39.75, 40.0, 50.0, 60.0, 60.25, 60.5] {
-            assert!(
-                field_height(terrain, 44.23, y).is_some(),
-                "the extended end cannot expose the sky"
-            );
-        }
+        assert!(field_height(terrain, 44.23, 50.0).is_none());
+        assert!(field_height(terrain, 30.0, 50.0).is_some());
+        assert!(field_height(terrain, 44.23, 70.0).is_some());
     }
-}
-
-#[test]
-fn aligned_ditch_shoulder_does_not_cover_the_adjacent_road() {
-    check_adjacent_asphalt(true);
-}
-
-#[test]
-fn aligned_ditch_shoulder_respects_asphalt_without_vehicle_paths() {
-    check_adjacent_asphalt(false);
-}
-
-fn check_adjacent_asphalt(has_vehicle_paths: bool) {
-    let fixture = Fixture::new();
-    fixture.write(
-        "global.cfg",
-        "[name]\nDitch next to road\n[map]\n0\n0\ntile_0_0.map\n",
-    );
-    fixture.write("ditch.sli", "[heightprofile]\n2.92\n5.35\n0.10\n0.04\n[texture]\ngras1.bmp\n[profile]\n0\n[profilepnt]\n2.92\n0.10\n0.7\n0.167\n[profilepnt]\n4.23\n-0.47\n0.7\n0.167\n[profilepnt]\n5.35\n0.04\n0.2\n0.167\n");
-    let mut asphalt = "[heightprofile]\n-3\n2.92\n0\n0\n[texture]\nasphalt.bmp\n[profile]\n0\n[profilepnt]\n-3\n0\n0\n1\n[profilepnt]\n2.92\n0\n1\n1\n".to_string();
-    if has_vehicle_paths {
-        asphalt.push_str("[path]\n0\n0\n0\n3\n0\n");
-    }
-    fixture.write("road.sli", &asphalt);
-    let mut tile = "[version]\n14\n".to_string();
-    for (id, file, z, flag) in [
-        (1, "ditch.sli", 0.18, "[spline_terrain_align_2]\n4\n"),
-        (2, "road.sli", 0.03, ""),
-    ] {
-        tile.push_str(&format!("[spline]\n0\n{file}\n{id}\n0\n0\n40\n{z}\n40\n0\n20\n0\n0\n0\n0\n0\n0\n0\n0\n\n{flag}\n"));
-    }
-    fixture.write("tile_0_0.map", &tile);
-    let world = World::open(&fixture.0, &fixture.0.join("global.cfg"), 20261001).unwrap();
-    let (prepared, _) = world.prepare_tiles(&[(0, 0, fixture.0.join("tile_0_0.map"))]);
-    assert_eq!(prepared.len(), 1);
-    let p = &prepared[0];
-    assert!(
-        p.cut.is_none(),
-        "road protection must not create an alpha hole"
-    );
-    let terrain = p.terrain.as_ref().unwrap();
-    for y in [40.1, 45.0, 50.0, 55.0, 59.9] {
-        for x in [41.0, 42.0, 42.8, 42.91] {
-            assert!(
-                field_height(terrain, x, y).unwrap() <= 0.028,
-                "the real road surface at 3 cm must remain visible at {x}, {y}"
-            );
-        }
-    }
-    assert!(
-        field_height(terrain, 44.23, 50.0).unwrap() < -0.29,
-        "the ditch floor must remain underneath its graphical profile"
-    );
 }
 
 #[test]
@@ -647,7 +553,6 @@ fn aligned_overhead_only_spline_keeps_saved_ground() {
     assert_eq!(staged.splines.len(), 1, "fixture must load a real spline");
     assert!(!staged.align.is_empty(), "fixture must be aligned");
     assert!(!staged.splines[0].cuts_terrain);
-    assert!(staged.splines[0].terrain_profile.is_none());
     assert_eq!(
         staged.base_terrain, saved,
         "use the authored, non-flat terrain"
@@ -676,7 +581,7 @@ fn aligned_spline_with_its_own_terrain_hole_profile_keeps_the_hole() {
     let p = &prepared[0];
     assert!(!p.splines.is_empty());
     assert!(
-        p.cut.is_some(),
+        field_height(p.terrain.as_ref().unwrap(), 41.0, 50.0).is_none(),
         "a [terrainholeprofile] cuts the ground away, as in Omsi.exe"
     );
 }
@@ -695,50 +600,9 @@ fn aligned_spline_drawn_with_alpha_textures_keeps_its_hole() {
     let p = &prepared[0];
     assert!(!p.splines.is_empty());
     assert!(
-        p.cut.is_some(),
+        field_height(p.terrain.as_ref().unwrap(), 41.0, 50.0).is_none(),
         "an aligned box cut drawn with alpha textures still cuts the ground"
     );
-}
-
-#[test]
-fn a_failed_fit_cuts_holes_only_where_the_ground_covers_the_spline() {
-    let fixture = Fixture::new();
-    fixture.write("global.cfg", "[name]\nAligned\n[map]\n0\n0\ntile_0_0.map\n");
-    fixture.write(
-        "ditch.sli",
-        "[heightprofile]\n2.92\n5.35\n0.10\n0.04\n[texture]\ngras1.bmp\n[profile]\n0\n\
-         [profilepnt]\n2.92\n0.10\n0.7\n0.167\n[profilepnt]\n4.23\n-0.47\n0.7\n0.167\n\
-         [profilepnt]\n5.35\n0.04\n0.2\n0.167\n",
-    );
-    for (height, cut) in [(0.0, true), (1.0, false)] {
-        fixture.write(
-            "tile_0_0.map",
-            &format!(
-                "[version]\n14\n[spline]\n0\nditch.sli\n1\n0\n0\n40\n{height}\n40\n0\n20\n\
-                 0\n0\n0\n0\n0\n0\n0\n0\n\n[spline_terrain_align_2]\n4\n"
-            ),
-        );
-        let world = World::open(&fixture.0, &fixture.0.join("global.cfg"), 20261001).unwrap();
-        let _ = world.prepare_tiles(&[(0, 0, fixture.0.join("tile_0_0.map"))]);
-        let cache = world.staged.lock();
-        let q = cache.get(&(0, 0)).unwrap();
-        assert!(!q.hole_rims.is_empty() && !q.splines.is_empty());
-        let mut ts = TileSurface::new(512);
-        for sp in &q.splines {
-            ts.rasterize(&sp.shape, &glam::Mat4::IDENTITY, q.origin, 0, 0);
-        }
-        let mut rims = Vec::new();
-        let _ = crate::cut_terrain::finish_spline_fit(
-            Err("injected"),
-            &q.base_terrain,
-            &mut ts,
-            &mut rims,
-            &[q],
-            (0, 0),
-            DVec3::ZERO,
-        );
-        assert_eq!(!rims.is_empty(), cut, "spline {height} m over the ground");
-    }
 }
 
 /// X10 Berlin's `StrSchaden3.sco` has no render mesh: OMSI hides it with `[onlyeditor]` but

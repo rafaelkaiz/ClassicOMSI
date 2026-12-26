@@ -119,7 +119,7 @@ impl World {
         let key = (p.tx, p.ty);
         let (tx, ty) = key;
         let (x0, y0) = (tx as f64 * tile_size(), ty as f64 * tile_size());
-        let (mut ts, mut hole_rims, openings, wheel_meshes) =
+        let (mut ts, hole_rims, openings, wheel_meshes, masked) =
             self.tile_surface(p, staged, layout, debug_raster);
         // (before the paint is cut: under a road the ground's layer is never asked for)
         ts.sound = self.ground_sound(p, staged.get(&key).map(|q| q.as_ref()), &ts.drive);
@@ -149,88 +149,15 @@ impl World {
                 let mut order: Vec<_> = sources.values().collect();
                 order.sort_by_key(|q| (q.tx, q.ty));
                 let origin = p.origin;
-                let data = self.data.peek();
-                let neighbors: Vec<_> = data
-                    .ground
-                    .terrains
+                let mut rims: Vec<Vec<DVec3>> = order
                     .iter()
-                    .filter(|((x, y), _)| (*x - tx).abs() <= 1 && (*y - ty).abs() <= 1)
-                    .map(|(&(x, y), t)| {
-                        (
-                            t.as_ref(),
-                            DVec2::new(
-                                (x - tx) as f64 * tile_size(),
-                                (y - ty) as f64 * tile_size(),
-                            ),
-                        )
-                    })
+                    .flat_map(|q| q.splines.iter())
+                    .filter(|s| s.cuts_terrain)
+                    .flat_map(|s| s.hole_rims.iter())
+                    .map(|rim| rim.iter().map(|v| *v - origin).collect())
                     .collect();
-                // A spline whose rim lies well under the saved hill (a cutting, a tunnel
-                // approach), or whose `.sli` gives its own `[terrainholeprofile]`, keeps
-                // Omsi.exe's hole and soil walls; the rest are fitted.
-                let mut profiles = Vec::new();
-                let mut cuttings: Vec<&Vec<Vec<DVec3>>> = Vec::new();
-                for q in &order {
-                    for s in &q.splines {
-                        let Some(profile) = s.terrain_profile.as_ref() else {
-                            if s.cuts_terrain {
-                                cuttings.push(&s.hole_rims);
-                            }
-                            continue;
-                        };
-                        let offset = q.origin - origin;
-                        if !s.ty.def.terrain_hole_profiles.is_empty()
-                            || omsi_geometry::profile_in_cutting(
-                                profile, offset, terrain, &neighbors,
-                            )
-                        {
-                            cuttings.push(&s.hole_rims);
-                        } else {
-                            profiles.push((profile, offset));
-                        }
-                    }
-                }
-                let roads: Vec<_> = order
-                    .iter()
-                    .flat_map(|q| {
-                        // Painted asphalt often has no [path]; a separate invisible
-                        // spline carries traffic. Its graphical surface still bounds
-                        // the ground. Exclude the aligned ditch backing itself.
-                        q.splines
-                            .iter()
-                            .filter(|s| {
-                                s.cuts_terrain
-                                    && !s.overlay
-                                    && (s.drivable || s.terrain_profile.is_none())
-                            })
-                            .map(move |s| (&s.shape, q.origin - origin))
-                    })
-                    .collect();
-                let fit_started = std::time::Instant::now();
-                for rims in cuttings {
-                    cut_spline_rims(&mut ts, &mut hole_rims, rims, key, origin);
-                }
-                p.terrain = Some(finish_spline_fit(
-                    omsi_geometry::try_build_fitted_terrain_mesh_with_roads(
-                        terrain, &profiles, &neighbors, &roads,
-                    ),
-                    terrain,
-                    &mut ts,
-                    &mut hole_rims,
-                    &order,
-                    key,
-                    origin,
-                ));
-                if fit_started.elapsed().as_secs_f64() >= 0.5 {
-                    log::warn!(
-                        "tile {},{}: spline terrain fitting took {:.2} s ({} profiles, {} road surfaces)",
-                        key.0,
-                        key.1,
-                        fit_started.elapsed().as_secs_f64(),
-                        profiles.len(),
-                        roads.len()
-                    );
-                }
+                rims.extend(hole_rims.iter().cloned());
+                p.terrain = Some(omsi_geometry::build_cut_terrain_mesh(terrain, &rims));
             }
         }
         if p.terrain.is_none() {
@@ -261,7 +188,9 @@ impl World {
         let terrain_at =
             move |x: f32, y: f32| tile_terrain.as_ref().map(|t| t.sample(x, y)).unwrap_or(0.0);
         // the hole the roads cut into the ground, as an alpha image in tile space
-        let cut = if ts.cuts_anything(&terrain_at, surface_flush()) {
+        let cut = if (masked || omsi_cfg::flags::OMSI_ROAD_CUT.live_os().is_some())
+            && ts.cuts_anything(&terrain_at, surface_flush())
+        {
             if debug {
                 log::info!("tile ({tx}, {ty}): terrain cut under flush surfaces");
             }
@@ -297,7 +226,7 @@ impl World {
         staged: &HashMap<(i32, i32), Arc<StagedTile>>,
         layout: &TileLayout,
         debug_raster: Option<(f64, f64)>,
-    ) -> (TileSurface, Vec<Vec<DVec3>>, Vec<Vec<DVec2>>, usize) {
+    ) -> (TileSurface, Vec<Vec<DVec3>>, Vec<Vec<DVec2>>, usize, bool) {
         let key = (p.tx, p.ty);
         let (tx, ty) = key;
         let (x0, y0) = (tx as f64 * tile_size(), ty as f64 * tile_size());
@@ -309,6 +238,7 @@ impl World {
         let mut ts = TileSurface::new(SURFACE_RASTER);
         let mut hole_rims = Vec::new();
         let mut openings: Vec<Vec<DVec2>> = Vec::new();
+        let mut masked = false;
         // meshes the wheels stand on, and of them low objects they climb
         let mut wheel_meshes = 0usize;
         let report =
@@ -406,6 +336,7 @@ impl World {
                             continue;
                         }
                         let outline = omsi_geometry::portal_outline(&portal, &ground);
+                        masked = true;
                         ts.add_outline(&outline, tx, ty);
                         let local = p.origin.truncate();
                         openings.push(
@@ -432,6 +363,8 @@ impl World {
                             if !omsi_geometry::outline_crosses_itself(&ring) {
                                 ts.add_outline(&ring, tx, ty);
                                 hole_rims.push(rim.iter().map(|v| *v - p.origin).collect());
+                            } else {
+                                masked = true;
                             }
                         }
                     }
@@ -540,7 +473,7 @@ impl World {
             }
         }
         ts.finish();
-        (ts, hole_rims, openings, wheel_meshes)
+        (ts, hole_rims, openings, wheel_meshes, masked)
     }
 
     // The textures of object types, splines and trees that are not on the GPU yet are
@@ -1071,165 +1004,3 @@ const BUILDING_HEIGHT: f32 = 4.0;
 const BUILDING_WIDTH: f32 = 4.0;
 /// Cells per tile edge where the ambience looks for water (some 19 m on a Berlin tile).
 const WATER_CELLS: usize = 16;
-
-/// Restore the original projected cuts only for a tile whose fitting failed.
-fn restore_spline_holes(
-    ts: &mut TileSurface,
-    hole_rims: &mut Vec<Vec<DVec3>>,
-    sources: &[&Arc<StagedTile>],
-    terrain: &Terrain,
-    (tx, ty): (i32, i32),
-    origin: DVec3,
-) {
-    for q in sources {
-        if (q.tx - tx).abs() > 1 || (q.ty - ty).abs() > 1 {
-            continue;
-        }
-        for (rim, segments) in &q.hole_rims {
-            if ground_over_spline(ts, terrain, rim, *segments, origin) {
-                cut_spline_rims(ts, hole_rims, std::slice::from_ref(rim), (tx, ty), origin);
-            }
-        }
-    }
-}
-
-fn rim_cross_sections(rim: &[DVec3], segments: usize) -> impl Iterator<Item = (DVec3, DVec3)> + '_ {
-    let inner = segments - 1;
-    let cap = rim.len() / 2 - inner;
-    let near_left = rim.len() - cap;
-    // The closed ring runs right, far cap, left, near cap.
-    std::iter::once((rim[rim.len() - 1], rim[near_left]))
-        .chain((0..=inner).map(move |i| (rim[i], rim[near_left - 1 - i])))
-}
-
-fn ground_over_spline(
-    ts: &TileSurface,
-    terrain: &Terrain,
-    rim: &[DVec3],
-    segments: usize,
-    origin: DVec3,
-) -> bool {
-    let side = tile_size();
-    let across = rim_cross_sections(rim, segments)
-        .flat_map(|(a, b)| [a.lerp(b, 0.25), a.lerp(b, 0.5), a.lerp(b, 0.75)]);
-    let mut asked = false;
-    for p in across {
-        let l = p - origin;
-        if !(0.0..=side).contains(&l.x) || !(0.0..=side).contains(&l.y) {
-            continue;
-        }
-        let Some((x, y, surface)) = ts.sample_at_texel_center(l.x as f32, l.y as f32) else {
-            continue;
-        };
-        asked = true;
-        if terrain.sample(x, y) > surface + GROUND_OVER_SPLINE {
-            return true;
-        }
-    }
-    !asked
-}
-
-const GROUND_OVER_SPLINE: f32 = 0.05;
-
-#[cfg(test)]
-#[test]
-fn curved_rim_pairs_both_sides_at_the_same_station() {
-    let def = omsi_scenery::Spline {
-        terrain_hole_profiles: vec![vec![
-            [-2.0, 0.0, 0.0],
-            [-0.5, -0.5, 0.0],
-            [0.5, -0.5, 0.0],
-            [2.0, 0.0, 0.0],
-        ]],
-        ..Default::default()
-    };
-    for radius in [-7.0, 7.0] {
-        let curve = omsi_geometry::SplineCurve::from_map(
-            &omsi_map::MapSpline {
-                pos: [40.0, 40.0, 0.0],
-                length: 9.0,
-                radius,
-                ..Default::default()
-            },
-            DVec2::ZERO,
-        );
-        let (rims, segments) =
-            omsi_geometry::spline_hole_rims_with_stations(&def, &curve, false, 4);
-        let pairs: Vec<_> = rim_cross_sections(&rims[0], segments).collect();
-        assert_eq!(pairs.len(), segments + 1);
-        for (i, (right, left)) in pairs.into_iter().enumerate() {
-            let center = curve.point_at(i as f64 * curve.length / segments as f64);
-            assert!(right.lerp(left, 0.5).distance(center) < 1e-6);
-            assert!((right.distance(left) - 4.0).abs() < 1e-6);
-        }
-    }
-}
-
-#[cfg(test)]
-#[test]
-fn fallback_compares_a_steep_spline_and_ground_at_the_same_point() {
-    let side = tile_size() as f32;
-    let rise = 0.2 * side;
-    let mesh = MeshData {
-        positions: vec![
-            glam::Vec3::ZERO,
-            glam::Vec3::new(side, 0.0, rise),
-            glam::Vec3::new(side, side, rise),
-            glam::Vec3::new(0.0, side, 0.0),
-        ],
-        indices: vec![0, 1, 2, 0, 2, 3],
-        ..Default::default()
-    };
-    let mut ts = TileSurface::new(512);
-    ts.rasterize(&mesh, &Mat4::IDENTITY, DVec3::ZERO, 0, 0);
-    let cell = side as f64 / 512.0;
-    let (start, end) = (cell * 21.98, cell * 31.98);
-    let rim = [
-        DVec3::new(end, 14.0, 0.0),
-        DVec3::new(end, 10.0, 0.0),
-        DVec3::new(start, 10.0, 0.0),
-        DVec3::new(start, 14.0, 0.0),
-    ];
-    let mut terrain = Terrain {
-        cells: 1,
-        heights: vec![0.0, rise, 0.0, rise],
-    };
-    assert!(!ground_over_spline(&ts, &terrain, &rim, 1, DVec3::ZERO));
-    terrain.heights.iter_mut().for_each(|height| *height += 0.1);
-    assert!(ground_over_spline(&ts, &terrain, &rim, 1, DVec3::ZERO));
-}
-
-/// Cut Omsi.exe's outlines (world space) of aligned splines out of this tile's ground.
-fn cut_spline_rims(
-    ts: &mut TileSurface,
-    hole_rims: &mut Vec<Vec<DVec3>>,
-    rims: &[Vec<DVec3>],
-    (tx, ty): (i32, i32),
-    origin: DVec3,
-) {
-    for rim in rims {
-        let ring: Vec<_> = rim.iter().map(|v| v.truncate()).collect();
-        ts.add_outline(&ring, tx, ty);
-        hole_rims.push(rim.iter().map(|v| *v - origin).collect());
-    }
-}
-
-/// Keep failure handling in the same path as production, independently testable.
-pub(super) fn finish_spline_fit(
-    result: std::result::Result<MeshData, impl std::fmt::Display>,
-    terrain: &Terrain,
-    ts: &mut TileSurface,
-    hole_rims: &mut Vec<Vec<DVec3>>,
-    sources: &[&Arc<StagedTile>],
-    key: (i32, i32),
-    origin: DVec3,
-) -> MeshData {
-    match result {
-        Ok(mesh) => mesh,
-        Err(e) => {
-            log::warn!("tile {key:?}: cannot fit spline terrain: {e}; restoring saved ground");
-            restore_spline_holes(ts, hole_rims, sources, terrain, key, origin);
-            build_terrain_mesh(terrain)
-        }
-    }
-}
