@@ -34,6 +34,7 @@ const PAGE_VEIL: f32 = 0.72;
 const HOME_VEIL: f32 = 0.85;
 const GLASS_HOME_VEIL: f32 = 0.45;
 const GLASS_PAGE_VEIL: f32 = 0.5;
+const GLASS_LIGHT_LIFT: f32 = 0.22;
 /// Compact margins for the existing settings and list pages.
 const NARROW: f32 = 560.0;
 /// A list's row.
@@ -181,16 +182,26 @@ pub(crate) fn draw(sh: &mut Shell, v: &PauseView) {
     sh.ui.solid(page);
     let bg = th().bg;
     let solid = !(sh.pause_hidden && v.list.is_none());
+    // (a light look needs more of its white over the picture to read as white)
+    let lift = if bg.0[0] + bg.0[1] + bg.0[2] > 1.5 {
+        GLASS_LIGHT_LIFT
+    } else {
+        0.0
+    };
     match (th().glass, sh.ui.backdrop) {
         (Some(_), Some(tex)) if solid => {
             let all = Rect::new(0.0, 0.0, size.x, size.y);
             sh.ui.image(all, tex, 0.0);
-            sh.ui.p().rect(all, bg.alpha(GLASS_PAGE_VEIL));
+            sh.ui.p().rect(all, bg.alpha(GLASS_PAGE_VEIL + lift));
         }
         // (the blurred picture not there yet: as good as solid)
         (Some(_), _) => sh.ui.p().rect(
             page,
-            bg.alpha(if solid { HOME_VEIL } else { GLASS_HOME_VEIL }),
+            bg.alpha(if solid {
+                HOME_VEIL
+            } else {
+                GLASS_HOME_VEIL + lift
+            }),
         ),
         (None, _) => sh.ui.p().rect(
             page,

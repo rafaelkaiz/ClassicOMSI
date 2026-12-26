@@ -93,6 +93,9 @@ pub(crate) struct Shell {
     glass: Option<GlassPicture>,
     /// When the glass's picture was last taken (none: it is to be taken; see `glass_due`).
     glass_taken: Option<std::time::Instant>,
+    /// Counts the glass's textures made anew, and its pictures taken.
+    glass_made: u64,
+    glass_shots: u64,
     /// Physical pixels per point of the last frame.
     pub(crate) scale: f32,
     /// The mouse was over a panel of the screens in the last frame.
@@ -156,6 +159,8 @@ impl Shell {
             logo_wide: None,
             glass: None,
             glass_taken: None,
+            glass_made: 0,
+            glass_shots: 0,
             scale: 1.0,
             over_ui: false,
             last_sel: None,
@@ -310,9 +315,28 @@ impl Shell {
         self.glass_taken = None;
     }
 
+    /// The blurred picture as the game's own windows take it (`game_panels`).
+    pub(crate) fn glass_behind(
+        &self,
+        glass: omsi_ui::theme::Glass,
+    ) -> Option<crate::plugin_ui::GlassBehind> {
+        let g = self.glass.as_ref()?;
+        let (t, _) = g.passes.last()?;
+        let window = g.copy.0.size();
+        Some(crate::plugin_ui::GlassBehind {
+            view: t.create_view(&Default::default()),
+            size: (t.width(), t.height()),
+            window: (window.width as f32, window.height as f32),
+            generation: self.glass_made,
+            serial: self.glass_shots,
+            glass,
+        })
+    }
+
     pub(crate) fn capture_backdrop(&mut self, r: &Renderer, src: &wgpu::Texture, blur: f32) {
         self.glass_taken = Some(std::time::Instant::now());
         self.ensure_gpu(r);
+        self.glass_shots += 1;
         let Some((gpu, format)) = self.gpu.as_mut() else {
             return;
         };
@@ -329,6 +353,7 @@ impl Shell {
             g.copy.0.size() != size || g.copy.0.format() != src.format() || g.factor != factor
         });
         if stale {
+            self.glass_made += 1;
             if let Some(old) = self.glass.take() {
                 gpu.free(old.copy.1);
                 for p in old.passes {

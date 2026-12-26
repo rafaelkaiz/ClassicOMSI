@@ -62,6 +62,7 @@ fn picture(name: &str, panels: &[(Panel, Option<&str>)]) {
             hot,
             i == 0,
             &mut images,
+            None,
         );
     }
     let dir = omsi_cfg::flags::OMSI_UI_PREVIEW
