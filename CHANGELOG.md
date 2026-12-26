@@ -44,8 +44,8 @@ report what you find with them.
 - **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
 
 - **The launcher is a paper sheet too**: the launcher takes the navigator's look. Its surfaces are paper with an ink edge
-  — bright paper in the light theme, the same sheet in dim light in the dark one — and one colour stands out, the orange
-  of the navigator's header, in place of the green: the main button, the bar that marks the current choice and the
+  — bright paper in the light theme, the same sheet in dim light in the dark one — and one colour stands out, ClassicOMSI's
+  green: the main button, the bar that marks the current choice and the
   switches. Line numbers are ink plates. The map on the Drive page fills the page behind its cards and is drawn in the
   navigator's colours, with the route in red. Every icon is new, drawn in thin lines for the launcher.
 

@@ -1,5 +1,5 @@
 /* ClassicOMSI launcher. A printed timetable sheet: paper surfaces with ink edges, one accent
-   (the orange of a route's header), Inter for every text, tabular figures wherever times and
+   (ClassicOMSI's green), Inter for every text, tabular figures wherever times and
    numbers line up. Dark is the same sheet in dim light. No glow, no glass, no gradients but
    the dimming under pictures. */
 
@@ -24,22 +24,22 @@
   --text: #ece6d4;
   --text-2: #cfc8b3;
   --muted: #9c9684;
-  --accent: #f08a1c;
-  --accent-hover: #ff9d37;
-  --accent-fill: #f08a1c;
-  --accent-text: #1c1a14;
-  --accent-soft: #3d2c16;
+  --accent: #3dbb63;
+  --accent-hover: #58cb7a;
+  --accent-fill: #3dbb63;
+  --accent-text: #04140a;
+  --accent-soft: #1f3526;
   --pick: #3a352b;
   --pick-text: #ece6d4;
   --pick-text-2: #cfc8b3;
-  --pick-accent: #f08a1c;
-  --plate: #f08a1c;
+  --pick-accent: #3dbb63;
+  --plate: #3dbb63;
   --plate-text: #1c1a14;
   --ok: #7fb069;
   --warn: #e0a43a;
   --danger: #e5634b;
   --danger-soft: rgba(229, 99, 75, 0.16);
-  --focus: #f08a1c;
+  --focus: #3dbb63;
   --radius: 4px;
   --radius-sm: 3px;
   --sidebar-w: 232px;
@@ -59,20 +59,22 @@
   --text: #2c2c2c;
   --text-2: #4a4638;
   --muted: #7a7566;
-  --accent: #c2630a;
-  --accent-hover: #a85406;
-  --accent-soft: #fbe6cc;
+  --accent: #188040;
+  --accent-hover: #126a34;
+  --accent-fill: #188040;
+  --accent-text: #ffffff;
+  --accent-soft: #dcecd6;
   --pick: #e3dbc5;
   --pick-text: #2c2c2c;
   --pick-text-2: #4a4638;
-  --pick-accent: #c2630a;
+  --pick-accent: #188040;
   --plate: #2c2c2c;
   --plate-text: #f4efe2;
   --ok: #4f8a3c;
   --warn: #b97a12;
   --danger: #c0392b;
   --danger-soft: rgba(192, 57, 43, 0.12);
-  --focus: #c2630a;
+  --focus: #188040;
   color-scheme: light;
 }
 
@@ -1246,7 +1248,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .notes > :last-child { margin-bottom: 0; }
 
 /* --- the sheet ------------------------------------------------------------------------ */
-/* Paper cards with an ink edge, the current choice marked by an orange bar down its left
+/* Paper cards with an ink edge, the current choice marked by a green bar down its left
    side, line numbers as ink plates, small capitals over every group. */
 
 :root { --ink-fill: #ece6d4; --ink-fill-text: #1c1a14; --map-land: #6b6452; }
@@ -1272,7 +1274,6 @@ table.table { width: 100%; border-collapse: collapse; }
 .btn:hover:not(:disabled) { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--edge); }
 .btn.primary { background: var(--accent-fill); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--edge); }
 .btn.primary:hover:not(:disabled) { background: var(--accent-hover); color: var(--accent-text); }
-:root[data-theme="light"] .btn.primary:hover:not(:disabled) { background: #ff9d37; }
 .btn.ghost { box-shadow: none; }
 .btn.ghost:hover:not(:disabled) { box-shadow: none; }
 .btn.danger { box-shadow: inset 0 0 0 1px var(--danger); }
