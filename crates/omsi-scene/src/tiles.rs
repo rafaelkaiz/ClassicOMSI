@@ -91,6 +91,9 @@ pub struct Streamer {
     tile_lookup: hashbrown::HashMap<(i32, i32), Vec<usize>>,
     pub load_radius: f64,
     pub unload_radius: f64,
+    /// OMSI 2's neighbour tiles: the tiles at most this many from the one a centre is on
+    /// are loaded, whatever the radius.
+    pub neighbours: Option<u32>,
     tx: std::sync::mpsc::Sender<Batch>,
     rx: std::sync::mpsc::Receiver<Batch>,
     inflight: bool,
@@ -147,8 +150,18 @@ impl Streamer {
         centers: &[DVec3],
         load_radius: f64,
         initial_radius: f64,
+        neighbours: Option<u32>,
         relieve: fn(),
     ) -> Streamer {
+        let (load_radius, unload_radius) = match neighbours {
+            Some(n) => (n as f64 * tile_size() - 0.01, n as f64 * tile_size() + 30.0),
+            None => (load_radius, load_radius + tile_size() * 1.5),
+        };
+        let initial_radius = if neighbours.is_some() {
+            load_radius
+        } else {
+            initial_radius
+        };
         let tiles = world.select_tiles(None, None);
         let mut tile_lookup: hashbrown::HashMap<(i32, i32), Vec<usize>> = hashbrown::HashMap::new();
         for (i, t) in tiles.iter().enumerate() {
@@ -160,7 +173,8 @@ impl Streamer {
             tiles,
             tile_lookup,
             load_radius,
-            unload_radius: load_radius + tile_size() * 1.5,
+            unload_radius,
+            neighbours,
             tx,
             rx,
             inflight: false,
@@ -190,7 +204,7 @@ impl Streamer {
         let first: hashbrown::HashSet<(i32, i32)> = s
             .tiles
             .iter()
-            .filter(|t| Self::nearest(centers, t.0, t.1) <= initial_radius.min(load_radius))
+            .filter(|t| s.reach(centers, t.0, t.1) <= initial_radius.min(load_radius))
             .map(|t| (t.0, t.1))
             .collect();
         log::info!(
@@ -200,7 +214,7 @@ impl Streamer {
             centers.len(),
             s.tiles
                 .iter()
-                .filter(|t| Self::nearest(centers, t.0, t.1) <= load_radius)
+                .filter(|t| s.reach(centers, t.0, t.1) <= load_radius)
                 .count(),
             first.len()
         );
@@ -223,6 +237,15 @@ impl Streamer {
             .iter()
             .map(|c| Self::distance(*c, tx, ty))
             .fold(f64::INFINITY, f64::min)
+    }
+
+    /// How far tile (tx, ty) is for loading: its distance, or with neighbour tiles the larger
+    /// of its distances along the two axes, so that whole rings of tiles come and go.
+    fn reach(&self, centers: &[DVec3], tx: i32, ty: i32) -> f64 {
+        if self.neighbours.is_none() {
+            return Self::nearest(centers, tx, ty);
+        }
+        ring_reach(centers, tx, ty)
     }
 
     /// Read tiles `keys` again (a chrono scenario changed them, the season's textures
@@ -266,7 +289,7 @@ impl Streamer {
         )
         .into_iter()
         .map(|i| &self.tiles[i])
-        .filter(|t| Self::nearest(centers, t.0, t.1) <= self.load_radius)
+        .filter(|t| self.reach(centers, t.0, t.1) <= self.load_radius)
         .collect();
         let mut out: Vec<(f64, (i32, i32, PathBuf))> = in_range
             .into_iter()
@@ -349,7 +372,7 @@ impl Streamer {
             if initial && self.initial_upload.as_ref().map(|(k, _)| *k) != Some(key) {
                 self.initial_upload = Some((key, std::time::Instant::now()));
             }
-            if !initial && Self::nearest(centers, key.0, key.1) > self.unload_radius {
+            if !initial && self.reach(centers, key.0, key.1) > self.unload_radius {
                 // gone out of range while it was being prepared: what it already holds on
                 // the GPU goes back with it
                 self.requested.remove(&key);
@@ -450,7 +473,7 @@ impl Streamer {
             let mut far: Vec<(f64, (i32, i32))> = loaded
                 .into_iter()
                 .filter(|k| !self.requested.contains(k))
-                .map(|k| (Self::nearest(centers, k.0, k.1), k))
+                .map(|k| (self.reach(centers, k.0, k.1), k))
                 .filter(|(d, k)| *d > self.unload_radius || self.stale.contains(k))
                 .collect();
             far.sort_by(|a, b| b.0.total_cmp(&a.0));
@@ -660,9 +683,40 @@ impl Streamer {
     }
 }
 
+/// The larger of the distances along the two axes from the nearest of `centers` to tile
+/// (tx, ty): under one tile for the 8 around the tile a centre is on, under two for the next
+/// ring.
+fn ring_reach(centers: &[DVec3], tx: i32, ty: i32) -> f64 {
+    let ts = tile_size();
+    let (x0, y0) = (tx as f64 * ts, ty as f64 * ts);
+    centers
+        .iter()
+        .map(|p| {
+            let dx = (x0 - p.x).max(0.0).max(p.x - (x0 + ts));
+            let dy = (y0 - p.y).max(0.0).max(p.y - (y0 + ts));
+            dx.max(dy)
+        })
+        .fold(f64::INFINITY, f64::min)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_neighbour_tile_is_the_three_by_three_around_the_camera() {
+        let ts = tile_size();
+        let eye = [DVec3::new(2.95 * ts, 5.1 * ts, 0.0)];
+        let near = |tx, ty| ring_reach(&eye, tx, ty) <= ts - 0.01;
+        let loaded: Vec<(i32, i32)> = (0..6)
+            .flat_map(|x| (2..9).map(move |y| (x, y)))
+            .filter(|t| near(t.0, t.1))
+            .collect();
+        assert_eq!(loaded.len(), 9);
+        assert!(loaded.contains(&(1, 4)) && loaded.contains(&(3, 6)) && !near(4, 5));
+        assert!(ring_reach(&eye, 4, 5) < ts + 30.0);
+        assert!(ring_reach(&[DVec3::new(2.8 * ts, 5.1 * ts, 0.0)], 4, 5) > ts + 30.0);
+    }
 
     #[test]
     fn first_area_stall_log_is_delayed_and_rate_limited() {

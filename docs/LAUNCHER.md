@@ -330,7 +330,7 @@ The tables below give each setting's name in the file in brackets.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| View distance (`view_distance`) | how far tiles stay loaded, 300 to 2500 m | 1200 m |
+| Neighbour tiles (`neighbour_tiles`) | 1 to 20: OMSI 2's neighbour tiles, the tiles loaded around the one you are on | 2 |
 | Object distance (`max_obj_dist`) | Automatic, 300 to 3000 m | Automatic |
 | Small objects (`min_obj_size`) | All, Normal, Fewer, Few | Normal |
 | Mirrors (`mirror_size`) | Off, 128, 256, 512, 1024 | 256 |
