@@ -19,6 +19,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   Ultra "PC 2013". That is the maximum of cars (40 to 1000), the people at once (100 to 350), the schedule priority
   (1 to 4) and, for Low and Medium, the reduced AI list; the amount of traffic stays at 100 % and the parked cars at
   50 % in all of them, as in OMSI 2.
+- **The traffic sliders end at 1000**: "Maximum cars" and "Timetable vehicles" show 1000 at the top of the slider
+  instead of "All".
 - **Wheel rotation up to 2880°**: the wheel rotation and the full lock go to 2880° (eight turns) instead of 2800°.
 - **ClassicOMSI starts with its own settings**: the first start no longer copies OMSI 2's options (traffic amounts,
   collisions, sound, mirrors, language, the driver at the wheel and others); it only takes the last map and the last

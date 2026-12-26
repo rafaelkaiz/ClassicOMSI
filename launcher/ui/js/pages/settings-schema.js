@@ -85,7 +85,7 @@ const vibration = (v) => (v < 0.01 ? t('Off') : Math.abs(v - 1) < 0.01 ? t('Norm
 const headTrackingKeys = ['head_tracking_yaw_sens', 'head_tracking_pitch_sens', 'head_tracking_roll_sens', 'head_tracking_x_sens', 'head_tracking_y_sens', 'head_tracking_z_sens'];
 const headTrackingInverts = ['head_tracking_invert_yaw', 'head_tracking_invert_pitch', 'head_tracking_invert_roll', 'head_tracking_invert_x', 'head_tracking_invert_y', 'head_tracking_invert_z'];
 /** OMSI's counts of the traffic, 0 to 1000; the far end is no limit (kept as 0), the near one none (-1). */
-const most = (key, label, none) => ({ type: 'slider', key, label, min: none ? 0 : 1, max: 1000, step: 1, def: 500, show: (v) => (v === 0 ? 1000 : Math.max(0, v)), store: (v) => (v >= 1000 ? 0 : v < 1 ? -1 : Math.round(v)), format: (v) => (v >= 1000 ? t('All') : String(Math.round(v))) });
+const most = (key, label, none) => ({ type: 'slider', key, label, min: none ? 0 : 1, max: 1000, step: 1, def: 500, show: (v) => (v === 0 ? 1000 : Math.max(0, v)), store: (v) => (v >= 1000 ? 0 : v < 1 ? -1 : Math.round(v)), format: (v) => String(Math.round(Math.min(v, 1000))) });
 const PRIORITY = { 1: '1 (main lines only)', 4: '4 (all lines)' };
 
 const trackSlider = (key, label) => ({ type: 'slider', key, label, min: 0, max: 100, step: 1, def: 100, format: offPct100, store: (v) => Math.min(100, Math.max(0, Math.round(v))) });
