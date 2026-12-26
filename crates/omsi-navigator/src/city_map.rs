@@ -6,7 +6,7 @@
 
 use super::mapmesh::GroundLook;
 use super::panel::{car_dot, puck, solid_and_ghost, stop_pin};
-use super::style::{self, Palette};
+use super::style::Palette;
 use super::*;
 
 /// The vertical field of view of the city map's camera (degrees).
@@ -833,7 +833,7 @@ impl Navigator {
 
     pub(super) fn city(&mut self, renderer: &Renderer, scene: &mut Scene, f: &NavFrame) {
         self.atlas.begin_frame();
-        let pal = *style::paper(!self.light);
+        let pal = *self.sheet();
         let (sw, sh) = f.screen;
         let (w, h) = ((sw * 0.86).round(), (sh * 0.86).round());
         let (x0, y0) = (((sw - w) * 0.5).round(), ((sh - h) * 0.5).round());
@@ -922,7 +922,7 @@ impl Navigator {
                 let at = self.smoothed_position(car);
                 if color == DOT {
                     if !far && self.show_cars {
-                        car_dot(&mut dots, rel(at), self.light);
+                        car_dot(&mut dots, rel(at), self.bright());
                     }
                 } else {
                     transit.push((at, car.vehicle.heading, line));
@@ -999,12 +999,13 @@ impl Navigator {
             );
         }
         if let Some(sf) = self.surface.as_deref().filter(|_| self.show_surface) {
+            let bright = self.bright();
             self.place.draw_names(
                 &mut ui,
                 &mut self.atlas,
                 &self.fonts,
                 sf,
-                self.light,
+                bright,
                 self.city.mpp,
                 &mut taken,
                 win,

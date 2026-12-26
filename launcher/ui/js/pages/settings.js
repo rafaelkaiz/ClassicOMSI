@@ -360,7 +360,7 @@ function ThemeRow() {
   }, [s.settings?.ui_theme]);
   return html`<div class="setting-row">
     <${Name} label="Launcher theme" />
-    <${Select} value=${theme} options=${[['dark', 'Dark'], ['light', 'Light theme'], ['system', 'System']]} onChange=${async (v) => {
+    <${Select} value=${theme} options=${[['dark', 'Dark'], ['light', 'Light theme'], ['paper', 'Paper'], ['system', 'System']]} onChange=${async (v) => {
       setTheme(v);
       remember('theme', v);
       try {

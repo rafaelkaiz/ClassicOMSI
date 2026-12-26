@@ -278,7 +278,13 @@ impl MapGround {
 
     /// Everything within `reach` of `anchor` as the city map shows it at `mpp` metres a pixel
     /// (its details, paving and houses come and go at the same scales: see `city_ground`).
-    pub fn build(&self, anchor: DVec2, reach: f64, mpp: f64, light: bool) -> Built {
+    pub fn build(
+        &self,
+        anchor: DVec2,
+        reach: f64,
+        mpp: f64,
+        pal: &'static style::Palette,
+    ) -> Built {
         // (a road's line to half a pixel: finer points only make triangles no one sees)
         let look = GroundLook {
             surfaces: mpp < 0.7,
@@ -291,7 +297,7 @@ impl MapGround {
             &self.parts,
             anchor,
             reach,
-            style::launcher(light),
+            pal,
             look,
             mpp < 2.2,
             (mpp < 6.0).then_some(omsi_mapdraw::MODEL_TRIANGLES),

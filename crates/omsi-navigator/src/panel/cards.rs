@@ -21,16 +21,31 @@ impl Navigator {
         let units = omsi_ui::units::Units::now();
         // --- the header: the line on its plate, where it goes (or the street), the time
         let hdr = Rect::new(map.x, map.y, map.w, 24.0 * s);
-        let (plate, ink) = if self.light {
-            (Color::hex(0xf08a1c), Color::hex(0x2c2c2c))
-        } else {
-            (Color::hex(0xa8621c), Color::hex(0x1c1a14))
+        let (plate, ink, rule) = match (self.by_hour, self.bright()) {
+            (true, true) => (
+                Color::hex(0xf08a1c),
+                Color::hex(0x2c2c2c),
+                Color::hex(0x2c2c2c),
+            ),
+            (true, false) => (
+                Color::hex(0xa8621c),
+                Color::hex(0x1c1a14),
+                Color::hex(0x1c1a14),
+            ),
+            (false, true) => (
+                Color::hex(0xffffff),
+                Color::hex(0x1d1e21),
+                Color::hex(0x188040),
+            ),
+            (false, false) => (
+                Color::hex(0x161719),
+                Color::hex(0xffffff),
+                Color::hex(0x2fa860),
+            ),
         };
+        let rule_h = if self.by_hour { 1.0 } else { 2.0 } * s;
         ui.rect(hdr, plate);
-        ui.rect(
-            Rect::new(hdr.x, hdr.bottom() - 1.0 * s, hdr.w, 1.0 * s),
-            ink,
-        );
+        ui.rect(Rect::new(hdr.x, hdr.bottom() - rule_h, hdr.w, rule_h), rule);
         let time_text = omsi_ui::units::ClockFormat::now().time(f.time, false);
         let clock_w = ui.text_in(
             &mut self.atlas,

@@ -309,7 +309,7 @@ impl Navigator {
             self.cam_heading
         };
         let wd = &WORDS;
-        let pal = *style::paper(!self.light);
+        let pal = *self.sheet();
         self.atlas.begin_frame();
         let panel = Rect::new(0.0, 0.0, pw, ph);
         let radius = look.radius;
@@ -622,7 +622,7 @@ impl Navigator {
                             && q.y < map.bottom() + m
                     };
                     if self.show_cars && project(vpm, vp, rel(at)).is_some_and(seen) {
-                        car_dot(&mut dy, rel(at), self.light);
+                        car_dot(&mut dy, rel(at), self.bright());
                     }
                 } else {
                     transit.push((at, c.vehicle.heading, line));
@@ -1117,7 +1117,8 @@ impl Navigator {
 
     /// A key that changes with everything the ground's look depends on.
     pub(super) fn look_key(&self) -> u64 {
-        (self.light as u64)
+        (self.bright() as u64)
+            | (self.by_hour as u64) << 1
             | (self.show_surface as u64) << 2
             | self.surface_version << 3
             | (self.map_version << 20)

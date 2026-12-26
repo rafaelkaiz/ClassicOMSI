@@ -345,6 +345,7 @@ impl Offscreen<'_> {
                 nav.show_cars = settings.nav_ai_cars;
                 nav.show_surface = settings.nav_surface;
                 nav.light = settings.is_light_theme();
+                nav.by_hour = settings.is_paper_theme();
                 nav.widget = settings.nav_widget;
                 nav.size = settings.nav_size;
                 if omsi_cfg::flags::OMSI_NAV_MAP.is_set() {

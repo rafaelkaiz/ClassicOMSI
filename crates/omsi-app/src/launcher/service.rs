@@ -236,6 +236,7 @@ fn serve(rx: std::sync::mpsc::Receiver<Value>, reply: Reply) {
                 let (x, y, reach, mpp) =
                     (f("x", 0.0), f("y", 0.0), f("reach", 1500.0), f("mpp", 2.0));
                 let light = req.get("light").and_then(Value::as_bool).unwrap_or(false);
+                let paper = req.get("paper").and_then(Value::as_bool).unwrap_or(false);
                 std::thread::spawn(move || {
                     let global = omsi_cfg::find_in_roots(&map)
                         .map(|(_, p)| p)
@@ -249,6 +250,7 @@ fn serve(rx: std::sync::mpsc::Receiver<Value>, reply: Reply) {
                         reach,
                         mpp,
                         light,
+                        paper,
                     );
                     out(&id, json!({ "ok": true }), &body);
                 });
@@ -316,6 +318,7 @@ fn map_ground(
     reach: f64,
     mpp: f64,
     light: bool,
+    paper: bool,
 ) -> Vec<u8> {
     use std::sync::Arc;
     type Read = (String, glam::DVec2, Arc<omsi_navigator::MapGround>);
@@ -336,9 +339,9 @@ fn map_ground(
         }
     };
     let (origin, ground) = read;
-    let b = ground.build(origin + at, reach, mpp, light);
+    let pal = omsi_mapdraw::style::launcher(light, paper);
+    let b = ground.build(origin + at, reach, mpp, pal);
     let [ground_v, _, solid, flat] = b.vertices();
-    let pal = omsi_mapdraw::style::launcher(light);
     let css = |c: omsi_ui::Color| {
         let c = c.0;
         format!(

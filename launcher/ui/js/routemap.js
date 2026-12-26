@@ -129,7 +129,7 @@ function toMap(g, v, W, H) {
 
 /** The surface under the roads: ground, areas, then rivers, rail and borders. */
 function* drawSurface(g, pkg, v, W, H, seen) {
-  const c = LOOK === LOOKS.light && pkg.colors;
+  const c = LOOK === LOOKS.paper && pkg.colors;
   const { fills, lines } = surfacePaths(pkg);
   g.save();
   toMap(g, v, W, H);
@@ -159,6 +159,13 @@ function* drawSurface(g, pkg, v, W, H, seen) {
 
 const LOOKS = {
   light: {
+    land: '#eceef1', grass: '#eceef1', forest: '#dfe8dc', field: '#e9ebee', paved: '#e4e6ea', sand: '#e8e8e4', water: '#bfd4ea',
+    park: '#dfe8dc', built: '#e4e6ea', sport: '#dfe8dc', river: '#bfd4ea', border: '#c9cdd3',
+    road: '#ffffff', roadEdge: '#c9cdd3', main: '#ffffff', mainEdge: '#a9aeb6', foot: '#dcdfe4', footEdge: '#d0d4da', area: '#e1e4e8', areaEdge: '#d0d4da',
+    roof: '#d3d7dd', roofEdge: '#c4c8cf', shadow: 'rgba(0,0,0,0)', rail: '#c9cdd3', railDash: '#eceef1', tram: '#a9aeb6',
+    route: '#d0483a', routeEdge: '#8e2a20', pin: '#ffffff', card: '#ffffff', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#1d1e21', text: '#1d1e21', dim: '#5a5d63', entry: '#f08a1c', end: '#1d1e21', idle: '#a9aeb6',
+  },
+  paper: {
     land: '#efe9d6', grass: '#efe9d6', forest: '#cfdcb4', field: '#ece5c8', paved: '#ece6d4', sand: '#f0e6c8', water: '#bfd6e6',
     park: '#d3dcb8', built: '#ece6d4', sport: '#d3dcb8', river: '#bfd6e6', border: '#b8ae96',
     road: '#ffffff', roadEdge: '#b8ae96', main: '#ffffff', mainEdge: '#8a8272', foot: '#e6dfca', footEdge: '#d8d0bb', area: '#e9e2cf', areaEdge: '#d8d0bb',
@@ -174,6 +181,8 @@ const LOOKS = {
   },
 };
 let LOOK = LOOKS.light;
+/** The look in use as the ground is asked for it: false (dark), 'light' or 'paper'. */
+const lookOf = () => (LOOK === LOOKS.dark ? false : LOOK === LOOKS.paper ? 'paper' : 'light');
 // land classes in the order they are laid: grass, field, sand, paved, forest, water
 const LAND = [[0, 'grass'], [2, 'field'], [4, 'sand'], [3, 'paved'], [1, 'forest'], [5, 'water']];
 
@@ -264,7 +273,7 @@ function* drawLayers(g, l, v, W, H, seen) {
 /** The city map's ground around `at` (metres from the page's origin) at `mpp`: the head, and
  * the flat and the widened triangles' vertices (see `map_ground` in the game's launcher service). */
 async function readGround(map, date, at, reach, mpp, light) {
-  const buf = await call('map_ground', { map, date, x: at[0], y: at[1], reach, mpp, light });
+  const buf = await call('map_ground', { map, date, x: at[0], y: at[1], reach, mpp, light: !!light, paper: light === 'paper' });
   const n = new DataView(buf).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)));
   return { head, flat: buf.slice(4 + n, 4 + n + head.flat), wide: buf.slice(4 + n + head.flat) };
@@ -697,7 +706,7 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
 
   /** Start drawing the picture `v` needs, unless it is there or under way. */
   const refresh = (d, v, W, H, dpr) => {
-    const key = `${d.id}|${LOOK === LOOKS.light}|${W}x${H}@${dpr}`;
+    const key = `${d.id}|${lookOf()}|${W}x${H}@${dpr}`;
     const same = (x) => x && x.key === key && x.view.cx === v.cx && x.view.cy === v.cy && x.view.mpp === v.mpp;
     if (same(base.current)) return wholeMap(d, W, H);
     const j = job.current;
@@ -730,7 +739,7 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
 
   /** The whole map, once, at a scale that fits it in about 1600 pixels. */
   const wholeMap = (d, W, H) => {
-    const key = `${d.id}|${LOOK === LOOKS.light}`;
+    const key = `${d.id}|${lookOf()}`;
     if (whole.current?.key === key || whole.current?.making === key || job.current) return;
     const span = Math.max(d.hi[0] - d.lo[0], d.hi[1] - d.lo[1], 1) * 1.2;
     const mpp = span / 1600;
@@ -797,8 +806,9 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
     const d = data;
     if (!c || !d || d.error) return;
     const dpr = window.devicePixelRatio || 1;
-    const light = document.documentElement.dataset.theme === 'light';
-    LOOK = light ? LOOKS.light : LOOKS.dark;
+    const root = document.documentElement.dataset;
+    const light = root.theme === 'light' && (root.sheet === 'paper' ? 'paper' : 'light');
+    LOOK = LOOKS[light || 'dark'];
     // (the timetable editor draws the route it is asked for, which is not the map's own)
     const R = editor ? rt || NO_ROUTE : d;
     const W = box.current.clientWidth;
@@ -826,7 +836,7 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
     const g = c.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (onGl) {
-      wantGround(v, W, H, LOOK === LOOKS.light);
+      wantGround(v, W, H, lookOf());
       drawGround(gl.current, v, W, H, dpr, rgb(G.palette?.land || LOOK.land));
     }
     if (groundUp) {
@@ -1031,7 +1041,7 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
     ro.observe(box.current);
     document.fonts?.ready.then(redraw);
     const theme = new MutationObserver(redraw);
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-sheet'] });
     const scale = matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
     scale.addEventListener('change', redraw);
     return () => {

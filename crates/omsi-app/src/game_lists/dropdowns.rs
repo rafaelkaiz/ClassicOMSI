@@ -449,7 +449,11 @@ mod tests {
     fn interface_theme_dropdown_uses_the_shared_dark_and_light_values() {
         assert_eq!(
             select_options("ui_theme"),
-            [("dark", "Dark"), ("light", "Light theme")]
+            [
+                ("dark", "Dark"),
+                ("light", "Light theme"),
+                ("paper", "Paper")
+            ]
         );
     }
 
@@ -733,6 +737,7 @@ pub(super) fn sync_live(app: &mut App) {
     if let Some(n) = app.menus.navigator.as_mut() {
         n.arrows = s.nav_dynamic_arrows;
         n.light = s.is_light_theme();
+        n.by_hour = s.is_paper_theme();
     }
     let map = app.world.as_deref().map(|w| &w.global);
     if let Some(h) = app.session.humans.as_mut() {

@@ -136,7 +136,7 @@ fn the_launchers_map_is_not_cut_by_the_gpu_budget() {
     let map = MapGround {
         parts: parts(DVec2::ZERO, true),
     };
-    let built = map.build(DVec2::ZERO, 500.0, 3.0, false);
+    let built = map.build(DVec2::ZERO, 500.0, 3.0, style::launcher(false, false));
     assert!(
         built.counts[0] > MAX_GROUND_VERTS,
         "launcher remains uncapped as in #3301"
@@ -144,7 +144,7 @@ fn the_launchers_map_is_not_cut_by_the_gpu_budget() {
     assert!(
         built.vertices()[0]
             .iter()
-            .any(|v| v.color == style::launcher(false).road.0)
+            .any(|v| v.color == style::launcher(false, false).road.0)
     );
 }
 
