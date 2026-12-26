@@ -112,7 +112,7 @@ pub fn option_sections(
             "Screen and output",
             &[
                 ("vsync", "Frame rate and performance"),
-                ("view_distance", "Scene detail"),
+                ("neighbour_tiles", "Scene detail"),
                 ("mirror_size", "Mirrors"),
                 ("video_memory", "Memory"),
             ],

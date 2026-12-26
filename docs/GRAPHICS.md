@@ -212,7 +212,7 @@ build). With ANGLE the log names the adapter `ANGLE (…Direct3D11…)`.
 - **Compress textures on loading**: loose pictures compressed to BC1–BC3.
 - **DXT/BC textures stay compressed on the GPU**: off decodes them to RGBA, for a driver that
   mishandles block formats, at four to eight times the memory.
-- **View distance**: how far round the camera tiles stay loaded (1200 m by default).
+- **Neighbour tiles**: how many tiles round the one you are on stay loaded, as in OMSI 2 (2 by default, 1 to 20).
 - **Object distance** and **Small objects**: how far and how small objects are still drawn.
 
 ## Mirrors

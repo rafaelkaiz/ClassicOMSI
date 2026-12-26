@@ -19,6 +19,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   Ultra "PC 2013". That is the maximum of cars (40 to 1000), the people at once (100 to 350), the schedule priority
   (1 to 4) and, for Low and Medium, the reduced AI list; the amount of traffic stays at 100 % and the parked cars at
   50 % in all of them, as in OMSI 2.
+- **The traffic sliders end at 1000**: "Maximum cars" and "Timetable vehicles" show 1000 at the top of the slider
+  instead of "All".
 - **Wheel rotation up to 2880°**: the wheel rotation and the full lock go to 2880° (eight turns) instead of 2800°.
 - **ClassicOMSI starts with its own settings**: the first start no longer copies OMSI 2's options (traffic amounts,
   collisions, sound, mirrors, language, the driver at the wheel and others); it only takes the last map and the last
@@ -27,6 +29,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **OMSI 2's keys are the driving keys from the start**: the choice "Custom controls" is now called "OMSI 2's keys" and
   is the default instead of "W A S D + arrows". Settings already saved keep their choice.
 - **A first start offers Berlin-Spandau and the MAN NL202**, OMSI 2's own map and bus, where they are installed.
+- **Neighbour tiles, as in OMSI 2**: the map is now loaded as OMSI 2 loads it, by tiles around the one you are on (1 is the 3 × 3 around you, up to 20) instead of by the view distance; a new setting says how many, 2 unless you choose otherwise. Objects are then drawn as far as the object distance allows and the loaded tiles reach. The quality presets set it with the values of OMSI 2's own presets (Low 1, Medium 2, High and above 3), and an OMSI 2 option preset brings its own. The "View distance" setting is gone, with its `--view-distance` option; an object distance left on automatic is OMSI 2's 900 m.
 
 - **Saved profiles carry the traffic**: a saved or exported profile now holds the amounts of AI traffic too (maximum
   cars, timetable vehicles, schedule priority, reduced AI list, parked cars, people at once and the amount of

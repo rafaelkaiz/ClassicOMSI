@@ -143,7 +143,7 @@ fn a_card_far_too_slow_gets_the_settings_of_the_next_start_too() {
     assert_eq!(after["mirror_size"], json!(512));
     assert_eq!(after["sim_thread"], json!(true));
     assert_eq!(
-        after["view_distance"],
+        after["neighbour_tiles"],
         Value::Null,
         "the processor was not the limit: {after}"
     );

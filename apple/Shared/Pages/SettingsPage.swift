@@ -153,7 +153,6 @@ struct SettingsPage: View {
             SettingToggle(label: "Simulation on its own thread", key: "sim_thread")
             SettingSelect(label: "Frame limit", key: "max_fps", options: Choices.maxFps)
             SectionTitle("World & memory").padding(.top, 8)
-            SettingSelect(label: "View distance", key: "view_distance", options: Choices.viewDistance, heavy: { (Double($0) ?? 0) >= 2000 })
             SettingSelect(label: "Object distance", key: "max_obj_dist", options: Choices.objectDistance, heavy: { (Double($0) ?? 0) >= 1500 })
             SettingSelect(label: "Small objects", key: "min_obj_size", options: Choices.smallObjects)
             SettingSelect(label: "Mirrors", key: "mirror_size", options: Choices.mirrorSize)
@@ -513,7 +512,6 @@ enum Choices {
     }
     static let shadowSize = [("256", "256"), ("512", "512"), ("1024", "1024"), ("2048", "2048"), ("4096", "4096")]
     static let rainQuality = [("high", "High"), ("medium", "Medium"), ("low", "Low")]
-    static let viewDistance = [("auto", "Default (1200 m)"), ("300", "300 m"), ("600", "600 m"), ("900", "900 m"), ("1200", "1200 m"), ("1500", "1500 m"), ("2000", "2000 m"), ("2500", "2500 m")]
     static let objectDistance = [("auto", "Automatic"), ("300", "300 m"), ("500", "500 m"), ("750", "750 m"), ("900", "900 m"), ("1500", "1500 m"), ("3000", "3000 m")]
     static let smallObjects = [("0.005", "All"), ("0.013", "Normal"), ("0.02", "Fewer (faster)"), ("0.03", "Few (fastest)")]
     static let mirrorSize = [("0", "Off"), ("128", "Low (128)"), ("256", "Normal (256)"), ("512", "High (512)"), ("1024", "Very high (1024)")]
@@ -521,7 +519,7 @@ enum Choices {
 
     static let rows: [String: (label: String, options: [(String, String)])] = [
         "max_fps": ("Frame limit", maxFps), "msaa": ("Anti-aliasing", msaa), "render_scale": ("Render scale", renderScale), "shadow_size": ("Shadow map", shadowSize),
-        "rain_quality": ("Rain quality", rainQuality), "view_distance": ("View distance", viewDistance),
+        "rain_quality": ("Rain quality", rainQuality),
         "max_obj_dist": ("Object distance", objectDistance), "min_obj_size": ("Small objects", smallObjects), "mirror_size": ("Mirrors", mirrorSize),
         "mirror_refresh": ("Bus mirror refresh", mirrorRefresh), "ssao": ("Ambient occlusion", []), "shadows": ("Sun shadows", []),
         "sim_thread": ("Simulation on its own thread", []),

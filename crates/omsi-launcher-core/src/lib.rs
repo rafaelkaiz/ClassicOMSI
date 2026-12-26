@@ -230,6 +230,9 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     if let Some(x) = num("performance_maxobjdist") {
         v["max_obj_dist"] = json!((x.round() as i64).max(0).to_string());
     }
+    if let Some(x) = num("performance_tiledistmax") {
+        v["neighbour_tiles"] = json!((x.round() as i64).clamp(1, 20).to_string());
+    }
     if let Some(af) = o
         .values
         .get("texfilter")
@@ -3233,7 +3236,7 @@ pub fn effective_mode(v: &Value) -> &'static str {
 /// OMSI 2 draws), the others Classic Plus, Medium with its graphics defaults. Each is a step up in cost.
 /// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`),
 /// with the amounts of OMSI 2's own option presets: Low is its "PC 2006", Medium "PC 2008", High "PC 2010",
-/// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013".
+/// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013". Their neighbour tiles come from the same presets.
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
     let msaa = [1, 2, 4, 4, 4, 8];
@@ -3243,9 +3246,9 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let shadow_distance = ["normal", "normal", "normal", "far", "far", "farthest"];
     let mirror = [128, 256, 512, 512, 1024, 1024];
     let refresh = ["eco", "full", "full", "full", "full", "every"];
-    let view = ["300", "auto", "auto", "auto", "2000", "2000"];
     let obj_size = [0.03, 0.013, 0.013, 0.01, 0.005, 0.005];
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
+    let tiles = ["1", "2", "3", "3", "3", "3"];
     let rain = ["low", "high", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
     let cars = [40, 75, 150, 200, 500, 1000];
@@ -3256,7 +3259,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
         let mut preset = json!({
             "graphics": if low { "classic" } else { "classic_plus" }, "msaa": msaa[i], "anisotropy": anisotropy[i],
             "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low,
-            "view_distance": view[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
+            "neighbour_tiles": tiles[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
             "puddles": puddles[i],
@@ -3525,7 +3528,7 @@ fn display_defaults(v: &mut Value) {
 }
 
 pub fn settings_from_text(text: Option<&str>) -> Value {
-    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "omsi", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
+    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "omsi", "shortcuts": "", "render_scale": "auto", "neighbour_tiles": "2", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
     v["rear_door_boarding"] = json!(false);
     // (#2037: five speakers for the [3d] sounds - set apart, the `json!` above is already as
     // deep as the macro may go)
@@ -4483,10 +4486,11 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "graphics" | "renderer" => graphics = Some(graphics_mode(val)),
             // whole metres, as the page's select has them ("1500"); anything else (auto) is
             // the game's default
-            "view_distance" => {
-                v[&k] = match val.parse::<f64>() {
-                    Ok(m) if m > 0.0 => json!((m.round() as i64).to_string()),
-                    _ => json!("auto"),
+            // OMSI 2's neighbour tiles (1 to 20)
+            "neighbour_tiles" | "performance_tiledistmax" => {
+                v["neighbour_tiles"] = match val.parse::<i64>() {
+                    Ok(n) if n >= 1 => json!(n.min(20).to_string()),
+                    _ => json!("2"),
                 }
             }
             // MB, 0 = automatic (a fraction written by hand is cut, as the game does)
@@ -4638,6 +4642,12 @@ pub fn option_presets() -> Vec<(String, Value)> {
         v["min_obj_size"] = json!(o.f32("performance_minobjsize", 0.013) as f64);
         v["max_obj_dist"] =
             json!((o.f32("performance_maxobjdist", 900.0).round() as i64).to_string());
+        if let Some(n) = o
+            .str("performance_tiledistmax")
+            .and_then(|x| x.trim().parse::<i64>().ok())
+        {
+            v["neighbour_tiles"] = json!(n.clamp(1, 20).to_string());
+        }
         if let Some(af) = o
             .values
             .get("texfilter")
@@ -4750,7 +4760,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             .unwrap_or("classic_plus"),
     );
     let text = format!(
-        "# ClassicOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nexact_fare={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nview_distance={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\n",
+        "# ClassicOMSI settings (written by the launcher)\nversion=6\nmsaa={}\nanisotropy={}\nssao={}\nshadows={}\nshadow_size={}\nnavigator={}\nui_opacity={}\nnavigator_corner={}\nboarding={}\ndetail_textures={}\nexact_fare={}\ngraphics={}\nfullscreen={}\nvsync={}\nvolume={}\ndrive_keys={}\nshortcuts={}\nrender_scale={}\nlanguage={}\nvideo_memory={}\ntexture_compression={}\nchat={}\ntooltips={}\nname_tags={}\nshow_fps={}\nclouds={}\npax_density={}\nvol_ai={}\nvol_scenery={}\nvol_traction={}\nvol_announce={}\nvol_own_bus={}\nvol_radio={}\nmirror_size={}\ndoppler={}\naudio_surround={}\ndriver={}\nmax_fps={}\nmin_obj_size={}\nmax_obj_dist={}\nneighbour_tiles={}\n",
         n("msaa", 2),
         n("anisotropy", 8),
         b("ssao", true),
@@ -4776,13 +4786,6 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         match v.get("render_scale") {
             Some(Value::String(s)) if !s.trim().is_empty() => s.trim().to_string(),
             Some(Value::Number(x)) => x.to_string(),
-            _ => "auto".to_string(),
-        },
-        // metres, or "auto" (the game's 1200 m)
-        match v.get("view_distance") {
-            Some(Value::String(s)) if s.trim().parse::<f64>().map(|m| m > 0.0).unwrap_or(false) =>
-                s.trim().to_string(),
-            Some(Value::Number(x)) if x.as_f64().map(|m| m > 0.0).unwrap_or(false) => x.to_string(),
             _ => "auto".to_string(),
         },
         language_code(v.get("language").and_then(|x| x.as_str()).unwrap_or("ENG")),
@@ -4813,6 +4816,16 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             Some(Value::String(s)) if s.trim().parse::<f64>().is_ok() => s.trim().to_string(),
             Some(Value::Number(x)) => x.to_string(),
             _ => "auto".to_string(),
+        },
+        match v.get("neighbour_tiles") {
+            Some(Value::String(s)) if s.trim().parse::<i64>().is_ok_and(|n| n >= 1) =>
+                s.trim().to_string(),
+            Some(Value::Number(x)) if x.as_f64().is_some_and(|n| n >= 1.0) => {
+                (x.as_f64().unwrap_or(1.0).round() as i64)
+                    .min(20)
+                    .to_string()
+            }
+            _ => "2".to_string(),
         },
     );
     let ui_theme = match v.get("ui_theme").and_then(|x| x.as_str()) {
@@ -5594,7 +5607,7 @@ pub fn cli(cmd: &str, arg: &str) -> Result<Value> {
         )?),
         "join" => check_join(&s("text")),
         "settings" => get_settings()?,
-        // what the page's Save does: `--cli save_settings '{"view_distance":"1500"}'` (the
+        // what the page's Save does: `--cli save_settings '{"neighbour_tiles":"3"}'` (the
         // other values from the file as it is)
         "save_settings" => {
             let mut v = get_settings()?;
