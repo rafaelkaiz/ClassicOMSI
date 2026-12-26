@@ -9355,3 +9355,11 @@ _version: 2
   en: "The window comes back when the game ends."
 "Paper":
   en: "Paper"
+"Traffic of this session":
+  en: "Traffic of this session"
+"As my settings":
+  en: "As my settings"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.":
+  en: "The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.":
+  en: "Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options."

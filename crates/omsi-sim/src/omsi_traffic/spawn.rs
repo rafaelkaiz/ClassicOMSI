@@ -9,6 +9,7 @@ use super::near::NearTiles;
 use super::network::Network;
 use super::path::{PathId, TYP_ROAD};
 use super::place::{ActorId, Actors, Driver, PathInfo};
+use super::quota;
 use super::vehicle::{DelphiRandom, type_fits};
 
 /// §2.3: maps from this version on spawn and remove random traffic as the player moves.
@@ -146,6 +147,28 @@ impl Traffic {
         self.vehicles.len() as u32 >= self.settings.max_random
     }
 
+    /// In a network session: the players round `tile` have not got their part of the cap yet.
+    fn room_at(&self, net: &Network, tile: u32) -> bool {
+        let players = self.near.players();
+        if players.len() < 2 {
+            return true;
+        }
+        let groups = quota::groups(&players);
+        let group = |t: u32| {
+            let coord = net.tiles.get(t as usize)?.coord;
+            quota::group_of(&groups, coord)
+        };
+        let Some(g) = group(tile) else {
+            return true;
+        };
+        let have = self
+            .vehicles
+            .iter()
+            .filter(|v| v.lost.is_none() && group(v.info.path.tile) == Some(g))
+            .count() as u32;
+        have < quota::part(self.settings.max_random, groups[g].len(), players.len())
+    }
+
     /// One frame of the random traffic, in Omsi.exe's order: near tiles, the counts,
     /// spawning, every vehicle's tick, removal. Returns the vehicles taken off.
     pub fn frame(
@@ -251,6 +274,9 @@ impl Traffic {
         g: usize,
         random: bool,
     ) -> bool {
+        if !self.room_at(net, path.tile) {
+            return false;
+        }
         let seg = net.path(path).unwrap();
         let z = match (random, seg.reverse == 1) {
             (true, _) => rng.unit() * seg.length,

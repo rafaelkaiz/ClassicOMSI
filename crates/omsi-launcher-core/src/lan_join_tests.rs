@@ -64,3 +64,24 @@ fn a_hosted_session_passes_its_buses_to_the_game() {
     let args = duty_args_for_root(&joining, Path::new("test-omsi")).unwrap();
     assert!(!args.iter().any(|a| a == "--session-buses"));
 }
+
+#[test]
+fn a_hosted_session_passes_its_traffic_level_to_the_game() {
+    let duty = |lan: &str, level: Option<&str>| Duty {
+        map: "maps/x/global.cfg".into(),
+        bus: "Vehicles/x.bus".into(),
+        time: "09:00".into(),
+        lan: Some(lan.into()),
+        session_traffic: level.map(String::from),
+        ..Default::default()
+    };
+    let args = |d: &Duty| duty_args_for_root(d, Path::new("test-omsi")).unwrap();
+    let host = args(&duty("host", Some("medium")));
+    let at = host.iter().position(|a| a == "--session-traffic").unwrap();
+    assert_eq!(host[at + 1], "75,200");
+    assert_eq!(crate::duty::session_traffic("Low"), Some((40, 100)));
+    assert_eq!(crate::duty::session_traffic("high"), Some((150, 250)));
+    for d in [duty("host", Some("own")), duty("host", None), duty("off", Some("low"))] {
+        assert!(!args(&d).iter().any(|a| a == "--session-traffic"));
+    }
+}

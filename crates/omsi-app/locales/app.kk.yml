@@ -3512,3 +3512,7 @@
 "Minimise the launcher while a game runs": "Ойын жүріп тұрғанда іске қосқышты жию"
 "The window comes back when the game ends.": "Ойын аяқталғанда терезе қайта ашылады."
 "Paper": "Қағаз"
+"Traffic of this session": "Осы сессияның көлік қозғалысы"
+"As my settings": "Менің баптауларымдай"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Осы сессияда ойыныңыз барлығы үшін ұстайтын ЖИ көліктерінің ең көп саны. Төменірек деңгей оны бірқалыпты ұстайды. Өзіңіздің қозғалыс баптауларыңыз өзгеріссіз қалады."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Ойыныңыз баяу жұмыс істеп тұр, сондықтан барлық ойыншылар қозғалыстың кідіргенін көреді. Баптауларда қозғалысты азайтыңыз."

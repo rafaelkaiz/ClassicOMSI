@@ -3515,3 +3515,7 @@
 "Minimise the launcher while a game runs": "Az indító kis méretre tétele, amíg fut egy játék"
 "The window comes back when the game ends.": "Az ablak visszatér, amikor a játék véget ér."
 "Paper": "Papír"
+"Traffic of this session": "A munkamenet forgalma"
+"As my settings": "A saját beállításaim szerint"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "A legtöbb MI-autó, amelyet a játékod mindenkinek fenntart ebben a munkamenetben. Az alacsonyabb szint simán tartja. A saját forgalmi beállításaid változatlanok maradnak."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "A játékod lassan fut, ezért minden játékos akadozni látja a forgalmat. Csökkentsd a forgalmat a Beállításokban."

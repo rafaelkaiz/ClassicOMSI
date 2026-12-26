@@ -69,6 +69,7 @@ pub(crate) struct NetState {
     pub(crate) speed_limit_welcome: Option<u32>,
     /// The port of the hosted session whose firewall was checked (`online_firewall`).
     pub(crate) firewall_checked: Option<u16>,
+    pub(crate) host_load: crate::host_load::HostLoad,
     /// Set only by the dedicated server's teleport capability response.
     /// None means an older server or a player-hosted LAN session.
     pub(crate) dedicated_teleport: Option<bool>,

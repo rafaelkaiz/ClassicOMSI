@@ -11,6 +11,7 @@
 mod admin;
 mod admin_panel;
 mod auto_announce;
+mod host_load;
 mod online_firewall;
 mod player_list;
 mod voice_chat;
@@ -323,6 +324,10 @@ pub fn run() -> Result<()> {
         return launcher::run_service();
     }
     let args = Args::parse();
+    if let Some(lines) = args.session_traffic_lines() {
+        log::info!("session: its traffic over settings.cfg: {}", lines.trim_end().replace('\n', ", "));
+        let _ = settings::SERVER_AI_LIMITS.set(lines);
+    }
     // (before the content and the graphics device are looked for: it must work without them)
     if let Some(out) = &args.export_diagnostics {
         let value = support_bundle::snapshot(None, &settings::Settings::load(), None, None, "cli");

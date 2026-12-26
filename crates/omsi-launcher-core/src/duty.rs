@@ -55,6 +55,10 @@ pub struct Duty {
     /// files or folders. Empty: every bus.
     #[serde(default)]
     pub session_buses: Option<String>,
+    /// A hosted session's traffic: `low`, `medium`, `high` (a quality preset's cars and people,
+    /// for the session only), or `own` / none: the host's settings.
+    #[serde(default)]
+    pub session_traffic: Option<String>,
     /// Season override: spring / summer / autumn / winter, with a phase `-early` / `-late`
     /// (`autumn-late`; none = the middle; empty = by date).
     pub season: Option<String>,
@@ -268,6 +272,9 @@ pub(crate) fn duty_args_with_settings(d: &Duty, root: &Path, st: &Value) -> Resu
             if let Some(buses) = d.session_buses.as_deref().filter(|b| !b.trim().is_empty()) {
                 a.extend(["--session-buses".into(), buses.trim().to_string()]);
             }
+            if let Some((cars, people)) = d.session_traffic.as_deref().and_then(session_traffic) {
+                a.extend(["--session-traffic".into(), format!("{cars},{people}")]);
+            }
         } else if let Some(target) = lan.strip_prefix("join:") {
             let target = target.trim();
             omsi_net::describe_join(target).map_err(|e| anyhow!("LAN join: {e}"))?;
@@ -303,4 +310,17 @@ pub(crate) fn duty_args_with_settings(d: &Duty, root: &Path, st: &Value) -> Resu
         a.extend(["--driver".into(), format!("Drivers/{}.odr", profile.trim())]);
     }
     Ok(a)
+}
+
+/// The most random cars and people at once a hosted session of this level keeps: those of the
+/// quality preset of the same name.
+pub fn session_traffic(level: &str) -> Option<(i64, i64)> {
+    let name = match level.trim().to_ascii_lowercase().as_str() {
+        "low" => "Low",
+        "medium" => "Medium",
+        "high" => "High",
+        _ => return None,
+    };
+    let (_, preset) = crate::graphics_presets().into_iter().find(|(n, _)| *n == name)?;
+    Some((preset["ai_max_random"].as_i64()?, preset["ai_max_humans"].as_i64()?))
 }

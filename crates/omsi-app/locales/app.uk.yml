@@ -3611,3 +3611,7 @@
 "Minimise the launcher while a game runs": "Згортати лаунчер, поки триває гра"
 "The window comes back when the game ends.": "Вікно повертається, коли гра закінчується."
 "Paper": "Папір"
+"Traffic of this session": "Рух у цій сесії"
+"As my settings": "Як у моїх налаштуваннях"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Найбільша кількість машин ШІ, яку ваша гра тримає для всіх у цій сесії. Нижчий рівень зберігає плавність. Ваші власні налаштування руху залишаються без змін."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Ваша гра працює повільно, тому всі гравці бачать ривки руху. Зменште рух у налаштуваннях."

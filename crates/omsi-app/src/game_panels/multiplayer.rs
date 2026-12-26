@@ -110,6 +110,16 @@ impl Multiplayer {
                         pal,
                     ));
                     firewall_rows(&mut children, pal);
+                    if crate::host_load::SLOW.load(std::sync::atomic::Ordering::Relaxed) {
+                        children.push(Element {
+                            color: Some(theme_color(pal.danger)),
+                            ..text(
+                                &tr("Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options."),
+                                13.0,
+                                Weight::Medium,
+                            )
+                        });
+                    }
                 }
                 let mut actions = Vec::new();
                 if role == Some(omsi_net::Role::Client) {

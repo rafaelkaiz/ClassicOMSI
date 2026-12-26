@@ -218,6 +218,9 @@ pub struct Choice {
     pub lan_ws_fallback: Option<String>,
     #[serde(default)]
     pub session_buses: String,
+    /// A hosted session's traffic: low, medium, high or own.
+    #[serde(default = "medium_traffic")]
+    pub session_traffic: String,
     /// 2: `entry` may be -1 (automatic); older files had a fixed entry point there.
     pub version: u32,
 }
@@ -254,6 +257,7 @@ impl Default for Choice {
             lan_addr: String::new(),
             lan_ws_fallback: None,
             session_buses: String::new(),
+            session_traffic: medium_traffic(),
             version: 2,
         }
     }
@@ -926,6 +930,7 @@ impl State {
             session_buses: Some(c.session_buses.clone())
                 .filter(|b| c.lan_mode == "host" && !b.trim().is_empty())
                 .map(|b| b.trim().to_string()),
+            session_traffic: Some(c.session_traffic.clone()).filter(|_| c.lan_mode == "host"),
             lan_name: None,
             season: Some(c.season.clone()).filter(|s| s != "auto").map(|s| {
                 super::season::launcher_choice(&s, &c.phase)
@@ -1331,4 +1336,8 @@ mod launch_tests;
 
 fn read_settings_file() -> Option<String> {
     std::fs::read_to_string(core::data_dir().join("settings.cfg")).ok()
+}
+
+fn medium_traffic() -> String {
+    "medium".into()
 }

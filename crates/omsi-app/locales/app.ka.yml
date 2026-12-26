@@ -4646,3 +4646,7 @@
 "Minimise the launcher while a game runs": "ლაუნჩერის ჩაკეცვა თამაშის მიმდინარეობისას"
 "The window comes back when the game ends.": "ფანჯარა ბრუნდება, როცა თამაში მთავრდება."
 "Paper": "ქაღალდი"
+"Traffic of this session": "ამ სესიის მოძრაობა"
+"As my settings": "ჩემი პარამეტრების მიხედვით"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "AI მანქანების მაქსიმალური რაოდენობა, რომელსაც თქვენი თამაში ამ სესიაში ყველასთვის ინახავს. დაბალი დონე მას გლუვს ინარჩუნებს. თქვენი მოძრაობის პარამეტრები უცვლელი რჩება."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "თქვენი თამაში ნელა მუშაობს, ამიტომ ყველა მოთამაშე მოძრაობას წყვეტილად ხედავს. შეამცირეთ მოძრაობა პარამეტრებში."

@@ -3567,3 +3567,7 @@
 "Minimise the launcher while a game runs": "ゲームの実行中はランチャーを最小化する"
 "The window comes back when the game ends.": "ゲームが終了するとウィンドウが戻ります。"
 "Paper": "紙"
+"Traffic of this session": "このセッションの交通量"
+"As my settings": "自分の設定どおり"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "このセッションで、あなたのゲームが全員のために保つAI車両の最大数です。低いレベルにすると滑らかに保てます。あなた自身の交通設定はそのままです。"
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "あなたのゲームの動作が遅いため、全プレイヤーの交通がカクついて見えます。オプションで交通量を下げてください。"

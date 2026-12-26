@@ -3529,3 +3529,7 @@
 "Minimise the launcher while a game runs": "Minimalizovat launcher, když běží hra"
 "The window comes back when the game ends.": "Okno se vrátí, když hra skončí."
 "Paper": "Papír"
+"Traffic of this session": "Provoz této relace"
+"As my settings": "Podle mého nastavení"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Nejvyšší počet aut AI, která vaše hra udržuje pro všechny v této relaci. Nižší úroveň ji udrží plynulou. Vaše vlastní nastavení provozu zůstává beze změny."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Vaše hra běží pomalu, takže všichni hráči vidí trhaný provoz. Snižte provoz v Možnostech."

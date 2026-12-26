@@ -4646,3 +4646,7 @@
 "Minimise the launcher while a game runs": "Умањи покретач док је игра у току"
 "The window comes back when the game ends.": "Прозор се враћа када се игра заврши."
 "Paper": "Папир"
+"Traffic of this session": "Саобраћај ове сесије"
+"As my settings": "Као у мојим подешавањима"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Највећи број возила ВИ који ваша игра одржава за све у овој сесији. Нижи ниво је одржава течном. Ваша подешавања саобраћаја остају каква јесу."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Ваша игра ради споро, па сви играчи виде саобраћај како сецка. Смањите саобраћај у Опцијама."
