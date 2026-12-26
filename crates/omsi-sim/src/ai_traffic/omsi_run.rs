@@ -557,6 +557,19 @@ impl TrafficSim {
             self.time,
             run.game.trains_report()
         );
+        let open: Vec<i64> = run
+            .game
+            .signal_aspects()
+            .into_iter()
+            .filter(|(_, a)| *a > 0.0)
+            .map(|(s, _)| s)
+            .collect();
+        log::debug!(
+            "omsi signals t={:.0}: {} routes, open at signals {:?}",
+            self.time,
+            run.game.net.rail.routes.len(),
+            open
+        );
         if log::log_enabled!(log::Level::Debug) && (self.time as u32) % 300 < 10 {
             log::debug!("omsi traffic: {}", run.game.loose_ends());
         }

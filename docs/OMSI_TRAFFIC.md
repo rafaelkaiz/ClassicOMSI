@@ -3342,8 +3342,12 @@ direction and whose further entries follow the track).
      `speedlimit`;
    - if `set` and a switch is no longer at its wanted position, `set` = false;
    - `open` = `set` and not `occupied`.
-4. A second pass works out what each signal shows and clears every `requested`
-   (0x691a74..0x691cc8, the aspects were not read: they are what the player sees).
+4. What each signal shows: at the start of the update every signal is put back to stop
+   (0x691012..0x6910d7); after the routes, every **open** route gives its signal the number
+   that follows the object in `[signal]` (0x6918a9..0x6919ea), and every **set** route gives
+   its distant signals what its own signal shows (0x691a74..0x691c85). Then every
+   `requested` is cleared (0x691ca5..0x691cce). A signal is at go only while a route of its
+   own is set and no rail vehicle is on it.
 
 `v_temp_max` > 0 lowers the path's speed (§3.2, 0x712123): this is where it is set, and it
 stays until another route over the same path is set.

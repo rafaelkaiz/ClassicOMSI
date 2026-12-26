@@ -540,14 +540,14 @@ impl Game {
         self.net.relink_routes(&specs, &signals);
     }
 
-    /// What the signals of the routes show (§8.4): go (1, or 2 on a route with a speed
-    /// limit) while a route of theirs is open, stop otherwise.
+    /// What the signals of the routes show (§8.4): the number of the route's `[signal]`
+    /// while the route is open, stop (0) otherwise (0x6918a9..0x6919ea).
     pub fn signal_aspects(&self) -> Vec<(i64, f32)> {
         self.routes
             .iter()
             .zip(&self.net.rail.routes)
             .map(|(input, route)| {
-                let go = if route.speedlimit > 0.0 { 2.0 } else { 1.0 };
+                let go = input.signal.1 as f32;
                 (input.signal.0, if route.open { go } else { 0.0 })
             })
             .collect()
@@ -1141,7 +1141,35 @@ impl Game {
             whole.count(),
             r.routes.iter().filter(|r| r.set).count(),
             r.routes.iter().filter(|r| r.open).count(),
-        )
+        ) + &self.routes_report()
+    }
+
+    /// Each route for the log: its signal, the entries found of all, whether the tile of
+    /// its first entry is loaded, and its state.
+    fn routes_report(&self) -> String {
+        let mut out = String::new();
+        for (input, route) in self.routes.iter().zip(&self.net.rail.routes) {
+            let found = route
+                .entries
+                .iter()
+                .filter(|p| self.net.path(**p).is_some());
+            let first = input
+                .entries
+                .first()
+                .map(|e| self.net.tile_at(e.0).is_some());
+            out += &format!(
+                "; signal {} {}/{} first tile {:?} auto {} set {} open {} occupied {}",
+                input.signal.0,
+                found.count(),
+                route.entries.len(),
+                first,
+                route.auto,
+                route.set,
+                route.open,
+                route.occupied
+            );
+        }
+        out
     }
 
     /// The trains for the log: line, cars with a path of all, speed, mode, what holds it,
