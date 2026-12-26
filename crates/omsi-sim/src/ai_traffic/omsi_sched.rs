@@ -496,6 +496,20 @@ impl TrafficSim {
         }
     }
 
+    /// The player's bus ran over this person of Omsi.exe's people (§6.10): a pedestrian
+    /// loses the path, a waiting person the place, and both are back in the pool.
+    pub fn omsi_run_over(&mut self, id: u32) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        let game = &mut run.game;
+        if let Some(people) = game.people.as_mut() {
+            if let Some(i) = people.persons.iter().position(|p| p.id().0 == id) {
+                people.run_over(&mut game.net, i);
+            }
+        }
+    }
+
     /// The vehicle file of car `id` of a train that is not its leading car, and for any car
     /// of a train whether it is one.
     pub fn omsi_car_wanted(&self, id: u64) -> Option<Arc<VehicleType>> {
