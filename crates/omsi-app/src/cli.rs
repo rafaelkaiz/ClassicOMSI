@@ -75,12 +75,12 @@ pub(crate) struct Args {
     /// from the game menu, or a placed one taken over at its driver's door (G).
     #[arg(long)]
     pub(crate) on_foot: bool,
-    /// Control preset: `simple` (W/S/A/D and Up/Down drive, Left/Right switch the interior
-    /// camera as in OMSI; the default), `wasd`,
+    /// Control preset, the setting's where it is not given: `simple` (W/S/A/D and Up/Down drive,
+    /// Left/Right switch the interior camera as in OMSI), `wasd`,
     /// `arrows` (leaves W, S and D to the jobs `Inputs/keyboard.cfg` gives them - wipers,
     /// viewpoint and the D of the automatic gearbox) or `omsi` (only the original layout,
     /// Shift + numpad). With WASD driving, hold shift for the OMSI meaning of a key.
-    #[arg(long, default_value = "simple")]
+    #[arg(long, default_value = "")]
     pub(crate) drive_keys: String,
     /// LAN play: host a session on this UDP port (27015 when the value is 0).
     #[arg(long)]

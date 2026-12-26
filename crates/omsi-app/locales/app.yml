@@ -615,8 +615,8 @@ _version: 2
   en: "Controls & sound"
 "Driving keys":
   en: "Driving keys"
-"Custom controls (Controls page)":
-  en: "Custom controls (Controls page)"
+"OMSI 2's keys":
+  en: "OMSI 2's keys"
 "W A S D + arrows":
   en: "W A S D + arrows"
 "W A S D only":
@@ -1189,8 +1189,8 @@ _version: 2
   en: "Driver..."
 "Drivers":
   en: "Drivers"
-"Driving keys: Custom controls - the game uses the keys of this page.":
-  en: "Driving keys: Custom controls - the game uses the keys of this page."
+"Driving keys: OMSI 2's keys - the game uses the keys of this page.":
+  en: "Driving keys: OMSI 2's keys - the game uses the keys of this page."
 "EDDB - Berlin Brandenburg":
   en: "EDDB - Berlin Brandenburg"
 "End":
@@ -1287,8 +1287,8 @@ _version: 2
   en: "Invert force feedback"
 "Jeu":
   en: "Jeu"
-"Key bindings saved; Driving keys switched to Custom controls so the game uses them.":
-  en: "Key bindings saved; Driving keys switched to Custom controls so the game uses them."
+"Key bindings saved; Driving keys switched to OMSI 2's keys so the game uses them.":
+  en: "Key bindings saved; Driving keys switched to OMSI 2's keys so the game uses them."
 "Keyboard":
   en: "Keyboard"
 "Keyboard brake stays on until the throttle":
@@ -3019,8 +3019,8 @@ _version: 2
   en: "Saved \"{name}\"."
 "Gear {gear} (H-pattern)":
   en: "Gear {gear} (H-pattern)"
-"Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (Custom controls) is used from then on.":
-  en: "Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (Custom controls) is used from then on."
+"Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (OMSI 2's keys) is used from then on.":
+  en: "Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (OMSI 2's keys) is used from then on."
 "Anything put into {} is installed by itself once it has finished copying.":
   en: "Anything put into {} is installed by itself once it has finished copying."
 "The server plays {}, which is not installed here: it is fetched from the server on joining.":

@@ -217,7 +217,7 @@ struct KeyEditor: View {
 
     @ViewBuilder
     private func editor(_ kb: KeyLists) -> some View {
-        let preset = store.setting("drive_keys")?.string ?? "simple"
+        let preset = store.setting("drive_keys")?.string ?? "omsi"
         let presetName = ["wasd": "W A S D only", "arrows": "Arrow keys only"][preset] ?? "W A S D + arrows"
         let list = kb[sec]
         let filter = filters[sec] ?? ""
@@ -231,10 +231,10 @@ struct KeyEditor: View {
         VStack(alignment: .leading, spacing: 16) {
             if preset != "omsi" {
                 VStack(alignment: .leading, spacing: 10) {
-                    Notice(text: tr("Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (Custom controls) is used from then on.", ["name": NSLocalizedString(presetName, comment: "")]), icon: "keyboard")
+                    Notice(text: tr("Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (OMSI 2's keys) is used from then on.", ["name": NSLocalizedString(presetName, comment: "")]), icon: "keyboard")
                     Button {
                         store.set("drive_keys", "omsi")
-                        store.say(String(localized: "Driving keys: Custom controls - the game uses the keys of this page."), error: false)
+                        store.say(String(localized: "Driving keys: OMSI 2's keys - the game uses the keys of this page."), error: false)
                     } label: { Label("Use these keys", systemImage: "keyboard") }.buttonStyle(.launcher(.primary, small: true))
                 }
             }
@@ -315,10 +315,10 @@ struct KeyEditor: View {
             let arg = try JSONSerialization.jsonObject(with: JSONEncoder().encode(next))
             kb = try Bridge.get(KeyLists.self, "cli", ["cmd": "save_keybindings", "arg": arg])
             saveError = ""
-            let preset = store.setting("drive_keys")?.string ?? "simple"
+            let preset = store.setting("drive_keys")?.string ?? "omsi"
             if !vr && !keepLayout && preset != "omsi" {
                 store.set("drive_keys", "omsi")
-                store.say(String(localized: "Key bindings saved; Driving keys switched to Custom controls so the game uses them."), error: false)
+                store.say(String(localized: "Key bindings saved; Driving keys switched to OMSI 2's keys so the game uses them."), error: false)
             } else {
                 store.say(String(localized: "Key bindings saved."), error: false)
             }

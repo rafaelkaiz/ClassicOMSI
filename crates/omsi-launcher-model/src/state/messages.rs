@@ -360,7 +360,13 @@ impl State {
         self.loading_content = false;
         // what was chosen last time, where it still exists
         if !self.vehicles.iter().any(|v| v.file == self.choice.bus) {
-            if let Some(v) = self.vehicles.first() {
+            let stock = self.vehicles.iter().find(|v| {
+                v.file
+                    .replace('\\', "/")
+                    .to_ascii_lowercase()
+                    .ends_with("man_nl_ng/man_en92_main.bus")
+            });
+            if let Some(v) = stock.or(self.vehicles.first()) {
                 self.choice.bus = v.file.clone();
                 self.choice.paint.clear();
                 self.choice.number = self.random_bus_number();

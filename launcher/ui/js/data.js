@@ -135,15 +135,16 @@ export function fixChoice() {
   const c = { ...S.choice };
   let mapChanged = false;
   if (S.maps?.length && !S.maps.some((m) => m.file === c.map)) {
-    c.map = (S.maps.find((m) => /grundorf/i.test(m.file)) || S.maps[0]).file;
+    c.map = (S.maps.find((m) => /berlin-spandau/i.test(m.file)) || S.maps[0]).file;
     c.entry = -1;
     mapChanged = true;
   }
   const available = selectableVehicles(c);
   if (available.length && !available.some((v) => busFile(v.file) === busFile(c.bus))) {
-    c.bus = available[0].file;
+    const start = available.find((v) => /MAN_NL_NG[\\/]MAN_EN92_main\.bus$/i.test(v.file)) || available[0];
+    c.bus = start.file;
     c.paint = '';
-    c.number = available[0].server_only ? '' : randomFleetNumber(available[0]);
+    c.number = start.server_only ? '' : randomFleetNumber(start);
   }
   if (S.weather && c.weather && !weatherOfItsOwn(c.weather) && !S.weather.some((w) => w.file === c.weather)) c.weather = '';
   // (a date the player picked stays even outside the map's [years]; only a map that had

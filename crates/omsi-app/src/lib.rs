@@ -584,9 +584,7 @@ pub(crate) fn make_app(mut args: Args, server_cfg: Option<server::ServerCfg>) ->
     let settings = settings::Settings::load();
     omsi_plugin::ws::set_setting_hosts(&[settings.ws_host_1.clone(), settings.ws_host_2.clone(), settings.ws_host_3.clone()]);
     applog::log_system(&settings);
-    if args.drive_keys.eq_ignore_ascii_case("simple")
-        && !settings.drive_keys.eq_ignore_ascii_case("simple")
-    {
+    if args.drive_keys.is_empty() {
         args.drive_keys = settings.drive_keys.clone();
     }
     args.session_settings = startup::SessionSettings::for_session(&settings);
@@ -696,7 +694,10 @@ pub(crate) fn make_app(mut args: Args, server_cfg: Option<server::ServerCfg>) ->
 /// The game's App for `args` and `settings`, every part of it as it starts (the window comes
 /// later).
 #[rustfmt::skip]
-fn assemble_app(args: Args, settings: settings::Settings) -> App {
+fn assemble_app(mut args: Args, settings: settings::Settings) -> App {
+    if args.drive_keys.is_empty() {
+        args.drive_keys = settings.drive_keys.clone();
+    }
     let view = args.view.clone();
     let clock_note = args.clock_moved.clone();
     let is_server = args.server.is_some();

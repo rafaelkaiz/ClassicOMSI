@@ -175,7 +175,7 @@ const driving = {
     {
       title: 'Keyboard & mouse',
       rows: [
-        { type: 'select', key: 'drive_keys', label: 'Driving keys', options: [['omsi', 'Custom controls (Controls page)'], ['simple', 'W A S D + arrows'], ['wasd', 'W A S D only'], ['arrows', 'Arrow keys only']] },
+        { type: 'select', key: 'drive_keys', label: 'Driving keys', options: [['omsi', "OMSI 2's keys"], ['simple', 'W A S D + arrows'], ['wasd', 'W A S D only'], ['arrows', 'Arrow keys only']] },
         { type: 'toggle', key: 'steering_linear', label: "Steering linearity (keys at OMSI's steady pace)" },
         { type: 'toggle', key: 'old_steering', label: 'Old Steering (the wheel stays, turn it back yourself)' },
         { type: 'toggle', key: 'red_steer_spd', label: "Dynamic steering (slower keys at speed, OMSI's redSteerSpd)" },
@@ -200,8 +200,8 @@ const driving = {
         { type: 'section', title: 'Wheel and pedals' },
         // the wheel's own rotation, and how much of it is the bus's full lock (a real bus:
         // about two and a half turns)
-        { type: 'slider', key: 'wheel_range', label: 'Wheel rotation', min: 180, max: 2800, step: 10, def: 900, format: deg, store: round },
-        { type: 'slider', key: 'wheel_lock', label: 'Full lock at', min: 0, max: 2800, step: 10, def: 0, format: (v) => (v < 45 ? t('OMSI') : deg(v)), store: (v) => (v < 45 ? 0 : Math.round(v)) },
+        { type: 'slider', key: 'wheel_range', label: 'Wheel rotation', min: 180, max: 2880, step: 10, def: 900, format: deg, store: round },
+        { type: 'slider', key: 'wheel_lock', label: 'Full lock at', min: 0, max: 2880, step: 10, def: 0, format: (v) => (v < 45 ? t('OMSI') : deg(v)), store: (v) => (v < 45 ? 0 : Math.round(v)) },
         { type: 'toggle', key: 'cab_wheel_sync', label: '1:1 steering wheel', help: "The steering wheel in the cab turns degree for degree with your own wheel, in every bus. Set the wheel rotation above to what yours really turns." },
         { type: 'slider', key: 'pedal_throttle', label: 'Throttle pedal strength', min: 0.5, max: 2, step: 0.05, def: 1, format: pedal, store: r2 },
         { type: 'slider', key: 'pedal_brake', label: 'Brake pedal strength', min: 0.5, max: 2, step: 0.05, def: 1, format: pedal, store: r2 },

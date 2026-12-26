@@ -196,9 +196,12 @@ pub(crate) fn delete_graphics_profile_in(base: &Path, name: &str) -> Result<()> 
 }
 
 /// What a quality preset sets besides the graphics: the amounts of AI traffic.
-pub const TRAFFIC_PRESET_KEYS: [&str; 4] = [
+pub const TRAFFIC_PRESET_KEYS: [&str; 7] = [
     "ai_unsched_factor",
     "ai_max_random",
+    "ai_max_scheduled",
+    "ai_priority_scheduled",
+    "ai_reduced_list",
     "ai_parked_percent",
     "ai_max_humans",
 ];

@@ -137,7 +137,7 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("16000", "16 GB"),
         ],
         "drive_keys" => vec![
-            ("omsi", "Custom controls (Controls page)"),
+            ("omsi", "OMSI 2's keys"),
             ("simple", "W A S D + arrows"),
             ("wasd", "W A S D only"),
             ("arrows", "Arrow keys only"),

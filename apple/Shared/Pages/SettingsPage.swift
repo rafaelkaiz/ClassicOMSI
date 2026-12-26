@@ -172,7 +172,7 @@ struct SettingsPage: View {
 
     private var driving: some View {
         Card("Keyboard & mouse") {
-            SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "Custom controls (Controls page)"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")], fallback: "simple")
+            SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "OMSI 2's keys"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")], fallback: "omsi")
             SettingToggle(label: "Steering linearity (keys at OMSI's steady pace)", key: "steering_linear")
             SettingToggle(label: "Old Steering (the wheel stays, turn it back yourself)", key: "old_steering")
             SettingToggle(label: "Dynamic steering (slower keys at speed, OMSI's redSteerSpd)", key: "red_steer_spd")
@@ -195,8 +195,8 @@ struct SettingsPage: View {
         Card("Game controllers") {
             button("Set up a wheel or pedals", "gamecontroller", openControls)
             SectionTitle("Wheel and pedals")
-            SettingSlider(label: "Wheel rotation", key: "wheel_range", range: 180 ... 2800, step: 10, fallback: 900, round: 1) { deg($0) }
-            SettingSlider(label: "Full lock at", key: "wheel_lock", range: 0 ... 2800, step: 10, fallback: 0, round: 1, zeroBelow: 45) { $0 < 45 ? "OMSI" : deg($0) }
+            SettingSlider(label: "Wheel rotation", key: "wheel_range", range: 180 ... 2880, step: 10, fallback: 900, round: 1) { deg($0) }
+            SettingSlider(label: "Full lock at", key: "wheel_lock", range: 0 ... 2880, step: 10, fallback: 0, round: 1, zeroBelow: 45) { $0 < 45 ? "OMSI" : deg($0) }
             SettingToggle(label: "1:1 steering wheel", key: "cab_wheel_sync")
             SettingSlider(label: "Throttle pedal strength", key: "pedal_throttle", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }
             SettingSlider(label: "Brake pedal strength", key: "pedal_brake", range: 0.5 ... 2, step: 0.05, fallback: 1, round: 0.01) { pedal($0) }

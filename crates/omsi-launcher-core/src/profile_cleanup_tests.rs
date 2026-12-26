@@ -40,12 +40,22 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
     );
     let names: Vec<&str> = graphics_presets().iter().map(|(n, _)| *n).collect();
     assert_eq!(names, ["Low", "Medium", "High", "Extra", "Max", "Ultra"]);
-    // Medium is the graphics the game starts with; the traffic it starts with is Ultra's
+    // Medium is the graphics the game starts with; the traffic is OMSI 2's "PC 2006" for Low
+    // and its "PC 2013" for Ultra
     let defaults = settings_from_text(None);
     let medium = &graphics_presets()[1].1;
-    let ultra = &graphics_presets()[5].1;
-    for k in TRAFFIC_PRESET_KEYS {
-        assert_eq!(defaults[k], ultra[k], "{k}");
+    let (low, ultra) = (&graphics_presets()[0].1, &graphics_presets()[5].1);
+    for (k, a, b) in [
+        ("ai_unsched_factor", json!(100), json!(100)),
+        ("ai_max_random", json!(40), json!(1000)),
+        ("ai_max_scheduled", json!(1000), json!(1000)),
+        ("ai_priority_scheduled", json!(1), json!(4)),
+        ("ai_parked_percent", json!(50), json!(50)),
+        ("ai_max_humans", json!(100), json!(350)),
+        ("ai_reduced_list", json!(true), json!(false)),
+    ] {
+        assert!(TRAFFIC_PRESET_KEYS.contains(&k));
+        assert_eq!((&low[k], &ultra[k]), (&a, &b), "{k}");
     }
     for (k, x) in medium.as_object().unwrap() {
         if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) {
@@ -70,7 +80,7 @@ fn the_presets_rise_in_steps() {
         for k in ["msaa", "mirror_size"] {
             assert!(b[k].as_i64() >= a[k].as_i64(), "{k}");
         }
-        for k in ["ai_unsched_factor", "ai_parked_percent", "ai_max_humans"] {
+        for k in ["ai_max_random", "ai_priority_scheduled", "ai_max_humans"] {
             assert!(b[k].as_i64() >= a[k].as_i64(), "{k}");
         }
         assert_ne!(a, b);

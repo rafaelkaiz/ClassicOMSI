@@ -1,13 +1,5 @@
 use std::path::Path;
 
-const IMPORTED_FROM_OMSI: [&str; 5] = [
-    "min_obj_size",
-    "max_obj_dist",
-    "anisotropy",
-    "mirror_size",
-    "mirror_refresh",
-];
-
 pub(crate) fn choose(app: &mut crate::App) -> Option<&'static str> {
     let path = crate::settings::Settings::path()?;
     if !first_start(path.parent()?) || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
@@ -50,15 +42,9 @@ fn first_start(dir: &Path) -> bool {
 }
 
 fn merge(v: &mut serde_json::Value, preset: &serde_json::Value) {
-    let imported = v
-        .get("imported_from_omsi")
-        .and_then(|x| x.as_bool())
-        .unwrap_or(false);
     if let (Some(dst), Some(src)) = (v.as_object_mut(), preset.as_object()) {
         for (k, x) in src {
-            if !(imported && IMPORTED_FROM_OMSI.contains(&k.as_str())) {
-                dst.insert(k.clone(), x.clone());
-            }
+            dst.insert(k.clone(), x.clone());
         }
     }
 }

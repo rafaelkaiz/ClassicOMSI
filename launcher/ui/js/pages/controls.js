@@ -174,10 +174,10 @@ function Keyboard() {
       setKb(saved);
       set({ cache: { ...S.cache, keys: saved } });
       setSaveError('');
-      const preset = S.settings?.drive_keys ?? 'simple';
+      const preset = S.settings?.drive_keys ?? 'omsi';
       if (!vr && !keepLayout && S.settings && preset !== 'omsi') {
         await saveSettings({ drive_keys: 'omsi' });
-        toast(t('Key bindings saved; Driving keys switched to Custom controls so the game uses them.'), 'ok');
+        toast(t("Key bindings saved; Driving keys switched to OMSI 2's keys so the game uses them."), 'ok');
       } else {
         toast(t('Key bindings saved.'), 'ok');
       }
@@ -214,7 +214,7 @@ function Keyboard() {
   const newAction = filter.trim();
   const canAdd = !shown.length && newAction.length > 1 && /^[A-Za-z0-9_]+$/.test(newAction);
 
-  const preset = s.settings?.drive_keys ?? 'simple';
+  const preset = s.settings?.drive_keys ?? 'omsi';
   const presetName = { wasd: 'W A S D only', arrows: 'Arrow keys only' }[preset] || 'W A S D + arrows';
 
   const clear = (i) => persist(edit(sec, (a) => Object.assign(a[i], { scan_code: 0, modifier: 0 })), isVr(list[i]?.action));
@@ -249,10 +249,10 @@ function Keyboard() {
     ${preset !== 'omsi' &&
     html`<${Notice} icon="keyboard">
       <div class="row wrap" style="justify-content:space-between">
-        <div class="grow" style="min-width:240px">${t('Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (Custom controls) is used from then on.', { name: t(presetName) })}</div>
+        <div class="grow" style="min-width:240px">${t("Driving keys: {name} (Settings). Those keys drive the bus and win over the list below. Change any key here and your own layout (OMSI 2's keys) is used from then on.", { name: t(presetName) })}</div>
         <${Button} kind="primary" small icon="keyboard" label="Use these keys" onClick=${async () => {
           await saveSettings({ drive_keys: 'omsi' });
-          toast(t('Driving keys: Custom controls - the game uses the keys of this page.'), 'ok');
+          toast(t("Driving keys: OMSI 2's keys - the game uses the keys of this page."), 'ok');
         }} />
       </div>
     </${Notice}>`}

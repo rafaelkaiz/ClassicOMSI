@@ -559,13 +559,17 @@ impl State {
     }
 
     /// The map chosen last time where it still exists, else the one OMSI 2 had last, else
-    /// the first.
+    /// Berlin-Spandau, else the first.
     fn pick_map(&mut self) {
         if !self.maps.iter().any(|m| m.file == self.choice.map) {
             let last = core::omsi_options(std::path::Path::new(&self.config.root))
                 .and_then(|o| o.last_map);
             if let Some(m) = last
                 .and_then(|l| self.maps.iter().find(|m| m.file.eq_ignore_ascii_case(&l)))
+                .or(self
+                    .maps
+                    .iter()
+                    .find(|m| m.file.to_ascii_lowercase().contains("berlin-spandau")))
                 .or(self.maps.first())
             {
                 self.choice.map = m.file.clone();

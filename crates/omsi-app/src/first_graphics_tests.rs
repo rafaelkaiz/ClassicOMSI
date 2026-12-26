@@ -54,18 +54,8 @@ fn a_player_who_played_before_is_no_first_start() {
 }
 
 #[test]
-fn the_options_brought_from_omsi_2_stay() {
+fn the_preset_goes_over_what_is_there() {
     let preset = json!({"graphics": "classic", "anisotropy": 2, "mirror_size": 128});
-    let mut imported = json!({"imported_from_omsi": true, "anisotropy": 16, "mirror_size": 512});
-    merge(&mut imported, &preset);
-    assert_eq!(
-        (
-            &imported["graphics"],
-            &imported["anisotropy"],
-            &imported["mirror_size"]
-        ),
-        (&json!("classic"), &json!(16), &json!(512))
-    );
     let mut fresh = json!({"anisotropy": 8});
     merge(&mut fresh, &preset);
     assert_eq!(fresh["anisotropy"], json!(2));
