@@ -180,6 +180,9 @@ fn people_board_only_with_a_free_place_and_wait_before_a_shut_door_asking_for_it
     assert_eq!(t.count(ModeEx::WalkingToBus), 2);
     assert_eq!(t.count(ModeEx::WalkingToBusPre), 1);
     assert_eq!(t.people.buses[&ActorId(1)].entries_req[0], 1.0);
+    let at = t.people.persons.iter().find_map(|p| p.my_station);
+    let at = t.people.stops[at.unwrap()].id_code;
+    assert!(t.people.still_using(ActorId(1), at) && !t.people.still_using(ActorId(2), at));
     assert_eq!(t.people.buses[&ActorId(1)].seat_taken, [true, true, false]);
     let door = DVec3::new(1.25, 61.0, 0.3);
     for p in &t.people.persons {

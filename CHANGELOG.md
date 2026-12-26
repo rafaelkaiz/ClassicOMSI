@@ -59,6 +59,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
+  to a door at its stop, whichever bus they were boarding. It waits only for its own passengers, as OMSI 2 does. When
+  a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at.
+
 - **The ground beside aligned roads is cut as OMSI 2 cuts it**: under a spline aligned to the terrain, and under the
   holes of crossings, the ground mesh is now cut cell by cell along the hole's rim, the way Omsi.exe builds it,
   instead of being bent towards the road and painted transparent over the hole. The gaps that showed the sky at

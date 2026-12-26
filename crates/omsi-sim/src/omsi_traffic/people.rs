@@ -126,6 +126,7 @@ pub struct Person {
     pub heading: f64,
     pub target: DVec3,
     pub wait_before_end: bool,
+    pub held_reported: bool,
     pub my_bus: Option<ActorId>,
     /// Index of the stop they count for.
     pub my_station: Option<usize>,
@@ -183,6 +184,7 @@ impl Person {
             heading: 0.0,
             target: DVec3::ZERO,
             wait_before_end: false,
+            held_reported: false,
             my_bus: None,
             my_station: None,
             seat_bus: None,

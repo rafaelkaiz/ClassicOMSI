@@ -723,6 +723,19 @@ impl People {
                 state.entries_req[e.min(7)] = 1.0;
             }
         }
+        let stood = self.buses.get(&bus.id).map_or(0.0, |s| s.stood);
+        let p = &mut self.persons[i];
+        if stood >= 60.0 && p.mode != Mode::AtTarget && !p.held_reported {
+            p.held_reported = true;
+            log::warn!(
+                "bus {} held at a stop by somebody who cannot get on: entry {} open {:.2}, mode {:?}, {:.1} m from the door",
+                bus.id.0,
+                e,
+                bus.entries_open[e.min(7)],
+                p.mode,
+                p.pos.distance(p.target),
+            );
+        }
         if self.persons[i].mode == Mode::AtTarget {
             self.board(i, bus);
         }
@@ -910,6 +923,22 @@ impl People {
             }
         }
         let out = p.mode == Mode::AtPathTarget && bus.veloc < ALIGHT_SPEED && open;
+        if state.mystation.is_some() && state.stood >= 60.0 && !out && !p.held_reported {
+            p.held_reported = true;
+            log::warn!(
+                "bus {} held at a stop by a rider who cannot get off: exit {} open {:.2}, station {:?}, mode {:?}, point {:?} of {:?}, last {}, route {:?}",
+                bus.id.0,
+                e,
+                bus.exits_open[e.min(7)],
+                state.mystation,
+                p.mode,
+                p.pt,
+                p.pt_target,
+                last,
+                p.pt.zip(p.pt_target)
+                    .and_then(|(a, b)| bus.cabin.route_next(a, b)),
+            );
+        }
         let Some(stop) = state.mystation.filter(|_| out) else {
             return;
         };
@@ -1017,7 +1046,7 @@ impl Passengers for People {
                 .map(|s| s.id_code);
             match p.mode_ex {
                 ModeEx::WalkingInBusToExit => p.my_bus == Some(bus),
-                ModeEx::WalkingToBus => here == Some(station),
+                ModeEx::WalkingToBus => here == Some(station) && p.my_bus == Some(bus),
                 _ => false,
             }
         })
