@@ -321,6 +321,11 @@ pub fn session_traffic(level: &str) -> Option<(i64, i64)> {
         "high" => "High",
         _ => return None,
     };
-    let (_, preset) = crate::graphics_presets().into_iter().find(|(n, _)| *n == name)?;
-    Some((preset["ai_max_random"].as_i64()?, preset["ai_max_humans"].as_i64()?))
+    let (_, preset) = crate::graphics_presets()
+        .into_iter()
+        .find(|(n, _)| *n == name)?;
+    Some((
+        preset["ai_max_random"].as_i64()?,
+        preset["ai_max_humans"].as_i64()?,
+    ))
 }

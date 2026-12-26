@@ -30,7 +30,9 @@ impl HostLoad {
         let since = *self.slow_since.get_or_insert(now);
         if !self.slow && now.duration_since(since) >= AFTER {
             self.slow = true;
-            log::warn!("session: this game hosts at {fps:.0} fps: its players see the traffic stutter");
+            log::warn!(
+                "session: this game hosts at {fps:.0} fps: its players see the traffic stutter"
+            );
         }
     }
 }

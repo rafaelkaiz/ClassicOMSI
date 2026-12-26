@@ -458,7 +458,13 @@ mod session_traffic_tests {
         );
         assert_eq!(lines(&["--lan-host", "0"]), None);
         assert_eq!(lines(&["--session-traffic", "75,200"]), None);
-        assert_eq!(lines(&["--lan-join", "auto", "--session-traffic", "75,200"]), None);
-        assert_eq!(lines(&["--lan-host", "0", "--session-traffic", "many"]), None);
+        assert_eq!(
+            lines(&["--lan-join", "auto", "--session-traffic", "75,200"]),
+            None
+        );
+        assert_eq!(
+            lines(&["--lan-host", "0", "--session-traffic", "many"]),
+            None
+        );
     }
 }

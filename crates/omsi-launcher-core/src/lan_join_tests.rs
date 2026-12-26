@@ -81,7 +81,11 @@ fn a_hosted_session_passes_its_traffic_level_to_the_game() {
     assert_eq!(host[at + 1], "75,200");
     assert_eq!(crate::duty::session_traffic("Low"), Some((40, 100)));
     assert_eq!(crate::duty::session_traffic("high"), Some((150, 250)));
-    for d in [duty("host", Some("own")), duty("host", None), duty("off", Some("low"))] {
+    for d in [
+        duty("host", Some("own")),
+        duty("host", None),
+        duty("off", Some("low")),
+    ] {
         assert!(!args(&d).iter().any(|a| a == "--session-traffic"));
     }
 }

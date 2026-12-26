@@ -95,7 +95,10 @@ impl NearTiles {
 
     /// The tile of every player of the session, this game's first.
     pub fn players(&self) -> Vec<(i32, i32)> {
-        self.centre.into_iter().chain(self.heads.iter().copied()).collect()
+        self.centre
+            .into_iter()
+            .chain(self.heads.iter().copied())
+            .collect()
     }
 
     fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {
