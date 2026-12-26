@@ -28,6 +28,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   is the default instead of "W A S D + arrows". Settings already saved keep their choice.
 - **A first start offers Berlin-Spandau and the MAN NL202**, OMSI 2's own map and bus, where they are installed.
 
+- **Saved profiles carry the traffic**: a saved or exported profile now holds the amounts of AI traffic too (maximum
+  cars, timetable vehicles, schedule priority, reduced AI list, parked cars, people at once and the amount of
+  traffic), as the quality presets do. A profile saved before leaves the traffic as it is.
+
 ### Fixes
 
 - **The ground beside aligned roads is cut as OMSI 2 cuts it**: under a spline aligned to the terrain, and under the

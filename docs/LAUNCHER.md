@@ -346,8 +346,8 @@ The tables below give each setting's name in the file in brackets.
 ### Graphics profiles
 
 Save the graphics settings under a name (**Save current graphics as profile**), then **Load** or
-**Delete** them. **Import** and **Export** share a profile as a file. A profile holds only the
-graphics settings, not the full screen choice or the graphics API.
+**Delete** them. **Import** and **Export** share a profile as a file. A profile holds the
+graphics settings and the amounts of AI traffic, not the full screen choice or the graphics API.
 
 ## Driving settings
 

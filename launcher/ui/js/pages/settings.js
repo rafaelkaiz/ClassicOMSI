@@ -5,7 +5,7 @@ import { call, inTauri } from '../api.js';
 import { Button, Select, Input, Toggle, Slider } from '../ui.js';
 import { saveSettings, applyTheme, fitWindow, launcherSize, LAUNCHER_SIZES, launcherLayout, LAUNCHER_LAYOUTS } from '../data.js';
 import { UpdateRow, checkUpdates } from '../updates.js';
-import { SETTINGS_TABS, GRAPHICS_PROFILE_KEYS } from './settings-schema.js';
+import { SETTINGS_TABS, GRAPHICS_PROFILE_KEYS, TRAFFIC_PRESET_KEYS } from './settings-schema.js';
 import { VersionsDialog } from './versions.js';
 import { RadioStations } from './radio-stations.js';
 import { SettingsNavigation } from './settings-navigation.js';
@@ -278,7 +278,7 @@ function ProfilesBlock() {
     }
     // (only what a profile may hold: not the machine's own fullscreen or graphics API)
     const patch = {};
-    for (const k of GRAPHICS_PROFILE_KEYS) if (k in p) patch[k] = p[k];
+    for (const k of [...GRAPHICS_PROFILE_KEYS, ...TRAFFIC_PRESET_KEYS]) if (k in p) patch[k] = p[k];
     await saveSettings(patch);
     setMsg(t('Loaded "{name}".', { name: sel }));
   };

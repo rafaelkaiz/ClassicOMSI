@@ -172,7 +172,7 @@ pub(crate) fn save_graphics_profile_in(
         return Err(anyhow!("Give the profile a name."));
     }
     let mut profile = serde_json::Map::new();
-    for k in GRAPHICS_PROFILE_KEYS {
+    for k in GRAPHICS_PROFILE_KEYS.into_iter().chain(TRAFFIC_PRESET_KEYS) {
         if let Some(x) = settings.get(k) {
             profile.insert(k.to_string(), x.clone());
         }
@@ -195,7 +195,7 @@ pub(crate) fn delete_graphics_profile_in(base: &Path, name: &str) -> Result<()> 
     }
 }
 
-/// What a quality preset sets besides the graphics: the amounts of AI traffic.
+/// The amounts of AI traffic, which a quality preset and a saved profile hold besides the graphics.
 pub const TRAFFIC_PRESET_KEYS: [&str; 7] = [
     "ai_unsched_factor",
     "ai_max_random",
@@ -209,16 +209,11 @@ pub const TRAFFIC_PRESET_KEYS: [&str; 7] = [
 /// Put a quality preset into `settings`: its graphics and its amounts of AI traffic.
 pub fn apply_quality_preset(preset: &Value, settings: &mut Value) {
     apply_graphics_profile(preset, settings);
-    for k in TRAFFIC_PRESET_KEYS {
-        if let Some(x) = preset.get(k) {
-            settings[k] = x.clone();
-        }
-    }
 }
 
 /// Put a profile's values into the page's `settings` (only the keys a profile may hold).
 pub fn apply_graphics_profile(profile: &Value, settings: &mut Value) {
-    for k in GRAPHICS_PROFILE_KEYS {
+    for k in GRAPHICS_PROFILE_KEYS.into_iter().chain(TRAFFIC_PRESET_KEYS) {
         if let Some(x) = profile.get(k) {
             settings[k] = match x.as_str() {
                 Some(mode) if k == "graphics" => json!(graphics_mode(mode)),
