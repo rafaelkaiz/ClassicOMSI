@@ -693,7 +693,7 @@ table.table { width: 100%; border-collapse: collapse; }
 .cp-pip:hover, .cp-pip:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .cp-pip > * { pointer-events: none; }
 .cp-pip .routemap .legend, .cp-pip .routemap .credit { display: none; }
-:root:not([data-theme="light"]) .routemap { background: #6b6452; }
+:root:not([data-theme="light"]) .routemap { background: var(--map-land); }
 :root:not([data-theme="light"]) .routemap .state { color: #16140f; }
 :root:not([data-theme="light"]) .routemap .legend { color: var(--text-2); background: var(--surface); }
 :root:not([data-theme="light"]) .routemap .credit { color: var(--muted); background: var(--surface); }
