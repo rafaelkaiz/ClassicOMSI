@@ -446,6 +446,7 @@ const general = {
         // (texts nobody has translated: translated on this machine)
         { type: 'toggle', key: 'machine_translation', label: 'Translate the remaining texts automatically (offline, downloads 620 MB once)' },
         { type: 'toggle', key: 'launcher_rest', label: 'The launcher rests while a game runs (gives the graphics card to the game)' },
+        { type: 'toggle', key: 'launcher_minimise', label: 'Minimise the launcher while a game runs', help: 'The window comes back when the game ends.' },
         { type: 'toggle', key: 'discord_status', when: (s) => !!s.discord_app_id, label: 'Discord Rich Presence', help: 'Shows the launcher or your map, bus, line and multiplayer status in Discord.' },
         { type: 'toggle', key: 'discord_map', label: 'Discord: the map', when: (s) => s.discord_status === true },
         { type: 'toggle', key: 'discord_bus', label: 'Discord: the bus', when: (s) => s.discord_status === true },

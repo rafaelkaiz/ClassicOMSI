@@ -3228,3 +3228,5 @@
 "Stop list under the map": "รายการป้ายหยุดรถใต้แผนที่"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "แสดงป้ายถัดไปและเวลาไว้ใต้แผนที่ของตัวนำทางขณะขับตามสาย เมื่อปิดจะแสดงเฉพาะป้ายถัดไป"
 "You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "คุณชนคนเดินเท้าด้วยความเร็วเกิน 5 กม./ชม. และเขาได้รับบาดเจ็บสาหัส เหตุการณ์นี้จะถูกบันทึกในแฟ้มประวัติของคุณ"
+"Minimise the launcher while a game runs": "ย่อตัวเปิดเกมขณะเกมกำลังทำงาน"
+"The window comes back when the game ends.": "หน้าต่างจะกลับมาเมื่อเกมจบ"

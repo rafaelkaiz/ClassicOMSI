@@ -279,10 +279,20 @@ impl App {
                 .to_string()
             })
             .unwrap_or_default();
-        crate::shell::pause::Summary {
-            bus,
-            driver: self.args.lan_name.trim().to_string(),
-        }
+        // (the name given for a network game, else the personnel file the session is driven with)
+        let lan = self.args.lan_name.trim();
+        let own = self
+            .args
+            .driver
+            .as_deref()
+            .and_then(|d| std::path::Path::new(d).file_stem())
+            .map(|s| s.to_string_lossy().trim().to_string())
+            .filter(|s| !s.is_empty());
+        let driver = match own {
+            Some(own) if lan.is_empty() || lan == "Driver" => own,
+            _ => lan.to_string(),
+        };
+        crate::shell::pause::Summary { bus, driver }
     }
 
     /// What the clicks on the screens asked for, done (at the start of a frame, with the

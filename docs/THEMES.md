@@ -70,7 +70,7 @@ Everything is optional. What a theme leaves out stays ClassicOMSI's (light or da
 | `name` | The theme's name in the options, at most 40 characters. Without it: the id. |
 | `title` | The name at the top of the pause menu, beside `logo`, above ClassicOMSI's version. At most 40 characters. |
 | `colors` | Colours by name (see [Colours](#colours)). |
-| `radius` | Panel corners, 0 to 24 points, 8 without it. ClassicOMSI's own look has square corners (0). |
+| `radius` | Panel corners, 0 to 24 points, 8 without it. ClassicOMSI's own look has square corners (0) and glass panels of its own. |
 | `glass` | Frosted glass panels: `true` for the defaults, or an object (see [Glass](#glass)). |
 | `loading` | The loading screen: `background`, `text`, `logo` and `progress`. |
 | `logo` | The logo at the top of the pause menu (see [Logos](#logos)). |

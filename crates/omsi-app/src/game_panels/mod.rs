@@ -57,6 +57,9 @@ pub(crate) struct GamePanels {
     pub(crate) move_to: Option<glam::DVec3>,
     pub(crate) take: Option<u64>,
     pub(crate) teleport: Option<omsi_map::spots::Spots>,
+    /// The blurred picture behind the windows of a glass look: 0 none wanted, 1 to be taken
+    /// (this frame shows no window, so that none is in it), 2 taken.
+    pub(crate) glass: u8,
 }
 
 impl GamePanels {
@@ -227,11 +230,7 @@ pub(super) fn card(
     pal: Palette,
     children: Vec<Element>,
 ) -> Panel {
-    let [r, g, b, _] = if pal == Palette::CLASSICOMSI {
-        [14, 16, 20, 255]
-    } else {
-        theme_color(pal.panel).0
-    };
+    let [r, g, b, _] = theme_color(pal.panel).0;
     let background = Rgba([r, g, b, alpha]);
     Panel {
         anchor,
@@ -241,7 +240,7 @@ pub(super) fn card(
         padding: 14.0,
         gap: 8.0,
         background: Some(background),
-        radius: 12.0,
+        radius: pal.radius,
         accent: None,
         visible: true,
         clickable: false,
@@ -440,6 +439,17 @@ impl crate::App {
             || map_open
             || self.photo.is_some()
             || clean;
+        let gp = &mut self.menus.game_panels;
+        match (pal.glass.is_some() && gp.any() && !hidden, gp.glass) {
+            (true, 0) => gp.glass = 1,
+            (false, _) if !gp.any() => gp.glass = 0,
+            _ => {}
+        }
+        let hidden = hidden || gp.glass == 1;
+        gp.draw.set_glass(match (pal.glass, gp.glass) {
+            (Some(g), 2) => self.shell.glass_behind(g),
+            _ => None,
+        });
         let frame = crate::plugin_ui::PanelsFrame {
             hud,
             scale: dpi * size,

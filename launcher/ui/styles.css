@@ -1,7 +1,7 @@
-/* ClassicOMSI launcher. Flat: dark grey or white surfaces, square corners and no shadows, the
-   project's green for the main action and the current choice, Inter for every text, tabular
-   figures wherever times and numbers line up. No glow, no glass, no gradients but the dimming
-   under pictures. */
+/* ClassicOMSI launcher. A printed timetable sheet: paper surfaces with ink edges, one accent
+   (ClassicOMSI's green), Inter for every text, tabular figures wherever times and
+   numbers line up. Dark is flat neutral grey, as before. No glow, no glass, no gradients but
+   the dimming under pictures. */
 
 @font-face {
   font-family: "Inter";
@@ -20,47 +20,60 @@
   --control-bg: #55585e;
   --line: #303236;
   --line-strong: #3e4045;
+  --edge: #4a4c52;
   --text: #ffffff;
   --text-2: #cccdd0;
   --muted: #979a9f;
   --accent: #3dbb63;
   --accent-hover: #58cb7a;
+  --accent-fill: #3dbb63;
   --accent-text: #04140a;
   --accent-soft: #1d3a29;
-  --pick: #1c6b38;
+  --pick: #3c3e43;
   --pick-text: #ffffff;
-  --pick-text-2: #cdeed8;
-  --pick-accent: #8ff0ae;
-  --ok: #4cb782;
+  --pick-text-2: #cccdd0;
+  --pick-accent: #3dbb63;
+  --plate: #3dbb63;
+  --plate-text: #04140a;
+  --ok: #7fb069;
   --warn: #e0a43a;
-  --danger: #e5534b;
-  --danger-soft: rgba(229, 83, 75, 0.14);
+  --danger: #e5634b;
+  --danger-soft: rgba(229, 99, 75, 0.16);
   --focus: #3dbb63;
-  --radius: 0;
-  --radius-sm: 0;
+  --radius: 4px;
+  --radius-sm: 3px;
   --sidebar-w: 232px;
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
-  --bg: #f4f6f4;
-  --sidebar: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #eef2ef;
-  --surface-3: #dfe6e1;
-  --control-bg: #b4beb7;
-  --line: #e4eae6;
-  --line-strong: #d0d9d3;
-  --text: #101512;
-  --text-2: #3d4841;
-  --muted: #67736b;
+  --bg: #f4efe2;
+  --sidebar: #fbf8ef;
+  --surface: #fbf8ef;
+  --surface-2: #efe8d6;
+  --surface-3: #e3dbc5;
+  --control-bg: #b9b09a;
+  --line: #e6dfcb;
+  --line-strong: #cfc6ad;
+  --edge: #2c2c2c;
+  --text: #2c2c2c;
+  --text-2: #4a4638;
+  --muted: #7a7566;
   --accent: #188040;
   --accent-hover: #126a34;
+  --accent-fill: #188040;
   --accent-text: #ffffff;
-  --accent-soft: #dcf1e3;
-  --pick: #188040;
-  --pick-text-2: #d9f2e2;
-  --pick-accent: #ffffff;
+  --accent-soft: #dcecd6;
+  --pick: #e3dbc5;
+  --pick-text: #2c2c2c;
+  --pick-text-2: #4a4638;
+  --pick-accent: #188040;
+  --plate: #2c2c2c;
+  --plate-text: #f4efe2;
+  --ok: #4f8a3c;
+  --warn: #b97a12;
+  --danger: #c0392b;
+  --danger-soft: rgba(192, 57, 43, 0.12);
   --focus: #188040;
   color-scheme: light;
 }
@@ -680,10 +693,10 @@ table.table { width: 100%; border-collapse: collapse; }
 .cp-pip:hover, .cp-pip:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
 .cp-pip > * { pointer-events: none; }
 .cp-pip .routemap .legend, .cp-pip .routemap .credit { display: none; }
-:root:not([data-theme="light"]) .routemap { background: #22322a; }
-:root:not([data-theme="light"]) .routemap .state { color: #98989d; }
-:root:not([data-theme="light"]) .routemap .legend { color: #f2f2f7; background: rgba(44, 44, 46, 0.92); }
-:root:not([data-theme="light"]) .routemap .credit { color: #98989d; background: rgba(44, 44, 46, 0.85); }
+:root:not([data-theme="light"]) .routemap { background: var(--map-land); }
+:root:not([data-theme="light"]) .routemap .state { color: #16140f; }
+:root:not([data-theme="light"]) .routemap .legend { color: var(--text-2); background: var(--surface); }
+:root:not([data-theme="light"]) .routemap .credit { color: var(--muted); background: var(--surface); }
 .cp-pip-tag { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 16px); padding: 3px 8px; background: rgba(14, 14, 14, 0.75); color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lay-classicplus .stage-caption { left: auto; right: 16px; top: auto; bottom: 16px; }
 @container (min-width: 480px) and (max-width: 700px) {
@@ -1233,3 +1246,138 @@ table.table { width: 100%; border-collapse: collapse; }
 .notes .notes-h1 { font-size: 15px; }
 .notes .notes-h2 { font-size: 14px; }
 .notes > :last-child { margin-bottom: 0; }
+
+/* --- the sheet ------------------------------------------------------------------------ */
+/* Paper cards with an ink edge, the current choice marked by a green bar down its left
+   side, line numbers as ink plates, small capitals over every group. */
+
+:root { --ink-fill: #f2f2f3; --ink-fill-text: #161719; --map-land: #3b3e44; }
+:root[data-theme="light"] { --ink-fill: #2c2c2c; --ink-fill-text: #f4efe2; --map-land: #efe9d6; }
+
+.sidebar { border-right: 1px solid var(--edge); }
+.nav-title, .section-title, .field > label, .label, .table th, .roadbook-head > span:first-child { text-transform: uppercase; letter-spacing: 0.07em; font-size: 11px; font-weight: 600; color: var(--muted); }
+.nav-item { position: relative; border-radius: 0; }
+.nav-item.active { background: var(--surface-2); color: var(--text); }
+.nav-item.active::before { content: ""; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: var(--accent-fill); }
+.nav-item .count { border-radius: 10px; background: var(--accent-fill); color: var(--accent-text); }
+.driver-chip { background: none; border-top: 1px solid var(--line-strong); }
+.driver-chip.active { background: var(--surface-2); }
+.avatar { background: var(--accent-fill); border-radius: 50%; }
+
+.card, .dialog, .drive-panel, .lay-panel, .bm-float, .drive-bar, .dropdown-list, .toast, .notice { border: 1px solid var(--edge); border-radius: var(--radius); }
+.notice, .toast { border-color: var(--line-strong); }
+.overlay { background: rgba(8, 9, 11, 0.6); }
+.page-head h1 { font-weight: 700; }
+.page-head h1::after { content: ""; display: block; width: 36px; height: 3px; margin-top: 8px; background: var(--accent-fill); }
+
+.btn { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn:hover:not(:disabled) { background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--edge); }
+.btn.primary { background: var(--accent-fill); color: var(--accent-text); box-shadow: inset 0 0 0 1px var(--edge); }
+.btn.primary:hover:not(:disabled) { background: var(--accent-hover); color: var(--accent-text); }
+.btn.ghost { box-shadow: none; }
+.btn.ghost:hover:not(:disabled) { box-shadow: none; }
+.btn.danger { box-shadow: inset 0 0 0 1px var(--danger); }
+.bt-tools .btn, .bt-tools .btn:hover:not(:disabled) { box-shadow: none; }
+
+.input, .select { background-color: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.input:focus, .select:focus, .dropdown .select.open { background-color: var(--surface); box-shadow: inset 0 0 0 2px var(--accent-fill); }
+.pick-list, .bus-list, .trips { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.map-row, .weather-tile { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+.map-row.click:hover, .weather-tile:hover { background: var(--surface-2); }
+.weather-tile.on { box-shadow: inset 0 0 0 2px var(--accent-fill); }
+
+.segmented, .drive-mode-options { background: none; box-shadow: inset 0 0 0 1px var(--edge); overflow: hidden; }
+.segmented button.on, .drive-mode-option.on, .preview-views button.on { background: var(--ink-fill); color: var(--ink-fill-text); --text: var(--ink-fill-text); --text-2: var(--ink-fill-text); --muted: var(--ink-fill-text); --icon-accent: currentColor; }
+.segmented button.on:hover, .drive-mode-option.on:hover { color: var(--ink-fill-text); background: var(--ink-fill); }
+.drive-mode-join { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
+
+.toggle .track { border-radius: 10px; }
+.toggle .track::after { border-radius: 50%; background: var(--surface); }
+.toggle input:checked + .track { background: var(--accent-fill); }
+input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--accent-fill) var(--fill, 50%), var(--surface-3) var(--fill, 50%)); border-radius: 2px; }
+input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 2px var(--text); }
+.tabs { border-bottom: 1px solid var(--line-strong); }
+.tabs button.on { border-bottom-color: var(--accent-fill); }
+.progress > div { background: var(--accent-fill); }
+.spinner { border-top-color: var(--accent-fill); }
+.kbd { background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge), inset 0 -2px 0 var(--line-strong); border-radius: var(--radius-sm); }
+.table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--surface-2) 45%, transparent); }
+.table tr.on td, .table.ibis tr.on td { background: var(--accent-soft); }
+
+:is(.list-item, .bus-row, .line-row, .tour-row, .trip-row).on { background: var(--surface-2); color: var(--text); box-shadow: inset 3px 0 0 var(--accent-fill); --text: inherit; --text-2: inherit; --muted: inherit; --accent: inherit; }
+:is(.list-item, .bus-row, .line-row, .tour-row, .trip-row).on .title, .tour-row.on > b, .trip-row.on .time { font-weight: 700; }
+.line-row:hover, .tour-row:hover, .bus-row:hover, .list-item:hover, .trip-row:hover { background: var(--surface-2); }
+.line-badge, .on > .line-badge, .on .line-badge { background: var(--ink-fill); color: var(--ink-fill-text); box-shadow: none; border-radius: 2px; }
+.tag { border-radius: 2px; }
+
+.sign { border: 1px solid var(--edge); }
+.roadbook { border-left: 0; }
+.ibis-box { border-top: 1px solid var(--line-strong); }
+.routemap { background: var(--map-land); }
+.routemap .legend, .routemap .credit { color: var(--text-2); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 2px; }
+
+.page.page-drive:has(.lay-bigmap) { padding: 0; }
+.lay-bigmap { gap: 12px; padding: 12px; border-radius: 0; background: var(--map-land); }
+.lay-bigmap .bm-float, .lay-bigmap .drive-bar { background: var(--surface); }
+.page-drive:has(.lay-bigmap) .drive-mode { position: relative; z-index: 2; margin: 12px 12px 0; }
+@media (max-width: 900px) {
+  .page.page-drive:has(.lay-bigmap) { padding: 12px 16px 16px; }
+  .lay-bigmap { padding: 0; }
+}
+.nav-item .label { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: inherit; color: inherit; }
+.trip-row { padding-left: 11px; }
+
+/* --- the menu along the top ----------------------------------------------------------- */
+/* One bar over the page: the wordmark, every section as an icon over its name, the groups
+   parted by a hairline, the driver at the right end. The page below has the whole width. */
+
+.shell { flex-direction: column; }
+.main { min-height: 0; }
+.sidebar { width: auto; height: 62px; flex-direction: row; align-items: stretch; padding: 0 6px 0 16px; border-right: 0; border-bottom: 1px solid var(--edge); overflow: auto hidden; }
+.brand { display: flex; flex-direction: column; justify-content: center; flex: none; padding: 0 18px 0 0; }
+.brand .wordmark { width: 138px; }
+.brand small { margin-top: 2px; font-size: 10.5px; }
+.nav-group { flex-direction: row; align-items: stretch; }
+.nav-group + .nav-group { margin-top: 0; }
+.nav-group + .nav-group::before { content: ""; flex: none; width: 1px; margin: 16px 8px; background: var(--line-strong); }
+.nav-title { display: none; }
+.nav-item { flex-direction: column; justify-content: center; gap: 4px; width: auto; height: auto; min-width: 60px; padding: 0 10px; text-align: center; }
+.nav-item svg { width: 21px; height: 21px; }
+.nav-item .label { font-size: 11px; font-weight: 500; white-space: nowrap; }
+.nav-item.active { background: none; }
+.nav-item.active .label { font-weight: 700; }
+.nav-item.active::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 3px; }
+.nav-item .count { position: absolute; top: 7px; left: 50%; margin-left: 6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+.driver-chip { width: auto; margin: 10px 0 10px 8px; padding: 0 12px; border-top: 0; border-left: 1px solid var(--line-strong); }
+.driver-chip.active { background: none; box-shadow: inset 0 -3px 0 var(--accent-fill); }
+.avatar { width: 32px; height: 32px; }
+@media (max-width: 1040px) {
+  .sidebar { padding-left: 8px; }
+  .brand { padding-right: 8px; }
+  .brand .mark { width: 36px; height: 36px; }
+  .nav-item { min-width: 46px; padding: 0 6px; }
+  .nav-group + .nav-group::before { margin: 16px 4px; height: auto; }
+  .nav-item .count { top: 7px; right: auto; }
+  .driver-chip { padding: 0 8px; }
+}
+
+/* (the big map's play mode: the first thing on the duty card, so the map reaches the menu) */
+.page-drive:has(.lay-bigmap) .bm-left .drive-mode { margin: 0; flex: none; }
+.bm-left .drive-mode-toolbar { gap: 8px; }
+.bm-left .drive-mode-options { flex: 1 1 100%; }
+.bm-left .drive-mode-option { flex: 1; padding: 8px 6px; min-width: 0; }
+.bm-left .drive-mode-option strong, .bm-left .drive-mode-join strong { overflow: hidden; text-overflow: ellipsis; }
+.bm-left .drive-mode-divider { display: none; }
+.bm-left .drive-mode-join { flex: 1 1 100%; justify-content: center; padding: 8px 10px; }
+
+/* (the start bar has one button to press: the other one is plain text beside it) */
+.bar-actions .btn.big:not(.primary) { background: transparent; box-shadow: none; color: var(--text-2); }
+.bar-actions .btn.big:not(.primary):hover { background: var(--surface-2); color: var(--text); }
+
+/* (a notice comes under the menu, clear of the start bar and its buttons) */
+.toasts { top: 74px; bottom: auto; }
+.bm-left .drive-mode-option { height: auto; min-height: 40px; white-space: normal; }
+.bm-left .drive-mode-option strong { white-space: normal; overflow: visible; font-size: 13px; line-height: 1.15; text-align: left; }
+
+/* (a choice row keeps its height in a column that scrolls) */
+.segmented { flex-shrink: 0; }

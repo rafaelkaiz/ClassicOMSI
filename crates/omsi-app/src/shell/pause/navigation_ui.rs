@@ -594,15 +594,12 @@ fn action_card(ui: &mut Ui, v: &PauseView, index: usize, rect: Rect, keyboard: b
     } else {
         th().surface.mix(th().surface_2, t)
     };
-    // (a card is a button: solid in every look - the glass is the panels' and the rail's)
-    ui.p().rounded(rect, corner(18.0), fill);
-    if th().glass.is_some() && !keyboard {
-        ui.p().rounded_border(
-            rect,
-            corner(18.0),
-            1.0,
-            omsi_ui::Color::WHITE.alpha(0.08 + 0.06 * t),
-        );
+    // (a card is glass like the panels in a glass look, and solid while the keyboard is on it)
+    let glass = th().glass.is_some() && !keyboard;
+    if glass {
+        ui.surface(rect, corner(18.0), fill);
+    } else {
+        ui.p().rounded(rect, corner(18.0), fill);
     }
     let danger = *id == "endduty";
     let (ink, soft, accent) = if keyboard {
@@ -621,7 +618,9 @@ fn action_card(ui: &mut Ui, v: &PauseView, index: usize, rect: Rect, keyboard: b
         if keyboard {
             th().accent
         } else {
-            th().surface_2.mix(th().surface_3, t)
+            th().surface_2
+                .mix(th().surface_3, t)
+                .alpha(if glass { 0.45 } else { 1.0 })
         },
     );
     let icon = plugin
