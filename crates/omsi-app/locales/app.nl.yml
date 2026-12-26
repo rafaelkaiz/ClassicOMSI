@@ -3873,3 +3873,5 @@
 "odometer": "kilometerteller"
 "Sounds at once": "Geluiden tegelijk"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Hoeveel geluiden tegelijk klinken, geteld vanaf de dichtstbijzijnde voertuigen en objecten naar buiten (het geluidsaantal van OMSI 2). De rest blijft stil. Komt nooit onder wat het voertuig dat je bestuurt nodig heeft"
+"Stop list under the map": "Haltelijst onder de kaart"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Toont de volgende haltes en hun tijden onder de kaart van de navigator terwijl een lijn wordt gereden. Uit: alleen de volgende halte wordt getoond."

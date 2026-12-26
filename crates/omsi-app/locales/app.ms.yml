@@ -3222,3 +3222,5 @@
 "odometer": "Odometer"
 "Sounds at once": "Bunyi serentak"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Berapa banyak bunyi dimainkan serentak, dikira dari kenderaan dan objek terdekat ke arah luar (bilangan bunyi OMSI 2). Selebihnya kekal senyap. Tidak pernah turun di bawah apa yang diperlukan oleh kenderaan yang anda pandu"
+"Stop list under the map": "Senarai hentian di bawah peta"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Menyenaraikan hentian seterusnya dan waktunya di bawah peta navigator semasa memandu satu laluan. Mati: hanya hentian seterusnya dipaparkan."

@@ -19,8 +19,82 @@ impl Navigator {
     ) {
         let pad = 8.0 * s;
         let units = omsi_ui::units::Units::now();
+        // --- the header: the line on its plate, where it goes (or the street), the time
+        let hdr = Rect::new(map.x, map.y, map.w, 24.0 * s);
+        let (plate, ink) = if self.light {
+            (Color::hex(0xf08a1c), Color::hex(0x2c2c2c))
+        } else {
+            (Color::hex(0xa8621c), Color::hex(0x1c1a14))
+        };
+        ui.rect(hdr, plate);
+        ui.rect(
+            Rect::new(hdr.x, hdr.bottom() - 1.0 * s, hdr.w, 1.0 * s),
+            ink,
+        );
+        let time_text = omsi_ui::units::ClockFormat::now().time(f.time, false);
+        let clock_w = ui.text_in(
+            &mut self.atlas,
+            &self.fonts,
+            &time_text,
+            12.5 * s,
+            Weight::Bold,
+            Rect::new(hdr.x, hdr.y, hdr.w - pad, hdr.h),
+            Align::Right,
+            ink,
+        );
+        let day_w = ui.text_in(
+            &mut self.atlas,
+            &self.fonts,
+            wd.days[f.weekday.clamp(0, 6) as usize],
+            12.5 * s,
+            Weight::Bold,
+            Rect::new(hdr.x, hdr.y, hdr.w - pad - clock_w - 5.0 * s, hdr.h),
+            Align::Right,
+            ink,
+        );
+        let time_w = clock_w + day_w + 5.0 * s;
+        let mut x = hdr.x + pad;
+        if let Some(l) = f.line.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
+            let l = self.fonts.fit(l, 12.5 * s, Weight::Bold, 52.0 * s);
+            let w = self.fonts.width(&l, 12.5 * s, Weight::Bold) + 12.0 * s;
+            let r = Rect::new(x, hdr.y + 4.0 * s, w, hdr.h - 8.0 * s);
+            ui.rounded(r, 2.0 * s, ink);
+            ui.text_in(
+                &mut self.atlas,
+                &self.fonts,
+                &l,
+                12.5 * s,
+                Weight::Bold,
+                r,
+                Align::Center,
+                plate,
+            );
+            x += w + 7.0 * s;
+        }
+        let heading = f
+            .terminus
+            .clone()
+            .filter(|t| !t.trim().is_empty())
+            .or_else(|| self.street_here.clone())
+            .unwrap_or_else(|| wd.no_duty.to_string());
+        let room = hdr.right() - pad - time_w - 8.0 * s - x;
+        if !heading.is_empty() && room > 20.0 * s {
+            let heading = self
+                .fonts
+                .fit(heading.trim(), 12.5 * s, Weight::Medium, room);
+            ui.text_in(
+                &mut self.atlas,
+                &self.fonts,
+                &heading,
+                12.5 * s,
+                Weight::Medium,
+                Rect::new(x, hdr.y, room, hdr.h),
+                Align::Left,
+                ink,
+            );
+        }
+        let map = Rect::new(map.x, map.y + hdr.h, map.w, map.h - hdr.h);
         // --- top left: the next turn, or the street the bus is on
-        let mut left_w = 0.0;
         if let Some((dir, angle, dist, street)) = self.next_turn.clone() {
             let icon = match dir {
                 2 => "u_turn_left",
@@ -43,14 +117,14 @@ impl Navigator {
             let w = (52.0 * s + tw.max(sw_) + 14.0 * s).min(max_w);
             let h = if street.is_some() { 54.0 } else { 42.0 } * s;
             let b = Rect::new(map.x + pad, map.y + pad, w, h);
-            ui.shadow(b, 12.0 * s, 8.0 * s, Color::rgba(0, 0, 0, 0.18));
-            ui.rounded(b, 12.0 * s, BANNER);
+            ui.rounded(b, 3.0 * s, pal.card_text);
+            ui.rounded(b.pad(1.5 * s, 1.5 * s), 2.0 * s, pal.card);
             ui.icon(
                 &mut self.atlas,
                 icon,
                 Vec2::new(b.x + 26.0 * s, b.center().y),
                 32.0 * s,
-                BANNER_TEXT,
+                pal.card_text,
             );
             let tx = b.x + 50.0 * s;
             let top = if street.is_some() { b.y + 6.0 * s } else { b.y };
@@ -67,7 +141,7 @@ impl Navigator {
                     if street.is_some() { 26.0 * s } else { b.h },
                 ),
                 Align::Left,
-                BANNER_TEXT,
+                pal.card_text,
             );
             if let Some(n) = street.as_deref() {
                 ui.text_in(
@@ -78,99 +152,18 @@ impl Navigator {
                     Weight::Medium,
                     Rect::new(tx, b.y + 30.0 * s, w - 54.0 * s, 18.0 * s),
                     Align::Left,
-                    BANNER_DIM,
+                    pal.card_dim,
                 );
             }
-            left_w = w;
-        } else if let Some(n) = self.street_here.clone() {
-            let px = 12.5 * s;
-            let n = self.fonts.fit(&n, px, Weight::Bold, map.w * 0.55);
-            let w = self.fonts.width(&n, px, Weight::Bold) + 34.0 * s;
-            let b = Rect::new(map.x + pad, map.y + pad, w, 28.0 * s);
-            ui.shadow(b, 14.0 * s, 6.0 * s, Color::rgba(0, 0, 0, 0.14));
-            ui.rounded(b, 14.0 * s, BANNER);
-            ui.icon(
-                &mut self.atlas,
-                "straight",
-                Vec2::new(b.x + 14.0 * s, b.center().y),
-                16.0 * s,
-                BANNER_TEXT,
-            );
-            ui.text_in(
-                &mut self.atlas,
-                &self.fonts,
-                &n,
-                px,
-                Weight::Bold,
-                Rect::new(b.x + 26.0 * s, b.y, w - 28.0 * s, b.h),
-                Align::Left,
-                BANNER_TEXT,
-            );
-            left_w = w;
-        }
-        // --- top right: the time, the day and the temperatures (and the line)
-        let time_text = omsi_ui::units::ClockFormat::now().time(f.time, false);
-        let day = wd.days[f.weekday.clamp(0, 6) as usize];
-        let temp = format!("{:.0}° · {:.0}°", f.outside_temp, f.inside_temp);
-        let tw = self.fonts.width(&time_text, 14.0 * s, Weight::Bold)
-            + 5.0 * s
-            + self.fonts.width(day, 11.0 * s, Weight::Medium);
-        let w = tw.max(self.fonts.width(&temp, 11.0 * s, Weight::Medium)) + 20.0 * s;
-        if map.w - left_w - 3.0 * pad > w {
-            let b = Rect::new(map.right() - pad - w, map.y + pad, w, 40.0 * s);
-            ui.shadow(b, 12.0 * s, 6.0 * s, Color::rgba(0, 0, 0, 0.12));
-            ui.rounded(b, 12.0 * s, pal.card);
-            let base = b.y + 17.0 * s;
-            ui.text(
-                &mut self.atlas,
-                &self.fonts,
-                &time_text,
-                14.0 * s,
-                Weight::Bold,
-                Vec2::new(b.right() - 10.0 * s, base),
-                Align::Right,
-                pal.card_text,
-            );
-            ui.text(
-                &mut self.atlas,
-                &self.fonts,
-                day,
-                11.0 * s,
-                Weight::Medium,
-                Vec2::new(
-                    b.right()
-                        - 10.0 * s
-                        - self.fonts.width(&time_text, 14.0 * s, Weight::Bold)
-                        - 5.0 * s,
-                    base,
-                ),
-                Align::Right,
-                pal.card_dim,
-            );
-            ui.text(
-                &mut self.atlas,
-                &self.fonts,
-                &temp,
-                11.0 * s,
-                Weight::Medium,
-                Vec2::new(b.right() - 10.0 * s, b.y + 33.0 * s),
-                Align::Right,
-                pal.card_dim,
-            );
         }
         let bottom_h = 52.0 * s;
-        let card = Rect::new(
-            map.x + pad,
-            map.bottom() - pad - bottom_h,
-            map.w - 2.0 * pad,
-            bottom_h,
-        );
+        let card = Rect::new(map.x, map.bottom() - bottom_h, map.w, bottom_h);
         if self.destination.is_some() {
             self.draw_destination_card(ui, net, map, s, pal);
         } else {
             // --- bottom: the next stop
-            ui.shadow(card, 14.0 * s, 8.0 * s, Color::rgba(0, 0, 0, 0.16));
-            ui.rounded(card, 14.0 * s, pal.card);
+            ui.rect(card, pal.card);
+            ui.rect(Rect::new(card.x, card.y, card.w, 1.0 * s), pal.card_text);
             let inner = card.pad(12.0 * s, 0.0);
             let row1 = Rect::new(inner.x, card.y + 7.0 * s, inner.w, 20.0 * s);
             let row2 = Rect::new(inner.x, card.y + 28.0 * s, inner.w, 18.0 * s);
@@ -222,7 +215,7 @@ impl Navigator {
                             let l = self.fonts.fit(l, px, Weight::Bold, 48.0 * s);
                             let w = self.fonts.width(&l, px, Weight::Bold) + 10.0 * s;
                             let r = Rect::new(row1.x, row1.y + 2.0 * s, w, 16.0 * s);
-                            ui.rounded(r, 4.0 * s, BUS);
+                            ui.rounded(r, 2.0 * s, pal.card_text);
                             ui.text_in(
                                 &mut self.atlas,
                                 &self.fonts,
@@ -231,7 +224,7 @@ impl Navigator {
                                 Weight::Bold,
                                 r,
                                 Align::Center,
-                                Color::WHITE,
+                                pal.card,
                             );
                             w + 7.0 * s
                         }
@@ -303,7 +296,7 @@ impl Navigator {
                         } else if d < -59.0 {
                             (
                                 format!("-{}:{:02}", (-d / 60.0) as i32, (-d % 60.0) as i32),
-                                style::TRAFFIC[0],
+                                pal.card_text,
                             )
                         } else {
                             (wd.on_time.to_string(), Color::hex(0x2fa84f))
@@ -386,13 +379,9 @@ impl Navigator {
         });
         self.speed_limit = limit;
         let r = 20.0 * s;
-        let c = Vec2::new(card.x + r + 2.0 * s, card.y - r - 7.0 * s);
+        let c = Vec2::new(card.x + r + 8.0 * s, card.y - r - 8.0 * s);
         let over = limit.is_some_and(|l| f.speed_kmh.abs() > l + 3.0);
-        ui.circle(
-            c + Vec2::new(0.0, 1.5 * s),
-            r + 1.0 * s,
-            Color::rgba(0, 0, 0, 0.14),
-        );
+        ui.circle(c, r + 1.5 * s, pal.card_text);
         ui.circle(c, r, pal.card);
         let sp = format!("{speed:.0}");
         ui.text(
@@ -468,10 +457,10 @@ impl Navigator {
             if k + 1 < f.stops.len().min(5) {
                 ui.rect(
                     Rect::new(dot.x - 1.0 * s, dot.y, 2.0 * s, 22.0 * s),
-                    style::TRAFFIC[0].alpha(0.35),
+                    pal.card_text,
                 );
             }
-            ui.circle(dot, 4.5 * s, style::TRAFFIC[0]);
+            ui.circle(dot, 4.5 * s, pal.card_text);
             ui.circle(dot, 2.3 * s, pal.card);
             let planned = format!(
                 "{:02}:{:02}",
@@ -527,7 +516,7 @@ impl Navigator {
                 if late > 59.0 {
                     style::TRAFFIC[2]
                 } else if late < -59.0 {
-                    style::TRAFFIC[0]
+                    pal.card_text
                 } else {
                     pal.card_dim
                 },

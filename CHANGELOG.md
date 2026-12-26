@@ -33,6 +33,7 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   are OMSI 2's own amounts, and each preset below has less; moving a traffic slider afterwards shows the preset as Custom. Saved graphics profiles do
   not touch the traffic.
 - **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
+- **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
 
 ### Fixes
 
@@ -40,6 +41,11 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
   mirrored ones. They are drawn as OMSI 2 draws them now.
+
+### Performance
+
+- **The navigator costs half as much to draw**: it built a dot for every car of the traffic within more than a
+  kilometre, though its map shows a few hundred metres; now only the cars inside its picture are drawn.
 
 ## 1.0.4 (1.0 beta 5)
 

@@ -134,9 +134,8 @@ impl SessionSetup {
             n.show_ai = settings.nav_ai;
             n.show_cars = settings.nav_ai_cars;
             n.show_surface = settings.nav_surface;
+            n.schedule = settings.nav_stop_list;
             n.light = settings.is_light_theme();
-            n.show_3d = settings.nav_3d;
-            n.classic_2d = settings.nav_classic_2d;
             n.widget = settings.nav_widget;
             n.size = settings.nav_size;
         }

@@ -3222,3 +3222,5 @@
 "odometer": "มาตรวัดระยะทาง"
 "Sounds at once": "เสียงพร้อมกัน"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "จำนวนเสียงที่เล่นพร้อมกัน นับจากยานพาหนะและวัตถุที่ใกล้ที่สุดออกไปด้านนอก (จำนวนเสียงของ OMSI 2) ที่เหลือจะเงียบ ค่านี้จะไม่ต่ำกว่าที่ยานพาหนะที่คุณขับต้องใช้"
+"Stop list under the map": "รายการป้ายหยุดรถใต้แผนที่"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "แสดงป้ายถัดไปและเวลาไว้ใต้แผนที่ของตัวนำทางขณะขับตามสาย เมื่อปิดจะแสดงเฉพาะป้ายถัดไป"

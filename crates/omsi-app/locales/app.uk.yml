@@ -3604,3 +3604,5 @@
 "odometer": "одометр"
 "Sounds at once": "Звуків одночасно"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Скільки звуків лунає одночасно, рахуючи від найближчих транспортних засобів і об'єктів назовні (кількість звуків OMSI 2). Решта мовчить. Ніколи не опускається нижче того, що потрібно транспортному засобу, яким ви керуєте"
+"Stop list under the map": "Список зупинок під картою"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Показує наступні зупинки та їхній час під картою навігатора під час руху маршрутом. Вимкнено: показується лише наступна зупинка."

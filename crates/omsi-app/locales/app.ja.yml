@@ -3560,3 +3560,5 @@
 "odometer": "走行距離計"
 "Sounds at once": "同時に鳴らす音の数"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "同時に鳴らす音の数です。最も近い車両やオブジェクトから外側へ数えます（OMSI 2 の音数）。残りは鳴りません。運転中の車両が必要とする数より少なくなることはありません"
+"Stop list under the map": "地図の下に停留所リスト"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "路線を運行中、ナビゲーターの地図の下に次の停留所とその時刻を一覧表示します。オフの場合は次の停留所のみ表示されます。"

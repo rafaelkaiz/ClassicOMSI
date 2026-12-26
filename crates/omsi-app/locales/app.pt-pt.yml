@@ -4642,3 +4642,5 @@
 "odometer": "conta-quilómetros"
 "Sounds at once": "Sons em simultâneo"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Quantos sons tocam em simultâneo, contados a partir dos veículos e objetos mais próximos para fora (o número de sons do OMSI 2). Os restantes ficam em silêncio. Nunca desce abaixo do que o veículo que conduz precisa"
+"Stop list under the map": "Lista de paragens sob o mapa"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Mostra as próximas paragens e os seus horários sob o mapa do navegador enquanto uma linha é conduzida. Desativado, só a próxima paragem é mostrada."

@@ -592,8 +592,7 @@ started from the command line.
 | AI vehicles on the map (`nav_ai`) | | on |
 | Cars on the map too (`nav_ai_cars`) | | on |
 | Map surface under the roads (`nav_surface`) | water, land, rail from a map package | on |
-| Classic 2D navigator (`nav_classic_2d`) | lighter top-down map | off |
-| 3D buildings on the map (`nav_3d`) | | on |
+| Stop list under the map (`nav_stop_list`) | the next stops and their times below the map while a line is driven | on |
 | Navigator as a widget (`nav_widget`) | drag it anywhere, size it at its corner | on |
 | Navigator size (`nav_size`) | 60–200 % | 100 % |
 | Corner (`navigator_corner`) | top left, top right, bottom left, bottom right | bottom left |

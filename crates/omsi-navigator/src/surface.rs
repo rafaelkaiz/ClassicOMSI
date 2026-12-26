@@ -90,7 +90,7 @@ impl Navigator {
 
     /// The data's attribution (the package's licence asks for it), bottom right of the city map.
     pub(super) fn draw_credit(&mut self, ui: &mut Painter, w: f32, h: f32, s: f32) {
-        let pal = super::style::palette(self.light);
+        let pal = super::style::paper(!self.light);
         if let (true, Some(sf)) = (
             self.show_surface,
             self.surface.as_ref().filter(|s| !s.credit.is_empty()),

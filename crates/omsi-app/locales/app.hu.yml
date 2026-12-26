@@ -3508,3 +3508,5 @@
 "odometer": "kilométeróra"
 "Sounds at once": "Egyidejű hangok"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Hány hang szól egyszerre, a legközelebbi járművektől és tárgyaktól kifelé számolva (az OMSI 2 hangszáma). A többi néma marad. Soha nem megy az alá, amennyire a vezetett járműnek szüksége van"
+"Stop list under the map": "Megállólista a térkép alatt"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Vonal vezetése közben a navigátor térképe alatt felsorolja a következő megállókat és azok idejét. Kikapcsolva csak a következő megálló látszik."

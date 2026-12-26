@@ -4640,3 +4640,5 @@
 "odometer": "ოდომეტრი"
 "Sounds at once": "ხმები ერთდროულად"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "რამდენი ხმა ჟღერს ერთდროულად, უახლოესი სატრანსპორტო საშუალებებიდან და ობიექტებიდან გარეთ დათვლით (OMSI 2-ის ხმების რაოდენობა). დანარჩენი დუმს. არასოდეს ჩამოდის იმაზე დაბლა, რაც თქვენ მიერ მართულ ტრანსპორტს სჭირდება"
+"Stop list under the map": "გაჩერებების სია რუკის ქვეშ"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "ხაზზე მოძრაობისას ნავიგატორის რუკის ქვეშ აჩვენებს მომდევნო გაჩერებებსა და მათ დროებს. გამორთვისას ჩანს მხოლოდ შემდეგი გაჩერება."

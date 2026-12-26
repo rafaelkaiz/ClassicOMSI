@@ -9343,3 +9343,7 @@ _version: 2
   en: "Sounds at once"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs":
   en: "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs"
+"Stop list under the map":
+  en: "Stop list under the map"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.":
+  en: "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown."

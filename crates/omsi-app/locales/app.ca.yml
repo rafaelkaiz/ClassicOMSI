@@ -4335,3 +4335,5 @@
 "odometer": "comptaquilòmetres"
 "Sounds at once": "Sons alhora"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Quants sons sonen alhora, comptats des dels vehicles i objectes més propers cap enfora (el nombre de sons d'OMSI 2). La resta queda en silenci. Mai baixa del que necessita el vehicle que condueixes"
+"Stop list under the map": "Llista de parades sota el mapa"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Mostra les properes parades i les seves hores sota el mapa del navegador mentre es condueix una línia. Desactivat, només es mostra la propera parada."

@@ -3505,3 +3505,5 @@
 "odometer": "одометр"
 "Sounds at once": "Бір мезгілдегі дыбыстар"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Бір мезгілде қанша дыбыс ойнайды: ең жақын көліктер мен нысандардан сыртқа қарай саналады (OMSI 2 дыбыс саны). Қалғандары үнсіз қалады. Өзіңіз жүргізетін көлікке қажет саннан ешқашан төмен түспейді"
+"Stop list under the map": "Карта астындағы аялдамалар тізімі"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Бағытпен жүргенде навигатор картасының астында келесі аялдамалар мен олардың уақытын көрсетеді. Өшірулі болса, тек келесі аялдама көрсетіледі."

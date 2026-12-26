@@ -4091,3 +4091,5 @@
 "odometer": "vägmätare"
 "Sounds at once": "Ljud samtidigt"
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Hur många ljud som spelas samtidigt, räknat från de närmaste fordonen och objekten och utåt (OMSI 2:s ljudantal). Resten är tysta. Går aldrig under vad fordonet du kör behöver"
+"Stop list under the map": "Hållplatslista under kartan"
+"Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Visar de kommande hållplatserna och deras tider under navigatorns karta när en linje körs. Av: bara nästa hållplats visas."

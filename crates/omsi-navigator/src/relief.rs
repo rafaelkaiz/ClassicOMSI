@@ -18,7 +18,7 @@ impl Navigator {
         if !self.show_surface || !self.surface.as_ref().is_some_and(|sf| sf.has_contours()) {
             return right;
         }
-        let pal = super::style::palette(self.light);
+        let pal = super::style::paper(!self.light);
         let label = omsi_ui::tr("Terrain");
         let bw = (self.fonts.width(&label, 13.5 * s, Weight::Bold) + 44.0 * s).max(96.0 * s);
         let r = Rect::new(right - bw, y, bw, bs);
@@ -127,7 +127,7 @@ impl Navigator {
             self.start_contour_marks(&sf);
             return;
         };
-        let pal = super::style::palette(self.light);
+        let pal = super::style::paper(!self.light);
         let (px, close) = (11.5 * s, self.city.mpp < 6.0);
         let col = pal.contour.alpha(0.9);
         let mut shown: Vec<Vec2> = Vec::new();
