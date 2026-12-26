@@ -75,7 +75,8 @@ impl omsi_launcher_api::Platform for Window {
         crate::service::ask(req, wait)
     }
     fn selftest(&self) -> Option<String> {
-        crate::selftest().then(|| std::env::var("CLASSICOMSI_LAUNCHER_SELFTEST").unwrap_or_default())
+        crate::selftest()
+            .then(|| std::env::var("CLASSICOMSI_LAUNCHER_SELFTEST").unwrap_or_default())
     }
     fn quit(&self) {
         self.0.exit(0);

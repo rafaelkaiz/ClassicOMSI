@@ -27,7 +27,9 @@ pub mod input;
 mod nav;
 pub use nav::{Docked, DockedMap};
 mod flat;
+mod glass;
 mod look;
+pub use glass::GlassBehind;
 #[cfg(test)]
 mod preview;
 pub use flat::FLAT_H;
@@ -843,7 +845,7 @@ pub fn draw_card(
     hot: Option<usize>,
     clear: bool,
     images: &mut widgets::Images,
-    behind: Option<(usize, [f32; 4], omsi_ui::theme::Glass)>,
+    behind: Option<glass::Behind>,
 ) {
     let mut p = Painter::with_scale(k);
     let (w, h) = (size.0 as f32 / k, size.1 as f32 / k);
@@ -1104,30 +1106,13 @@ pub struct PluginPanels {
     /// its release is the panel's too, not the cab's.
     pub grabbed: bool,
     /// The picture of the window, blurred, for cards of glass ([`Self::set_glass`]).
-    glass: Option<GlassBehind>,
-    /// That picture among the textures of the cards: its generation and its number.
-    glass_tex: Option<(u64, usize)>,
-    /// The picture the cards were last drawn over.
-    glass_drawn: Option<u64>,
-}
-
-/// The picture of the window behind the cards, blurred: the cards of a glass theme show it
-/// under their fill instead of the sharp picture.
-pub struct GlassBehind {
-    pub view: wgpu::TextureView,
-    /// The size of the picture and of the window (physical pixels).
-    pub size: (u32, u32),
-    pub window: (f32, f32),
-    /// Counts the textures made anew, and the pictures taken.
-    pub generation: u64,
-    pub serial: u64,
-    pub glass: omsi_ui::theme::Glass,
+    glass: glass::GlassState,
 }
 
 impl PluginPanels {
     /// The blurred picture the cards are drawn over from now on (None: plain cards).
     pub fn set_glass(&mut self, glass: Option<GlassBehind>) {
-        self.glass = glass;
+        self.glass.picture = glass;
     }
 
     /// Lay out, draw what changed and put every card on the screen (`scene.overlays`).
@@ -1185,24 +1170,9 @@ impl PluginPanels {
         atlas.begin_frame();
         let generation = atlas.generation;
         let focused = ui.focused();
-        let behind = self.glass.as_ref().map(|g| {
-            let id = match self.glass_tex {
-                Some((made, id)) if made == g.generation => id,
-                Some((_, id)) => {
-                    gpu.set_view(&r.device, id, &g.view, g.size);
-                    id
-                }
-                None => gpu.add_view(&r.device, &g.view, g.size),
-            };
-            self.glass_tex = Some((g.generation, id));
-            (id, g.window, g.glass)
-        });
-        let behind_serial = self.glass.as_ref().map(|g| g.serial);
-        if behind_serial != self.glass_drawn {
-            self.glass_drawn = behind_serial;
-            for c in self.cards.values_mut() {
-                c.drawn = None;
-            }
+        let (behind, anew) = self.glass.frame(gpu, &r.device);
+        for c in self.cards.values_mut().filter(|_| anew) {
+            c.drawn = None;
         }
         let cursor = Vec2::new(f.cursor.0, f.cursor.1);
         // (the caret goes into the field typed into, and out of the one left)
@@ -1465,11 +1435,7 @@ impl PluginPanels {
                         hot,
                         true,
                         &mut self.images,
-                        behind.map(|(id, (ww, wh), glass)| {
-                            let (x, y) = (card.origin.x / ww, card.origin.y / wh);
-                            let (w, h) = (card.laid.w * k / ww, card.laid.h * k / wh);
-                            (id, [x, y, x + w, y + h], glass)
-                        }),
+                        glass::under(behind, card.origin, card.laid.w * k, card.laid.h * k),
                     );
                     card.drawn = Some(hot);
                 }
