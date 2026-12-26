@@ -189,10 +189,15 @@ pub(crate) fn draw(sh: &mut Shell, v: &PauseView) {
         0.0
     };
     match (th().glass, sh.ui.backdrop) {
-        (Some(_), Some(tex)) if solid => {
+        (Some(_), Some(tex)) => {
             let all = Rect::new(0.0, 0.0, size.x, size.y);
             sh.ui.image(all, tex, 0.0);
-            sh.ui.p().rect(all, bg.alpha(GLASS_PAGE_VEIL + lift));
+            let veil = if solid {
+                GLASS_PAGE_VEIL
+            } else {
+                GLASS_HOME_VEIL
+            };
+            sh.ui.p().rect(all, bg.alpha(veil + lift));
         }
         // (the blurred picture not there yet: as good as solid)
         (Some(_), _) => sh.ui.p().rect(
