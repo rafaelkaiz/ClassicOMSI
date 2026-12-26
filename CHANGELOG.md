@@ -7,6 +7,23 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The launcher is a paper sheet too**: the launcher takes the navigator's look. Its light theme is bright paper with
+  an ink edge; the dark theme keeps its neutral greys, with the same edges. One colour stands out, ClassicOMSI's green:
+  the main button, the bar that marks the current choice and the switches. Line numbers are ink plates. The map on the
+  Drive page fills the page behind its cards: the navigator's paper plan in the light theme, the same plan in slate
+  greys in the dark one, with the route in red. Every icon is new, drawn in thin lines. The menu is a bar along the top
+  of the window instead of a column at its side, and in the big map layout the choice between driving alone and
+  inviting friends sits at the top of the duty card, so the map reaches the menu. The start bar has one button that
+  stands out.
+- **The launcher steps aside for the game**: the launcher's window minimises when a game starts from it and comes back
+  when the last game ends. *Settings → Interface → Minimise the launcher while a game runs* turns it off.
+- **The pause menu is glass**: in ClassicOMSI's own look the pause menu's rail, its panels, its action cards and the
+  settings windows are frosted glass over the game's picture instead of solid grey, with square corners as before. A
+  theme without `glass` keeps solid panels. The game's own windows (teleport, destination, radio, trip summary, quick
+  menu and the others) are glass too, over the picture as it was when they opened, and take the theme's colours and
+  its square corners, their buttons included.
+- **The game's icons are the launcher's**: the flat icons of the menus and panels in the game are the same thin-line
+  drawings as in the launcher.
 - **Three themes: dark, light and paper**: the interface theme has a third choice, "Paper", in the launcher and in
   the game's options. The light theme is white again in the launcher, with its map in white and light greys. The
   paper theme is the cream sheet with the paper plan for its map.
@@ -45,6 +62,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The launcher no longer offers two navigator switches that did nothing**: "Classic 2D navigator" and "3D
   buildings on the map" went with the old navigator and were still listed under Settings, General, Navigator. The
   switch for the stop list under the map is there in their place.
+- **The pause menu names the driver**: outside a network game the pause menu showed "Driver" instead of the name of
+  the driver profile the session is driven with.
+- **Open ground is lit as in OMSI 2**: on tiles without roads, the light on a slope was worked out by weighing each face of the ground by its size; OMSI 2 weighs it by its angle at the point. The difference is slight and shows only where the slope changes sharply.
+- **Objects tilted two ways stand as in OMSI 2**: a map object with both a pitch and a bank was pitched first and
+  banked after, where OMSI 2 banks it first. A building laid on its back in its file and stood up by the map (the
+  hotel at Pferdemarkt on Liestal) leant over the square with its roof gone.
 
 ## 1.0.5 (1.0 beta 6)
 
@@ -86,43 +109,20 @@ report what you find with them.
 - **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
 - **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
 
-- **The launcher is a paper sheet too**: the launcher takes the navigator's look. Its light theme is bright paper with
-  an ink edge; the dark theme keeps its neutral greys, with the same edges. One colour stands out, ClassicOMSI's green:
-  the main button, the bar that marks the current choice and the switches. Line numbers are ink plates. The map on the
-  Drive page fills the page behind its cards: the navigator's paper plan in the light theme, the same plan in slate
-  greys in the dark one, with the route in red. Every icon is new, drawn in thin lines. The menu is a bar along the top
-  of the window instead of a column at its side, and in the big map layout the choice between driving alone and
-  inviting friends sits at the top of the duty card, so the map reaches the menu. The start bar has one button that
-  stands out.
-- **The launcher steps aside for the game**: the launcher's window minimises when a game starts from it and comes back
-  when the last game ends. *Settings → Interface → Minimise the launcher while a game runs* turns it off.
-- **The pause menu is glass**: in ClassicOMSI's own look the pause menu's rail, its panels, its action cards and the
-  settings windows are frosted glass over the game's picture instead of solid grey, with square corners as before. A
-  theme without `glass` keeps solid panels. The game's own windows (teleport, destination, radio, trip summary, quick
-  menu and the others) are glass too, over the picture as it was when they opened, and take the theme's colours and
-  its square corners, their buttons included.
-- **The game's icons are the launcher's**: the flat icons of the menus and panels in the game are the same thin-line
-  drawings as in the launcher.
 
 ### Fixes
 
-- **The pause menu names the driver**: outside a network game the pause menu showed "Driver" instead of the name of
-  the driver profile the session is driven with.
 - **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls
   missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
   mirrored ones. They are drawn as OMSI 2 draws them now.
 
-- **Open ground is lit as in OMSI 2**: on tiles without roads, the light on a slope was worked out by weighing each face of the ground by its size; OMSI 2 weighs it by its angle at the point. The difference is slight and shows only where the slope changes sharply.
 
 - **Puddles stay when the wiper sweeps, on zooming in and seen from above**: a puddle lost its reflection while the
   wiper passed in front of what it mirrored, and when zooming in or looking down moved that out of the picture; it
   now keeps the reflection it had. Seen from above a puddle was no different from the wet asphalt round it: the
   asphalt under the water is now darker, so a puddle shows from any angle.
 
-- **Objects tilted two ways stand as in OMSI 2**: a map object with both a pitch and a bank was pitched first and
-  banked after, where OMSI 2 banks it first. A building laid on its back in its file and stood up by the map (the
-  hotel at Pferdemarkt on Liestal) leant over the square with its roof gone.
 
 ### Performance
 
