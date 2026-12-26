@@ -755,12 +755,7 @@ impl App {
             match opened.unwrap_or_else(|| open_world(&self.args)) {
                 Ok((w, cam, _)) => {
                     let w = Arc::new(w);
-                    let distance = self
-                        .args
-                        .view_distance
-                        .or_else(settings::view_distance)
-                        .unwrap_or(1200.0)
-                        .max(omsi_map::tile_size());
+                    let distance = 1200.0f64.max(omsi_map::tile_size());
                     w.set_fast_texture_loads(true);
                     let video = video_memory_limit(&self.settings);
                     let textures = texture_budget(video);

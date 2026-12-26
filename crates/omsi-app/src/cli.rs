@@ -43,10 +43,6 @@ pub(crate) struct Args {
     /// (default: 2 for offscreen renders; the window streams the tiles around the camera).
     #[arg(long)]
     pub(crate) radius: Option<i32>,
-    /// How far around the camera the window keeps tiles loaded (m); `view_distance` in the
-    /// settings file, 1200 m by default.
-    #[arg(long = "view-distance")]
-    pub(crate) view_distance: Option<f64>,
     /// Load every tile of the map.
     #[arg(long)]
     pub(crate) all: bool,

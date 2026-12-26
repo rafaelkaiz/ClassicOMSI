@@ -71,12 +71,7 @@ impl App {
             );
             let world = Arc::new(world);
             if streaming {
-                let distance = self
-                    .args
-                    .view_distance
-                    .or_else(settings::view_distance)
-                    .unwrap_or(1200.0)
-                    .max(omsi_map::tile_size());
+                let distance = 1200.0f64.max(omsi_map::tile_size());
                 let video = video_memory_limit(&self.settings);
                 world.set_fast_texture_loads(true);
                 world.set_texture_budget(texture_budget(video));

@@ -285,7 +285,7 @@ pub struct Settings {
     /// not drawn (its presets say 0.013; 0.020 for slow machines, smaller keeps more).
     pub min_obj_size: f32,
     /// The original's `performance_maxObjDist` (m): objects farther away are not drawn
-    /// (0 = no limit). `auto` (-1) takes `view_distance` when the file sets one, else 900 m
+    /// (0 = no limit). `auto` (-1) is 900 m
     /// (the original's high presets).
     pub max_obj_dist: f32,
     /// OMSI 2's neighbour tiles (`performance_tileDistMax`).
@@ -1240,12 +1240,12 @@ impl Settings {
     }
 
     /// How far objects are drawn (m, 0 = no limit): `max_obj_dist`, or when that is `auto`
-    /// the visible distance the launcher sets, else the original's 900 m.
+    /// the original's 900 m.
     pub fn object_distance(&self) -> f32 {
         if self.max_obj_dist >= 0.0 {
             self.max_obj_dist
         } else {
-            view_distance().map(|v| v as f32).unwrap_or(900.0)
+            900.0
         }
     }
 
@@ -1370,14 +1370,6 @@ pub fn rain_quality(v: &str) -> &'static str {
         "low" => "low",
         _ => "high",
     }
-}
-
-/// `view_distance=<metres>` of the settings file: how far around the camera the map's tiles
-/// are kept loaded (OMSI's "visible distance"). None when the file does not say.
-#[rustfmt::skip]
-pub fn view_distance() -> Option<f64> {
-    let text = std::fs::read_to_string(Settings::path()?).ok()?;
-    text.lines().filter_map(|l| l.trim().split_once('=')).find(|(k, _)| k.trim().eq_ignore_ascii_case("view_distance")).and_then(|(_, v)| v.trim().parse::<f64>().ok()).filter(|v| *v > 0.0)
 }
 
 /// `neighbour_tiles=<count>` of the settings file: OMSI 2's neighbour tiles, 2 when the

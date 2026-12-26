@@ -116,7 +116,7 @@ fn low_then_back_to_classic_plus_sets_then_restores_the_shadows() {
     assert_eq!(effective_mode(&v), "classic");
     let saved = settings_from_text(Some(&settings_to_text(&v, None)));
     assert_eq!(saved["shadow_size"], 512);
-    assert_eq!(saved["view_distance"], "300");
+    assert_eq!(saved["neighbour_tiles"], "1");
     assert_eq!(saved["max_obj_dist"], "300");
     assert_eq!(
         (
