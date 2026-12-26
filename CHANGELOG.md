@@ -29,6 +29,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **OMSI 2's keys are the driving keys from the start**: the choice "Custom controls" is now called "OMSI 2's keys" and
   is the default instead of "W A S D + arrows". Settings already saved keep their choice.
 - **A first start offers Berlin-Spandau and the MAN NL202**, OMSI 2's own map and bus, where they are installed.
+- **Discord shows "ClassicOMSI"**: with "Discord Rich Presence" switched on, Discord shows you playing ClassicOMSI, with
+  your map, bus and line. ClassicOMSI has its own Discord application now, so the switch is always offered in the
+  launcher's settings; it stays off until you switch it on.
+
 - **Neighbour tiles, as in OMSI 2**: the map is now loaded as OMSI 2 loads it, by tiles around the one you are on (1 is the 3 × 3 around you, up to 20) instead of by the view distance; a new setting says how many, 2 unless you choose otherwise. Objects are then drawn as far as the object distance allows and the loaded tiles reach. The quality presets set it with the values of OMSI 2's own presets (Low 1, Medium 2, High and above 3), and an OMSI 2 option preset brings its own. The "View distance" setting is gone, with its `--view-distance` option; an object distance left on automatic is OMSI 2's 900 m.
 
 - **Saved profiles carry the traffic**: a saved or exported profile now holds the amounts of AI traffic too (maximum

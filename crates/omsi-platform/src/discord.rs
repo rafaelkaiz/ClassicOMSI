@@ -8,8 +8,8 @@ use std::sync::{
 };
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-/// ClassicOMSI has no Discord application of its own: the setting `discord_app_id` names one.
-pub const DEFAULT_APP_ID: &str = "";
+/// ClassicOMSI's Discord application; the setting `discord_app_id` names another.
+pub const DEFAULT_APP_ID: &str = "1586511285414264844";
 const WEBSITE: &str = crate::updater::REPO_URL;
 const MAX_FRAME: usize = 64 * 1024;
 #[cfg(not(test))]
@@ -1325,7 +1325,7 @@ mod tests {
     }
 
     #[test]
-    fn no_application_id_starts_nothing() {
-        assert!(Discord::start("").is_none());
+    fn a_malformed_application_id_starts_nothing() {
+        assert!(Discord::start("classicomsi").is_none());
     }
 }
