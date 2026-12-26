@@ -3281,3 +3281,7 @@
 "Minimise the launcher while a game runs": "게임 실행 중 런처 최소화"
 "The window comes back when the game ends.": "게임이 끝나면 창이 다시 나타납니다."
 "Paper": "종이"
+"Traffic of this session": "이 세션의 교통량"
+"As my settings": "내 설정대로"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "이 세션에서 내 게임이 모두를 위해 유지하는 AI 차량의 최대 수입니다. 낮은 단계일수록 부드럽게 유지됩니다. 내 교통 설정은 그대로 유지됩니다."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "게임이 느리게 실행되어 모든 플레이어에게 교통이 끊겨 보입니다. 옵션에서 교통량을 낮추세요."

@@ -3526,3 +3526,7 @@
 "Minimise the launcher while a game runs": "Oyun çalışırken başlatıcıyı simge durumuna küçült"
 "The window comes back when the game ends.": "Oyun bittiğinde pencere geri gelir."
 "Paper": "Kâğıt"
+"Traffic of this session": "Bu oturumun trafiği"
+"As my settings": "Ayarlarımdaki gibi"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Oyununuzun bu oturumda herkes için tuttuğu en fazla YZ araba sayısı. Daha düşük bir seviye oturumu akıcı tutar. Kendi trafik ayarlarınız olduğu gibi kalır."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Oyununuz yavaş çalışıyor, bu yüzden tüm oyuncular trafiğin takıldığını görüyor. Seçeneklerden trafiği azaltın."

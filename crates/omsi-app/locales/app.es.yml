@@ -4645,3 +4645,7 @@
 "Minimise the launcher while a game runs": "Minimizar el lanzador mientras hay una partida en marcha"
 "The window comes back when the game ends.": "La ventana vuelve cuando termina la partida."
 "Paper": "Papel"
+"Traffic of this session": "Tráfico de esta sesión"
+"As my settings": "Como mis ajustes"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "El máximo de coches de IA que tu juego mantiene para todos en esta sesión. Un nivel más bajo la mantiene fluida. Tus ajustes de tráfico se quedan como están."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Tu juego va lento y todos los jugadores ven el tráfico a saltos. Baja el tráfico en Opciones."

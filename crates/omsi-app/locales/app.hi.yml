@@ -3513,3 +3513,7 @@
 "Minimise the launcher while a game runs": "गेम चलने के दौरान लॉन्चर को मिनिमाइज़ करें"
 "The window comes back when the game ends.": "गेम समाप्त होने पर विंडो वापस आ जाती है।"
 "Paper": "काग़ज़"
+"Traffic of this session": "इस सत्र का ट्रैफ़िक"
+"As my settings": "मेरी सेटिंग्स के अनुसार"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "इस सत्र में आपका गेम सबके लिए अधिकतम जितनी AI कारें रखता है। निचला स्तर इसे सुचारु रखता है। आपकी अपनी ट्रैफ़िक सेटिंग्स वैसी ही रहती हैं।"
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "आपका गेम धीमा चल रहा है, इसलिए सभी खिलाड़ियों को ट्रैफ़िक अटकता दिखता है। विकल्पों में ट्रैफ़िक कम करें।"

@@ -51,6 +51,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Saved profiles carry the traffic**: a saved or exported profile now holds the amounts of AI traffic too (maximum
   cars, timetable vehicles, schedule priority, reduced AI list, parked cars, people at once and the amount of
   traffic), as the quality presets do. A profile saved before leaves the traffic as it is.
+- **A hosted session has its own traffic, shared out by players**: on hosting, "Traffic of this session" sets how many AI
+  cars and people your game keeps for everybody: Low (40 cars), Medium (75, the default), High (150) or your own settings.
+  It holds for that session only. The cars are shared out by players, so each has their part round their bus and
+  players driving together have theirs together, instead of one player taking the whole traffic. The Multiplayer panel
+  tells the host when their game runs too slowly for the session. From the command line: `--session-traffic 75,200`.
 
 ### Fixes
 

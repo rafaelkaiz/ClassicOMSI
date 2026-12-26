@@ -43,6 +43,14 @@ Once the tunnel is up it says *Friends can join from anywhere*.
 
 Empty means every bus. A player who drives a bus that is not on the list is sent away and told which buses the session has. They can join again with one of them.
 
+### Traffic of the session
+
+Your game simulates the traffic and the people for everybody, so a session has its own amounts. Under **Play mode**, **Traffic of this session** sets them: **Low** (40 cars, 100 people), **Medium** (75 and 200, the default), **High** (150 and 250), or **As my settings**. They hold for this session only; your own traffic settings stay as they are.
+
+The cars are shared out by players: with three players apart, each has a third of them round their bus, and players driving together have their parts together. Nobody takes the whole traffic of the session.
+
+When your game has run below 25 frames a second for a while with players in it, `Esc` → **Multiplayer** says so: everybody then sees the traffic stutter, and a lower level helps.
+
 ### Running the session
 
 Open `Esc` → **Player list...** to see who is there. As the host you can act on every player: see [Player list and moderation](#player-list-and-moderation).
@@ -268,6 +276,7 @@ The host's firewall must let the game receive UDP on its port. On Windows, allow
 | `--lan-join <where>` | Join a session. `<where>` is a session code, `ip`, `ip:port`, a host name, a bare port (a host on this machine), a web address (`https://…`, WebSocket), `openomsi` (the openOMSI official server) or `auto` (search the local network). |
 | `--lan-name <name>` | Your name as the others see it. The launcher passes your profile name. |
 | `--session-buses "<bus>;<bus>"` | The buses a session you host allows ([as above](#limit-the-buses)). |
+| `--session-traffic <cars>,<people>` | The most random cars and people at once of a session you host ([as above](#traffic-of-the-session)). |
 
 The full list of flags is in [Command line](COMMAND_LINE.md).
 

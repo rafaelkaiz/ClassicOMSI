@@ -39,3 +39,12 @@ test('duty omits session_buses when lan_mode is off or join or empty', async () 
   };
   assert.equal((await duty()).session_buses, null);
 });
+
+test('duty carries the traffic level of a hosted session, medium unless chosen', async () => {
+  S.choice = { ...CHOICE_DEFAULTS, lan_mode: 'host' };
+  assert.equal((await duty()).session_traffic, 'medium');
+  S.choice = { ...CHOICE_DEFAULTS, lan_mode: 'host', session_traffic: 'own' };
+  assert.equal((await duty()).session_traffic, 'own');
+  S.choice = { ...CHOICE_DEFAULTS, lan_mode: 'off', session_traffic: 'low' };
+  assert.equal((await duty()).session_traffic, null);
+});

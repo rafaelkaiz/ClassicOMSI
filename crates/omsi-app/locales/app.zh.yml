@@ -3898,3 +3898,7 @@
 "Minimise the launcher while a game runs": "游戏运行时最小化启动器"
 "The window comes back when the game ends.": "游戏结束后窗口会恢复。"
 "Paper": "纸张"
+"Traffic of this session": "本次会话的交通量"
+"As my settings": "按我的设置"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "在本次会话中，你的游戏为所有人保留的 AI 车辆上限。较低的等级可保持流畅。你自己的交通设置保持不变。"
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "你的游戏运行缓慢，所有玩家都会看到交通卡顿。请在选项中降低交通量。"

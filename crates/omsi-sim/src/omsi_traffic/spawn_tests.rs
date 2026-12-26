@@ -1179,3 +1179,32 @@ fn a_near_tile_that_is_unloaded_and_comes_back_is_new_again() {
     near.update(&net, &t.dens, (0, 0), 11);
     assert!(near.is_near(1) && near.is_new(1));
 }
+
+#[test]
+fn two_players_far_apart_have_half_the_cap_each() {
+    let (net, ids) = strip(8, &[(0.0, 0)], &[]);
+    let mut t = traffic(&net, 6);
+    let mut rng = DelphiRandom::new(2);
+    t.near.set_others(vec![(0, 6)]);
+    t.near.update(&net, &t.dens, (0, 0), 11);
+    let on = |t: &Traffic, tile: u32| {
+        t.vehicles
+            .iter()
+            .filter(|v| v.info.path.tile.abs_diff(tile) <= 1)
+            .count()
+    };
+    for _ in 0..40 {
+        t.place(&net, &mut rng, &[], ids[0][0], 0, true);
+    }
+    assert_eq!(on(&t, 0), 3);
+    for _ in 0..40 {
+        t.place(&net, &mut rng, &[], ids[6][0], 0, true);
+    }
+    assert_eq!((on(&t, 0), on(&t, 6)), (3, 3));
+    t.near.set_others(Vec::new());
+    t.near.update(&net, &t.dens, (0, 0), 11);
+    for _ in 0..40 {
+        t.place(&net, &mut rng, &[], ids[0][0], 0, true);
+    }
+    assert_eq!(on(&t, 0), 40 + 3);
+}

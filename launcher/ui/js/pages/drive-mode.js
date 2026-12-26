@@ -52,6 +52,12 @@ export function DriveMode() {
       <input id="drive-session-buses" type="text" class="input" value=${s.choice.session_buses || ''}
         placeholder=${t('every bus')} title=${t('The buses your players may drive, separated by ; : their folders such as MAN_SD200, or a bus file such as Vehicles/MAN_SD200/MAN_SD77.bus. A player who drives another bus is sent away and told the list. Empty: every bus.')}
         onInput=${(e) => choose({ session_buses: e.currentTarget.value })} />
+      <label class="small muted" for="drive-session-traffic">${t('Traffic of this session')}</label>
+      <select id="drive-session-traffic" class="input" value=${s.choice.session_traffic || 'medium'}
+        title=${t('The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.')}
+        onChange=${(e) => choose({ session_traffic: e.currentTarget.value })}>
+        ${[['low', 'Low', ' (40)'], ['medium', 'Medium', ' (75)'], ['high', 'High', ' (150)'], ['own', 'As my settings', '']].map(([v, l, n]) => html`<option value=${v} selected=${(s.choice.session_traffic || 'medium') === v}>${t(l) + n}</option>`)}
+      </select>
     </div>`}
     ${(mode === 'host' || session) && html`<${Notice} icon="users">${t("As the host, your game receives your players' driver names, network addresses, chat and voice. You are responsible for what you keep of it, such as logs and bans.")}</${Notice}>`}
     ${mode !== 'join' && session?.code && html`<div class="drive-session">

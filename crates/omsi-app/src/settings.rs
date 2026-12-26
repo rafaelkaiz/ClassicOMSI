@@ -625,7 +625,7 @@ impl Default for Settings {
     }
 }
 
-/// A dedicated server's AI limits (`server.cfg`'s `ai_unsched_factor`, `ai_max_random`, `ai_max_scheduled`,
+/// A hosted session's caps (`--session-traffic`), or a dedicated server's AI limits (`server.cfg`'s `ai_unsched_factor`, `ai_max_random`, `ai_max_scheduled`,
 /// `ai_priority_scheduled`, `ai_parked_percent`, `ai_max_humans`), as `settings.cfg` lines read after the machine's own.
 #[rustfmt::skip]
 pub(crate) static SERVER_AI_LIMITS: std::sync::OnceLock<String> = std::sync::OnceLock::new();

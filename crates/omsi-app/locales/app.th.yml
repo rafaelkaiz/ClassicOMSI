@@ -3230,3 +3230,7 @@
 "Minimise the launcher while a game runs": "ย่อตัวเปิดเกมขณะเกมกำลังทำงาน"
 "The window comes back when the game ends.": "หน้าต่างจะกลับมาเมื่อเกมจบ"
 "Paper": "กระดาษ"
+"Traffic of this session": "การจราจรของเซสชันนี้"
+"As my settings": "ตามการตั้งค่าของฉัน"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "จำนวนรถ AI สูงสุดที่เกมของคุณดูแลให้ทุกคนในเซสชันนี้ ระดับที่ต่ำกว่าช่วยให้ลื่นไหล การตั้งค่าการจราจรของคุณเองยังคงเหมือนเดิม"
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "เกมของคุณทำงานช้า ผู้เล่นทุกคนจึงเห็นการจราจรกระตุก ลดการจราจรในตัวเลือก"

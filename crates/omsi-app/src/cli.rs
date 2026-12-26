@@ -96,6 +96,10 @@ pub(crate) struct Args {
     /// takes its list from server.cfg's `vehicles` instead.
     #[arg(long)]
     pub(crate) session_buses: Option<String>,
+    /// When you host a session: the most random cars and the most people at once it keeps, as
+    /// `<cars>,<people>` (75,200), for this session only. Your own settings stay as they are.
+    #[arg(long)]
+    pub(crate) session_traffic: Option<String>,
     /// Dedicated server: host a session from this server.cfg (written with the defaults when
     /// missing), with no window, no sound and no graphics card.
     #[arg(long)]
@@ -371,6 +375,15 @@ impl Args {
         omsi_lan::server_cfg::parse_vehicles(self.session_buses.as_deref().unwrap_or_default())
     }
 
+    /// `--session-traffic` of a session we host, as the `settings.cfg` lines it stands for.
+    pub(crate) fn session_traffic_lines(&self) -> Option<String> {
+        self.lan_host?;
+        let (cars, people) = self.session_traffic.as_deref()?.split_once(',')?;
+        let cars = cars.trim().parse::<u32>().ok()?.clamp(1, 1000);
+        let people = people.trim().parse::<u32>().ok()?.clamp(1, 1000);
+        Some(format!("ai_max_random={cars}\nai_max_humans={people}\n"))
+    }
+
     /// Connections are local until passenger ownership handback is synchronized.
     pub(crate) fn passenger_connections_allowed(&self, connected: bool) -> bool {
         !connected && self.server.is_none() && self.lan_host.is_none() && self.lan_join.is_none()
@@ -421,5 +434,37 @@ mod passenger_connection_authority_tests {
             assert!(!args.passenger_connections_allowed(false));
             assert!(!args.passenger_connections_allowed(true));
         }
+    }
+}
+
+#[cfg(test)]
+mod session_traffic_tests {
+    use super::*;
+
+    fn lines(flags: &[&str]) -> Option<String> {
+        Args::parse_from(std::iter::once("classicomsi").chain(flags.iter().copied()))
+            .session_traffic_lines()
+    }
+
+    #[test]
+    fn a_hosted_session_takes_its_own_caps_and_nobody_else_does() {
+        assert_eq!(
+            lines(&["--lan-host", "0", "--session-traffic", "75, 200"]).as_deref(),
+            Some("ai_max_random=75\nai_max_humans=200\n")
+        );
+        assert_eq!(
+            lines(&["--lan-host", "0", "--session-traffic", "0,5000"]).as_deref(),
+            Some("ai_max_random=1\nai_max_humans=1000\n")
+        );
+        assert_eq!(lines(&["--lan-host", "0"]), None);
+        assert_eq!(lines(&["--session-traffic", "75,200"]), None);
+        assert_eq!(
+            lines(&["--lan-join", "auto", "--session-traffic", "75,200"]),
+            None
+        );
+        assert_eq!(
+            lines(&["--lan-host", "0", "--session-traffic", "many"]),
+            None
+        );
     }
 }

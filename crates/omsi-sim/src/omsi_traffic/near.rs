@@ -15,6 +15,8 @@ pub struct NearTiles {
     /// The tiles the other players of a network session are on: the tiles round each are
     /// near as well.
     others: Vec<(i32, i32)>,
+    /// The same with a tile for every player on it.
+    heads: Vec<(i32, i32)>,
     near: Vec<bool>,
     prev: Vec<bool>,
     new: Vec<bool>,
@@ -83,11 +85,20 @@ impl NearTiles {
     /// The tiles of the other players; the path starts are listed again when they change.
     pub fn set_others(&mut self, mut others: Vec<(i32, i32)>) {
         others.sort_unstable();
+        self.heads = others.clone();
         others.dedup();
         if others != self.others {
             self.others = others;
             self.centre = None;
         }
+    }
+
+    /// The tile of every player of the session, this game's first.
+    pub fn players(&self) -> Vec<(i32, i32)> {
+        self.centre
+            .into_iter()
+            .chain(self.heads.iter().copied())
+            .collect()
     }
 
     fn mark_near(&mut self, net: &Network, centre: (i32, i32)) {

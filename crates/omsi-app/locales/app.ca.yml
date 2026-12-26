@@ -4340,3 +4340,7 @@
 "Minimise the launcher while a game runs": "Minimitza el llançador mentre hi ha una partida en marxa"
 "The window comes back when the game ends.": "La finestra torna quan acaba la partida."
 "Paper": "Paper"
+"Traffic of this session": "Trànsit d'aquesta sessió"
+"As my settings": "Com els meus ajustos"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "El màxim de cotxes d'IA que el teu joc manté per a tothom en aquesta sessió. Un nivell més baix la manté fluida. Els teus ajustos de trànsit es queden com estan."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "El teu joc va lent i tots els jugadors veuen el trànsit a salts. Baixa el trànsit a Opcions."

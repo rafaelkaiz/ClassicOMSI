@@ -20,6 +20,7 @@ mod passengers;
 mod path;
 mod people;
 mod place;
+mod quota;
 mod rail;
 mod rules;
 mod schedule;

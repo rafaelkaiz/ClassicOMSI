@@ -4096,3 +4096,7 @@
 "Minimise the launcher while a game runs": "Minimera startprogrammet medan ett spel körs"
 "The window comes back when the game ends.": "Fönstret kommer tillbaka när spelet avslutas."
 "Paper": "Papper"
+"Traffic of this session": "Trafik för denna session"
+"As my settings": "Som mina inställningar"
+"The most AI cars your game keeps for everybody in this session. A lower level keeps it smooth. Your own traffic settings stay as they are.": "Det högsta antalet AI-bilar som ditt spel håller för alla i den här sessionen. En lägre nivå håller den mjuk. Dina egna trafikinställningar förblir som de är."
+"Your game runs slowly, so every player sees the traffic stutter. Lower the traffic in Options.": "Ditt spel går långsamt, så alla spelare ser trafiken hacka. Minska trafiken i Alternativ."
