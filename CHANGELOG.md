@@ -55,7 +55,7 @@ report what you find with them.
   when the last game ends. *Settings → Interface → Minimise the launcher while a game runs* turns it off.
 - **The pause menu is glass**: in ClassicOMSI's own look the pause menu's rail, its panels, its action cards and the
   settings windows are frosted glass over the game's picture instead of solid grey, with square corners as before. A
-  theme without `glass` keeps solid panels.
+  theme without `glass` keeps solid panels. The teleport window is see-through like them.
 - **The game's icons are the launcher's**: the flat icons of the menus and panels in the game are the same thin-line
   drawings as in the launcher.
 

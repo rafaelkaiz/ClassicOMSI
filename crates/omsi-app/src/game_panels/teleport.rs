@@ -119,7 +119,10 @@ pub(crate) fn panel(t: &Spots, pal: Palette) -> Panel {
         padding: 24.0,
         gap: GAP,
         radius: 0.0,
-        background: Some(theme_color(pal.bg)),
+        background: Some(Rgba({
+            let [r, g, b, _] = theme_color(pal.bg).0;
+            [r, g, b, 219]
+        })),
         ..card(Anchor::Center, 0.0, 0.0, WIDTH, 255, pal, children)
     }
 }
