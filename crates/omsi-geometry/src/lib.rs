@@ -1072,6 +1072,29 @@ pub fn compute_normals_d3d(mesh: &mut MeshData) {
     }
 }
 
+/// Smooth normals with each face counted by its angle at the vertex, as D3DXComputeNormals
+/// weights them; the faces as wound for [`compute_normals`].
+pub fn compute_normals_by_angle(mesh: &mut MeshData) {
+    let mut acc = vec![Vec3::ZERO; mesh.positions.len()];
+    for tri in mesh.indices.chunks_exact(3) {
+        let i = [tri[0] as usize, tri[1] as usize, tri[2] as usize];
+        let p = i.map(|k| mesh.positions[k]);
+        let n = (p[1] - p[0]).cross(p[2] - p[0]).normalize_or_zero();
+        for k in 0..3 {
+            let e1 = (p[(k + 1) % 3] - p[k]).normalize_or_zero();
+            let e2 = (p[(k + 2) % 3] - p[k]).normalize_or_zero();
+            acc[i[k]] += n * e1.dot(e2).clamp(-1.0, 1.0).acos();
+        }
+    }
+    for (n, a) in mesh.normals.iter_mut().zip(acc) {
+        *n = if a.length_squared() > 0.0 {
+            a.normalize()
+        } else {
+            Vec3::Z
+        };
+    }
+}
+
 /// Terrain mesh for one tile in tile-local coordinates (0..300). UVs are tile space (0..1);
 /// the material scales them for the ground texture.
 pub fn build_terrain_mesh(t: &Terrain) -> MeshData {
@@ -1105,7 +1128,7 @@ pub fn build_terrain_mesh(t: &Terrain) -> MeshData {
         }
     }
     mesh.ranges.push((0, mesh.indices.len() as u32, 0));
-    compute_normals(&mut mesh);
+    compute_normals_by_angle(&mut mesh);
     mesh
 }
 
