@@ -389,9 +389,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         if (classic) {
             // Classic blends encoded weather colours, but asphalt darkening
             // must stay in linear light to avoid turning the road black.
-            lit = srgb_decode(mix(srgb_encode(lit * mix(1.0, 0.75, wet)), sheen, weight));
+            lit = srgb_decode(mix(srgb_encode(lit * mix(1.0, 0.75, wet) * mix(1.0, 0.55, puddle)), sheen, weight));
         } else {
-            lit = mix(lit * mix(1.0, 0.55, wet), sheen, weight);
+            lit = mix(lit * mix(1.0, 0.55, wet) * mix(1.0, 0.55, puddle), sheen, weight);
         }
         *puddle_weight = weight * puddle;
     }

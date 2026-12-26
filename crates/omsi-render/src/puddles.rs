@@ -684,7 +684,7 @@ impl Renderer {
                 let prev = last.view_proj * Mat4::from_translation((ro - last.origin).as_vec3());
                 u.prev_view_proj = prev.to_cols_array_2d();
                 u.prev_inv_view_proj = prev.inverse().to_cols_array_2d();
-                u.history = [1.0, HISTORY_KEEP, 0.0, 0.0];
+                u.history = [1.0, HISTORY_KEEP, 0.0, last.eye.distance(eye) as f32];
             }
             targets.last = Some(History {
                 view_proj: vp,

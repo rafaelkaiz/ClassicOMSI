@@ -77,6 +77,10 @@ fn scene_colour(c: vec3<f32>) -> vec3<f32> {
 fn trace_miss(depth: f32) -> vec4<f32> {
     return vec4<f32>(select(vec3<f32>(0.0), vec3<f32>(1.0, 0.0, 0.0), p.projection_trace.z == 2.0), depth);
 }
+fn trace_unseen(depth: f32, left: f32) -> vec4<f32> {
+    if (p.projection_trace.z >= 2.0) { return trace_miss(depth); }
+    return vec4<f32>(left, 0.0, 0.0, -depth);
+}
 fn player_surface(world: vec3<f32>) -> bool {
     for (var i = 0u; i < u32(p.vehicle_info.x); i++) {
         let box = p.vehicle_parts[i];
@@ -176,7 +180,7 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
     // A steep downward camera reflects towards the near plane. Clip before projecting;
     // projecting an endpoint behind the eye would turn the ray inside out.
     if (cd.w < 0.0) { ray_length = min(ray_length, max(0.0, (c0.w - 0.1) / -cd.w)); }
-    if (ray_length < 0.1 || c0.w <= 0.0) { return trace_miss(depth); }
+    if (ray_length < 0.1 || c0.w <= 0.0) { return trace_unseen(depth, 1.0); }
     let c1 = c0 + cd * ray_length;
     let uv0 = clip_uv(c0);
     let uv1 = clip_uv(c1);
@@ -190,12 +194,14 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
         }
     }
     let pixels = length(duv * end * vec2<f32>(size));
-    if (pixels < 2.0) { return trace_miss(depth); }
+    if (pixels < 2.0) { return trace_unseen(depth, 1.0); }
     let steps = i32(clamp(ceil(pixels / 8.0), 8.0, p.quality.y));
     let z0 = c0.z / c0.w;
     let z1 = c1.z / c1.w;
     var previous = 0.0;
     var previous_delta = -1.0;
+    var hidden = false;
+    var leaving = false;
     // The steps start at another point of the first one each frame (an interleaved gradient
     // moved on by the golden ratio). At the same places every frame, a thin pole, a branch or
     // a gap in the leaves was met or stepped over as the view moved, all at once, and the
@@ -209,6 +215,7 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
         let seen = textureLoad(t_hit_depth, scene_pixel(at), 0);
         let delta = linear_depth(mix(z0, z1, t)) - linear_depth(seen);
         if (seen > 0.0 && delta >= 0.0) {
+            if (linear_depth(seen) < 4.0 && delta > 1.0) { hidden = true; }
             var lo = previous;
             var hi = t;
             // Refine a crossing; checking thickness afterwards rejects silhouettes with
@@ -226,7 +233,10 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
             let hit_world = world_pos(hit_uv, hit_depth);
             // The player vehicle has one consistent planar projection. A screen-space
             // hit outside that silhouette would create a second, offset bumper/window.
-            if (player_surface(hit_world) && local_vehicle_plane(world)) { return trace_miss(depth); }
+            if (player_surface(hit_world) && local_vehicle_plane(world)) {
+                if (hidden) { return trace_unseen(depth, 0.0); }
+                return trace_miss(depth);
+            }
             if (hit_depth > 0.0 && gap >= 0.0 && gap < p.projection_trace.w + hit_linear * 0.015
                 && dot(hit_world - world, normal) > 0.05) {
                 let border = min(min(hit_uv.x, hit_uv.y), min(1.0 - hit_uv.x, 1.0 - hit_uv.y));
@@ -240,7 +250,10 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
         }
         previous = t;
         previous_delta = select(-1.0, delta, seen > 0.0);
+        leaving = seen > 0.0;
     }
+    if (hidden) { return trace_unseen(depth, 0.0); }
+    if (end < 1.0 && leaving) { return trace_unseen(depth, 1.0); }
     return trace_miss(depth);
 }
 
@@ -250,6 +263,7 @@ fn fs_trace(in: PuddleVertex) -> @location(0) vec4<f32> {
 fn filter_reflection(px: vec2<i32>, axis: vec2<i32>) -> vec4<f32> {
     let size = vec2<i32>(textureDimensions(t_trace));
     let centre = textureLoad(t_trace, px, 0);
+    if (centre.a < 0.0) { return centre; }
     if (centre.a <= 0.0) { return vec4<f32>(0.0); }
     let kernel = array<f32, 5>(1.0, 4.0, 6.0, 4.0, 1.0);
     var sum = vec3<f32>(0.0);
@@ -285,8 +299,12 @@ fn fs_blur_y(in: PuddleVertex) -> @location(0) vec4<f32> {
 fn fs_accumulate(in: PuddleVertex) -> @location(0) vec4<f32> {
     let size = vec2<i32>(textureDimensions(t_trace));
     let px = vec2<i32>(in.clip.xy);
-    let current = textureLoad(t_trace, px, 0);
-    if (current.a <= 0.0 || p.history.x < 0.5) { return current; }
+    let traced = textureLoad(t_trace, px, 0);
+    if (traced.a == 0.0) { return traced; }
+    let unseen = traced.a < 0.0;
+    let current = vec4<f32>(select(traced.rgb, vec3<f32>(0.0), unseen), abs(traced.a));
+    let held = select(1.0, exp(-p.history.w / 1.5), traced.r > 0.5);
+    if (p.history.x < 0.5) { return current; }
     let fsize = vec2<f32>(size);
     let world = world_pos((vec2<f32>(px) + vec2<f32>(0.5)) / fsize, current.a);
     let before = p.prev_view_proj * vec4<f32>(world, 1.0);
@@ -333,6 +351,7 @@ fn fs_accumulate(in: PuddleVertex) -> @location(0) vec4<f32> {
         }
     }
     if (total < 0.05) { return current; }
+    if (unseen) { return vec4<f32>(sum / total * min(total * 1.25, 1.0) * held, current.a); }
     // (a little beyond what the rays see round it: held to exactly that, the box moved with
     // every frame's own flicker, and the flicker came through)
     let grow = (hi - lo) * 0.5 + vec3<f32>(0.002);
