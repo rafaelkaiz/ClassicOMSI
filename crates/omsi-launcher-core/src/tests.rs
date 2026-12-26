@@ -769,10 +769,10 @@ fn the_wheels_tremble_settings_round_trip() {
 fn settings_keep_what_the_page_does_not_manage() {
     // the user's file: a key of a newer game, a hand-written one, and the game's other
     // spellings of keys the page writes
-    let old = "# mine\nversion=2\nmsaa=1\nview_distance=1500\nlang=de\ntexmemlimit=401.0\nfuture_switch=7\nOMSI_Thing = on\nfractal=0\n";
+    let old = "# mine\nversion=2\nmsaa=1\nneighbour_tiles=3\nlang=de\ntexmemlimit=401.0\nfuture_switch=7\nOMSI_Thing = on\nfractal=0\n";
     let v = settings_from_text(Some(old));
     assert_eq!(v["msaa"], 1);
-    assert_eq!(v["view_distance"], "1500");
+    assert_eq!(v["neighbour_tiles"], "3");
     assert_eq!(v["language"], "DEU");
     // (OMSI's texture budget is not the video memory: Automatic)
     assert_eq!(v["video_memory"], 0);
@@ -781,13 +781,13 @@ fn settings_keep_what_the_page_does_not_manage() {
     assert_eq!(v["detail_textures"], false);
     // the page changes a few things (its selects give strings) and saves
     let mut page = v.clone();
-    page["view_distance"] = json!("2000");
+    page["neighbour_tiles"] = json!("5");
     page["language"] = json!("FRA");
     page["video_memory"] = json!("3000");
     page["texture_compression"] = json!(false);
     let text = settings_to_text(&page, Some(old));
     for line in [
-        "view_distance=2000",
+        "neighbour_tiles=5",
         "language=FRA",
         "video_memory=3000",
         "texture_compression=0",
@@ -803,7 +803,7 @@ fn settings_keep_what_the_page_does_not_manage() {
         "texmemlimit=",
         "texture_memory=",
         "fractal=",
-        "view_distance=1500",
+        "neighbour_tiles=3",
     ] {
         assert!(!text.contains(gone), "{gone} kept in\n{text}");
     }
@@ -818,7 +818,7 @@ fn settings_keep_what_the_page_does_not_manage() {
     assert_eq!(keys.len(), unique.len(), "a key written twice:\n{text}");
     // and it reads back as saved
     let back = settings_from_text(Some(&text));
-    assert_eq!(back["view_distance"], "2000");
+    assert_eq!(back["neighbour_tiles"], "5");
     assert_eq!(back["language"], "FRA");
     assert_eq!(back["video_memory"], 3000);
     assert_eq!(back["texture_compression"], false);
@@ -859,12 +859,12 @@ fn lines_follow_the_chrono_date() {
 #[test]
 fn settings_defaults_and_automatic_values() {
     let v = settings_from_text(None);
-    assert_eq!(v["view_distance"], "auto");
+    assert_eq!(v["neighbour_tiles"], "2");
     assert_eq!(v["language"], "ENG");
     assert_eq!(v["video_memory"], 0);
     let text = settings_to_text(&v, None);
     for line in [
-        "view_distance=auto",
+        "neighbour_tiles=2",
         "language=ENG",
         "video_memory=0",
         "texture_compression=1",
@@ -874,23 +874,23 @@ fn settings_defaults_and_automatic_values() {
     }
     // nonsense from a hand-edited file falls back to the defaults
     let v = settings_from_text(Some(
-        "view_distance=far\nview_distance=-5\nlanguage=Klingon\nvideo_memory=lots\n",
+        "neighbour_tiles=far\nlanguage=Klingon\nvideo_memory=lots\n",
     ));
     assert_eq!(
         (
-            v["view_distance"].as_str(),
+            v["neighbour_tiles"].as_str(),
             v["language"].as_str(),
             v["video_memory"].as_i64()
         ),
-        (Some("auto"), Some("ENG"), Some(0))
+        (Some("2"), Some("ENG"), Some(0))
     );
     // a number from a script instead of the select's string
     let text = settings_to_text(
-        &json!({ "view_distance": 900, "video_memory": 1500.0 }),
+        &json!({ "neighbour_tiles": 9, "video_memory": 1500.0 }),
         None,
     );
     assert!(
-        text.contains("\nview_distance=900\n") && text.contains("\nvideo_memory=1500\n"),
+        text.contains("\nneighbour_tiles=9\n") && text.contains("\nvideo_memory=1500\n"),
         "{text}"
     );
 }

@@ -45,7 +45,7 @@ fn checked_graphics(value: &Value) -> Result<Value> {
                 let text = value
                     .as_str()
                     .is_some_and(|s| s.len() <= 128 && !s.chars().any(char::is_control));
-                let numeric_choice = ["render_scale", "view_distance", "max_obj_dist"]
+                let numeric_choice = ["render_scale", "max_obj_dist", "neighbour_tiles"]
                     .contains(&key)
                     && value.is_number();
                 (text || numeric_choice).then(|| value.clone())

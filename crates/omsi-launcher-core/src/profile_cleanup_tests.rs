@@ -57,8 +57,17 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
         assert!(TRAFFIC_PRESET_KEYS.contains(&k));
         assert_eq!((&low[k], &ultra[k]), (&a, &b), "{k}");
     }
+    assert_eq!(
+        (
+            &low["neighbour_tiles"],
+            &medium["neighbour_tiles"],
+            &ultra["neighbour_tiles"]
+        ),
+        (&json!("1"), &json!("2"), &json!("3"))
+    );
+    assert_eq!(defaults["neighbour_tiles"], "2");
     for (k, x) in medium.as_object().unwrap() {
-        if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) {
+        if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) || k == "neighbour_tiles" {
             continue;
         }
         assert_eq!(
@@ -107,7 +116,7 @@ fn low_then_back_to_classic_plus_sets_then_restores_the_shadows() {
     assert_eq!(effective_mode(&v), "classic");
     let saved = settings_from_text(Some(&settings_to_text(&v, None)));
     assert_eq!(saved["shadow_size"], 512);
-    assert_eq!(saved["view_distance"], "300");
+    assert_eq!(saved["neighbour_tiles"], "1");
     assert_eq!(saved["max_obj_dist"], "300");
     assert_eq!(
         (
@@ -409,4 +418,19 @@ fn an_old_count_of_parked_cars_does_not_undo_the_percentage() {
     assert_eq!(settings_from_text(Some(&text))["ai_parked_percent"], 40);
     let both = "ai_parked_percent=40\nai_max_parked=35\n";
     assert_eq!(settings_from_text(Some(both))["ai_parked_percent"], 40);
+}
+
+#[test]
+fn neighbour_tiles_are_saved_and_read_back() {
+    let text = settings_to_text(&json!({ "neighbour_tiles": "2" }), None);
+    assert!(text.lines().any(|l| l == "neighbour_tiles=2"), "{text}");
+    assert_eq!(settings_from_text(Some(&text))["neighbour_tiles"], "2");
+    let text = settings_to_text(&json!({ "neighbour_tiles": 2.0 }), None);
+    assert!(text.lines().any(|l| l == "neighbour_tiles=2"), "{text}");
+    let text = settings_to_text(&json!({ "neighbour_tiles": "0" }), None);
+    assert_eq!(settings_from_text(Some(&text))["neighbour_tiles"], "2");
+    assert_eq!(
+        settings_from_text(Some("neighbour_tiles=40\n"))["neighbour_tiles"],
+        "20"
+    );
 }
