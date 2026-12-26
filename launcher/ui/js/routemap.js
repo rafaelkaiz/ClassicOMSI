@@ -159,18 +159,18 @@ function* drawSurface(g, pkg, v, W, H, seen) {
 
 const LOOKS = {
   light: {
-    land: '#d8ecc8', grass: '#d8ecc8', forest: '#c3e0ae', field: '#eef0d8', paved: '#eceae4', sand: '#f3ead2', water: '#a6d3f5',
-    park: '#d3eac1', built: '#efebe3', sport: '#cfe9c8', river: '#a6d3f5', border: '#b9a9c9',
-    road: '#ffffff', roadEdge: '#dcd8cf', main: '#fbe08a', mainEdge: '#e5bd55', foot: '#f8f7f3', footEdge: '#e4e1d9', area: '#efedea', areaEdge: '#dedbd6',
-    roof: '#e9e6df', roofEdge: '#d6d1c7', shadow: 'rgba(60,64,52,0.10)', rail: '#b2afa8', railDash: '#ffffff', tram: '#a59fb2',
-    route: '#0a84ff', routeEdge: '#0060df', pin: '#ffffff', card: 'rgba(255,255,255,0.96)', cardShadow: 'rgba(0,0,0,0.16)', text: '#1c1c1e', dim: '#6e6e73', entry: '#ff9f0a', end: '#1c1c1e',
+    land: '#efe9d6', grass: '#efe9d6', forest: '#cfdcb4', field: '#ece5c8', paved: '#ece6d4', sand: '#f0e6c8', water: '#bfd6e6',
+    park: '#d3dcb8', built: '#ece6d4', sport: '#d3dcb8', river: '#bfd6e6', border: '#b8ae96',
+    road: '#ffffff', roadEdge: '#b8ae96', main: '#ffffff', mainEdge: '#8a8272', foot: '#e6dfca', footEdge: '#d8d0bb', area: '#e9e2cf', areaEdge: '#d8d0bb',
+    roof: '#d6cdb2', roofEdge: '#c4ba9c', shadow: 'rgba(0,0,0,0)', rail: '#c2bba6', railDash: '#efe9d6', tram: '#8a8272',
+    route: '#c0392b', routeEdge: '#8e2a20', pin: '#fbf8ef', card: '#fbf8ef', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#2c2c2c', text: '#2c2c2c', dim: '#5e5a4e', entry: '#f08a1c', end: '#2c2c2c', idle: '#8a8272',
   },
   dark: {
-    land: '#22322a', grass: '#22322a', forest: '#1f3527', field: '#2b2f29', paved: '#2e3033', sand: '#36332b', water: '#1d3550',
-    park: '#213628', built: '#2c2d31', sport: '#22362b', river: '#1d3550', border: '#6b5d7a',
-    road: '#4a4d53', roadEdge: '#323438', main: '#8a7a4e', mainEdge: '#5c5236', foot: '#34363a', footEdge: '#2c2e31', area: '#313337', areaEdge: '#2a2c2f',
-    roof: '#3a3c41', roofEdge: '#46494f', shadow: 'rgba(0,0,0,0.28)', rail: '#5d5f64', railDash: '#2f3134', tram: '#6a6478',
-    route: '#0a84ff', routeEdge: '#0a5bd1', pin: '#f2f2f7', card: 'rgba(44,44,46,0.96)', cardShadow: 'rgba(0,0,0,0.5)', text: '#f2f2f7', dim: '#98989d', entry: '#ff9f0a', end: '#1c1c1e',
+    land: '#6b6452', grass: '#6b6452', forest: '#5f6a4c', field: '#6f6853', paved: '#70695a', sand: '#756c55', water: '#55687a',
+    park: '#5f6a4c', built: '#70695a', sport: '#5f6a4c', river: '#55687a', border: '#514b3d',
+    road: '#8f8873', roadEdge: '#514b3d', main: '#8f8873', mainEdge: '#3f3a2f', foot: '#7a735f', footEdge: '#665f4d', area: '#746d59', areaEdge: '#665f4d',
+    roof: '#5a5343', roofEdge: '#4f4939', shadow: 'rgba(0,0,0,0)', rail: '#514b3d', railDash: '#6b6452', tram: '#3f3a2f',
+    route: '#a83225', routeEdge: '#6f2018', pin: '#ece6d4', card: '#7a735f', cardShadow: 'rgba(0,0,0,0)', cardEdge: '#16140f', text: '#16140f', dim: '#3a362b', entry: '#f08a1c', end: '#16140f', idle: '#3f3a2f',
   },
 };
 let LOOK = LOOKS.light;
@@ -552,12 +552,13 @@ function drawEditorStops(g, d, editor, hover, X, Y, W, H, v, taken, free, P) {
     if (lx === undefined) return;
     taken.push([lx, y - 10, w]);
     g.save();
-    g.shadowColor = LOOK.cardShadow;
-    g.shadowBlur = 6;
+        g.lineWidth = 1;
+    g.strokeStyle = LOOK.cardEdge;
     g.fillStyle = P?.card || LOOK.card;
     g.beginPath();
-    g.roundRect(lx, y - 10, w, 20, 7);
+    g.roundRect(lx, y - 10, w, 20, 2);
     g.fill();
+    g.stroke();
     g.restore();
     g.fillStyle = strong ? LOOK.route : P?.card_text || LOOK.text;
     g.fillText(text, lx + 7, y + 4);
@@ -886,12 +887,13 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
         if (lx === undefined) continue;
         taken.push([lx, y - 10, w]);
         g.save();
-        g.shadowColor = LOOK.cardShadow;
-        g.shadowBlur = 6;
+                g.lineWidth = 1;
+        g.strokeStyle = LOOK.cardEdge;
         g.fillStyle = P?.card || LOOK.card;
         g.beginPath();
-        g.roundRect(lx, y - 10, w, 20, 7);
+        g.roundRect(lx, y - 10, w, 20, 2);
         g.fill();
+        g.stroke();
         g.restore();
         g.fillStyle = routeColor;
         g.fillText(plain(st.time), lx + 7, y + 4);
@@ -914,7 +916,7 @@ export function RouteMap({ map, date, trip, stops = [], entry = -1, onEntry, hei
       g.arc(x, y, 3.8, 0, Math.PI * 2);
       g.fill();
       if (i === hover || e.index === entry) {
-        g.strokeStyle = e.index === entry ? routeColor : '#8e8e93';
+        g.strokeStyle = e.index === entry ? routeColor : LOOK.idle;
         g.lineWidth = 2;
         g.beginPath();
         g.arc(x, y, e.index === entry ? 10 : 7.5, 0, Math.PI * 2);

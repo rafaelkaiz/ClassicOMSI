@@ -338,7 +338,7 @@ fn map_ground(
     let (origin, ground) = read;
     let b = ground.build(origin + at, reach, mpp, light);
     let [ground_v, _, solid, flat] = b.vertices();
-    let pal = omsi_mapdraw::style::palette(light);
+    let pal = omsi_mapdraw::style::paper(!light);
     let css = |c: omsi_ui::Color| {
         let c = c.0;
         format!(
