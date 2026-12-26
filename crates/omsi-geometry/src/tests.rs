@@ -65,7 +65,7 @@ fn map_angles_compose_as_omsi_does() {
                 -v[0] * h.sin() + v[2] * h.cos(),
             ]
         };
-        let w = ry(rz(rx(v)));
+        let w = ry(rx(rz(v)));
         Vec3::new(w[0], w[2], w[1])
     };
     let (h, p, b) = (40.0, 35.0, -50.0);
@@ -1077,4 +1077,11 @@ fn d3d_normals_face_the_front() {
         "{:?}",
         m.normals
     );
+}
+
+#[test]
+fn an_object_laid_on_its_back_is_stood_up_and_turned_about_its_own_height() {
+    let r = object_rotation(map_rotation([0.0, -90.0, 60.0]));
+    let height = r.transform_vector3(Vec3::Y);
+    assert!((height - Vec3::Z).length() < 1e-4, "{height:?}");
 }

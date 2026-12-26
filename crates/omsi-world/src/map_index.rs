@@ -1029,9 +1029,9 @@ fn place_upto(
             // sideways railing across the road, and a reversed object downhill.
             // The half turn of a backwards chain belongs to that same local frame.
             // The row's own matrix uses bank, then pitch, then heading (Omsi.exe
-            // 0x79dd20..0x79de02), unlike a plain map object's pitch-first matrix.
+            // 0x79dd20..0x79de02), as a plain map object's.
             // Two quarter turns otherwise laid retaining blocks across the street.
-            let rot = omsi_geometry::object_rotation([curve.heading_at(u), pitch, bank])
+            let rot = omsi_geometry::spline_rotation([curve.heading_at(u), pitch, bank])
                 * omsi_geometry::object_rotation_ypr(own);
             out.push(RowObject {
                 index: j,
