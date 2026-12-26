@@ -21,6 +21,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   is the default instead of "W A S D + arrows". Settings already saved keep their choice.
 - **A first start offers Berlin-Spandau and the MAN NL202**, OMSI 2's own map and bus, where they are installed.
 
+### Fixes
+
+- **The launcher no longer offers two navigator switches that did nothing**: "Classic 2D navigator" and "3D
+  buildings on the map" went with the old navigator and were still listed under Settings, General, Navigator. The
+  switch for the stop list under the map is there in their place.
+
 ## 1.0.5 (1.0 beta 6)
 
 The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
