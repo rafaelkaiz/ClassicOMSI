@@ -20,7 +20,7 @@
 //!   rows 8, each:     id 20, delta 1, then
 //!       full row:  x 20, y 20 (cm from the anchor), z 18, heading 12 (360/4096 deg),
 //!                  pitch 8, bank 8 (0.1 deg), speed 11 (0.05 m/s), steer 8 (0.5 deg),
-//!                  flags 6 (indicators 2, brake, headlights, stop 2)
+//!                  flags 8 (indicators 2, brake, headlights, stop 2, stop side 2)
 //!       delta:     baseline 5 (snapshots back), pose 1, [dx 13, dy 13, dz 9 (cm), dh 8],
 //!                  changed 4 (attitude, speed, steer, flags), then those fields as in a
 //!                  full row

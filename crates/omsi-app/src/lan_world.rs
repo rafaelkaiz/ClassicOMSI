@@ -1373,12 +1373,6 @@ impl Mirror {
         {
             use rayon::prelude::*;
             let odometer = &m.odometer;
-            // (read off the buses before the parallel block takes `t.cars` mutably:
-            // which side each stands at its stop is the host's own timetable state)
-            let sides: HashMap<usize, f32> = work
-                .iter()
-                .map(|(i, _, _)| (*i, t.cars[*i].at_station_side()))
-                .collect();
             let frames: HashMap<usize, AiFrame> = work
                 .iter()
                 .map(|(i, id, c)| {
@@ -1392,7 +1386,7 @@ impl Mirror {
                             brake: c.brake,
                             lights: c.lights,
                             at_station: c.at_station as i32,
-                            at_station_side: sides.get(i).copied().unwrap_or(0.0),
+                            at_station_side: c.station_side as f32,
                             priority_warning: false,
                             // (the host's buses' engines are not on the wire: running)
                             engine_off: false,
