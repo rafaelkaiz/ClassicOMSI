@@ -5,7 +5,7 @@ use super::door_complaints::{SHUT_COMPLAIN_FOR, SHUT_FIRST};
 use super::ticket_hook_tests::{boarding, human_type, player_bus};
 use super::*;
 
-/// The player's bus standing at stop 77 with its doors shut, somebody waiting for it there,
+/// The player's bus standing at stop 77 with its doors shut, a rider at its exit wanting out,
 /// and a pack with `whinge`.
 fn standing_shut(tag: &str, whinge: f32) -> (PeopleSim, Vec<BusNow>, HashMap<BusId, usize>) {
     let ty = human_type(tag);
@@ -18,7 +18,12 @@ fn standing_shut(tag: &str, whinge: f32) -> (PeopleSim, Vec<BusNow>, HashMap<Bus
     let mut stop = h.build_pax_stop(&world, None, 77, DVec3::ZERO, 0.0, "Kotlářka");
     stop.buses.push((BusId::Player, true));
     h.stops.insert(77, stop);
-    h.people = vec![boarding(&ty, 1, Task::WaitingForBus)];
+    h.people = vec![boarding(&ty, 1, Task::InBusToExit)];
+    if let State::Pax(x) = &mut h.people[0].state {
+        x.inside = Some(BusId::Player);
+        x.st = 7;
+        x.door = Some(0);
+    }
     let mut bus = player_bus(tag);
     bus.speed = 0.0;
     bus.entry_open = vec![false];
@@ -126,15 +131,13 @@ fn each_line_once_a_stop() {
 }
 
 #[test]
-fn somebody_waiting_for_another_line_keeps_quiet() {
+fn somebody_waiting_at_the_stop_keeps_quiet() {
     let (mut h, buses, bus_ix) = standing_shut("other", 1.0);
-    h.stops.get_mut(&77).unwrap().lines =
-        vec![("2".into(), ["Elsewhere".to_string()].into_iter().collect())];
     if let State::Pax(x) = &mut h.people[0].state {
-        x.bus = None;
-        x.line = Some(0);
+        x.inside = None;
+        x.task = Task::WaitingForBus;
+        x.bus = Some(BusId::Player);
     }
-    // (only a rider of the player's bus has a dialog line: count what was said)
     run(&mut h, &buses, &bus_ix, 60.0);
     assert_eq!(h.shut_doors.said, 0);
 }

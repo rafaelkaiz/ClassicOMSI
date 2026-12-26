@@ -15,7 +15,7 @@ impl crate::App {
         event: &winit::event::WindowEvent,
     ) -> bool {
         use winit::event::{ElementState, MouseButton, WindowEvent};
-        if !self.has_process_permission_prompt() {
+        if !self.has_blocking_window() {
             return false;
         }
         match event {

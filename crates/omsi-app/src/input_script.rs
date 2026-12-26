@@ -79,6 +79,18 @@ impl App {
         pressed: bool,
         repeat: bool,
     ) {
+        if self.shell.warning.is_some() {
+            if pressed
+                && !repeat
+                && matches!(
+                    code,
+                    KeyCode::Escape | KeyCode::Enter | KeyCode::NumpadEnter | KeyCode::Space
+                )
+            {
+                self.close_warning();
+            }
+            return;
+        }
         if self.has_process_permission_prompt() {
             if pressed && !repeat && code == KeyCode::Escape {
                 if let Some(prompt) = self.process_permission_prompt() {

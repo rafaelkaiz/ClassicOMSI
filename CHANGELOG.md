@@ -27,6 +27,8 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   down this traffic's pedestrians and the people at its stops, and the departure boards count its riders. In a network game the
   AI buses and trains open their doors for the other players too, trains on the platform's side (host and players need
   the same build: network protocol 19). An AI vehicle the player has crashed into stands with its hazard lights on.
+  Knocking a pedestrian down opens a warning window that pauses the game until it is closed, as in OMSI 2. People
+  waiting outside no longer complain about shut doors; only riders who want out do.
 - **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
   is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time

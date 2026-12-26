@@ -4642,3 +4642,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Koliko zvukova svira odjednom, računato od najbližih vozila i objekata ka spolja (broj zvukova OMSI 2). Ostali ćute. Nikada ne pada ispod onoga što je potrebno vozilu koje vozite"
 "Stop list under the map": "Списак стајалишта испод мапе"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Током вожње на линији приказује наредна стајалишта и њихова времена испод мапе навигатора. Искључено: приказује се само следеће стајалиште."
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Оборили сте пешака при брзини већој од 5 km/h и он је тешко повређен. Ово ће бити уписано у ваш персонални досије."

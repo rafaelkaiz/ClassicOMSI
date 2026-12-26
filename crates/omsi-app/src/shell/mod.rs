@@ -59,6 +59,8 @@ pub(crate) struct Shell {
     pub(crate) settings_search: pause::search::State,
     pub(crate) process_prompt: Option<u64>,
     pub(crate) process_dialog: crate::process_permissions::DialogState,
+    /// OMSI 2's warning window, while it is open.
+    pub(crate) warning: Option<crate::warning_window::Warning>,
     pub(crate) ui: Ui,
     pub(crate) pause_category: pause::navigation::Category,
     pub(crate) pause_online: omsi_multiplayer_ui::State,
@@ -134,6 +136,7 @@ impl Shell {
             settings_search: Default::default(),
             process_prompt: None,
             process_dialog: Default::default(),
+            warning: None,
             ui,
             pause_category: Default::default(),
             pause_online: Default::default(),
