@@ -276,3 +276,31 @@ fn graphics_profile_transfer_checks_each_supported_field_independently() {
     println!("Audited {} supported fields", GRAPHICS_PROFILE_KEYS.len());
     std::fs::remove_dir_all(dir).unwrap();
 }
+
+#[test]
+fn a_profile_carries_the_amounts_of_traffic_and_an_older_one_leaves_them() {
+    let dir = folder("traffic");
+    let source = dir.join("source");
+    let destination = dir.join("destination");
+    let settings = json!({"msaa": 4, "ai_max_random": 120, "ai_reduced_list": true, "ai_unsched_factor": 0.5, "language": "ESP"});
+    save_graphics_profile_in(&source, "Busy", &settings).unwrap();
+    let path = dir.join("busy.json");
+    export_graphics_profile_in(&source, "Busy", &path).unwrap();
+    let file: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+    assert_eq!(
+        file["graphics"],
+        json!({"msaa": 4, "ai_max_random": 120, "ai_reduced_list": true, "ai_unsched_factor": 0.5})
+    );
+    import_graphics_profile_in(&destination, &path).unwrap();
+    let mut applied =
+        json!({"msaa": 1, "ai_max_random": 40, "ai_reduced_list": false, "ai_max_humans": 250});
+    apply_graphics_profile(&graphics_profiles_in(&destination)["Busy"], &mut applied);
+    assert_eq!(
+        applied,
+        json!({"msaa": 4, "ai_max_random": 120, "ai_reduced_list": true, "ai_unsched_factor": 0.5, "ai_max_humans": 250})
+    );
+    let mut kept = json!({"msaa": 1, "ai_max_random": 40});
+    apply_graphics_profile(&json!({"msaa": 8}), &mut kept);
+    assert_eq!(kept, json!({"msaa": 8, "ai_max_random": 40}));
+    let _ = std::fs::remove_dir_all(dir);
+}

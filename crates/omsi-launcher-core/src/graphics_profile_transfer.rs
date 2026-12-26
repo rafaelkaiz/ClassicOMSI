@@ -23,7 +23,7 @@ fn checked_graphics(value: &Value) -> Result<Value> {
     // Round-trip defaults so the schema also includes fields supplied by the settings writer.
     let defaults = settings_from_text(Some(&settings_to_text(&settings_from_text(None), None)));
     let mut graphics = serde_json::Map::new();
-    for key in GRAPHICS_PROFILE_KEYS {
+    for key in GRAPHICS_PROFILE_KEYS.into_iter().chain(TRAFFIC_PRESET_KEYS) {
         let Some(value) = object.get(key) else {
             continue;
         };
@@ -111,7 +111,7 @@ pub(crate) fn import_graphics_profile_in(base: &Path, path: &Path) -> Result<Str
     save_graphics_profile_in(base, &kept, &graphics)
 }
 
-/// Export only portable graphics keys, using the same format as saved profiles.
+/// Export only portable graphics and traffic keys, using the same format as saved profiles.
 pub fn export_graphics_profile(name: &str, path: &Path) -> Result<()> {
     export_graphics_profile_in(&data_dir(), name, path)
 }
