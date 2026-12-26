@@ -21,7 +21,9 @@ lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier t
   camera the traffic lives round the camera, as in OMSI 2. The cars see the rear section of an articulated bus and
   the vehicles you place by hand, and an AI vehicle that crashes stays where it is until the accident is settled.
   Setting the clock places the timetable vehicles and the people at the stops anew. AI trolleybuses hang on the
-  map's wire.
+  map's wire. The railway signals show the routes that open for the trains, each with what its next signal shows as
+  OMSI 2 tells it, and the blades of the points move with the switches the traffic throws. Block signals, the spray
+  on a wet road and the traffic light ahead that plugins read all follow this traffic.
 - **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
   is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
   cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
