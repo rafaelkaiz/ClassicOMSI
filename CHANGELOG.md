@@ -8,6 +8,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
 lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier traffic is gone.
 
+**Not tested yet:** AI trolleybuses and network games (multiplayer) have not been tried with the new traffic. Please
+report what you find with them.
+
 ### Changes
 
 - **The AI traffic follows OMSI 2's own rules**: the random cars, the timetable buses and trains, the pedestrians, the
