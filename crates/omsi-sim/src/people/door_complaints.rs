@@ -1,5 +1,5 @@
-//! The passengers complain about the doors of the player's bus (#3462): it stands at the stop
-//! and the doors stay shut, or a door shuts on somebody getting off. As at the ticket desk,
+//! The riders complain about the doors of the player's bus (#3462): it stands and the doors
+//! stay shut on somebody wanting out, or a door shuts on somebody getting off. As at the ticket desk,
 //! with `Pardon_1`, `Pardon_2` and `Pardon_3`, and as often as the ticket pack's
 //! `whinge_prop` has them grumble.
 
@@ -57,7 +57,7 @@ impl PeopleSim {
         }
         let open = bn.entry_open.iter().chain(&bn.exit_open).any(|o| *o);
         let speaker = (!open && bn.speed.abs() < SHUT_STANDING)
-            .then(|| self.wanting_the_doors(bn, buses, bus_ix))
+            .then(|| self.wanting_the_doors(bn))
             .flatten();
         let Some(i) = speaker else {
             let exits_were = std::mem::take(&mut self.shut_doors.exits_were);
@@ -101,36 +101,12 @@ impl PeopleSim {
         })
     }
 
-    /// Who wants the doors of the player's bus open where it stands: somebody at the stop
-    /// waiting for it, or a rider at an exit wanting to get off.
-    fn wanting_the_doors(
-        &self,
-        bn: &BusNow,
-        buses: &[BusNow],
-        bus_ix: &HashMap<BusId, usize>,
-    ) -> Option<usize> {
-        let stop = self
-            .stops
-            .keys()
-            .copied()
-            .find(|s| self.in_stop_box(*s, bn.id));
+    /// Who wants the doors of the player's bus open where it stands: a rider at an exit
+    /// wanting to get off. Nobody outside says a word, as in OMSI 2.
+    fn wanting_the_doors(&self, bn: &BusNow) -> Option<usize> {
         (0..self.people.len()).find(|&i| {
-            self.pax(i).is_some_and(|p| match p.inside {
-                Some(b) => b == bn.id && p.task == Task::InBusToExit && p.st == 7,
-                None => {
-                    stop.is_some_and(|s| p.stop == Some(s) && self.listed_at(s, bn.id))
-                        && matches!(
-                            p.task,
-                            Task::WaitingForBus | Task::ToBus | Task::WalkingToBus
-                        )
-                        && match p.bus {
-                            Some(b) => b == bn.id,
-                            // the bus only stands there: somebody waiting for another line wants nothing of it (#4816)
-                            None => stop
-                                .and_then(|s| self.bus_for(i, s, buses, bus_ix))
-                                .is_some_and(|(b, _)| b == bn.id),
-                        }
-                }
+            self.pax(i).is_some_and(|p| {
+                p.inside == Some(bn.id) && p.task == Task::InBusToExit && p.st == 7
             })
         })
     }

@@ -22,7 +22,7 @@ impl App {
             .window
             .as_deref()
             .and_then(crate::controllers::window_handle);
-        let process_prompt = self.has_process_permission_prompt();
+        let process_prompt = self.has_blocking_window();
         let ctl = self
             .input
             .controllers

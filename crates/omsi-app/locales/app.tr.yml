@@ -3522,3 +3522,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Aynı anda kaç ses çalındığı; en yakın araç ve nesnelerden dışa doğru sayılır (OMSI 2'nin ses sayısı). Geri kalanlar sessiz kalır. Sürdüğünüz aracın ihtiyaç duyduğunun altına asla düşmez"
 "Stop list under the map": "Haritanın altında durak listesi"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Bir hat sürülürken sonraki durakları ve saatlerini navigatör haritasının altında listeler. Kapalıyken yalnızca sonraki durak gösterilir."
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Bir yayaya 5 km/sa üzerinde bir hızla çarptınız ve yaya ağır yaralandı. Bu olay personel dosyanıza işlenecek."

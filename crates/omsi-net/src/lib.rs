@@ -156,7 +156,9 @@ pub use wire::{
 /// game of 16 drew the map's buses without numbers and with another depot's signs.
 /// 18: the AI script context pages only the static trip; `schedule_active` rides in the
 /// header, so a timetable bus's context no longer restarts while it runs (#3957).
-pub const PROTOCOL: u32 = 18;
+/// 19: the side of the stop a timetable vehicle boards at rides in a `TRAF` row's flags (8
+/// bits, not 6): a train's doors opened on the platform's side only on the host.
+pub const PROTOCOL: u32 = 19;
 /// (omsi-plugin's `MULTIPLAYER_PORTS` keeps `omsi.send` off this one and the `PORT_RANGE` after it.)
 pub const DEFAULT_PORT: u16 = 27015;
 /// Ports a host tries after the default one when that is taken (a second session on the

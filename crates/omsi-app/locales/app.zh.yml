@@ -3894,3 +3894,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "同时播放多少个声音，从最近的车辆和物体向外计数（OMSI 2 的声音数量）。其余保持静音。不会低于你所驾驶车辆所需的数量"
 "Stop list under the map": "地图下方的站点列表"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "行驶线路时，在导航地图下方列出接下来的站点及其时间。关闭后只显示下一站。"
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "您以超过 5 公里/小时的速度撞倒了一名行人，对方伤势严重。此事将记入您的人事档案。"

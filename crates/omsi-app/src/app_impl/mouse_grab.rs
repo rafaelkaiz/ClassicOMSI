@@ -215,7 +215,7 @@ impl App {
     /// wanted for anything else (looking round, a menu, the plugins' panels, the window in
     /// the background).
     pub(crate) fn mouse_steering_now(&self) -> bool {
-        if self.has_process_permission_prompt() {
+        if self.has_blocking_window() {
             return false;
         }
         self.input.mouse_drive

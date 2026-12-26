@@ -3508,3 +3508,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Колькі гукаў гучыць адначасова, лічачы ад найбліжэйшых транспартных сродкаў і аб'ектаў вонкі (лік гукаў OMSI 2). Астатнія маўчаць. Ніколі не апускаецца ніжэй за тое, што трэба транспартнаму сродку, якім вы кіруеце"
 "Stop list under the map": "Спіс прыпынкаў пад картай"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Паказвае наступныя прыпынкі і іх час пад картай навігатара падчас руху па маршруце. Выключана: паказваецца толькі наступны прыпынак."
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Вы збілі пешахода на хуткасці больш за 5 км/г, і ён атрымаў цяжкія траўмы. Гэта будзе занесена ў вашу асабістую справу."

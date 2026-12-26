@@ -4644,3 +4644,4 @@
 "How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Quantos sons tocam ao mesmo tempo, contados a partir dos veículos e objetos mais próximos para fora (o número de sons do OMSI 2). O restante fica em silêncio. Nunca fica abaixo do que o veículo que você dirige precisa"
 "Stop list under the map": "Lista de paradas sob o mapa"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Mostra as próximas paradas e os seus horários sob o mapa do navegador enquanto uma linha é conduzida. Desativado, só a próxima parada é mostrada."
+"You knocked down a pedestrian at more than 5 km/h, who was seriously hurt. This goes on your personnel file.": "Você atropelou um pedestre a mais de 5 km/h, que ficou gravemente ferido. Isso será registrado na sua ficha pessoal."

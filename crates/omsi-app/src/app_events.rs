@@ -688,7 +688,7 @@ impl App {
 
     /// The mouse wheel (or a pinch of two fingers): `amount` notches, up positive.
     pub(crate) fn wheel(&mut self, amount: f32) {
-        if self.has_process_permission_prompt() {
+        if self.has_blocking_window() {
             self.shell.wheel(amount);
             return;
         }
@@ -831,7 +831,7 @@ impl App {
 
     /// The left mouse button (or a finger's tap) where the cursor is.
     pub(crate) fn left_button(&mut self, event_loop: &ActiveEventLoop, pressed: bool) {
-        if self.has_process_permission_prompt() {
+        if self.has_blocking_window() {
             self.shell.button(pressed);
             return;
         }

@@ -25,7 +25,7 @@ impl App {
     /// The screens of the launcher's toolkit take the mouse: the pause menu is open (not in
     /// a headset, whose menu is a card in the scene), or the photo mode is on.
     pub(crate) fn shell_takes_mouse(&self) -> bool {
-        self.has_process_permission_prompt()
+        self.has_blocking_window()
             || (!self.vr_active() && self.menus.game_menu.is_some())
             || self.photo.is_some()
     }
@@ -34,6 +34,9 @@ impl App {
     /// closed or a headset shows its own).
     pub(crate) fn frame_shell(&mut self, dt: f32) {
         if self.frame_process_permission(dt) {
+            return;
+        }
+        if self.frame_warning(dt) {
             return;
         }
         if self.shell.pause_category == crate::shell::pause::navigation::Category::Online {

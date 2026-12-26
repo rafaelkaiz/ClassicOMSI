@@ -245,7 +245,11 @@ fn ai_frame(v: &OmsiVehicle, odometer: f32, lights: bool) -> AiFrame {
         speed: v.info.veloc,
         odometer,
         steer_deg: (axle * v.steering.inv_lenk_r_ist).atan().to_degrees(),
-        blinker: script_blinker(v.info.blinker),
+        blinker: if v.crashed {
+            3
+        } else {
+            script_blinker(v.info.blinker)
+        },
         brake: v.brake_light,
         lights,
         at_station: 0,

@@ -181,6 +181,11 @@ impl PeopleSim {
                 }
             }
         }
+        for f in &self.omsi_now {
+            if let Some(a) = f.aboard {
+                *aboard.entry(a.0).or_insert(0) += 1;
+            }
+        }
         self.seats
             .iter()
             .filter_map(|(id, places)| match id {
@@ -191,6 +196,11 @@ impl PeopleSim {
                 _ => None,
             })
             .collect()
+    }
+
+    /// The people of Omsi.exe's traffic the player's bus ran over since the last call.
+    pub fn take_omsi_knocked(&mut self) -> Vec<u32> {
+        std::mem::take(&mut self.omsi_knocked)
     }
 
     /// Timetable buses to hold at their stop, for the traffic.

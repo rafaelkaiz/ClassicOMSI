@@ -33,12 +33,10 @@ impl Traffic {
             } else {
                 Kind::Car
             };
-            let at_station = if c.at_station() {
-                1
-            } else if !v.station_released() {
-                -1
-            } else {
-                0
+            let (at_station, side) = match self.sim.omsi_station(c.id) {
+                Some((at, side)) if at != 0 => (at.signum(), side),
+                _ if !v.station_released() => (-1, 0),
+                _ => (0, 0),
             };
             let row = Row::from_state(
                 [v.position.x, v.position.y, v.position.z],
@@ -51,7 +49,8 @@ impl Traffic {
                 c.state.braking,
                 night,
                 at_station,
-            );
+            )
+            .with_station_side(side);
             let look = || Look {
                 file: omsi_lan::mirror::relative_file(&v.ty.def.path, root),
                 // (the paint scheme it is drawn with: a host's cars are all its own, never a

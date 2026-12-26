@@ -209,7 +209,10 @@ impl App {
                 );
             }
             if hurt > 0 {
-                self.service_msg = Some(("Pedestrian knocked down!".into(), 6.0));
+                self.open_warning(
+                    crate::warning_window::PEDESTRIAN_TITLE,
+                    crate::warning_window::PEDESTRIAN_TEXT,
+                );
                 crate::plugins::queue_event(
                     &mut self.integrations.plugin_events,
                     "pedestrian",

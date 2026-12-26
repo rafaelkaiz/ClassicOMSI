@@ -444,6 +444,9 @@ pub(crate) fn humans_after_step(
                 h.sim.grant(id);
             }
         }
+        for id in h.sim.take_omsi_knocked() {
+            t.sim.omsi_run_over(id);
+        }
         t.set_stop_wishes(alighting, waiting);
         t.bus_loads = h.bus_loads();
         for (id, stop, secs) in h.take_holds() {
