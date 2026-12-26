@@ -68,6 +68,8 @@ report what you find with them.
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
   mirrored ones. They are drawn as OMSI 2 draws them now.
 
+- **Open ground is lit as in OMSI 2**: on tiles without roads, the light on a slope was worked out by weighing each face of the ground by its size; OMSI 2 weighs it by its angle at the point. The difference is slight and shows only where the slope changes sharply.
+
 - **Puddles stay when the wiper sweeps, on zooming in and seen from above**: a puddle lost its reflection while the
   wiper passed in front of what it mirrored, and when zooming in or looking down moved that out of the picture; it
   now keeps the reflection it had. Seen from above a puddle was no different from the wet asphalt round it: the

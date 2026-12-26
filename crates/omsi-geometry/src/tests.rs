@@ -1078,3 +1078,18 @@ fn d3d_normals_face_the_front() {
         m.normals
     );
 }
+
+#[test]
+fn terrain_normals_count_each_face_by_its_angle_at_the_vertex() {
+    let mut t = omsi_map::Terrain::flat();
+    let n = t.samples();
+    t.heights[n + 1] = 3.0;
+    let mesh = build_terrain_mesh(&t);
+    let mut by_angle = mesh.clone();
+    compute_normals_by_angle(&mut by_angle);
+    let mut by_area = mesh.clone();
+    compute_normals(&mut by_area);
+    assert_eq!(mesh.normals, by_angle.normals);
+    assert!(mesh.normals.iter().all(|v| v.z > 0.0));
+    assert!((mesh.normals[n + 2] - by_area.normals[n + 2]).length() > 1e-3);
+}
