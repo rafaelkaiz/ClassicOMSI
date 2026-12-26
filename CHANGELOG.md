@@ -47,7 +47,8 @@ report what you find with them.
   — bright paper in the light theme, the same sheet in dim light in the dark one — and one colour stands out, ClassicOMSI's
   green: the main button, the bar that marks the current choice and the
   switches. Line numbers are ink plates. The map on the Drive page fills the page behind its cards and is drawn in the
-  navigator's colours, with the route in red. Every icon is new, drawn in thin lines for the launcher.
+  navigator's colours, with the route in red. Every icon is new, drawn in thin lines for the launcher. The menu is a
+  bar along the top of the window instead of a column at its side, so the map and every page have the whole width.
 
 ### Fixes
 

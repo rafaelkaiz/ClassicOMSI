@@ -1,7 +1,7 @@
 // The launcher's frame: the menu on the left, the page beside it, messages in the corner.
 
 import { html, render, useState, useEffect } from '../vendor/preact-htm.js';
-import { useStore, set, S, remembered, remember } from './store.js';
+import { useStore, set, S } from './store.js';
 import { t, plainText } from './i18n.js';
 import { Icon } from './icons.js';
 import { Spinner } from './ui.js';
@@ -39,12 +39,7 @@ function Sidebar() {
   const installing = s.poll.jobs?.filter(jobRunning).length || 0;
   const p = s.profile;
   const name = s.config?.profile || '';
-  const [icons, setIcons] = useState(() => remembered('sidebar', window.innerWidth < 1380 ? 'icons' : 'full') === 'icons');
-  const flip = () => {
-    setIcons(!icons);
-    remember('sidebar', icons ? 'full' : 'icons');
-  };
-  return html`<nav class=${'sidebar' + (icons ? ' icons' : '')}>
+  return html`<nav class="sidebar">
     <div class="brand"><img class="wordmark on-dark" src="classicomsi-wordmark-light.svg" alt="ClassicOMSI" /><img class="wordmark on-light" src="classicomsi-wordmark-dark.svg" alt="ClassicOMSI" /><img class="mark" src="logo.svg" alt="ClassicOMSI" /><small>${t('Launcher')} ${s.boot?.version || ''}</small></div>
     ${GROUPS.map(([title, pages]) => html`<div class="nav-group" role="group" aria-label=${t(title)}>
       <div class="nav-title">${t(title)}</div>
@@ -56,9 +51,6 @@ function Sidebar() {
       })}
     </div>`)}
     <div class="nav-fill"></div>
-    <button class="nav-item sidebar-toggle" onClick=${flip} title=${t(icons ? 'Expand the menu' : 'Collapse the menu')} aria-expanded=${!icons}>
-      <${Icon} name=${icons ? 'right' : 'left'} /><span class="label">${t('Collapse the menu')}</span>
-    </button>
     <button class=${'driver-chip' + (s.page === 'profile' ? ' active' : '')} onClick=${() => set({ page: 'profile' })} title=${t('Profile')}>
       <span class="avatar">${(name[0] || '?').toUpperCase()}</span>
       <span class="who"><b>${name || t('No driver')}</b><span>${p ? t('Level {n}', { n: p.level }) : t('Choose a driver')}</span></span>

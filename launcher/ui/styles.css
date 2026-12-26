@@ -1326,3 +1326,37 @@ input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top:
 }
 .nav-item .label { text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: inherit; color: inherit; }
 .trip-row { padding-left: 11px; }
+
+/* --- the menu along the top ----------------------------------------------------------- */
+/* One bar over the page: the wordmark, every section as an icon over its name, the groups
+   parted by a hairline, the driver at the right end. The page below has the whole width. */
+
+.shell { flex-direction: column; }
+.main { min-height: 0; }
+.sidebar { width: auto; height: 62px; flex-direction: row; align-items: stretch; padding: 0 6px 0 16px; border-right: 0; border-bottom: 1px solid var(--edge); overflow: auto hidden; }
+.brand { display: flex; flex-direction: column; justify-content: center; flex: none; padding: 0 18px 0 0; }
+.brand .wordmark { width: 138px; }
+.brand small { margin-top: 2px; font-size: 10.5px; }
+.nav-group { flex-direction: row; align-items: stretch; }
+.nav-group + .nav-group { margin-top: 0; }
+.nav-group + .nav-group::before { content: ""; flex: none; width: 1px; margin: 16px 8px; background: var(--line-strong); }
+.nav-title { display: none; }
+.nav-item { flex-direction: column; justify-content: center; gap: 4px; width: auto; height: auto; min-width: 60px; padding: 0 10px; text-align: center; }
+.nav-item svg { width: 21px; height: 21px; }
+.nav-item .label { font-size: 11px; font-weight: 500; white-space: nowrap; }
+.nav-item.active { background: none; }
+.nav-item.active .label { font-weight: 700; }
+.nav-item.active::before { left: 10px; right: 10px; top: auto; bottom: 0; width: auto; height: 3px; }
+.nav-item .count { position: absolute; top: 7px; left: 50%; margin-left: 6px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+.driver-chip { width: auto; margin: 10px 0 10px 8px; padding: 0 12px; border-top: 0; border-left: 1px solid var(--line-strong); }
+.driver-chip.active { background: none; box-shadow: inset 0 -3px 0 var(--accent-fill); }
+.avatar { width: 32px; height: 32px; }
+@media (max-width: 1040px) {
+  .sidebar { padding-left: 8px; }
+  .brand { padding-right: 8px; }
+  .brand .mark { width: 36px; height: 36px; }
+  .nav-item { min-width: 46px; padding: 0 6px; }
+  .nav-group + .nav-group::before { margin: 16px 4px; height: auto; }
+  .nav-item .count { top: 7px; right: auto; }
+  .driver-chip { padding: 0 8px; }
+}

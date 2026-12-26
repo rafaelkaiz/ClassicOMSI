@@ -15,8 +15,8 @@ The menu on the left groups the pages:
 | **Options** | Settings, Controls, Setup |
 | **Help** | Tutorials, Troubleshooting |
 
-The driver's **Profile** is at the foot of the menu. The arrow at the bottom collapses the menu to
-icons. A folder or a `.zip`, `.7z` or `.rar` dropped on the window is installed as a mod.
+The menu is a bar along the top of the window, each section an icon over its name; the driver's
+**Profile** is at its right end. In a narrow window the bar shows the icons alone. A folder or a `.zip`, `.7z` or `.rar` dropped on the window is installed as a mod.
 
 The launcher opens on **Drive**, or on **Setup** when it cannot find OMSI 2. While a game runs
 and the launcher is not in front, it rests (shows nothing) so that the game has the graphics card
