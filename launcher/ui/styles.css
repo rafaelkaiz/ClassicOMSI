@@ -1378,3 +1378,6 @@ input[type=range]::-webkit-slider-thumb { width: 14px; height: 14px; margin-top:
 .toasts { top: 74px; bottom: auto; }
 .bm-left .drive-mode-option { height: auto; min-height: 40px; white-space: normal; }
 .bm-left .drive-mode-option strong { white-space: normal; overflow: visible; font-size: 13px; line-height: 1.15; text-align: left; }
+
+/* (a choice row keeps its height in a column that scrolls) */
+.segmented { flex-shrink: 0; }
