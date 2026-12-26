@@ -3,6 +3,7 @@ import { t } from './i18n.js';
 import { useStore, remember, remembered } from './store.js';
 import { Button, Dialog } from './ui.js';
 import { saveSettings } from './data.js';
+import { inTauri } from './api.js';
 
 const ASKED = 'discord-asked';
 
@@ -13,7 +14,7 @@ export const asksDiscord = (s, asked) =>
 export function DiscordAsk() {
   const s = useStore();
   const [asked, setAsked] = useState(remembered(ASKED, '') === '1');
-  if (!asksDiscord(s, asked)) return null;
+  if (!inTauri || !asksDiscord(s, asked)) return null;
   const answer = (on) => {
     remember(ASKED, '1');
     setAsked(true);
