@@ -61,6 +61,8 @@ report what you find with them.
 
 ### Fixes
 
+- **The pause menu names the driver**: outside a network game the pause menu showed "Driver" instead of the name of
+  the driver profile the session is driven with.
 - **Buildings no longer drawn inside out**: some houses showed their walls from within, with the roof and the near walls
   missing (Berlin-Mitte: the car park and the Amerika Haus at Bahnhof Zoo, the Nordic Embassies, a front of the Mall of
   Berlin). Their meshes carry the exporter's quarter turn with a scale, or the other way round, and were taken for
