@@ -57,23 +57,30 @@ export function fitWindow() {
 }
 
 export function resolvedTheme(pick = remembered('theme', 'dark')) {
-  return pick === 'light' || (pick === 'system' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+  return pick === 'light' || pick === 'paper' || (pick === 'system' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
 }
 
 // 啟動與重新載入皆以遊戲儲存值為準，避免舊的啟動器偏好覆寫它。
 // System 僅在目前解析值與儲存值一致時保留；不同時採用明確的 Light／Dark。
 function reconcileTheme(settings) {
-  const gameTheme = settings.ui_theme === 'light' ? 'light' : 'dark';
-  if (remembered('theme') !== 'system' || resolvedTheme() !== gameTheme) remember('theme', gameTheme);
+  const gameTheme = ['light', 'paper'].includes(settings.ui_theme) ? settings.ui_theme : 'dark';
+  if (remembered('theme') !== 'system' || themeValue() !== gameTheme) remember('theme', gameTheme);
+}
+
+/** The theme as the game stores it: dark, light or paper (the light look on the paper sheet). */
+function themeValue() {
+  return remembered('theme', 'dark') === 'paper' ? 'paper' : resolvedTheme();
 }
 
 export function applyTheme() {
-  const resolved = resolvedTheme();
-  document.documentElement.dataset.theme = resolved;
+  const value = themeValue();
+  document.documentElement.dataset.theme = resolvedTheme();
+  if (value === 'paper') document.documentElement.dataset.sheet = 'paper';
+  else delete document.documentElement.dataset.sheet;
   document.documentElement.dataset.layout = launcherLayout();
-  if (S.ready && S.settings && S.settings.ui_theme !== resolved) {
+  if (S.ready && S.settings && S.settings.ui_theme !== value) {
     const previous = S.settings.ui_theme;
-    return saveSettings({ ui_theme: resolved }).then((saved) => {
+    return saveSettings({ ui_theme: value }).then((saved) => {
       if (saved === false) set({ settings: { ...S.settings, ui_theme: previous } });
       return saved;
     });

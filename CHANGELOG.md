@@ -7,6 +7,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Three themes: dark, light and paper**: the interface theme has a third choice, "Paper", in the launcher and in
+  the game's options. The light theme is white again in the launcher, with its map in white and light greys. The
+  paper theme is the cream sheet with the paper plan for its map.
+- **The navigator follows the theme**: with the dark theme the navigator and the city map are drawn in dark greys
+  with white lettering, with the light theme in white and light greys with dark lettering; the route stays red and
+  the header carries a green line. With the paper theme they are the paper plan, which dims by itself at night.
+
 - **The quality presets carry OMSI 2's own traffic amounts**: each preset now sets the AI traffic of the matching
   option preset of OMSI 2: Low is its "PC 2006", Medium "PC 2008", High "PC 2010", Extra "PC 2011", Max "PC 2012" and
   Ultra "PC 2013". That is the maximum of cars (40 to 1000), the people at once (100 to 350), the schedule priority

@@ -205,7 +205,11 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
         ],
         "language" => crate::LANGUAGES.iter().map(|l| (l.0, l.1)).collect(),
         // (ClassicOMSI's own look as "openomsi": the setting reads it as "")
-        "ui_theme" => vec![("dark", "Dark"), ("light", "Light theme")],
+        "ui_theme" => vec![
+            ("dark", "Dark"),
+            ("light", "Light theme"),
+            ("paper", "Paper"),
+        ],
         "vr_scale" => vec![
             ("0.5", "50%"),
             ("0.65", "65%"),

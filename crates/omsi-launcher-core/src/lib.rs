@@ -3372,6 +3372,8 @@ fn ui_theme_from_text(text: &str) -> &'static str {
             "ui_theme" => {
                 theme = Some(if value.eq_ignore_ascii_case("light") {
                     "light"
+                } else if value.eq_ignore_ascii_case("paper") {
+                    "paper"
                 } else {
                     "dark"
                 })
@@ -4813,14 +4815,10 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
             _ => "auto".to_string(),
         },
     );
-    let ui_theme = if v
-        .get("ui_theme")
-        .and_then(|x| x.as_str())
-        .is_some_and(|x| x.eq_ignore_ascii_case("light"))
-    {
-        "light"
-    } else {
-        "dark"
+    let ui_theme = match v.get("ui_theme").and_then(|x| x.as_str()) {
+        Some(x) if x.eq_ignore_ascii_case("light") => "light",
+        Some(x) if x.eq_ignore_ascii_case("paper") => "paper",
+        _ => "dark",
     };
     let text = format!("{text}ui_theme={ui_theme}\n");
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and

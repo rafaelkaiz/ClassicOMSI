@@ -665,7 +665,11 @@ impl Settings {
         }
     }
     pub fn is_light_theme(&self) -> bool {
-        self.ui_theme == "light"
+        self.ui_theme == "light" || self.ui_theme == "paper"
+    }
+    /// The paper look: the light interface, and the navigator as the paper plan of the hour.
+    pub fn is_paper_theme(&self) -> bool {
+        self.ui_theme == "paper"
     }
     /// The defaults of a computer.
     fn desktop() -> Self {
@@ -814,7 +818,7 @@ impl Settings {
                 "shadow_blobs" => s.shadow_blobs = b(v),
                 "navigator" => s.navigator = b(v),
                 "ui_opacity" | "navigator_opacity" => s.ui_opacity = v.parse::<f32>().ok().filter(|x| x.is_finite()).map(|x| x.clamp(0.2, 1.0)).unwrap_or(s.ui_opacity),
-                "ui_theme" => { theme.0 = true; s.ui_theme = if v.eq_ignore_ascii_case("light") { "light" } else { "dark" }.into(); }
+                "ui_theme" => { theme.0 = true; s.ui_theme = if v.eq_ignore_ascii_case("light") { "light" } else if v.eq_ignore_ascii_case("paper") { "paper" } else { "dark" }.into(); }
                 "navigator_corner" => s.navigator_corner = v.to_ascii_lowercase(),
                 "boarding" => s.boarding = v.to_ascii_lowercase(),
                 "rear_door_boarding" => s.rear_door_boarding = b(v),

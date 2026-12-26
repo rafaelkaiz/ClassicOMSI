@@ -47,6 +47,39 @@
 }
 
 :root[data-theme="light"] {
+  --bg: #f3f4f6;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #eef0f2;
+  --surface-3: #e1e4e8;
+  --control-bg: #b4b8be;
+  --line: #e4e6ea;
+  --line-strong: #cdd1d6;
+  --edge: #1d1e21;
+  --text: #1d1e21;
+  --text-2: #3f4247;
+  --muted: #6a6e75;
+  --accent: #188040;
+  --accent-hover: #126a34;
+  --accent-fill: #188040;
+  --accent-text: #ffffff;
+  --accent-soft: #dcf1e3;
+  --pick: #e1e4e8;
+  --pick-text: #1d1e21;
+  --pick-text-2: #3f4247;
+  --pick-accent: #188040;
+  --plate: #1d1e21;
+  --plate-text: #f4efe2;
+  --ok: #4f8a3c;
+  --warn: #b97a12;
+  --danger: #c0392b;
+  --danger-soft: rgba(192, 57, 43, 0.12);
+  --focus: #188040;
+  color-scheme: light;
+}
+
+/* (the paper sheet: the light theme on cream, with the paper plan for its map) */
+:root[data-theme="light"][data-sheet="paper"] {
   --bg: #f4efe2;
   --sidebar: #fbf8ef;
   --surface: #fbf8ef;
@@ -59,23 +92,12 @@
   --text: #2c2c2c;
   --text-2: #4a4638;
   --muted: #7a7566;
-  --accent: #188040;
-  --accent-hover: #126a34;
-  --accent-fill: #188040;
-  --accent-text: #ffffff;
   --accent-soft: #dcecd6;
   --pick: #e3dbc5;
   --pick-text: #2c2c2c;
   --pick-text-2: #4a4638;
-  --pick-accent: #188040;
   --plate: #2c2c2c;
   --plate-text: #f4efe2;
-  --ok: #4f8a3c;
-  --warn: #b97a12;
-  --danger: #c0392b;
-  --danger-soft: rgba(192, 57, 43, 0.12);
-  --focus: #188040;
-  color-scheme: light;
 }
 
 * { box-sizing: border-box; }
@@ -1252,7 +1274,8 @@ table.table { width: 100%; border-collapse: collapse; }
    side, line numbers as ink plates, small capitals over every group. */
 
 :root { --ink-fill: #f2f2f3; --ink-fill-text: #161719; --map-land: #3b3e44; }
-:root[data-theme="light"] { --ink-fill: #2c2c2c; --ink-fill-text: #f4efe2; --map-land: #efe9d6; }
+:root[data-theme="light"] { --ink-fill: #1d1e21; --ink-fill-text: #ffffff; --map-land: #eceef1; }
+:root[data-theme="light"][data-sheet="paper"] { --ink-fill: #2c2c2c; --ink-fill-text: #f4efe2; --map-land: #efe9d6; }
 
 .sidebar { border-right: 1px solid var(--edge); }
 .nav-title, .section-title, .field > label, .label, .table th, .roadbook-head > span:first-child { text-transform: uppercase; letter-spacing: 0.07em; font-size: 11px; font-weight: 600; color: var(--muted); }

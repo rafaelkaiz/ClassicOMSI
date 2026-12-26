@@ -470,6 +470,10 @@ pub struct Navigator {
     marks_started: u64,
     /// The light look of the maps, shared with the game's UI theme.
     pub light: bool,
+    /// The maps are the paper plan of the hour rather than the look of the theme.
+    pub by_hour: bool,
+    /// Daylight on the map (the paper plan dims without it).
+    day: bool,
     /// The map's own layers (houses, ground, paving: `omsi_scene::mapgen`), once read, and a
     /// number that changes when they arrive.
     pub map_data: Option<std::sync::Arc<mapmesh::MapData>>,
@@ -603,6 +607,23 @@ fn map_samples(format: wgpu::TextureFormat) -> u32 {
 }
 
 impl Navigator {
+    /// The colours of the maps: the paper plan of the hour where that is chosen, else the look of
+    /// the theme - white in the light one, dark greys in the dark one.
+    pub(crate) fn sheet(&self) -> &'static style::Palette {
+        if self.by_hour {
+            style::paper(!self.day)
+        } else if self.light {
+            &style::WHITE
+        } else {
+            &style::SLATE
+        }
+    }
+
+    /// Whether the marks over the map are drawn for a bright sheet.
+    pub(crate) fn bright(&self) -> bool {
+        if self.by_hour { self.day } else { self.light }
+    }
+
     pub fn new(enabled: bool, opacity: f32, corner: &str) -> Navigator {
         Navigator {
             panel_overlay: None,
@@ -678,6 +699,8 @@ impl Navigator {
             orient: 0,
             marks_started: 0,
             light: false,
+            by_hour: false,
+            day: true,
             map_data: None,
             map_version: 0,
             layers_rx: None,
@@ -972,7 +995,7 @@ impl Navigator {
         self.time += f.dt;
         self.date = f.date;
         self.day_clock = (f.time, f.weekday);
-        self.light = (6.5 * 3600.0..20.0 * 3600.0).contains(&f.time);
+        self.day = (6.5 * 3600.0..20.0 * 3600.0).contains(&f.time);
         if let Some(rx) = self.building.as_ref() {
             match rx.try_recv() {
                 Ok((net, pos, streets, surface, hints)) => {
