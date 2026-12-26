@@ -1,7 +1,7 @@
 use super::*;
 
-/// A quality preset sets the graphics mode with the rest of what it holds and leaves what is not
-/// graphics alone; Medium is Classic Plus as it starts.
+/// A quality preset sets the graphics mode and the amounts of AI traffic with the rest of what it
+/// holds and leaves everything else alone; Medium is Classic Plus as it starts.
 #[test]
 fn quality_presets_set_the_mode_and_keep_the_rest() {
     for start in ["classic", "classic_plus"] {
@@ -9,11 +9,11 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
             let mut v = settings_from_text(Some(&format!(
                 "graphics={start}\ngraphics_api=gl\nlanguage=PTB\nai_unsched_factor=25\n"
             )));
-            apply_graphics_profile(&preset, &mut v);
+            apply_quality_preset(&preset, &mut v);
             let saved = settings_from_text(Some(&settings_to_text(&v, None)));
             assert_eq!(saved["graphics_api"], "gl");
             assert_eq!(saved["language"], "PTB");
-            assert_eq!(saved["ai_unsched_factor"], 25);
+            assert_eq!(saved["ai_unsched_factor"], preset["ai_unsched_factor"]);
             for (key, x) in preset.as_object().unwrap() {
                 assert_eq!(
                     saved[key.as_str()].to_string().trim_matches('"'),
@@ -40,10 +40,17 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
     );
     let names: Vec<&str> = graphics_presets().iter().map(|(n, _)| *n).collect();
     assert_eq!(names, ["Low", "Medium", "High", "Extra", "Max", "Ultra"]);
-    // Medium is what the game starts with
+    // Medium is the graphics the game starts with; the traffic it starts with is Ultra's
     let defaults = settings_from_text(None);
     let medium = &graphics_presets()[1].1;
+    let ultra = &graphics_presets()[5].1;
+    for k in TRAFFIC_PRESET_KEYS {
+        assert_eq!(defaults[k], ultra[k], "{k}");
+    }
     for (k, x) in medium.as_object().unwrap() {
+        if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) {
+            continue;
+        }
         assert_eq!(
             defaults[k.as_str()].to_string().trim_matches('"'),
             x.to_string().trim_matches('"'),
@@ -61,6 +68,9 @@ fn the_presets_rise_in_steps() {
         assert!(b["shadow_size"].as_i64() >= a["shadow_size"].as_i64());
         assert!(b["anisotropy"].as_i64() >= a["anisotropy"].as_i64());
         for k in ["msaa", "mirror_size"] {
+            assert!(b[k].as_i64() >= a[k].as_i64(), "{k}");
+        }
+        for k in ["ai_unsched_factor", "ai_parked_percent", "ai_max_humans"] {
             assert!(b[k].as_i64() >= a[k].as_i64(), "{k}");
         }
         assert_ne!(a, b);

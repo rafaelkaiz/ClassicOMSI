@@ -276,6 +276,7 @@ impl World {
             Vec::new()
         };
         let mut parked_cars: Vec<(DVec3, f64)> = Vec::new();
+        let mut omsi_objects = Vec::new();
         let mut objects: Vec<PlacedObject> = Vec::new();
         let mut trees = Vec::new();
         let debug_objects = omsi_cfg::flags::OMSI_DEBUG_OBJECTS.is_set();
@@ -318,6 +319,31 @@ impl World {
             }
             let ot = o.ot.clone();
             let heading = Pose { pos, rot: xf }.heading();
+            {
+                let (sx, sy) = (xf.x_axis.z, xf.y_axis.z);
+                let tilted = sx.abs() > 1e-5 || sy.abs() > 1e-5;
+                let field = ot.deform.as_ref();
+                let ground = |x: f32, y: f32| {
+                    let on_field = field.and_then(|m| field_ground(m, x, y));
+                    if on_field.is_none() && !tilted {
+                        return None;
+                    }
+                    let (h, fx, fy) = on_field.unwrap_or_default();
+                    Some((h + sx * x + sy * y, fx + sx, fy + sy))
+                };
+                let laid_on = (field.is_some() || tilted)
+                    .then_some(&ground as omsi_sim::omsi_traffic::ObjectGround<'_>);
+                omsi_objects.extend(omsi_sim::omsi_traffic::ObjectInput::new(
+                    o.id,
+                    &ot.sco,
+                    pos,
+                    heading,
+                    &o.rules,
+                    o.lamp_parent,
+                    &o.extra,
+                    laid_on,
+                ));
+            }
             // (a spline attachment row's first object stands for the row: an entry point or a
             // stop put on a road is found by its id)
             if o.map_object || o.instance == 0 {
@@ -541,6 +567,16 @@ impl World {
                     lanes,
                     parked: parked_cars,
                 });
+        }
+        {
+            let input = omsi_sim::omsi_traffic::TileInput {
+                coord: key,
+                origin: st.origin.truncate(),
+                splines: st.omsi_splines.clone(),
+                objects: omsi_objects,
+            };
+            self.omsi_traffic_inbox
+                .push(omsi_sim::omsi_traffic::TileChange::Loaded(input));
         }
         note_place_stats(stats, &st, &res, objects.len());
         self.tile_state.lock().insert(key, state);
@@ -1281,6 +1317,33 @@ fn note_place_stats(stats: &Mutex<LoadStats>, st: &StagedTile, res: &Resolved, p
     }
 }
 
+/// The same with the rise per metre toward +x and +y of the face that is hit.
+pub(super) fn field_ground(m: &MeshData, x: f32, y: f32) -> Option<(f32, f32, f32)> {
+    let mut best: Option<(f32, f32, f32)> = None;
+    for t in m.indices.chunks_exact(3) {
+        let (a, b, c) = (
+            m.positions[t[0] as usize],
+            m.positions[t[1] as usize],
+            m.positions[t[2] as usize],
+        );
+        let det = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y);
+        if det.abs() < 1e-9 {
+            continue;
+        }
+        let l1 = ((b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)) / det;
+        let l2 = ((x - a.x) * (c.y - a.y) - (c.x - a.x) * (y - a.y)) / det;
+        let l0 = 1.0 - l1 - l2;
+        if l0 >= -1e-4 && l1 >= -1e-4 && l2 >= -1e-4 {
+            let h = l0 * a.z + l2 * b.z + l1 * c.z;
+            if best.is_none_or(|o| h > o.0) {
+                let n = (b - a).cross(c - a);
+                best = Some((h, -n.x / n.z, -n.y / n.z));
+            }
+        }
+    }
+    best
+}
+
 /// The height of a `[crossing_heightdeformation]` field at (x, y) of its object's frame.
 pub(super) fn field_height(m: &MeshData, x: f32, y: f32) -> Option<f32> {
     let mut best: Option<f32> = None;
@@ -1656,5 +1719,31 @@ mod script_lamp_tests {
             .iter_mut()
             .for_each(|l| l.level = 0.0);
         assert!(glows(&set, near).is_empty());
+    }
+}
+
+#[cfg(test)]
+mod field_ground_tests {
+    use super::*;
+    use glam::Vec3;
+
+    #[test]
+    fn the_ground_of_a_field_is_its_highest_face_with_that_faces_slopes() {
+        let m = MeshData {
+            positions: vec![
+                Vec3::new(0.0, 0.0, 1.0),
+                Vec3::new(10.0, 0.0, 2.0),
+                Vec3::new(0.0, 10.0, 0.0),
+                Vec3::new(-5.0, -5.0, -3.0),
+                Vec3::new(20.0, -5.0, -3.0),
+                Vec3::new(-5.0, 20.0, -3.0),
+            ],
+            indices: vec![0, 1, 2, 3, 4, 5],
+            ..Default::default()
+        };
+        let (h, sx, sy) = field_ground(&m, 2.0, 2.0).unwrap();
+        assert!((h - 1.0).abs() < 1e-5 && (sx - 0.1).abs() < 1e-5 && (sy + 0.1).abs() < 1e-5);
+        assert_eq!(field_ground(&m, 6.0, 6.0), Some((-3.0, 0.0, 0.0)));
+        assert_eq!(field_ground(&m, 30.0, 30.0), None);
     }
 }

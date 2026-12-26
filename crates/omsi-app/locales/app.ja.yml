@@ -3558,5 +3558,7 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 には DLSS または FSR 3 のアップスケーリングが必要です。NVIDIA DLSS のフレーム生成には DLSS アップスケーリングが必要です。どちらも DirectX 12 とメーカーのランタイムが必要で、対応カードと倍率はそのランタイムが確認します"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR には DLSS または FSR のアップスケーリングが必要です。NVIDIA DLSS のフレーム生成には DLSS アップスケーリングが必要です。どちらも DirectX 12 とメーカーのランタイムが必要で、対応カードと倍率はそのランタイムが確認します"
 "odometer": "走行距離計"
+"Sounds at once": "同時に鳴らす音の数"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "同時に鳴らす音の数です。最も近い車両やオブジェクトから外側へ数えます（OMSI 2 の音数）。残りは鳴りません。運転中の車両が必要とする数より少なくなることはありません"
 "Stop list under the map": "地図の下に停留所リスト"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "路線を運行中、ナビゲーターの地図の下に次の停留所とその時刻を一覧表示します。オフの場合は次の停留所のみ表示されます。"

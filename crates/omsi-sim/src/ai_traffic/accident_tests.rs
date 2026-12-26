@@ -178,31 +178,6 @@ fn lost_messages_are_sent_again_and_taken_once() {
     assert_eq!(s.client.take_accidents(), 1);
 }
 
-/// Every state the host sends is lost for a while: the client learns of the accident, and
-/// that it left the scene, once the link carries again.
-#[test]
-fn a_client_that_leaves_the_scene_is_told_so_after_a_loss() {
-    let f = Fixture::new();
-    let mut s = Session::new(&f);
-    s.hit();
-    let mut states_lost = |m: &AccidentMsg, _: usize| matches!(m, AccidentMsg::State { .. });
-    s.run(1.0, &mut states_lost);
-    assert!(s.loose());
-    assert!(!s.client.accident_open(), "not told yet");
-    let i = s.host.cars.iter().position(|c| c.id == s.car).unwrap();
-    s.host.leave_scene(i);
-    assert_eq!(s.host.take_fled(), 0, "not the host's own player");
-    s.run(1.0, &mut states_lost);
-    assert_eq!(s.client.take_fled(), 0);
-
-    s.run(1.0, &mut lossless);
-    assert!(!s.client.accident_open());
-    assert_eq!(s.client.take_accidents(), 1);
-    assert_eq!(s.client.take_fled(), 1);
-    s.run(2.0, &mut lossless);
-    assert_eq!(s.client.take_fled(), 0, "told once");
-}
-
 /// A state that arrives after a newer one does not undo it.
 #[test]
 fn an_old_state_arriving_late_is_ignored() {
@@ -483,56 +458,6 @@ fn the_scripts_hazard_switch_decides_where_there_is_one() {
         HazardWatch::default().on(Some(1.0)),
         "switch on, lamps dark"
     );
-}
-
-/// The host keeps the number of every hit the client may still send, however many others
-/// come after it: a hit whose answer is lost while hundreds of later ones are answered, and
-/// a copy of it delayed past the client's next word, are carried out once.
-#[test]
-fn a_hit_answered_late_is_carried_out_once_after_hundreds_of_others() {
-    let f = Fixture::new();
-    let mut s = Session::new(&f);
-    let first = hit_on(&s.host, s.car, 1);
-    assert_eq!(
-        s.host.accident_from_player(CLIENT, first),
-        Some(AccidentMsg::HitSeen { seq: 1 })
-    );
-    assert!(s.loose());
-    let rest = |s: &mut Session| {
-        for _ in 0..200 {
-            s.host.advance(DT, None);
-        }
-        car(&s.host, s.car).vehicle.position
-    };
-    let at = rest(&mut s);
-    // the answer to hit 1 is lost: the client sends the others with "none answered"
-    for seq in 2..=600 {
-        let mut msg = hit_on(&s.host, s.car, seq);
-        if let AccidentMsg::Hit { hit, .. } = &mut msg {
-            hit.obstacle_id = -2 - 999_999;
-        }
-        assert_eq!(
-            s.host.accident_from_player(CLIENT, msg),
-            Some(AccidentMsg::HitSeen { seq })
-        );
-    }
-    assert_eq!(
-        s.host.accident_from_player(CLIENT, first),
-        Some(AccidentMsg::HitSeen { seq: 1 }),
-        "the copy is answered"
-    );
-    assert_eq!(rest(&mut s), at, "and not carried out again");
-
-    // all answered now; a copy of hit 1 sent before that arrives after the client said so
-    let mut next = hit_on(&s.host, s.car, 601);
-    if let AccidentMsg::Hit { done, .. } = &mut next {
-        *done = 600;
-    }
-    s.host.accident_from_player(CLIENT, next);
-    let pushed = rest(&mut s);
-    assert!(pushed.distance(at) > 0.01, "a new hit is carried out");
-    s.host.accident_from_player(CLIENT, first);
-    assert_eq!(rest(&mut s), pushed, "the late copy is not");
 }
 
 /// A session gives a departed player's id to the next one: the newcomer starts with its own

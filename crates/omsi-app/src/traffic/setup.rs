@@ -171,7 +171,10 @@ impl Traffic {
         );
         let density_curve = world.global.traffic_density_road.clone();
         let unsched_factor = crate::settings::Settings::load().ai_unsched_factor;
-        let max_scheduled = crate::settings::Settings::load().ai_max_scheduled;
+        let max_scheduled = omsi_cfg::flags::OMSI_AI_MAX_SCHEDULED
+            .var()
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(crate::settings::Settings::load().ai_max_scheduled);
         // (#2206: a group's curves by day of the week from `extended_trafficdens.txt`)
         let extended: Vec<_> = groups
             .iter()
@@ -203,8 +206,6 @@ impl Traffic {
         let settings = crate::settings::Settings::load();
         sim.max_random =
             (settings.ai_max_random != 0).then(|| settings.ai_max_random.max(0) as u32);
-        sim.reaction_factor = settings.ai_reaction;
-        sim.honk_factor = settings.ai_honk_factor;
         sim.extended = extended;
         Ok(Traffic::with_sim(sim, root))
     }

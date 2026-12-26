@@ -644,6 +644,7 @@ impl World {
             meshes: Mutex::new(Some(Vec::new())),
             drive: Vec::new(),
             lanes: Mutex::new(Vec::new()),
+            omsi_splines: Vec::new(),
             street_points: Vec::new(),
             sound_lines: Vec::new(),
             objects: Vec::new(),
@@ -734,6 +735,10 @@ impl World {
                 continue;
             };
             let curve = SplineCurve::from_map(s, origin2);
+            if !st.def.paths.is_empty() {
+                let input = omsi_sim::omsi_traffic::SplineInput::new(s, &st.def, origin2);
+                out.omsi_splines.push(input);
+            }
             if omsi_cfg::flags::OMSI_CHECK_SPLINES.is_set() {
                 self.spline_ends.lock().insert(
                     s.id,

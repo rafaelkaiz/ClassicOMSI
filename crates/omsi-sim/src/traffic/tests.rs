@@ -66,50 +66,6 @@ fn platform_side_uses_the_local_tangent_on_a_curve() {
     assert!((lat + 4.0).abs() < 0.2);
 }
 
-#[test]
-fn a_stop_is_matched_to_the_lane_it_stands_beside() {
-    // out along y = 0 (east), back along y = 6 (west); the stop stands north of the
-    // way back: on its right, across the road from the way out
-    let out = LaneBuilder::polyline(
-        vec![DVec3::new(0.0, 0.0, 0.0), DVec3::new(100.0, 0.0, 0.0)],
-        LaneKind::Street,
-        3.0,
-    );
-    let back = LaneBuilder::polyline(
-        vec![DVec3::new(100.0, 6.0, 0.0), DVec3::new(0.0, 6.0, 0.0)],
-        LaneKind::Street,
-        3.0,
-    );
-    let net = Network {
-        lanes: vec![out, back],
-        ..Default::default()
-    };
-    let stop = DVec3::new(50.0, 9.0, 0.0);
-    // nearer to the way back anyway: matched there
-    assert_eq!(
-        net.project_stop_on_route(&[0, 1], stop, Some(25.0), 0)
-            .unwrap()
-            .0,
-        1
-    );
-    // a stop on the right of the way out, nearer the middle of the road
-    let stop2 = DVec3::new(50.0, -2.0, 0.0);
-    assert_eq!(
-        net.project_stop_on_route(&[0, 1], stop2, Some(25.0), 0)
-            .unwrap()
-            .0,
-        0
-    );
-    // the route out, back and out again: a stop on the way out, once the trip is past
-    // its first leg, is the one on the second way out
-    assert_eq!(
-        net.project_stop_on_route(&[0, 1, 0], stop2, Some(25.0), 1)
-            .unwrap()
-            .0,
-        2
-    );
-}
-
 use super::*;
 
 #[test]
@@ -237,58 +193,6 @@ fn slows_down_for_a_bend() {
     assert!(v < 7.5, "entered the bend at {v} m/s");
 }
 
-/// A pull-out started a few metres before the car's lane ends (a road of short spline
-/// pieces) carries on across the joint and ends on the lane beside's next piece, without
-/// a jump: it used to be finished at the joint, the car moved sideways in one frame.
-#[test]
-fn a_lane_change_carries_on_across_a_joint() {
-    let lane = |x: f64, y0: f64, y1: f64| {
-        LaneBuilder::polyline(
-            vec![DVec3::new(x, y0, 0.0), DVec3::new(x, y1, 0.0)],
-            LaneKind::Street,
-            3.0,
-        )
-    };
-    let mut net = Network {
-        lanes: vec![
-            lane(0.0, 0.0, 20.0),
-            lane(-3.5, 0.0, 20.0),
-            lane(0.0, 20.0, 70.0),
-            lane(-3.5, 20.0, 70.0),
-        ],
-        ..Default::default()
-    };
-    net.link(1.5);
-    net.lanes[0].left = Some(1);
-    net.lanes[2].left = Some(3);
-    let mut car = AiState::new(0, 16.0, 7);
-    car.speed = 3.0;
-    car.plan_next(&net);
-    assert_eq!(car.planned_next, Some(2));
-    car.start_bypass(&net, 1, 1);
-    let dt = 1.0 / 30.0;
-    let mut at = car.way_point(&net, 0.0);
-    for _ in 0..300 {
-        assert!(car.drive(&net, dt, None, None));
-        let p = car.way_point(&net, 0.0);
-        let step = (p - at).length();
-        assert!(
-            step < car.speed as f64 * dt as f64 + 0.05,
-            "a jump of {step:.2} m on lane {} s {:.1} change {:?}",
-            car.lane,
-            car.s,
-            car.change
-        );
-        at = p;
-        if car.change.is_none() {
-            break;
-        }
-    }
-    assert!(car.change.is_none(), "the move is over");
-    assert_eq!(car.lane, 3, "on the lane beside's next piece");
-    assert!((at.x + 3.5).abs() < 0.05, "over in the lane beside: {at:?}");
-}
-
 #[test]
 fn timetable_route_does_not_jump_across_an_unbridged_gap() {
     let lane = |y0, y1| {
@@ -368,127 +272,6 @@ fn a_timetable_route_steps_over_to_the_parallel_path_of_the_next_piece() {
     assert!(
         !tram.advance(&rails, 0.0, None, None),
         "a track beside is no lane change"
-    );
-}
-
-#[test]
-fn timetable_change_stops_at_a_diverged_junction_branch() {
-    let lane = |points| LaneBuilder::polyline(points, LaneKind::Street, 3.0);
-    let mut main = lane(vec![DVec3::new(0.0, 0.0, 0.0), DVec3::new(0.0, 60.0, 0.0)]);
-    let mut branch = lane(vec![
-        DVec3::new(3.5, 0.0, 0.0),
-        DVec3::new(3.5, 30.0, 0.0),
-        DVec3::new(18.0, 60.0, 0.0),
-    ]);
-    main.key = Some(LaneKey {
-        tile: (0, 0),
-        id: 1,
-        path: 0,
-    });
-    branch.key = Some(LaneKey {
-        tile: (0, 0),
-        id: 1,
-        path: 1,
-    });
-    let net = Network {
-        lanes: vec![main, branch],
-        ..Default::default()
-    };
-    assert!(
-        net.parallel(0, 1),
-        "the authored route treats the fork as a lane change"
-    );
-    assert!(net.route_change_locally_possible(0, 1, 10.0));
-    assert!(
-        !net.route_change_locally_possible(0, 1, 40.0),
-        "do not cut across the divided junction"
-    );
-    let wait = net.route_change_wait_distance(0, 1, 10.0);
-    assert!(
-        wait > 0.0 && wait < 30.0,
-        "wait before the branches part: {wait}"
-    );
-}
-
-#[test]
-fn timetable_change_to_a_longer_branch_stays_beside_the_bus() {
-    let lane = |points| LaneBuilder::polyline(points, LaneKind::Street, 3.0);
-    let mut main = lane(vec![DVec3::new(0.0, 0.0, 0.0), DVec3::new(0.0, 60.0, 0.0)]);
-    let mut branch = lane(vec![
-        DVec3::new(3.5, 0.0, 0.0),
-        DVec3::new(3.5, 25.0, 0.0),
-        DVec3::new(3.5, 30.0, 0.0),
-        DVec3::new(100.0, 30.0, 0.0),
-    ]);
-    main.key = Some(LaneKey {
-        tile: (0, 0),
-        id: 1,
-        path: 0,
-    });
-    branch.key = Some(LaneKey {
-        tile: (0, 0),
-        id: 1,
-        path: 1,
-    });
-    let net = Network {
-        lanes: vec![main, branch],
-        ..Default::default()
-    };
-    assert!(net.parallel(0, 1));
-    assert!(net.route_change_locally_possible(0, 1, 10.0));
-    assert!((net.beside_s(0, 1, 10.0) - 10.0).abs() < 0.01);
-
-    let mut car = AiState::new(0, 10.0, 7);
-    car.set_route(&net, vec![0, 1], 10.0);
-    car.speed = 3.0;
-    car.start_route_change(&net, 1, 2);
-    let at = car.change.expect("lane change started");
-    assert!((at.s_to - 10.0).abs() < 0.01);
-    let mut prev = car.way_point(&net, 0.0);
-    for _ in 0..300 {
-        assert!(car.drive(&net, 1.0 / 30.0, None, None));
-        let p = car.way_point(&net, 0.0);
-        assert!(
-            (p - prev).length() < 0.3,
-            "lane change jumped from {prev:?} to {p:?}"
-        );
-        prev = p;
-        if car.change.is_none() {
-            break;
-        }
-    }
-    assert_eq!(car.lane, 1);
-    assert!(
-        prev.x > 3.0 && prev.x < 4.0 && prev.y < 30.0,
-        "bus crossed the branch's turn: {prev:?}"
-    );
-}
-
-#[test]
-fn a_turning_lane_is_signalled_in_advance() {
-    let mut net = junction();
-    net.lanes[1].turn = 2;
-    let mut car = AiState::new(0, 0.0, 7);
-    car.speed = 10.0;
-    car.plan_next(&net);
-    let dt = 1.0 / 30.0;
-    let mut first_on = None;
-    for _ in 0..900 {
-        car.advance(&net, dt, None, None);
-        car.update_blinker(&net);
-        if car.blinker == 2 && first_on.is_none() {
-            first_on = Some((car.lane, net.lanes[0].length() - car.s));
-        }
-        if car.lane == 2 && car.s > 10.0 {
-            assert_eq!(car.blinker, 0, "indicator off after the turn");
-            break;
-        }
-    }
-    let (lane, before) = first_on.expect("indicator on");
-    assert_eq!(lane, 0);
-    assert!(
-        before >= 24.0,
-        "indicator on only {before} m before the turn"
     );
 }
 
@@ -1101,103 +884,6 @@ fn a_follower_keeps_its_distance_when_the_leader_brakes() {
 }
 
 #[test]
-fn right_of_way_between_paths() {
-    // a crossing: a from the south going north, b from the east going west, c from the
-    // north going south and turning left (east)
-    let a = LaneBuilder::arc(
-        DVec3::new(0.0, -10.0, 0.0),
-        0.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let b = LaneBuilder::arc(
-        DVec3::new(10.0, 0.0, 0.0),
-        270.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let mut c = LaneBuilder::arc(
-        DVec3::new(-1.5, 10.0, 0.0),
-        180.0,
-        10.0 * std::f64::consts::FRAC_PI_2,
-        -10.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    c.turn = 1;
-    let mut net = Network {
-        lanes: vec![a, b, c],
-        ..Default::default()
-    };
-    net.link(1.5);
-    // equal priority: neither gives way by where it comes from - the first there goes
-    // first, as in Omsi.exe (no priority to the right, #2058)
-    assert!(!net.must_yield(0, 1));
-    assert!(!net.must_yield(1, 0));
-    // the left turn waits for the oncoming car
-    assert!(net.must_yield(2, 0));
-    assert!(!net.must_yield(0, 2));
-    // a [rule] priority beats the geometry
-    net.lanes[0].priority = 192.0;
-    net.lanes[1].priority = 64.0;
-    assert!(!net.must_yield(0, 1));
-    assert!(net.must_yield(1, 0));
-}
-
-#[test]
-fn right_of_way_on_the_left() {
-    // the same crossing on a left-hand-traffic map: a right turn across the oncoming traffic
-    // waits, a left one not; crossing straight on, nobody gives way by the side
-    let a = LaneBuilder::arc(
-        DVec3::new(0.0, -10.0, 0.0),
-        0.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let b = LaneBuilder::arc(
-        DVec3::new(10.0, 0.0, 0.0),
-        270.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let mut c = LaneBuilder::arc(
-        DVec3::new(-1.5, 10.0, 0.0),
-        180.0,
-        10.0 * std::f64::consts::FRAC_PI_2,
-        -10.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    c.turn = 2;
-    let mut net = Network {
-        lanes: vec![a, b, c],
-        left_hand: true,
-        ..Default::default()
-    };
-    net.link(1.5);
-    assert!(!net.must_yield(0, 1));
-    assert!(!net.must_yield(1, 0));
-    assert!(net.must_yield(2, 0));
-    net.lanes[2].turn = 1;
-    assert!(!net.must_yield(2, 0));
-    assert_eq!(net.oncoming_sign(), 1.0);
-}
-
-#[test]
 fn a_shallow_crossing_is_a_long_meeting_place() {
     // one junction object (source 2, same key): a straight lane and two lanes crossing
     // it, one square, one at 20°
@@ -1297,58 +983,6 @@ fn a_driver_with_a_choice_keeps_out_of_a_dead_end() {
 }
 
 #[test]
-fn rejecting_a_short_return_preserves_reach_and_existing_exit_choices() {
-    // Filter the erroneous driving choice without removing graph links.
-    let a = LaneBuilder::arc(DVec3::ZERO, 0.0, 30.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let finite = LaneBuilder::arc(a.end(), 10.0, 20.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let short = LaneBuilder::arc(finite.end(), 10.0, 0.47, 0.0, 0.0, LaneKind::Street, 3.0);
-    let next = LaneBuilder::arc(short.end(), 10.0, 1.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let exit = LaneBuilder::arc(next.end(), 10.0, 280.0, 0.0, 0.0, LaneKind::Street, 3.0);
-    let on = LaneBuilder::arc(
-        DVec3::new(0.0, 30.0, 0.0),
-        350.0,
-        700.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let mut net = Network {
-        lanes: vec![a, finite, short, next, exit, on],
-        ..Default::default()
-    };
-    net.link(1.5);
-    assert_eq!(net.lanes[0].next.len(), 2);
-    assert!(net.lanes[3].next.contains(&2));
-    assert_eq!(net.reach[1], REACH_MAX);
-    assert!(net.reach[5] >= DEAD_END);
-    let mut at_joint = AiState::new(3, 0.0, 7);
-    assert_eq!(at_joint.choose_after(&net, 3), Some(4));
-    // both exits stay ways on: the emptier is taken (Omsi.exe 0x71f584), so a car on the
-    // first sends the next one to the other
-    let mut selected = [0; 2];
-    for (seed, load) in (1..16).flat_map(|s| [(s, None), (s, Some(1usize)), (s, Some(5))]) {
-        net.refresh_load(load.map(|l| (l, 0u32, Vec::new())));
-        let mut car = AiState::new(0, 0.0, seed);
-        car.plan_next(&net);
-        match car.planned_next {
-            Some(1) => selected[0] += 1,
-            Some(5) => selected[1] += 1,
-            other => panic!("unexpected exit {other:?}"),
-        }
-        assert_eq!(
-            car.planned_next,
-            Some(if load == Some(1) { 5 } else { 1 }),
-            "seed {seed}, a car on {load:?}"
-        );
-    }
-    assert!(
-        selected.iter().all(|&n| n > 0),
-        "an open exit disappeared: {selected:?}"
-    );
-}
-
-#[test]
 fn the_way_has_no_steps_at_a_lane_joint() {
     // two lanes that meet 1.2 m apart: the way bends over the joint instead of jumping
     let a = LaneBuilder::arc(DVec3::ZERO, 0.0, 30.0, 0.0, 0.0, LaneKind::Street, 3.0);
@@ -1433,34 +1067,6 @@ fn oncoming_road() -> Network {
     };
     net.link(1.5);
     net
-}
-
-#[test]
-fn upstream_walks_back_through_the_junction() {
-    let net = oncoming_road();
-    assert_eq!(net.prev[0].len(), 2, "{:?}", net.prev);
-    // 20 m into A, looking 100 m back: A itself, both junction paths and the lane before
-    let up = net.upstream(0, 20.0, 100.0, 16);
-    let find = |l: usize| up.iter().find(|e| e.0 == l).copied();
-    assert_eq!(up[0], (0, 0.0, None));
-    let (_, off1, into1) = find(1).expect("J1");
-    assert!((off1 + 10.0).abs() < 0.01 && into1 == Some(0), "{up:?}");
-    let (_, off2, into2) = find(2).expect("J2");
-    assert!(
-        (off2 + 8.0 * std::f32::consts::FRAC_PI_2).abs() < 0.05 && into2 == Some(0),
-        "{up:?}"
-    );
-    let (_, off3, into3) = find(3).expect("B");
-    assert!((off3 + 70.0).abs() < 0.01 && into3 == Some(1), "{up:?}");
-    // a car 15 m into B is at 15 - 70 = -55 in A's distances: 75 m before the place
-    // looking only 25 m back, the lanes that end within reach are there, B is not
-    let near = net.upstream(0, 20.0, 25.0, 16);
-    assert!(
-        near.iter().any(|e| e.0 == 1) && !near.iter().any(|e| e.0 == 3),
-        "{near:?}"
-    );
-    // and the list is capped
-    assert_eq!(net.upstream(0, 20.0, 100.0, 2).len(), 2);
 }
 
 #[test]
@@ -1837,41 +1443,6 @@ fn a_blockpath_has_no_effect_as_in_omsi() {
 }
 
 #[test]
-fn the_ring_goes_before_the_entry_where_the_map_sets_no_priorities() {
-    // an entry from the south and a ring lane coming from its left
-    let a = LaneBuilder::arc(
-        DVec3::new(0.0, -10.0, 0.0),
-        0.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let b = LaneBuilder::arc(
-        DVec3::new(-10.0, 0.0, 0.0),
-        90.0,
-        20.0,
-        0.0,
-        0.0,
-        LaneKind::Street,
-        3.0,
-    );
-    let mut net = Network {
-        lanes: vec![a, b],
-        ..Default::default()
-    };
-    net.link(1.5);
-    // without the ring nobody gives way by the side
-    assert!(!net.must_yield(0, 1) && !net.must_yield(1, 0));
-    net.lanes[1].ring = true;
-    assert!(net.must_yield(0, 1) && !net.must_yield(1, 0));
-    // the map's priorities still decide where it sets them
-    net.lanes[0].priority = 192.0;
-    assert!(!net.must_yield(0, 1));
-}
-
-#[test]
 fn two_turns_sweeping_past_each_other_meet_where_they_pass() {
     // two gentle bends of one junction object from opposite sides, bowing towards each
     // other: 1.5 m apart at their middles, never crossing
@@ -2240,73 +1811,6 @@ fn fork() -> Network {
     net.link(1.5);
     net.compute_reach();
     net
-}
-
-/// Omsi.exe (FUN_0071ee40, 0x71f584): at a fork a random car takes the way on whose chain
-/// has the fewest cars for its density, the first on a tie - not a dice throw, after which
-/// a queue all went the same way (#2909).
-#[test]
-fn a_car_takes_the_emptiest_way_on_from_a_fork() {
-    let mut net = fork();
-    assert_eq!(net.lanes[0].next, vec![1, 2]);
-    assert_eq!(net.chain_of(1), vec![1, 3]);
-    for seed in 1..40u64 {
-        // both empty: the first
-        net.refresh_load(Vec::<(usize, u32, Vec<usize>)>::new());
-        let mut car = AiState::new(0, 0.0, seed);
-        assert_eq!(car.choose_after(&net, 0), Some(1), "seed {seed}");
-        // a car far along the straight on (lane 3 is the same chain): the turn
-        net.refresh_load(vec![(3usize, 0u32, Vec::new())]);
-        let mut car = AiState::new(0, 0.0, seed);
-        assert_eq!(car.choose_after(&net, 0), Some(2), "seed {seed}");
-        // one each: the first again; a car of another group does not count
-        net.refresh_load(vec![
-            (3, 0, Vec::new()),
-            (2, 0, Vec::new()),
-            (4, 1, Vec::new()),
-        ]);
-        let mut car = AiState::new(0, 0.0, seed);
-        assert_eq!(car.choose_after(&net, 0), Some(1), "seed {seed}");
-    }
-}
-
-/// The fill is the cars over the density: twice the density takes two cars to one.
-#[test]
-fn the_ways_on_fill_in_proportion_to_their_density() {
-    let mut net = fork();
-    for l in [1, 3] {
-        net.lanes[l].density = 2.0;
-    }
-    // 1 car on the straight on (fill 1/4) and none on the turn (0): the turn
-    net.refresh_load(vec![(3usize, 0u32, Vec::new())]);
-    assert_eq!(AiState::new(0, 0.0, 3).choose_after(&net, 0), Some(2));
-    // 2 straight on (2/4), 1 on the turn (1/2): a tie, the first
-    net.refresh_load(vec![
-        (3usize, 0u32, Vec::new()),
-        (1, 0, Vec::new()),
-        (4, 0, Vec::new()),
-    ]);
-    assert_eq!(AiState::new(0, 0.0, 3).choose_after(&net, 0), Some(1));
-    // 2 straight on, 0 on the turn: the turn
-    net.refresh_load(vec![(3usize, 0u32, Vec::new()), (1, 0, Vec::new())]);
-    assert_eq!(AiState::new(0, 0.0, 3).choose_after(&net, 0), Some(2));
-}
-
-/// A queue of cars coming to the fork one after the other spreads over both ways: each
-/// counts on the branch it has planned before it gets there.
-#[test]
-fn a_queue_spreads_over_the_ways_on() {
-    let mut net = fork();
-    net.refresh_load(Vec::<(usize, u32, Vec<usize>)>::new());
-    let mut took = Vec::new();
-    for k in 0..6u64 {
-        let mut car = AiState::new(0, 50.0 - k as f32 * 8.0, 11 + k);
-        car.plan_next(&net);
-        let plan: Vec<usize> = car.upcoming().collect();
-        took.push(plan[0]);
-        net.add_load(0, 0, plan);
-    }
-    assert_eq!(took, vec![1, 2, 1, 2, 1, 2]);
 }
 
 #[test]

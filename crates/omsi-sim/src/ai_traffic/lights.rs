@@ -20,44 +20,6 @@ pub fn tail_parts(v: &crate::VehicleInstance, rear: f32) -> Vec<TailPart> {
 }
 
 impl TrafficSim {
-    /// The lights of the lanes a vehicle's sections still stand on (#3248): asked until its
-    /// last section has left a light's lane, not only while its front is on it - the
-    /// barrier closed on an articulated bus's rear section, a level crossing opened under a
-    /// train's last cars. The lane under each section's middle and rear, of `kind`; on the
-    /// rails either way along the track.
-    pub fn tail_lights(&self, parts: &[TailPart], kind: LaneKind) -> Vec<(usize, usize)> {
-        let mut out = Vec::new();
-        for &(pos, heading, rear) in parts {
-            let h = heading.to_radians();
-            let back = DVec3::new(h.sin(), h.cos(), 0.0) * rear.max(0.0) as f64;
-            for p in [pos, pos - back] {
-                let turns: &[f64] = if kind == LaneKind::Rail {
-                    &[0.0, 180.0]
-                } else {
-                    &[0.0]
-                };
-                let lane = turns
-                    .iter()
-                    .find_map(|t| self.net.lane_along(p, heading + t, kind, 2.5, 45.0));
-                if let Some(light) = lane.and_then(|(l, ..)| self.net.lanes[l].traffic_light) {
-                    if !out.contains(&light) {
-                        out.push(light);
-                    }
-                }
-            }
-        }
-        out
-    }
-
-    /// Ask the lights of [`Self::tail_lights`].
-    pub(super) fn request_tail(&mut self, parts: &[TailPart], kind: LaneKind) {
-        for (ci, li) in self.tail_lights(parts, kind) {
-            if let Some(r) = self.lights.get_mut(ci).and_then(|c| c.request.get_mut(li)) {
-                *r = true;
-            }
-        }
-    }
-
     pub fn red_ahead(&self, i: usize) -> Option<f32> {
         let st = &self.cars[i].state;
         let way = self.way_lanes(st, 200.0);
@@ -78,27 +40,6 @@ impl TrafficSim {
         None
     }
 
-    /// Seconds until the red light car `j` waits for may let it go (0 if none holds it).
-    pub fn light_wait(&self, j: usize) -> f32 {
-        let st = &self.cars[j].state;
-        let way = self.way_lanes(st, 150.0);
-        for (k, &(_, d)) in way.iter().enumerate().skip(1) {
-            if d > 150.0 {
-                break;
-            }
-            let Some((c, li)) = self.light_at_entry(&way, k) else {
-                continue;
-            };
-            let Some(ctl) = self.lights.get(c) else {
-                continue;
-            };
-            if !TrafficLightController::allows_go(ctl.state(li)) {
-                return ctl.time_to_change(li).unwrap_or(0.0);
-            }
-        }
-        0.0
-    }
-
     /// The light that holds a car at the start of `way[k]`: that lane's light, unless the
     /// car has already gone through a light of the same crossing object on the way there
     /// (the lanes before it, back to where it came into that object). A car turning right
@@ -106,55 +47,6 @@ impl TrafficSim {
     /// cross traffic on the path its turn joins - a stop line in mid-junction nobody sees.
     pub fn light_at_entry(&self, way: &[(usize, f32)], k: usize) -> Option<(usize, usize)> {
         entry_light(&self.net, way, k)
-    }
-
-    /// The light program's verdict for car `i`: where it has to stop (distance from its
-    /// origin), or None. As Omsi.exe's path search (0x716970): a light that shows red,
-    /// red-and-yellow or yellow (0x710ee0 marks its path 1, 3 or 4 from the phase byte
-    /// 0x688a58 derives) holds a car whose front has not reached the light's path yet, at
-    /// the path's start; once its front is on the path the light no longer holds it.
-    /// There is no choice at yellow: the car brakes for it as for red, and one too close
-    /// to stop goes on only because its front gets over the line first. (ClassicOMSI had a
-    /// comfortable stop at yellow with a random few going on, a memory that carried a car
-    /// that went on yellow through the red, and a car that could not stop at 6.4 m/s² ran
-    /// the red - AI cars ran red lights, #818.) The light of the lane the car is on does
-    /// not hold it (the search's first segment, 0x716970 `local_1b1`).
-    pub fn light_stop(&mut self, i: usize, way: &[(usize, f32)]) -> Option<f32> {
-        let front = self.cars[i].state.front;
-        let mut stop = None;
-        // (the light it went over on yellow, for the red-run count of `stats`)
-        let mut amber = self.cars[i].amber;
-        for (k, &(_, d)) in way.iter().enumerate().skip(1) {
-            if d > 150.0 {
-                break;
-            }
-            let Some((c, li)) = self.light_at_entry(way, k) else {
-                continue;
-            };
-            let Some(ctl) = self.lights.get(c) else {
-                continue;
-            };
-            let aspect = TrafficLightController::aspect(ctl.state(li));
-            if light_holds(aspect, d - front) {
-                stop = Some(d);
-                break;
-            }
-            if aspect == Aspect::Yellow {
-                amber = Some((c, li));
-            }
-        }
-        // the light the car went through on yellow is behind it
-        if let Some(a) = amber {
-            if !way
-                .iter()
-                .skip(1)
-                .any(|&(l, _)| self.net.lanes[l].traffic_light == Some(a))
-            {
-                amber = None;
-            }
-        }
-        self.cars[i].amber = amber;
-        stop
     }
 
     /// The railway signals' aspects from where the trains are: a signal shows go (1, or 2
@@ -271,13 +163,29 @@ impl TrafficSim {
             let e = out.entry(r.signal.0).or_insert(0.0);
             *e = e.max(aspect);
         }
+        if let Some(run) = self.omsi.as_ref() {
+            for (signal, aspect) in run.game.signal_aspects() {
+                let e = out.entry(signal).or_insert(0.0);
+                *e = e.max(aspect);
+            }
+        }
         out
     }
 
     /// The switches the trains need set: (map object, `[path]` index) of the next lanes of
     /// every train's timetable route. A train throws the points ahead of it to the
     /// `[switchdir]` of the path its route takes (see `World::set_switches`).
+    /// `NextSignal` of the railway signals as the traffic that follows Omsi.exe gives it;
+    /// none where that traffic does not run.
+    pub fn signal_nexts(&self) -> Option<hashbrown::HashMap<i64, f32>> {
+        let run = self.omsi.as_ref()?;
+        Some(run.game.signal_nexts().into_iter().collect())
+    }
+
     pub fn switch_requests(&self) -> Vec<(i64, u16)> {
+        if let Some(run) = self.omsi.as_ref() {
+            return run.thrown.clone();
+        }
         let mut out = Vec::new();
         for c in &self.cars {
             let st = &c.state;
@@ -358,62 +266,27 @@ impl TrafficSim {
     /// State of light `li` of controller `c` now and the seconds it keeps showing it (the
     /// pedestrians only start across on a green that lasts).
     pub fn light_state(&self, c: usize, li: usize) -> Option<(i32, f32)> {
+        if let Some(run) = &self.omsi {
+            return Some((run.light_vars(c, li).0 as i32, 0.0));
+        }
         let ctl = self.lights.get(c)?;
         Some((ctl.state(li), ctl.remaining(li)))
     }
 
+    /// Seconds until light `li` of controller `c` changes; none when it is not known.
+    pub fn light_time_to_change(&self, c: usize, li: usize) -> Option<f32> {
+        if self.omsi.is_some() {
+            return None;
+        }
+        self.lights.get(c)?.time_to_change(li)
+    }
+
     /// Seconds until light `li` of controller `c` lets traffic go (0 while it does).
     pub fn light_until_go(&self, c: usize, li: usize) -> Option<f32> {
+        if self.omsi.is_some() {
+            return None;
+        }
         self.lights.get(c)?.time_until_go(li)
-    }
-
-    /// The lanes a train asks the lights of, out to `reach`: its way as planned and, past the
-    /// plan (some ninety metres or ten lanes), its timetable route on, or for a train
-    /// without one every branch of the track on.
-    pub fn train_way(&self, st: &AiState, reach: f32) -> Vec<(usize, f32)> {
-        let mut way = self.way_lanes(st, reach);
-        let Some(&(last, d)) = way.last() else {
-            return way;
-        };
-        if d + self.net.lanes[last].length() >= reach {
-            return way;
-        }
-        let from = st.route_index.min(st.route.len());
-        if let Some(k) = st.route[from..].iter().position(|&l| l == last) {
-            let mut d = d + self.net.lanes[last].length();
-            for &l in &st.route[from + k + 1..] {
-                if d > reach {
-                    break;
-                }
-                way.push((l, d));
-                d += self.net.lanes[l].length();
-            }
-        } else if st.route.is_empty() {
-            way.extend(self.track_after(last, d, reach));
-        }
-        way
-    }
-
-    /// The lanes after `lane` within `reach` metres, on every branch of a fork (which one a
-    /// train takes is the points' business), each with the distance to its start from
-    /// where `lane` starts at `start` (m). Asking the branch it will not take only turns
-    /// that light for nobody.
-    pub fn track_after(&self, lane: usize, start: f32, reach: f32) -> Vec<(usize, f32)> {
-        let mut out: Vec<(usize, f32)> = Vec::new();
-        let mut open = vec![(lane, start + self.net.lanes[lane].length())];
-        while let Some((l, to_end)) = open.pop() {
-            if to_end > reach || out.len() > 64 {
-                continue;
-            }
-            for &n in &self.net.lanes[l].next {
-                if n == lane || out.iter().any(|o| o.0 == n) {
-                    continue;
-                }
-                out.push((n, to_end));
-                open.push((n, to_end + self.net.lanes[n].length()));
-            }
-        }
-        out
     }
 
     /// The street lanes a vehicle standing at `pos` facing `heading` is on and will drive
@@ -454,6 +327,9 @@ impl TrafficSim {
     /// The `TrafficLightPhase` and `TrafficLightApproach` values of light `li` of
     /// controller `c` (for scenery scripts).
     pub fn light_vars(&self, c: usize, li: usize) -> (f32, f32) {
+        if let Some(run) = &self.omsi {
+            return run.light_vars(c, li);
+        }
         self.lights
             .get(c)
             .map(|ctl| {
@@ -468,6 +344,9 @@ impl TrafficSim {
     /// The light programs of the crossings within `radius` of `near` (host): (crossing
     /// object, position in the cycle, clock held at a stop point).
     pub fn light_states(&self, near: DVec3, radius: f64) -> Vec<(i64, f64, bool)> {
+        if let Some(run) = &self.omsi {
+            return run.light_states();
+        }
         let mut ctls: Vec<usize> = self
             .net
             .lanes
@@ -537,14 +416,6 @@ pub fn reset_light_runtime(ctl: &mut TrafficLightController, day_time: f64) {
     fresh.running = ctl.running;
     fresh.start(ctl.time - ctl.offset as f64);
     *ctl = fresh;
-}
-
-/// Whether a light showing `aspect` holds a car whose front is `gap` m before its line
-/// (negative: over it). Omsi.exe (0x716970) stops an AI vehicle for red, red-and-yellow
-/// and yellow alike while the line is still ahead of its front (`0 < local_194`), and for
-/// nothing else.
-pub fn light_holds(aspect: Aspect, gap: f32) -> bool {
-    matches!(aspect, Aspect::Red | Aspect::RedYellow | Aspect::Yellow) && gap > 0.0
 }
 
 /// The room a second stop line of a crossing object needs between it and the light the car

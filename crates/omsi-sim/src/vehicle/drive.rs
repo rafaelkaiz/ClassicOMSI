@@ -238,6 +238,27 @@ impl VehicleInstance {
         }
     }
 
+    /// What Omsi.exe moves an AI vehicle on its path with (0x7df33a..0x7df48f): the drive
+    /// force its script's `M_Wheel` makes at the first axle's wheels, and the brake force
+    /// (rolling resistance, `Brakeforce` and every wheel's own, where positive), both in N.
+    /// The brake forces go back to 0 as in `step_physics`.
+    pub fn ai_path_forces(&mut self) -> (f32, f32) {
+        let diameter = self.ty.def.axles.first().map(|a| a.wheel_diameter);
+        let drive = match diameter {
+            Some(d) => self.get(self.v_m_wheel) * 2.0 / d,
+            None => 0.0,
+        };
+        let mut brake = self.ty.def.rolling_resistance + self.get(self.v_brakeforce);
+        self.put(self.v_brakeforce, 0.0);
+        for a in 0..self.v_wheels.len() {
+            for w in self.v_wheels[a] {
+                brake += self.get(w[4]).max(0.0);
+                self.put(w[4], 0.0);
+            }
+        }
+        (drive, brake)
+    }
+
     pub(super) fn step_physics(&mut self, dt: f32) {
         self.step_trolley(dt);
         self.step_pantograph(dt);

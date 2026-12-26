@@ -108,6 +108,7 @@ fn staged(path: PathBuf, ot: Arc<ObjectType>, pose: Pose) -> StagedTile {
         meshes: Mutex::new(Some(Vec::new())),
         drive: Vec::new(),
         lanes: Mutex::new(Vec::new()),
+        omsi_splines: Vec::new(),
         street_points: Vec::new(),
         sound_lines: Vec::new(),
         objects: vec![StagedObject {

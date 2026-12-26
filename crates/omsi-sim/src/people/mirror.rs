@@ -34,6 +34,19 @@ pub fn remote_bus_player(bus: u64) -> Option<u32> {
     (bus >> 40 == 1).then_some((bus & 0xFFFF_FFFF) as u32)
 }
 
+/// The first id the people of Omsi.exe's traffic go by over the network: theirs are
+/// beyond the 24 bits a person's id has there.
+const OMSI_LAN_FIRST: u32 = 1 << 23;
+
+fn omsi_lan_id(id: u32) -> Option<u32> {
+    let n = id.checked_sub(crate::omsi_traffic::PEOPLE_FIRST_ID)?;
+    (n < OMSI_LAN_FIRST).then_some(OMSI_LAN_FIRST + n)
+}
+
+/// The ids a vehicle with riders may have over the network (24 bits): the cars behind
+/// the first of a train are beyond them.
+const LAN_BUS_IDS: u64 = 1 << 24;
+
 /// One of the host's people as it tells the clients.
 pub struct LanPerson {
     pub id: u32,
@@ -119,6 +132,30 @@ impl PeopleSim {
     /// see from outside only.
     pub fn lan_people(&self, near: DVec3, radius: f64) -> Vec<LanPerson> {
         let r2 = radius * radius;
+        let omsi = self
+            .omsi_now
+            .iter()
+            .filter(|f| (f.pos - near).length_squared() < r2)
+            .filter(|f| f.aboard.is_none_or(|a| a.0 < LAN_BUS_IDS))
+            .filter_map(|f| {
+                let ty = self.people.iter().find(|p| p.id == f.id)?.ty.clone();
+                Some(LanPerson {
+                    id: omsi_lan_id(f.id)?,
+                    ty,
+                    pos: f.pos,
+                    heading: f.heading,
+                    speed: f.speed as f64,
+                    activity: if f.sitting {
+                        Activity::Sit
+                    } else if f.speed > 0.05 {
+                        Activity::Walk
+                    } else {
+                        Activity::Stand
+                    },
+                    aboard: f.aboard,
+                    waiting: f.waiting,
+                })
+            });
         self.people
             .iter()
             .filter(|p| p.puppet.is_none() && !p.remote)
@@ -158,6 +195,7 @@ impl PeopleSim {
                     waiting,
                 })
             })
+            .chain(omsi)
             .collect()
     }
 
@@ -337,9 +375,13 @@ impl PeopleSim {
 
     /// The type of one of our people (host).
     pub fn lan_people_by_id(&self, id: u32) -> Option<Arc<HumanType>> {
+        let omsi = id
+            .checked_sub(OMSI_LAN_FIRST)
+            .map(|n| crate::omsi_traffic::PEOPLE_FIRST_ID + n)
+            .filter(|o| self.omsi_shown.contains(o));
         self.people
             .iter()
-            .find(|p| p.id == id && !p.remote)
+            .find(|p| omsi.map_or(p.id == id && !p.remote, |o| p.id == o))
             .map(|p| p.ty.clone())
     }
 
@@ -421,11 +463,121 @@ impl PeopleSim {
         if at.is_empty() {
             return;
         }
+        let here = self
+            .mirror_wait
+            .values()
+            .filter(|w| at.contains(&w.0))
+            .count();
+        log::debug!("the bus stands at stops {at:?}: {here} of the host's people wait there");
         for (id, (stop, _)) in &self.mirror_wait {
             if at.contains(stop) && !self.claimed.contains_key(id) {
                 self.claimed.insert(*id, now);
                 self.claims_out.push(*id);
             }
         }
+    }
+}
+
+impl PeopleSim {
+    /// The people of Omsi.exe's traffic, drawn here with a figure each: on the pavements, at
+    /// the stops and aboard the timetable buses. Nobody is made by this module's own rules
+    /// any more but for the player's bus, which takes its people from the stops as a LAN
+    /// client's does (`claim_waiting`, `grant`).
+    pub fn omsi_figures(
+        &mut self,
+        world: &dyn World,
+        figures: &[crate::ai_traffic::omsi_sched::OmsiFigure],
+    ) {
+        self.no_strollers = true;
+        self.set_mirror(true);
+        self.omsi_now.clear();
+        self.omsi_now.extend_from_slice(figures);
+        let now: hashbrown::HashSet<u32> = figures
+            .iter()
+            .filter(|f| f.aboard.is_none_or(|a| self.knows_bus(a.0)))
+            .map(|f| f.id)
+            .collect();
+        let gone: Vec<u32> = self
+            .omsi_shown
+            .iter()
+            .copied()
+            .filter(|id| !now.contains(id))
+            .collect();
+        for id in gone {
+            self.omsi_shown.remove(&id);
+            self.omsi_seat_h.remove(&id);
+            self.mirror_remove(id);
+        }
+        for f in figures.iter().filter(|f| now.contains(&f.id)) {
+            let mut pos = f.pos;
+            if f.aboard.is_none() && !f.sitting {
+                let floor = world.walk_height_near(pos.x, pos.y, pos.z);
+                pos.z = figure_height(pos.z, floor, f.on_path);
+            }
+            if self.omsi_shown.insert(f.id) {
+                if self.people.iter().any(|p| p.id == f.id) {
+                    self.omsi_shown.remove(&f.id);
+                    continue;
+                }
+                let Some(i) = self.spawn_as(world, pos, f.heading, State::Idle, None) else {
+                    self.omsi_shown.remove(&f.id);
+                    continue;
+                };
+                self.next_id -= 1;
+                let p = &mut self.people[i];
+                self.bodies.renamed(p.id, f.id);
+                p.id = f.id;
+                p.remote = true;
+            }
+            let seat_h = match (f.sitting, f.waiting) {
+                (false, _) => 0.0,
+                (true, Some((stop, place))) => self
+                    .stops
+                    .get(&stop)
+                    .and_then(|s| s.spots.get(place))
+                    .map_or(0.0, |s| s.height),
+                (true, None) => f.seat_h,
+            };
+            let own = self.people.iter().find(|p| p.id == f.id);
+            let hip = own.map_or(0.0, |p| p.ty.def.seat_height) as f64;
+            let mut aboard = f.aboard;
+            if seat_h > 0.0 {
+                self.omsi_seat_h.insert(f.id, seat_h);
+                pos.z -= hip;
+                if let Some(a) = aboard.as_mut() {
+                    a.1.z -= hip as f32;
+                }
+            } else {
+                self.omsi_seat_h.remove(&f.id);
+            }
+            let h = f.heading.to_radians();
+            let pose = MirrorPose {
+                pos,
+                heading: f.heading,
+                vel: DVec2::new(h.sin(), h.cos()) * f.speed as f64,
+                activity: if f.sitting {
+                    Activity::Sit
+                } else if f.speed > 0.05 {
+                    Activity::Walk
+                } else {
+                    Activity::Stand
+                },
+                aboard,
+                waiting: f.waiting,
+            };
+            self.mirror_set(f.id, &pose);
+        }
+    }
+}
+
+/// Omsi.exe keeps a pedestrian on the surface of their path's spline or object
+/// (docs/OMSI_TRAFFIC.md §6.9, 0x62ac55): the floor found under somebody on a path counts
+/// below them within a step only, so stairs and bridges nobody can stand on still carry
+/// them; a floor up to 1 m over the path (a platform laid on it) is stood on.
+pub(crate) fn figure_height(at: f64, floor: Option<f64>, on_path: bool) -> f64 {
+    let (below, above) = if on_path { (0.3, 1.0) } else { (3.0, 3.0) };
+    match floor {
+        Some(z) if z - at > -below && z - at < above => z,
+        _ => at,
     }
 }

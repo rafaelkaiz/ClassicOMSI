@@ -222,10 +222,6 @@ impl From<HashMap<i64, HashSet<String>>> for DueTrips {
     }
 }
 
-/// How far from a route a bus stop may stand when the route is only a part of the trip (a
-/// stop of the missing part would otherwise be put on the nearest point of this one).
-const STOP_REACH: f64 = 25.0;
-
 /// The vehicle a departure is driven with. A tour keeps its bus all day, as in OMSI: the
 /// choice comes from the tour, not from the order the departures happen to spawn in, so the
 /// timetable knows which vehicles its next minutes need before they are due.
@@ -367,20 +363,6 @@ pub struct ScheduleSim {
     transit_unrouted: HashSet<String>,
     idle_lines: HashSet<String>,
 }
-
-/// A tour's bus waits at the end of a trip for the next one of its tour when that leaves
-/// within this many seconds; for a longer break it goes (and a bus comes back for it). A
-/// tour's bus missing on its layover (the map just loaded) stands at the next trip's
-/// first stop as long before it (#2593).
-const TOUR_LAYOVER_MAX: f64 = 30.0 * 60.0;
-
-/// A tour's bus whose next trip begins at a stop further on drives up at this speed (m/s)
-/// and comes there this long (s) before its departure.
-const DRIVE_UP_SPEED: f32 = 5.0;
-const DRIVE_UP_AHEAD: f64 = 60.0;
-
-/// A layover bus whose stand was taken tries for it again after this many seconds.
-const STAND_RETRY: f64 = 20.0;
 
 /// How far ahead (s) the departure displays look.
 const BOARD_AHEAD: f64 = 2.0 * 3600.0;

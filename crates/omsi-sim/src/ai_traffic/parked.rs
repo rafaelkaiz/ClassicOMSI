@@ -71,18 +71,3 @@ impl TrafficSim {
         }
     }
 }
-
-/// A parked car uses the same approximate body as the driving obstacle check:
-/// half length 2.3 m, half width 0.9 m, and 0.15 m lateral clearance. A car well
-/// off the target lane must not prevent a lane change on a narrow street.
-pub fn parked_lane_clear(
-    parked: &[(f32, f32)],
-    s: f32,
-    back: f32,
-    ahead: f32,
-    half_width: f32,
-) -> bool {
-    !parked.iter().any(|&(at, lat)| {
-        lat.abs() < half_width + 0.9 + 0.15 && at + 2.3 >= s - back && at - 2.3 <= s + ahead
-    })
-}

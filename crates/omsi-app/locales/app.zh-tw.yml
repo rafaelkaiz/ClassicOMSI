@@ -4638,5 +4638,7 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 需要 DLSS 或 FSR 3 超解析度;NVIDIA DLSS 影格生成需要 DLSS 超解析度。兩者都需要 DirectX 12 和廠商執行階段,由該執行階段檢查支援的顯示卡和倍數"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 需要 DLSS 或 FSR 超解析度;NVIDIA DLSS 影格生成需要 DLSS 超解析度。兩者都需要 DirectX 12 和廠商執行階段,由該執行階段檢查支援的顯示卡和倍數"
 "odometer": "里程表"
+"Sounds at once": "同時播放的聲音數"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "同時播放多少個聲音，從最近的車輛與物件向外計數（OMSI 2 的聲音數量）。其餘保持靜音。不會低於你所駕駛車輛所需的數量"
 "Stop list under the map": "地圖下方的站點列表"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "行駛路線時，在導航地圖下方列出接下來的站點及其時間。關閉後只顯示下一站。"

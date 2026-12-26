@@ -71,6 +71,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
         traffic_inputs(
             t,
             cx.view.camera.as_ref(),
+            *cx.view.view == "free",
             aspect,
             sight,
             fog,
@@ -102,8 +103,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             *cx.traffic.populate_t = 2.0;
             heavy = true;
             let __t5 = Instant::now();
-            let view = cx.view.camera.as_ref().map(|c| c.forward().as_dvec3());
-            t.populate_seen(w, center, view);
+            let _view = cx.view.camera.as_ref().map(|c| c.forward().as_dvec3());
             view_sync::apply_traffic(t, &mut cx.gfx.gfx.sim_view.traffic, w, r, scene);
             cx.perf.profile.add(
                 crate::profile_keys::ProfKey::TrafficPopulate,

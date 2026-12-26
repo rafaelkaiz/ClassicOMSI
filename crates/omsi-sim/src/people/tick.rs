@@ -82,6 +82,9 @@ impl PeopleSim {
         // tick_done consumes the previous step's timings; start each step fresh.
         // Otherwise this vector grows indefinitely and profiling re-sums old ticks.
         self.tick_stages.clear();
+        if let Some(figures) = traffic.and_then(|t| t.omsi_figures()) {
+            self.omsi_figures(world, &figures);
+        }
         let mut mark = std::time::Instant::now();
         macro_rules! stage {
             ($name:expr) => {{
@@ -150,7 +153,7 @@ impl PeopleSim {
                 let c = self.center;
                 self.populate_with(world, Some(n), c);
                 if !self.mirror {
-                    if !self.players_only {
+                    if !self.players_only && !self.no_strollers {
                         self.populate_on_foot(world, n, 1.0);
                     }
                     self.populate_lan_centers(world, n);
@@ -536,6 +539,16 @@ impl PeopleSim {
                         pack,
                     )
                 }
+                _ if self.omsi_seat_h.contains_key(&p.id) => (
+                    AnimInput {
+                        kind: 2,
+                        room_height: pax::OUTSIDE_ROOM,
+                        seat_height: self.omsi_seat_h[&p.id],
+                        dt_ms,
+                        ..Default::default()
+                    },
+                    None,
+                ),
                 _ => {
                     let v = p.vel.length() as f32;
                     (

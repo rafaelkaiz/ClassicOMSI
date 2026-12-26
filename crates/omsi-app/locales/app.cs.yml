@@ -3520,5 +3520,7 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 vyžaduje škálování DLSS nebo FSR 3; generování snímků NVIDIA DLSS vyžaduje škálování DLSS. Obojí vyžaduje DirectX 12 a runtime výrobce, který ověřuje podporované karty a násobky"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR vyžaduje škálování DLSS nebo FSR; generování snímků NVIDIA DLSS vyžaduje škálování DLSS. Obojí vyžaduje DirectX 12 a runtime výrobce, který ověřuje podporované karty a násobky"
 "odometer": "tachometr"
+"Sounds at once": "Zvuků najednou"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Kolik zvuků hraje najednou, počítáno od nejbližších vozidel a objektů směrem ven (počet zvuků OMSI 2). Ostatní mlčí. Nikdy neklesne pod to, co potřebuje vozidlo, které řídíte"
 "Stop list under the map": "Seznam zastávek pod mapou"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Zobrazuje další zastávky a jejich časy pod mapou navigace při jízdě na lince. Vypnuto: zobrazí se jen příští zastávka."

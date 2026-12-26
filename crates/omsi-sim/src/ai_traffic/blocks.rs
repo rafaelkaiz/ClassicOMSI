@@ -110,36 +110,6 @@ impl TrafficSim {
         cars || player
     }
 
-    /// Where train `i` has to stop (distance from its origin) before a block another train is
-    /// in, or `None`. Only trains are held, only before the block's entry, and not once the
-    /// train's nose is over it.
-    pub fn block_stop(&mut self, i: usize) -> Option<f32> {
-        if self.blocks.defs.is_empty() || !self.cars[i].is_train() {
-            return None;
-        }
-        self.resolve_blocks();
-        let st = &self.cars[i].state;
-        let reach = (st.speed * st.speed / (2.0 * st.decel.max(0.3)) + 150.0).clamp(200.0, 1500.0);
-        let way = self.train_way(st, reach);
-        let mine = self.train_lanes(&self.cars[i]);
-        let mut stop: Option<f32> = None;
-        for (b, r) in self.blocks.resolved.iter().enumerate() {
-            let Some(entry) = r.entry else { continue };
-            // (already in the block: it is its own)
-            if mine.iter().any(|l| r.lanes.contains(l)) {
-                continue;
-            }
-            let Some(&(_, d)) = way.iter().skip(1).find(|(l, _)| *l == entry) else {
-                continue;
-            };
-            if d - st.front < -0.5 || !self.block_busy(b, Some(i)) {
-                continue;
-            }
-            stop = Some(stop.map_or(d, |s: f32| s.min(d)));
-        }
-        stop
-    }
-
     /// What the block signals show: go (1) for a free block, stop (0) for one in use, by the
     /// signal object's map id.
     pub fn block_aspects(&mut self) -> hashbrown::HashMap<i64, f32> {
@@ -374,62 +344,6 @@ mod tests {
             id,
             path: 0,
         }
-    }
-
-    #[test]
-    fn a_train_stops_before_a_block_another_train_is_in() {
-        let f = train_fixture();
-        let mut t = traffic(&f, track());
-        // block "B" is the middle lane; a train stands in it, another comes up behind
-        t.set_blocks(vec![BlockDef {
-            id: "B".into(),
-            lanes: vec![(key(2), false)],
-            signal: Some(900),
-        }]);
-        let _ahead = add_train(&mut t, &f, 1, 100.0, 0.0);
-        let behind = add_train(&mut t, &f, 0, 50.0, 10.0);
-        if !t.cars[behind].is_train() {
-            panic!("the fixture is no train");
-        }
-        let stop = t
-            .block_stop(behind)
-            .expect("held before the occupied block");
-        assert!(
-            (stop - 150.0).abs() < 2.0,
-            "the block's entry is 150 m ahead: {stop}"
-        );
-        assert_eq!(
-            t.block_aspects().get(&900),
-            Some(&0.0),
-            "its signal shows stop"
-        );
-    }
-
-    #[test]
-    fn a_free_block_lets_the_train_in() {
-        let f = train_fixture();
-        let mut t = traffic(&f, track());
-        t.set_blocks(vec![BlockDef {
-            id: "B".into(),
-            lanes: vec![(key(2), false)],
-            signal: Some(900),
-        }]);
-        let only = add_train(&mut t, &f, 0, 50.0, 10.0);
-        assert_eq!(t.block_stop(only), None);
-        assert_eq!(t.block_aspects().get(&900), Some(&1.0));
-    }
-
-    #[test]
-    fn a_train_in_the_block_is_not_held_by_it() {
-        let f = train_fixture();
-        let mut t = traffic(&f, track());
-        t.set_blocks(vec![BlockDef {
-            id: "B".into(),
-            lanes: vec![(key(2), false), (key(3), false)],
-            signal: None,
-        }]);
-        let inside = add_train(&mut t, &f, 1, 50.0, 5.0);
-        assert_eq!(t.block_stop(inside), None);
     }
 
     #[test]

@@ -2,17 +2,7 @@
 
 use super::*;
 
-/// The first station reached this long after the trip's departure, or later, is not where the
-/// trip begins (s): it comes in from elsewhere first, the map's edge.
-const FIRST_STOP_LATE: f64 = 30.0;
-
 impl TripTimes {
-    /// Whether the trip begins at its first stop (it leaves from there at its departure),
-    /// rather than running in from the map's edge to it first.
-    pub fn begins_at_stop(&self) -> bool {
-        self.stations.first().is_some_and(|s| s.0 < FIRST_STOP_LATE)
-    }
-
     pub fn new(
         stations: &[i64],
         profile: Option<&omsi_timetable::TripProfile>,
@@ -148,63 +138,4 @@ pub fn station_targets(
 
 pub fn trip_stations(trip: &omsi_timetable::Trip) -> Vec<i64> {
     trip.station_ids()
-}
-
-/// Whether `trip_stations` would list any station (without making the list).
-pub fn trip_has_stations(trip: &omsi_timetable::Trip) -> bool {
-    !trip.stations.is_empty()
-        || trip
-            .stations_legacy
-            .iter()
-            .any(|s| s.first().is_some_and(|id| id.trim().parse::<i64>().is_ok()))
-}
-
-/// A type-1 station names its entry in the trip's .ttr, not just a nearby pole.
-/// In Recife, paired boarding/alighting boxes sit on opposite sides of the same
-/// path; a platform-side search across the whole route can move one to another visit.
-pub fn trip_station_steps(
-    trip: &omsi_timetable::Trip,
-    track: bool,
-    steps: usize,
-) -> Vec<Option<usize>> {
-    if !track || !trip.stations.is_empty() {
-        return vec![None; trip_stations(trip).len()];
-    }
-    trip.stations_legacy
-        .iter()
-        .filter(|s| s.first().is_some_and(|id| id.trim().parse::<i64>().is_ok()))
-        .map(|s| {
-            s.get(1)
-                .and_then(|i| i.trim().parse::<usize>().ok())
-                .filter(|&i| i < steps)
-        })
-        .collect()
-}
-
-/// Map the authored entry into a streamed section after absent paths and inserted
-/// connectors. A station beyond this section waits for its own path to load.
-pub fn station_route(
-    step: Option<usize>,
-    first: usize,
-    slots: &[Slot],
-    index: &[usize],
-) -> StopRoute {
-    let Some(step) = step else {
-        return StopRoute::Nearest;
-    };
-    let Some(at) = step
-        .checked_sub(first)
-        .filter(|&i| matches!(slots.get(i), Some(Slot::Lane(_))))
-    else {
-        return StopRoute::Outside;
-    };
-    let ordinal = slots[..at]
-        .iter()
-        .filter(|s| matches!(s, Slot::Lane(_)))
-        .count();
-    index
-        .get(ordinal)
-        .copied()
-        .map(StopRoute::Track)
-        .unwrap_or(StopRoute::Outside)
 }

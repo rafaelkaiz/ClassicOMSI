@@ -166,6 +166,9 @@ pub(crate) struct Args {
     /// stands in the lane where there is no way round, and the traffic behind it froze).
     #[arg(long)]
     pub(crate) ai_drive_through_parked: bool,
+    /// Accepted and ignored: the AI traffic that follows Omsi.exe's rules is the only one.
+    #[arg(long, hide = true)]
+    pub(crate) omsi_traffic: bool,
     /// Date at start, YYYY-MM-DD (default 1989-05-30).
     #[arg(long)]
     pub(crate) date: Option<String>,

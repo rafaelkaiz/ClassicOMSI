@@ -31,12 +31,7 @@ pub const NEVER_VANISH_WITHIN: f64 = 150.0;
 /// player looks (see `Traffic::hidden`).
 pub const NEAR_HIDE: f64 = 350.0;
 
-/// Within this distance of the camera an AI vehicle is animated and drawn even out of the
-/// view (m): the mirrors look behind, and a car beside the view throws its shadow into it.
-pub const UNSEEN_NEAR: f64 = 80.0;
 pub const MIRROR_REACH: f64 = 250.0;
-/// Beyond this distance a car out of the view runs its script only a few times a second (m).
-pub const UNSEEN_SCRIPT_RANGE: f64 = 150.0;
 
 /// How far above where a LAN player's vehicle stands their eye is taken to be (m): a
 /// driver's in a bus.
@@ -159,76 +154,7 @@ impl Viewer {
     }
 }
 
-impl TrafficSim {
-    /// Who can be seen: a car out of the view (and farther than the mirrors and the
-    /// shadows reach) leaves its animations as they are and is not drawn at all.
-    pub(super) fn set_visibility(&mut self) {
-        if let Some(v) = self.viewer {
-            for c in &mut self.cars {
-                // A train is drawn as one vehicle: its coupled cars only come along when the
-                // lead car's `ai_visuals` is set. Decide from every part of the consist, so a
-                // carriage in view keeps the whole train on screen even when the lead car has
-                // gone round a bend and out of the picture (#3939).
-                let seen = |p: DVec3, r: f64| {
-                    let d = (p - v.pos).length();
-                    d < UNSEEN_NEAR
-                        || (d < MIRROR_REACH && (p - v.pos).dot(v.forward) < 0.0)
-                        || v.frames(p, r)
-                };
-                let p = c.vehicle.position;
-                let r = (c.state.front + c.state.rear).abs().max(4.0) as f64 + 2.0;
-                let d = (p - v.pos).length();
-                c.vehicle.ai_visuals = seen(p, r)
-                    || c.vehicle.trailers.iter().any(|t| {
-                        let (front, rear, _) = super::model::extents(&t.ty, t.length);
-                        seen(t.position, (front + rear).abs().max(4.0) as f64 + 2.0)
-                    });
-                // (a car nobody sees, well out of earshot of the mirrors: its script runs a
-                // few times a second, not every frame - each car at its own beat, so the
-                // runs do not all fall in one frame; a bus keeps its stop handshake)
-                c.vehicle.ai_script_period =
-                    if !c.vehicle.ai_visuals && d > UNSEEN_SCRIPT_RANGE && c.bus.is_none() {
-                        0.2 + 0.05 * (c.id % 5) as f32
-                    } else {
-                        0.0
-                    };
-            }
-        }
-    }
-
-    /// Could neither the player nor any LAN player (`lan_eyes`, host) see a vehicle of
-    /// radius `r` at `p` appear or vanish? `occluded(v)`: buildings or the ground hide it
-    /// from `v`. Asked of the host's own camera alone, a dedicated server's (where the map
-    /// starts, kilometres from the players) saw nothing near them: cars came into being and
-    /// vanished in plain view of every player - beside a bus at a junction in Gladbeck seven
-    /// a minute appeared and five vanished within 150 m, the queue that had waited a minute
-    /// at the lights all at once.
-    pub fn unseen(&self, p: DVec3, r: f64, mut occluded: impl FnMut(&Viewer) -> bool) -> bool {
-        self.viewer
-            .map(|v| v.hides(p, r, || occluded(&v)))
-            .unwrap_or(true)
-            && self.lan_eyes.iter().all(|v| v.hides(p, r, || occluded(v)))
-    }
-
-    /// Whether `test` holds for everybody looking (the player's camera and the LAN eyes);
-    /// true when nobody looks.
-    pub fn every_eye(&self, mut test: impl FnMut(&Viewer) -> bool) -> bool {
-        self.viewer
-            .iter()
-            .chain(self.lan_eyes.iter())
-            .all(|v| test(v))
-    }
-
-    /// How far the nearest one looking (the player's camera or a LAN player's eye) is from
-    /// `p`, None when nobody looks.
-    pub fn nearest_eye(&self, p: DVec3) -> Option<f64> {
-        self.viewer
-            .iter()
-            .chain(self.lan_eyes.iter())
-            .map(|v| (p - v.pos).length())
-            .reduce(f64::min)
-    }
-}
+impl TrafficSim {}
 
 #[cfg(test)]
 mod tests {
@@ -277,51 +203,5 @@ mod tests {
         assert!(v.hides(DVec3::new(0.0, 500.0, 0.0), 2.5, behind_a_house));
         assert!(v.hides(DVec3::new(0.0, -500.0, 0.0), 2.5, open));
         assert!(v.hides(DVec3::new(0.0, VISIBLE_RANGE + 50.0, 0.0), 2.5, open));
-    }
-
-    #[test]
-    fn what_a_lan_player_sees_is_not_hidden_by_the_hosts_camera_far_away() {
-        let random = super::super::setup::RandomTypes {
-            types: Vec::new(),
-            groups: Vec::new(),
-            group_curves: false,
-            group_uvg: Vec::new(),
-            uvg_defaults: Vec::new(),
-        };
-        let mut t = TrafficSim::assemble(
-            Path::new("."),
-            Network::default(),
-            random,
-            Vec::new(),
-            HashMap::new(),
-            (Vec::new(), Vec::new()),
-            Vec::new(),
-            (1.0, 0),
-            0,
-        );
-        // a dedicated server's camera, where the map starts, looking away
-        t.viewer = Some(camera(
-            DVec3::new(-2000.0, 0.0, 2.0),
-            DVec3::new(-1.0, 0.0, 0.0),
-        ));
-        let at_the_lights = DVec3::new(0.0, 80.0, 0.0);
-        let down_the_road = DVec3::new(0.0, 250.0, 0.0);
-        let open = |_: &Viewer| false;
-        // nobody else: the host's camera alone decides
-        assert!(t.unseen(at_the_lights, 2.5, open));
-        assert_eq!(
-            t.nearest_eye(at_the_lights).map(|d| d.round()),
-            Some(2002.0)
-        );
-        // a player's bus waits at the lights: what they see stays, behind a house it may go
-        t.lan_eyes = vec![Viewer::lan_player(DVec3::ZERO, 0.0)];
-        assert!(!t.unseen(at_the_lights, 2.5, open));
-        assert!(!t.unseen(down_the_road, 2.5, open));
-        let behind_a_house_from_the_bus = |v: &Viewer| v.pos.truncate().length() < 1.0;
-        assert!(t.unseen(down_the_road, 2.5, behind_a_house_from_the_bus));
-        assert_eq!(t.nearest_eye(at_the_lights).map(|d| d.round()), Some(80.0));
-        // and the host's own camera still counts where it looks
-        t.viewer = Some(camera(DVec3::new(0.0, -500.0, 2.0), DVec3::Y));
-        assert!(!t.unseen(down_the_road, 2.5, behind_a_house_from_the_bus));
     }
 }

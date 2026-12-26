@@ -99,14 +99,6 @@ impl TrafficSim {
         self.extended.iter().any(Option::is_some)
     }
 
-    /// Group `g`'s weight in the street density: the scale of its curve now.
-    fn group_factor(&self, g: usize) -> f32 {
-        match self.extended.get(g).and_then(Option::as_ref) {
-            Some(e) if self.extended_density(g).is_some() => e.factor,
-            _ => self.groups[g].factor,
-        }
-    }
-
     /// The hour of the day (0 .. 24).
     fn hour(&self) -> f32 {
         (self.day_time.rem_euclid(86400.0) / 3600.0) as f32
@@ -115,86 +107,6 @@ impl TrafficSim {
     /// The map's own street density curve (global.cfg) now.
     fn map_curve(&self) -> f32 {
         omsi_map::global::curve_at(&self.density_curve, self.hour()).clamp(0.0, 2.0)
-    }
-
-    /// The street traffic density now, 1 = the map's normal level, times the options' share
-    /// of random traffic.
-    pub fn street_density(&self) -> f32 {
-        self.street_density_map() * self.unsched_factor
-    }
-
-    pub fn street_density_map(&self) -> f32 {
-        if !self.group_curves && !self.has_extended() {
-            return self.map_curve();
-        }
-        let groups: Vec<usize> = (0..self.groups.len())
-            .filter(|&g| {
-                self.types
-                    .iter()
-                    .any(|t| t.3 == g && t.2 == LaneKind::Street)
-            })
-            .collect();
-        let factors: f32 = groups.iter().map(|&g| self.group_factor(g)).sum();
-        if factors <= 0.0 {
-            return 0.0;
-        }
-        (groups.iter().map(|&g| self.group_density(g)).sum::<f32>() / factors).clamp(0.0, 2.0)
-    }
-
-    /// How much of group `g`'s traffic `lane` carries: the path's `[rule] trafficdensity`
-    /// for the group, else the group's default (see `uvg_defaults`).
-    pub fn lane_group_density(&self, lane: &crate::traffic::Lane, g: usize) -> f32 {
-        match self.group_uvg.get(g).copied().flatten() {
-            Some(u) => lane.pool_density(&self.uvg_defaults, u),
-            None => lane.density,
-        }
-    }
-
-    /// The groups with street vehicles, each with its density now.
-    pub fn street_groups(&self) -> Vec<(usize, f32)> {
-        if !self.group_curves && !self.has_extended() {
-            return Vec::new();
-        }
-        (0..self.groups.len())
-            .filter(|&g| {
-                self.types
-                    .iter()
-                    .any(|t| t.3 == g && t.2 == LaneKind::Street)
-            })
-            .map(|g| (g, self.group_density(g)))
-            .collect()
-    }
-
-    /// How many random cars `lane` carries now, as Omsi.exe counts them (0x6fd240: the
-    /// path's `[rule] trafficdensity` times each group's density; 0x6fd59c: none on a path
-    /// that others cross). `groups`: `street_groups`.
-    pub fn lane_cars(&self, lane: usize, groups: &[(usize, f32)]) -> f32 {
-        let l = &self.net.lanes[lane];
-        let crossed = self.net.conflicts.get(lane).is_some_and(|c| !c.is_empty());
-        if l.kind != LaneKind::Street || l.no_cars || l.density <= 0.0 || crossed {
-            return 0.0;
-        }
-        let cars = if !self.group_curves && !self.has_extended() {
-            l.density * self.map_curve()
-        } else {
-            groups
-                .iter()
-                .map(|&(g, now)| {
-                    let here = if l.group_density.is_empty() {
-                        l.density
-                    } else {
-                        self.lane_group_density(l, g)
-                    };
-                    here * now
-                })
-                .sum()
-        };
-        let ways = l
-            .key
-            .as_ref()
-            .and_then(|k| self.net.by_key.get(k))
-            .map_or(1, |t| t.len().max(1));
-        cars * self.unsched_factor / ways as f32
     }
 
     /// How much random traffic a street lane brings (`Lane::density`) where its paths set
@@ -249,77 +161,7 @@ impl TrafficSim {
             }
         }
     }
-
-    /// A random vehicle type for a lane of `kind`: on a street `lane`, of the groups that
-    /// lane carries, as much as it carries of each.
-    pub fn pick_type(&mut self, kind: LaneKind, lane: Option<usize>) -> Option<Arc<VehicleType>> {
-        // a vehicle's share: its weight within its group times what the group makes now
-        let group_weight: Vec<f32> = (0..self.groups.len())
-            .map(|g| {
-                self.types
-                    .iter()
-                    .filter(|t| t.3 == g && t.2 == kind)
-                    .map(|t| t.1)
-                    .sum::<f32>()
-            })
-            .collect();
-        let dens: Vec<f32> = (0..self.groups.len())
-            .map(|g| {
-                if kind == LaneKind::Street {
-                    let here = lane
-                        .and_then(|i| self.net.lanes.get(i))
-                        .map(|l| self.lane_group_density(l, g))
-                        .unwrap_or(1.0);
-                    self.group_density(g) * here
-                } else {
-                    1.0
-                }
-            })
-            .collect();
-        // (and only the vehicles the lane is open to: Grundorf's trucks where it says
-        // `trucks`, Omsi.exe 0x71d714)
-        let barred: Vec<*const VehicleType> = match lane
-            .filter(|_| kind == LaneKind::Street)
-            .and_then(|i| self.net.lanes.get(i))
-        {
-            Some(l) => self
-                .types
-                .iter()
-                .filter(|t| !l.allows(t.0.def.ai_veh_type))
-                .map(|t| Arc::as_ptr(&t.0))
-                .collect(),
-            None => Vec::new(),
-        };
-        let weight = |t: &(Arc<VehicleType>, f32, LaneKind, usize)| -> f32 {
-            let gw = group_weight.get(t.3).copied().unwrap_or(0.0);
-            if gw <= 0.0 || barred.contains(&Arc::as_ptr(&t.0)) {
-                0.0
-            } else {
-                t.1 / gw * dens.get(t.3).copied().unwrap_or(0.0)
-            }
-        };
-        let total: f32 = self.types.iter().filter(|t| t.2 == kind).map(weight).sum();
-        if total <= 0.0 {
-            return None;
-        }
-        let mut x = self.rand_f() as f32 * total;
-        for t in self.types.iter().filter(|t| t.2 == kind) {
-            let w = weight(t);
-            if x < w {
-                return Some(t.0.clone());
-            }
-            x -= w;
-        }
-        self.types
-            .iter()
-            .filter(|t| t.2 == kind)
-            .next_back()
-            .map(|t| t.0.clone())
-    }
 }
 
 /// The least `spawn_density` of a lane open to some random traffic.
 pub const SPAWN_DENSITY_FLOOR: f32 = 0.05;
-
-/// The "Cars around" that makes the map's own amount of random traffic.
-pub const NORMAL_TARGET: f32 = 30.0;

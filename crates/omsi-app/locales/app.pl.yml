@@ -3767,5 +3767,7 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 wymaga skalowania DLSS lub FSR 3; generowanie klatek NVIDIA DLSS wymaga skalowania DLSS. Oba wymagają DirectX 12 i środowiska producenta, które sprawdza obsługiwane karty i mnożniki"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR wymaga skalowania DLSS lub FSR; generowanie klatek NVIDIA DLSS wymaga skalowania DLSS. Oba wymagają DirectX 12 i środowiska producenta, które sprawdza obsługiwane karty i mnożniki"
 "odometer": "licznik kilometrów"
+"Sounds at once": "Dźwięków naraz"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Ile dźwięków gra naraz, licząc od najbliższych pojazdów i obiektów na zewnątrz (liczba dźwięków OMSI 2). Pozostałe milczą. Nigdy nie spada poniżej tego, czego potrzebuje prowadzony pojazd"
 "Stop list under the map": "Lista przystanków pod mapą"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Podczas jazdy na linii wyświetla kolejne przystanki i ich godziny pod mapą nawigatora. Wyłączone: widoczny jest tylko następny przystanek."

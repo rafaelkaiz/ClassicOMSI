@@ -161,9 +161,9 @@ macro_rules! flags {
 
 // name: type, kind, read, default, doc - sorted by name
 flags! {
+    OMSI_AI_MAX_SCHEDULED: Text, Debug, Once, "-", "The most timetable vehicles for this run, instead of the setting (for checks).";
     OMSI_AI_MODEL_LOCK: Bool, Switch, Use, "off", "AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns).";
     OMSI_AI_WAY_ONLY: Bool, Switch, Use, "off", "AI vehicles stand on their way with the plain ground sampler, as before (A/B).";
-    OMSI_AI_YIELD_OUT_CHANGE: Bool, Switch, Use, "off", "AI cars change to a free neighbouring lane at once when the player's bus indicates out of a stop; off: they stop and let it out (A/B).";
     OMSI_AMBIENCE_DENSITY: Text, Debug, Once, "1", "The ambience's one-shots (birds, the far life, thunder, the objects' calls) this many times as often (a number), or only some of them (slot=factor,…: bird.geese=40) - what fits the place, season and hour stays the same (for demos and checks).";
     OMSI_AMBIENCE_DIR: Text, Setup, Use, "-", "The folder of the ambience's recordings (its pack.json), instead of `ambience` beside the program or in ~/.classicomsi.";
     OMSI_API_BLESS: Bool, Test, Use, "off", "cargo test -p omsi-plugin api_manifest: write docs/plugin-api.json and the reference tables of docs/PLUGINS.md again from the plugin API registry.";
@@ -188,7 +188,6 @@ flags! {
     OMSI_CHECK_GROUND: Bool, Test, Use, "off", "Check: people on foot with a walkable surface above their heads, every two seconds.";
     OMSI_CHECK_OBJECTS: Bool, Test, Use, "off", "Map check: report placed objects that float or are out of place while loading tiles.";
     OMSI_CHECK_OBSTACLES: Bool, Test, Use, "off", "Map check: sweep a bus-sized box along every lane and list the obstacle boxes it hits.";
-    OMSI_CHECK_OVERLAP: Bool, Test, Use, "off", "Check: every AI vehicle whose body has got into another's or into an obstacle.";
     OMSI_CHECK_ROADS: Bool, Test, Use, "off", "Map check: lanes with no road surface drawn under them, and road points under the ground.";
     OMSI_CHECK_SPIKES: Bool, Test, Use, "off", "Map check: road faces standing taller than profile, gradient and cant allow.";
     OMSI_CHECK_SPLINES: Bool, Test, Use, "off", "Map check: chained splines whose ends do not meet in height.";
@@ -210,13 +209,12 @@ flags! {
     OMSI_DEBUG_ANIM: Text, Debug, Once, "-", "Log the animations of the meshes whose file name contains this text.";
     OMSI_DEBUG_BOARDS: Bool, Debug, Use, "off", "Log boarding at bus stops.";
     OMSI_DEBUG_CABLES: Bool, Debug, Use, "off", "Log every control cable value a train car reads when it changes.";
-    OMSI_DEBUG_CAR: Num, Debug, Use, "-", "Log the state of the AI car with this id every step.";
     OMSI_DEBUG_CAREER: Bool, Debug, Use, "off", "Log the jolts the career scoring counts.";
     OMSI_DEBUG_CAR_VARS: Text, Debug, Use, "-", "Log each change, per car of a train, of the script variables and strings whose name contains one of these comma-separated texts.";
+    OMSI_DEBUG_CLOCK_AT: Text, Debug, Once, "-", "`seconds:shift`: move the clock by `shift` seconds this many seconds into the run (for checks).";
     OMSI_DEBUG_COLLISION: Bool, Debug, Use, "off", "Log the player's collision state.";
     OMSI_DEBUG_CONES: Bool, Debug, Use, "off", "Log the light coronas and beams prepared per frame.";
     OMSI_DEBUG_CULL: Num, Debug, Frame, "off", "Log what near and in the picture is left out of the draw list, and why.";
-    OMSI_DEBUG_DOORS: Bool, Debug, Use, "off", "Log the door variables of AI buses twice a second.";
     OMSI_DEBUG_DRAWS: Bool, Debug, Frame, "off", "Log how many instances changed per prepare.";
     OMSI_DEBUG_FLICKER: Bool, Debug, Frame, "off", "Log near instances drawn in one frame and not the next (objects blinking).";
     OMSI_DEBUG_FLOAT: Bool, Debug, Use, "off", "Log objects floating over the ground while placing them.";
@@ -224,7 +222,6 @@ flags! {
     OMSI_DEBUG_HUMANS: Bool, Debug, Use, "off", "Log the people (passengers, pedestrians) and their placement.";
     OMSI_DEBUG_IBIS: Bool, Debug, Use, "off", "Log the IBIS typist's reasoning.";
     OMSI_DEBUG_INTERIOR: Bool, Debug, Use, "off", "Log the interior lamps of each vehicle type.";
-    OMSI_DEBUG_JUNCTION: Bool, Debug, Use, "off", "Log why AI cars wait at a junction.";
     OMSI_DEBUG_LAMPS: Bool, Debug, Use, "off", "Log traffic lights without a crossing, and the moving lamps (barriers).";
     OMSI_DEBUG_LAN: Bool, Debug, Use, "off", "LAN: every few seconds what we know of every player, counts and bytes a second.";
     OMSI_DEBUG_LANES: Text, Debug, Use, "-", "Log the lanes with these ids (comma-separated).";
@@ -240,7 +237,6 @@ flags! {
     OMSI_DEBUG_OBJMAT: Text, Debug, Use, "-", "Log how the material slots of the objects whose file name contains this text are made.";
     OMSI_DEBUG_PAD: Bool, Debug, Use, "off", "Log every game controller button event: the raw buttons the assignment menu waits for, and the system gamepad ones.";
     OMSI_DEBUG_PARTICLES: Bool, Debug, Use, "off", "Log the smoke particles.";
-    OMSI_DEBUG_PASS: Bool, Debug, Use, "off", "Log twice a second why a car standing behind something does not go round it.";
     OMSI_DEBUG_PAX: Bool, Debug, Use, "off", "Log every change of state of the passengers.";
     OMSI_DEBUG_PHYSICS: Num, Debug, Use, "off", "Log the player's pose, speed, wheel contacts and crashes (offscreen: =secs, the interval).";
     OMSI_DEBUG_POPULATION: Bool, Debug, Use, "off", "Log where cars appear and vanish relative to the view.";
@@ -250,6 +246,7 @@ flags! {
     OMSI_DEBUG_RAIN: Bool, Debug, Use, "off", "Log the tyres' spray and puddles.";
     OMSI_DEBUG_RASTER: Text, Debug, Use, "-", "x,y: log the ground raster at that point.";
     OMSI_DEBUG_REPEATERS: Bool, Debug, Use, "off", "Log repeater objects whose spline chain disagrees with the map.";
+    OMSI_DEBUG_REREAD_AT: Text, Debug, Once, "-", "Read every loaded map tile again this many seconds into the run, as a change of season does (for checks).";
     OMSI_DEBUG_REST: Bool, Debug, Use, "off", "Log where the bus came to rest on the ground after spawning.";
     OMSI_DEBUG_ROUTES: Bool, Debug, Use, "off", "Log where consecutive lanes of an AI route do not join.";
     OMSI_DEBUG_SEAT: Bool, Debug, Use, "off", "Log the driver seat's suspension meshes.";
@@ -260,7 +257,6 @@ flags! {
     OMSI_DEBUG_SOUND: Num, Debug, Once, "5", "Log which sounds were heard (number: the interval in seconds).";
     OMSI_DEBUG_SPLINES: Bool, Debug, Use, "off", "Log the splines and lanes built per tile.";
     OMSI_DEBUG_STARTUP: Bool, Debug, Use, "off", "Log the start-up steps of a vehicle's systems.";
-    OMSI_DEBUG_STOPS: Bool, Debug, Use, "off", "Log the bus stops a bus missed.";
     OMSI_DEBUG_STUCK: Bool, Debug, Use, "off", "Log the report of stuck AI cars (also explains junction waits).";
     OMSI_DEBUG_SURFACES: Bool, Debug, Use, "off", "Log the painted ground layers per tile.";
     OMSI_DEBUG_SWITCHES: Bool, Debug, Use, "off", "Log railway switches thrown for a train.";
@@ -292,7 +288,6 @@ flags! {
     OMSI_FIXED_SCALE: Bool, Switch, Use, "off", "Keep the render scale fixed (no dynamic resolution).";
     OMSI_FLASHLIGHT: Bool, Test, Use, "off", "Offscreen: the player's flashlight is on (in the window it is Alt+F).";
     OMSI_FLEET_AHEAD: Num, Test, Use, "FLEET_AHEAD", "Minutes ahead the timetable fleet is planned (for tests).";
-    OMSI_FLEET_IDLE: Num, Test, Use, "FLEET_IDLE", "Seconds a fleet vehicle idles (shortened for tests).";
     OMSI_FOLLOW_CAM: Text, Test, Use, "-", "right,ahead,up,yaw,pitch: a camera in the followed car's frame.";
     OMSI_FOOT_RUN: Num, Tuning, Use, "3.8", "On foot: the pace of a run (Shift) in m/s.";
     OMSI_FOOT_WALK: Num, Tuning, Use, "1.4", "On foot: the walking pace in m/s.";
@@ -428,8 +423,6 @@ flags! {
     OMSI_OPENXR_SCALE: Num, Tuning, Use, "settings", "VR: render scale of the eyes.";
     OMSI_ORBIT_DIST: Num, Test, Use, "18", "Offscreen: the outside camera's distance from the vehicle in metres.";
     OMSI_ORIGINAL: Text, Test, Test, "-", "vehicle_vars example: the original OMSI folder.";
-    OMSI_PARKED_PULL_OUT: Num, Tuning, Use, "0.035", "Chance per step a parked car pulls out.";
-    OMSI_PARK_IN: Num, Tuning, Use, "0.04", "Chance per step a car parks.";
     OMSI_PAX_CAM: Num, Test, Use, "-", "Offscreen --view pax: the n-th passenger camera.";
     OMSI_PAX_CROSS: Text, Test, Use, "-", "x,y: send pedestrians across the signalised crossing nearest that point.";
     OMSI_PAX_WAITING: Num, Test, Use, "-", "Number of passengers waiting at each stop.";
@@ -494,7 +487,6 @@ flags! {
     OMSI_TOMORROW_KEY_FILE: Text, Setup, Use, "settings/tomorrow-api-key.txt", "Private text file containing the player's Tomorrow.io API key.";
     OMSI_TOUCH: Bool, Test, Use, "off", "The on-screen touch controls on a computer.";
     OMSI_TRACE_AI: Text, Debug, Use, "-", "CSV: every AI car's pose, steering and speed every frame.";
-    OMSI_TRACE_AI_BUSES: Bool, Debug, Use, "off", "With OMSI_TRACE_AI: the timetable buses only.";
     OMSI_TRACE_FFB: Text, Debug, Use, "-", "CSV: the force feedback frame by frame (Windows): the wheel's position and the force sent.";
     OMSI_TRACE_LOOK: Text, Debug, Use, "-", "CSV: the mouse look frame by frame and event by event - the cursor, the head's turn and the camera drawn.";
     OMSI_TRACE_PAX: Text, Debug, Use, "-", "File: trace the passengers.";

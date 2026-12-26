@@ -5,8 +5,34 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.5 (1.0 beta 6)
 
+The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
+lights now follow the rules read from OMSI 2 itself, and ClassicOMSI's earlier traffic is gone.
+
 ### Changes
 
+- **The AI traffic follows OMSI 2's own rules**: the random cars, the timetable buses and trains, the pedestrians, the
+  passengers at the stops and in the buses, and the traffic lights now work by the rules read from OMSI 2 itself
+  (`docs/OMSI_TRAFFIC.md`). Traffic lives on the map tile you are on and the eight round it, as in OMSI 2: cars appear at
+  the edges of that area and leave when they drive out of it, change lanes, give way, follow the lights' programs and
+  ask for them as OMSI 2's do; timetable vehicles are placed by the clock and keep their stops and layovers; trains run
+  on the map's switches and signal routes, with every coupled car. The traffic settings mean what they mean in OMSI 2
+  (amount of traffic, maximum cars, timetable vehicles, schedule priority, parked cars, people at once, reduced AI list).
+  In a network session the host runs this traffic round every player and the others draw it. With the free
+  camera the traffic lives round the camera, as in OMSI 2. The cars see the rear section of an articulated bus and
+  the vehicles you place by hand, and an AI vehicle that crashes stays where it is until the accident is settled.
+  Setting the clock places the timetable vehicles and the people at the stops anew. AI trolleybuses hang on the
+  map's wire. The railway signals show the routes that open for the trains, each with what its next signal shows as
+  OMSI 2 tells it, and the blades of the points move with the switches the traffic throws. Block signals, the spray
+  on a wet road and the traffic light ahead that plugins read all follow this traffic.
+- **ClassicOMSI's earlier AI traffic is gone**: the traffic above is the only one. What only the earlier traffic had
+  is not there any more, because OMSI 2 has none of it: AI overtaking and horns, cars thanking with their hazard lights,
+  cars parking in a free space and parked cars driving off, traffic kept alive far from the player, the reaction time
+  and horn patience settings (gone from the launcher too), emergency vehicles clearing their way. `--omsi-traffic` is still accepted and does nothing.
+- **The quality presets set the traffic too**: Low to Ultra now also set the amount of traffic, the maximum of cars, the
+  parked cars and the people at once, so a weaker computer gets less AI traffic. Max and Ultra
+  are OMSI 2's own amounts, and each preset below has less; moving a traffic slider afterwards shows the preset as Custom. Saved graphics profiles do
+  not touch the traffic.
+- **Sounds at once**: OMSI 2's sound count (`sound_maxcount`) is now a slider in the sound options of the game and the launcher. A vehicle of the player with more sounds than the limit no longer leaves all the traffic and scenery silent: the limit then grows to what is near.
 - **The navigator is a paper city plan**: the small map is drawn flat from above and turns with the bus, in the colours of a printed plan, with cream paper, white roads, houses as faint patches, street names along their roads, the route in red and a north arrow. An orange header carries the line, where it goes and the time, and the next stops are listed below the map whenever a line is driven (the new switch "Stop list under the map" hides the list). The "3D buildings on the map" and "Classic 2D navigator" switches are gone, and the city map opens as the same flat plan. From 20:00 to 6:30 of the game's clock it is the same plan in dim light.
 
 ### Fixes

@@ -517,8 +517,6 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Amount of traffic (`ai_unsched_factor`) | 0–300 % of what the map asks for | 100 % |
-| AI reaction time (`ai_reaction`) | 25–200 % | 100 % |
-| AI horn patience (`ai_honk_factor`) | 25–400 % | 100 % |
 | Maximum cars (`ai_max_random`) | 0 to 999 random cars around you at once, the far end is no limit | 500 |
 | Timetable vehicles (`ai_max_scheduled`) | 1 to 999 at once, the far end is no limit | 500 |
 | Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |

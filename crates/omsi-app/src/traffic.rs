@@ -8,6 +8,7 @@
 
 mod control;
 mod mirror;
+mod omsi_mode;
 mod parked;
 mod population;
 mod setup;
@@ -17,25 +18,19 @@ mod trains;
 use anyhow::Result;
 use glam::DVec3;
 use hashbrown::HashMap;
-use omsi_sim::ai_motion::{AiBody, MotionKind};
 use omsi_sim::ai_traffic::TrafficSim;
 use omsi_sim::ai_traffic::bus_service::BusService;
 use omsi_sim::ai_traffic::setup::RandomTypes;
-use omsi_sim::traffic::{AiState, LaneKind, Network};
+use omsi_sim::traffic::{LaneKind, Network};
 use omsi_sim::{VehicleInstance, VehicleType};
 use std::path::Path;
 use std::sync::Arc;
 
-use omsi_sim::ai_traffic::density::*;
 use omsi_sim::ai_traffic::dormant::*;
 use omsi_sim::ai_traffic::lights::*;
-use omsi_sim::ai_traffic::model::*;
-use omsi_sim::ai_traffic::viewer::*;
 use omsi_sim::view_events::TrafficEvent;
 
-pub(crate) use omsi_sim::ai_traffic::model::{
-    AiCar, BusSetup, ParkPlan, PlayerBox, vehicle_bodies,
-};
+pub(crate) use omsi_sim::ai_traffic::model::{BusSetup, PlayerBox, vehicle_bodies};
 pub(crate) use omsi_sim::ai_traffic::viewer::Viewer;
 pub(crate) use setup::warm_up;
 
@@ -169,6 +164,7 @@ impl Traffic {
 
     /// Refresh shared script inputs even while paused, and keep them for new vehicles.
     pub(crate) fn set_script_environment(&mut self, host: &omsi_sim::VehicleHost) {
+        self.sim.ground_weather = Some(omsi_sim::vehicle::GroundWeather::of(host));
         let environment = ScriptEnvironment {
             values: host.system_values(),
             wind: host.wind,

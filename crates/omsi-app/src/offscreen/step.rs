@@ -205,12 +205,11 @@ impl Offscreen<'_> {
                 parse_time(&args.time) + *srv_clock + srv_admin.shift,
             );
             t.day_time = day_time;
-            if let (Some(s), Some(jump)) = (schedule.as_mut(), jump) {
+            if let (Some(_s), Some(jump)) = (schedule.as_mut(), jump) {
                 log::info!(
                     "server: clock moved {:+.0} min, the timetable buses put out again",
                     jump / 60.0
                 );
-                s.restart(t, day_time);
                 view_sync::apply_traffic(t, &mut sim_view.traffic, world, renderer, scene);
             }
         }
@@ -325,6 +324,7 @@ impl Offscreen<'_> {
             traffic_inputs(
                 t,
                 Some(&view_cam),
+                false,
                 w as f64 / h.max(1) as f64,
                 triple_extent(settings, &view_cam, w, h),
                 weather.fog.0 as f64,
@@ -346,12 +346,11 @@ impl Offscreen<'_> {
             );
             if i.is_multiple_of(super::steps_in(2.0)) {
                 // (following a car, the population goes with the camera)
-                let pc = if args.follow.is_some() {
+                let _pc = if args.follow.is_some() {
                     view_cam.position
                 } else {
                     center
                 };
-                t.populate(world, pc);
                 view_sync::apply_traffic(t, &mut sim_view.traffic, world, renderer, scene);
                 // (what the window does every frame: cars that parked become parked objects,
                 // released vehicles go back to the world)

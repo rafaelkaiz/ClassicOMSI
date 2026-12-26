@@ -89,22 +89,6 @@ impl Network {
         all
     }
 
-    /// Count the cars on the lanes: each `(lane it is on, group, lanes it has planned)`.
-    /// A car is counted where it is, and also at the head of each chain its plan takes it
-    /// into: ClassicOMSI decides the way up to 90 m ahead where Omsi.exe decides it on the
-    /// path before (the slots at `+0x94` are re-decided whenever the car's path changes),
-    /// and a car that has decided on a branch has to count there, or the cars of a queue
-    /// all chose the empty branch before the first of them got there (#2909).
-    pub fn refresh_load<P: IntoIterator<Item = usize>>(
-        &mut self,
-        cars: impl IntoIterator<Item = (usize, u32, P)>,
-    ) {
-        self.load.counts.clear();
-        for (lane, group, plan) in cars {
-            self.add_load(lane, group, plan);
-        }
-    }
-
     /// Count one more car (see `refresh_load`): one put on the road during the step.
     pub fn add_load(&mut self, lane: usize, group: u32, plan: impl IntoIterator<Item = usize>) {
         if lane < self.lanes.len() {

@@ -120,6 +120,7 @@ pub(super) fn steps_of(verb: &str) -> Option<Vec<f32>> {
         "ai_unsched_factor" => (0..=60).map(|n| n as f32 * 5.0).collect(),
         "ai_max_random" => (0..=200).map(|n| n as f32 * 5.0).collect(),
         "ai_max_scheduled" | "ai_max_humans" => (1..=200).map(|n| n as f32 * 5.0).collect(),
+        "sound_maxcount" => (4..=80).map(|n| n as f32 * 25.0).collect(),
         "ai_priority_scheduled" => (1..=4).map(|n| n as f32).collect(),
         "ai_parked_percent" | "standing_chance" => (0..=100).map(|n| n as f32).collect(),
         "volume" => (0..=100).map(|v| v as f32 / 100.0).collect(),

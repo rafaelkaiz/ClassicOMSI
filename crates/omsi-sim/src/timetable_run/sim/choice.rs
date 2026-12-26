@@ -190,6 +190,20 @@ impl ScheduleSim {
         tiles
     }
 
+    /// The depot groups of the AI lists by name, and the map's vehicle assignment files.
+    pub fn depot_groups(&self) -> impl Iterator<Item = (&String, &Vec<DepotVehicle>)> {
+        self.depots.iter()
+    }
+
+    /// The `.zug` trains of the AI lists' groups, by the group's name in lower case.
+    pub fn train_groups(&self) -> impl Iterator<Item = (&String, &Vec<TrainCars>)> {
+        self.trains.iter()
+    }
+
+    pub fn car_use(&self) -> &[omsi_timetable::CarUse] {
+        &self.car_use
+    }
+
     /// The depot vehicles of every AI group.
     pub fn depot_vehicles(&self) -> impl Iterator<Item = &DepotVehicle> {
         self.depots.values().flatten()

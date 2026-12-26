@@ -4638,5 +4638,7 @@
 "AMD FSR 3 requires DLSS or FSR 3 upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR 3 zahteva DLSS ili FSR 3 skaliranje; generisanje frejmova NVIDIA DLSS zahteva DLSS skaliranje. Oba zahtevaju DirectX 12 i proizvođačevo okruženje, koje proverava podržane kartice i množioce"
 "AMD FSR requires DLSS or FSR upscaling; NVIDIA DLSS frame generation requires DLSS upscaling. Both require DirectX 12 and the vendor runtime; supported cards and multipliers are checked by that runtime": "AMD FSR zahteva DLSS ili FSR skaliranje; generisanje frejmova NVIDIA DLSS zahteva DLSS skaliranje. Oba zahtevaju DirectX 12 i proizvođačevo okruženje, koje proverava podržane kartice i množioce"
 "odometer": "odometar"
+"Sounds at once": "Zvukova odjednom"
+"How many sound entries play at once, counted from the nearest vehicles and objects outwards (OMSI 2's sound count). The rest stay silent. It never goes under what the vehicle you drive needs": "Koliko zvukova svira odjednom, računato od najbližih vozila i objekata ka spolja (broj zvukova OMSI 2). Ostali ćute. Nikada ne pada ispod onoga što je potrebno vozilu koje vozite"
 "Stop list under the map": "Списак стајалишта испод мапе"
 "Lists the next stops and their times below the navigator's map while a line is driven. Off, only the next stop is shown.": "Током вожње на линији приказује наредна стајалишта и њихова времена испод мапе навигатора. Искључено: приказује се само следеће стајалиште."

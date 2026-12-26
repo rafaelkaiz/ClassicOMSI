@@ -179,6 +179,9 @@ pub struct SceneryObject {
     pub traffic_light_stop: Vec<[f32; 3]>,
     /// `[traffic_light_jump] light time if_request jump_to`.
     pub traffic_light_jump: Vec<[f32; 4]>,
+    /// The main program's stops and jumps in file order, `true` for a jump: Omsi.exe keeps
+    /// both in one list and looks at them in that order.
+    pub traffic_light_order: Vec<bool>,
     /// `[traffic_light_time] from to` programs (ClassicOMSI's own line, ignored by OMSI 2):
     /// the light programs of the other times of day, in file order.
     pub traffic_light_times: Vec<TrafficLightTime>,
@@ -703,7 +706,10 @@ fn traffic_light_keyword(
             let v = light_point(r);
             match *timed {
                 Some(i) => o.traffic_light_times[i].stop.push(v),
-                None => o.traffic_light_stop.push(v),
+                None => {
+                    o.traffic_light_stop.push(v);
+                    o.traffic_light_order.push(false);
+                }
             }
         }
         "traffic_light_jump" => {
@@ -711,7 +717,10 @@ fn traffic_light_keyword(
             let v = [light, time, if_request, r.f32()];
             match *timed {
                 Some(i) => o.traffic_light_times[i].jump.push(v),
-                None => o.traffic_light_jump.push(v),
+                None => {
+                    o.traffic_light_jump.push(v);
+                    o.traffic_light_order.push(true);
+                }
             }
         }
         _ => return false,

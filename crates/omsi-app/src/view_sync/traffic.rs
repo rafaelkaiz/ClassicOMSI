@@ -56,9 +56,6 @@ pub(crate) struct TrafficView {
 }
 
 impl TrafficView {
-    pub(crate) fn car(&self, id: u64) -> Option<&CarRender> {
-        self.cars.get(&id)
-    } // car `id`'s renders
     /// The renders of the car `id` that has just been put on the road.
     pub(crate) fn insert(&mut self, id: u64, render: CarRender) {
         if let Some(old) = self.cars.insert(id, render) {
@@ -358,6 +355,7 @@ impl Traffic {
         scene: &mut Scene,
     ) {
         self.settle_parked(world);
+        self.make_omsi_cars(world);
         apply_traffic(self, view, world, renderer, scene);
         for r in std::mem::take(&mut view.released) {
             world.release_vehicle(renderer, scene, r);
@@ -513,12 +511,17 @@ impl Traffic {
                 continue;
             }
             let dt = frame_dt + self.lamp_owed.remove(&key).unwrap_or(0.0);
+            let sim = &self.sim;
+            let read = |c: usize, li: usize| {
+                let (phase, approach) = sim.light_vars(c, li);
+                (phase as i32, approach != 0.0)
+            };
             let (state, request) = match self
                 .controller_of_object
                 .get(&lamp.parent)
-                .and_then(|&c| self.sim.lights.get(c))
+                .and_then(|&c| Some((c, sim.lights.get(c)?)))
             {
-                Some(ctl) if lamp.any_light && ctl.lights.len() > 1 => {
+                Some((c, ctl)) if lamp.any_light && ctl.lights.len() > 1 => {
                     // the most open of the crossing's lights (see `LightObject::any_light`)
                     let open = |s: i32| match s {
                         6..=8 => 3,
@@ -528,18 +531,23 @@ impl Traffic {
                         _ => -1,
                     };
                     let li = (0..ctl.lights.len())
-                        .max_by_key(|&i| open(ctl.state(i)))
+                        .max_by_key(|&i| open(read(c, i).0))
                         .unwrap_or(0);
-                    (ctl.state(li), ctl.request.iter().any(|r| *r))
+                    let asked = (0..ctl.lights.len()).any(|i| read(c, i).1);
+                    (read(c, li).0, asked)
                 }
-                Some(ctl) => (
-                    ctl.state(lamp.index),
-                    ctl.request.get(lamp.index).copied().unwrap_or(false),
-                ),
+                Some((c, _)) => read(c, lamp.index),
                 // a lamp that names no crossing, or one whose crossing has no program,
                 // reads the engine's dummy (see `UNLINKED_PHASE`): red, as in OMSI
                 None => (omsi_sim::traffic::UNLINKED_PHASE, false),
             };
+            if self.lamp_turn % 300 == 0 && dist < 150.0 {
+                log::debug!(
+                    "lamp of crossing {} light {}: state {state}",
+                    lamp.parent,
+                    lamp.index
+                );
+            }
             let (r, y, g) = TrafficLightController::lamps(state);
             if let Some(s) = lamp.script.and_then(|k| lamps.get_mut(k)) {
                 let vars = omsi_sim::scenery::SceneryVars {

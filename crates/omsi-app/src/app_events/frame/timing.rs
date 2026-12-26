@@ -33,6 +33,19 @@ impl App {
             self.autosave_last_situation();
         }
         // the time of day a script set last frame (the nearer way round the clock)
+        if let Some((at, shift)) = omsi_cfg::flags::OMSI_DEBUG_CLOCK_AT
+            .parse::<String>()
+            .as_deref()
+            .and_then(|t| t.split_once(':'))
+            .and_then(|(a, s)| Some((a.parse::<f32>().ok()?, s.parse::<f64>().ok()?)))
+        {
+            static DONE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+            if self.started.elapsed().as_secs_f32() > at
+                && !DONE.swap(true, std::sync::atomic::Ordering::Relaxed)
+            {
+                self.shift_clock(shift);
+            }
+        }
         // (not with the real-time sync on: the clock stays the device's)
         if let Some(t) = self
             .session

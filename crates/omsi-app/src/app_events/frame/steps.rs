@@ -43,14 +43,6 @@ pub(crate) fn traffic_tick(
             .map(|(id, _)| *id)
             .collect();
         t.player_blinker = player.map(|p| lan::indicator(&p.vehicle)).unwrap_or(0);
-        t.note_high_beam(
-            player
-                .and_then(|p| p.vehicle.var("lights_fern"))
-                .is_some_and(|v| v > 0.5),
-            dt,
-        );
-        // (the cars it let go thank it with their hazards, #3437)
-        t.note_thanks(dt);
         // (the lanes under the player's rear sections keep their lights asked, #3248)
         t.player_tail = player
             .map(|p| {
@@ -83,7 +75,7 @@ pub(crate) fn traffic_tick(
             t.switch_board.decide(dt, &requests, &occupied, &aspects)
         };
         world.set_switches(scenery, &requests);
-        world.set_signals(scenery, &aspects);
+        world.set_signals(scenery, &aspects, t.signal_nexts().as_ref());
         return t0.elapsed().as_secs_f64();
     }
     0.0
@@ -179,13 +171,12 @@ pub(crate) fn schedule_tick(
     s: &mut schedule::Schedule,
     world: &World,
     t: &mut traffic::Traffic,
-    view: &mut TrafficView,
-    r: &Renderer,
-    scene: &mut Scene,
-    first: bool,
+    _view: &mut TrafficView,
+    _r: &Renderer,
+    _scene: &mut Scene,
+    _first: bool,
 ) {
-    let window = if first { 20.0 * 60.0 } else { 2.5 };
-    s.tick(world, t, view, r, scene, t.day_time, window);
+    s.tick(world, t);
 }
 
 /// The street lamps (`lamps`: switched to the daylight's state) and the lit windows of the
@@ -442,6 +433,17 @@ pub(crate) fn humans_after_step(
     }
     if let Some(t) = traffic {
         let (alighting, waiting) = h.stop_wishes();
+        t.sim.omsi_start_people(h.max_people);
+        omsi_stops(h, &mut t.sim, world);
+        for id in h.sim.take_claims() {
+            let given = t.sim.omsi_hand_over(id);
+            log::info!(
+                "omsi traffic: the player's bus asks for person {id} waiting at its stop: given {given}"
+            );
+            if given {
+                h.sim.grant(id);
+            }
+        }
         t.set_stop_wishes(alighting, waiting);
         t.bus_loads = h.bus_loads();
         for (id, stop, secs) in h.take_holds() {
@@ -454,6 +456,60 @@ pub(crate) fn humans_after_step(
             t.sim.request_stop(id);
         }
     }
+}
+
+/// §6.5: the stops of Omsi.exe's people get their places once their tiles are loaded: each
+/// station of the timetable that stands on the map, with the waiting places the game's own
+/// stop has there, in the same order.
+fn omsi_stops(h: &mut humans::Humans, sim: &mut omsi_sim::ai_traffic::TrafficSim, world: &World) {
+    let data = world.data();
+    let generation = omsi_sim::people::World::tiles_generation(&*data);
+    let listed: std::collections::HashMap<i64, (glam::DVec3, f64, String)> =
+        omsi_sim::people::World::bus_stops(&*data)
+            .iter()
+            .map(|s| (s.0, (s.1, s.2, s.3.clone())))
+            .collect();
+    let name = |id: u32| {
+        listed
+            .get(&(id as i64))
+            .map_or(String::new(), |s| s.2.clone())
+    };
+    let Some(ids) = sim.omsi_stops_due(generation, name) else {
+        return;
+    };
+    let mut placed = 0;
+    for (i, id) in ids.iter().enumerate() {
+        let Some((pos, rot, name)) = listed.get(&(*id as i64)) else {
+            continue;
+        };
+        let stop = h
+            .sim
+            .build_pax_stop(&*data, None, *id as i64, *pos, *rot, name);
+        let places: Vec<(glam::DVec3, f64, bool)> = stop
+            .spots
+            .iter()
+            .map(|s| (s.pos, s.face.to_radians(), s.height != 0.0))
+            .collect();
+        let length = omsi_sim::people::World::stop_length(&*data, *id as i64);
+        let side = omsi_sim::people::World::stop_side(&*data, *id as i64);
+        let (max, min) = omsi_sim::people::World::stop_enter(&*data, *id as i64);
+        let exit = omsi_sim::people::World::stop_exit_weight(&*data, *id as i64);
+        let presets = (max, min, exit);
+        sim.omsi_place_stop(
+            i,
+            *pos,
+            rot.to_radians(),
+            length,
+            side as u8,
+            presets,
+            &places,
+        );
+        placed += 1;
+    }
+    log::info!(
+        "omsi traffic: {placed} of {} stops stand on the loaded tiles",
+        ids.len()
+    );
 }
 
 /// The people's counts in the personnel file.

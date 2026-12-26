@@ -19,6 +19,7 @@ pub mod image_decode;
 pub mod incidents;
 pub mod input;
 pub mod livery;
+pub mod omsi_traffic;
 pub mod particles;
 pub mod people;
 pub mod physics;

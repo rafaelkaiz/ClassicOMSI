@@ -9,47 +9,31 @@
 pub mod accident;
 #[cfg(test)]
 mod accident_tests;
-pub mod admission;
-pub mod berths;
 pub mod blind_spot;
 pub mod blocks;
-pub mod body_link;
 #[cfg(test)]
 mod body_tests;
 pub mod bus_service;
 pub mod control;
-pub mod deadlock;
 pub mod density;
 pub mod dormant;
-pub mod emergency;
-#[cfg(test)]
-mod emergency_tests;
 pub mod fixed_step;
-pub mod foot_grid;
-pub mod horn;
-#[cfg(test)]
-mod junction_tests;
 pub mod junctions;
-pub mod lateral;
-#[cfg(test)]
-mod lateral_tests;
 pub mod light_paths;
 pub mod lights;
 #[cfg(test)]
 mod livery_tests;
 pub mod mirror;
 pub mod model;
-pub mod obstacles;
+pub mod omsi_run;
+pub mod omsi_sched;
+pub mod omsi_wires;
 pub mod parked;
-pub mod planning;
-#[cfg(test)]
-mod population_tests;
 pub mod random;
 #[cfg(test)]
 mod request_tests;
 #[cfg(test)]
 mod scenario_tests;
-pub mod scenery;
 #[cfg(test)]
 pub(crate) mod service_tests;
 pub mod setup;
@@ -59,18 +43,11 @@ pub mod stats;
 #[cfg(test)]
 mod tests;
 pub mod tick;
-pub mod trolley_route;
 pub mod viewer;
-pub mod waving;
 
-use crate::ai_motion::{
-    AiBody, BACK_IN_LAT_ACCEL, MotionKind, PULL_OUT_ACCEL, PULL_OUT_CLEARANCE, back_in_ramp,
-    pull_out_ramps,
-};
+use crate::ai_motion::{AiBody, MotionKind};
 use crate::collision::Obb;
-use crate::traffic::{
-    AiState, Aspect, LaneKind, Lead, MAX_BRAKE, Network, TrafficLightController, arrival_time,
-};
+use crate::traffic::{AiState, LaneKind, Network, TrafficLightController};
 use crate::vehicle::AiFrame;
 use crate::{VehicleInstance, VehicleType};
 use bus_service::{BusService, Phase};
@@ -81,13 +58,8 @@ use std::sync::Arc;
 
 use control::Removal;
 use dormant::*;
-use junctions::*;
-use lateral::*;
 use lights::*;
 use model::*;
-use obstacles::*;
-use parked::*;
-use tick::*;
 use viewer::*;
 
 /// How many of a type's paint schemes the AI uses: every scheme is a full upload of the
@@ -130,10 +102,6 @@ pub struct TrafficSim {
     /// can; on some maps a parked car stands in the lane with no way round, and the traffic
     /// behind it waits for good.
     pub drive_through_parked: bool,
-    /// `OMSI_AI_YIELD_OUT_CHANGE`: a car coming up behind the player's bus indicating out
-    /// of a stop changes to a free neighbouring lane at once, instead of stopping and
-    /// letting the bus out (OMSI's behaviour). Off by default.
-    pub yield_out_lane_change: bool,
     /// Tiles whose lanes the network has (lanes stay once they are in).
     pub lane_tiles: hashbrown::HashSet<(i32, i32)>,
     /// Counts the times tiles brought their lanes: whoever resolved something against the
@@ -158,14 +126,8 @@ pub struct TrafficSim {
     /// the second, and so on. It applies on the paths without a rule for the group.
     pub uvg_defaults: Arc<Vec<i32>>,
     pub cars: Vec<AiCar>,
-    pub trolley_wires: Option<Arc<omsi_trolley::WireNet>>,
     /// The random cars out of range (see `DormantCar`).
     pub dormant: Vec<DormantCar>,
-    /// `time` when the dormant cars last moved on.
-    pub dormant_time: f32,
-    /// The street lanes' weights summed in lane order, for placing the map's dormant cars
-    /// (`fill_map`), with the number of lanes they were made for.
-    pub(crate) lane_weight_sums: (usize, Vec<f64>),
     pub rng: u64,
     pub scheme_salt: u64,
     /// The livery of the bus the player drives: the random traffic of the same vehicle file
@@ -177,7 +139,6 @@ pub struct TrafficSim {
     /// Made only so that the light programs run (no traffic, no timetable): nobody is put
     /// on the roads - no aircraft, no parked car pulling out - while `target` is 0.
     pub lights_only: bool,
-    pub spawn_radius: f64,
     pub time: f32,
     /// Where the camera is (the window sets it before `sync`): far cars show their script
     /// textures as stand-ins.
@@ -190,14 +151,14 @@ pub struct TrafficSim {
     pub root: std::path::PathBuf,
     /// Car-frames spent waiting for a red light (statistics).
     pub held_at_red: usize,
+    /// The weather on the ground, for the grip of the traffic that follows Omsi.exe.
+    pub ground_weather: Option<crate::vehicle::GroundWeather>,
     /// Who wants a timetable bus to stop (`Humans::stop_wishes`): the buses somebody
     /// aboard wants to get off, the stops where somebody waits. None without passengers:
     /// every bus then serves every stop.
     pub stop_wishes: Option<(hashbrown::HashSet<u64>, hashbrown::HashSet<i64>)>,
     /// How full each timetable bus is (`PeopleSim::bus_loads`), for the departure displays.
     pub bus_loads: hashbrown::HashMap<u64, f32>,
-    /// Seconds the player's vehicle has been standing.
-    pub player_still: f32,
     /// Time of day (seconds since midnight); light cycles and timetables run on it.
     pub day_time: f64,
     /// How fast the clock runs (the time speed): the timetable keeps to it.
@@ -230,19 +191,14 @@ pub struct TrafficSim {
     pub max_random: Option<u32>,
     /// The options' `[AIMaxCountScheduled]` (0 = no limit).
     pub max_scheduled: u32,
-    /// The `ai_reaction` setting: a factor on every AI driver's reaction time (1.0: as
-    /// `model::personality` draws it, about 0.8 s). Below 1.0 a queue pulls away closer
-    /// together; `model::scale_reaction` keeps it from going under `PULL_OUT_WAIT`.
-    pub reaction_factor: f32,
-    /// The `ai_honk_factor` setting: a factor on the time a driver waits before he honks at
-    /// somebody who just stands in front of him, and between his later honks. 1.0 keeps the
-    /// drawn 20-45 s (15-30 s between repeats), a factor below 1.0 makes traffic honk sooner.
-    pub honk_factor: f32,
     /// `--no-timetable-buses`: the timetable runs for the player's duty, but puts no AI
     /// bus on the road (#1762).
     pub no_timetable_buses: bool,
     /// Where the player looks from (set every frame).
     pub viewer: Option<Viewer>,
+    /// The free camera while it is the view: the traffic lives round it, not round the
+    /// player's vehicle (`CheckKachelSprung` 0x7077ac).
+    pub map_camera: Option<DVec3>,
     /// Buildings that hide what is behind them (the player's collision world).
     pub occluders: Option<Arc<crate::collision::CollisionWorld>>,
     /// Pedestrians on the footpaths: (lane, distance along it, still waiting to cross), for giving way at crossings
@@ -260,8 +216,6 @@ pub struct TrafficSim {
     pub lamp_dt: f32,
     /// `OMSI_TRACE_AI=<file.csv>`: every car's pose, steering and speed, every frame.
     pub trace: Option<std::io::BufWriter<std::fs::File>>,
-    /// Cars already reported for a hard bend (`OMSI_DEBUG_TRAFFIC`).
-    pub logged_hard: hashbrown::HashSet<u64>,
     /// `OMSI_DEBUG_LIGHTS=all|near|<controller>,…`: which programs log their changes, and
     /// the states they showed last.
     pub light_log: Option<String>,
@@ -273,9 +227,6 @@ pub struct TrafficSim {
     pub framed_spawns: Vec<(u64, DVec3)>,
     /// The player's vehicle as of the last tick (nothing is put on the road on top of it).
     pub player: Option<PlayerBox>,
-    /// The curvature of the player's path as of the last tick (1/m, positive to the right,
-    /// `player_turn_of`): the cars look for the bus along its turn (`in_player_sweep`).
-    pub player_turn: f64,
     /// The player's bus has right of way over the traffic (its script's `TrafficPriority`,
     /// OMSI: priority 1000 over the types' own): cars keep out of the way it is about
     /// to take for longer.
@@ -284,9 +235,6 @@ pub struct TrafficSim {
     /// variables come over the network): emergency vehicles like the player's (by session id,
     /// set before each `tick`).
     pub other_priority: hashbrown::HashSet<u32>,
-    /// Emergency vehicles on an active drive, the cars making way for them and the junctions
-    /// kept for them (`emergency`).
-    pub emergency: emergency::Emergency,
     /// The player's indicators (0 off, 1 left, 2 right, 3 hazard; `lan::indicator`), set
     /// before each `tick`.
     pub player_blinker: u8,
@@ -299,18 +247,7 @@ pub struct TrafficSim {
     /// The map's signalling blocks (`signals.cfg`) and its configured points.
     pub blocks: blocks::BlockSys,
     pub switch_board: blocks::SwitchBoard,
-    /// Seconds since the player's bus last showed the indicator towards the traffic (the
-    /// lamps go dark half of the time).
-    pub player_signal_age: f32,
-    /// ... and for how long it has been indicating so (s).
-    pub player_signalling: f32,
     pub player_beam_on: f32,
-    pub player_waved: f32,
-    /// The cars a flash of the player's high beam let go, and how long ago (`waving::Thanks`).
-    pub thanks: waving::Thanks,
-    /// The player's vehicle and the LAN players' as the junctions see them (`way_user_on`),
-    /// as of this tick.
-    pub way_users: Vec<WayUser>,
     /// The LAN players' vehicles (their session ids and boxes as for the player), set
     /// before each `tick`: the cars stop behind them and go round them as round the
     /// player's bus.
@@ -324,20 +261,10 @@ pub struct TrafficSim {
     pub tick_split: [f64; 3],
     /// `tick_split` summed over the steps of the last frame (`advance`).
     pub frame_split: [f64; 3],
-    /// Seconds each of them has stood still.
-    pub others_still: HashMap<u32, f32>,
-    /// Per car: `AiCar::geo_block` of the frame before (who waits for whom by geometry).
-    pub geo_prev: Vec<Option<u64>>,
     /// Car index by id (as of the start of the tick).
     pub index_of: HashMap<u64, usize>,
-    /// The plans of a tick's cars and the order they plan in, kept for the next tick.
-    pub frames_buf: Vec<Option<AiFrame>>,
-    pub order_buf: Vec<usize>,
     /// `pull_out_room` by vehicle file.
     pub pull_out_rooms: HashMap<std::path::PathBuf, f32>,
-    /// Timetable buses taken off the road because the tile under them was unloaded (their
-    /// ids), for the timetable to put them back when the tiles come again.
-    pub removed_scheduled: Vec<u64>,
     /// One-way lanes that have had their reverse twin added (`add_reverse_twins`).
     pub twinned: hashbrown::HashSet<usize>,
     /// Bodies besides the AI vehicles' that no timetable vehicle may be put into: the
@@ -345,9 +272,6 @@ pub struct TrafficSim {
     pub keep_clear: Vec<crate::collision::Obb>,
     /// LAN play: this game draws the host's traffic instead of its own (`lan_world`).
     pub mirror: bool,
-    /// Count only the cars within this distance of this point when filling up (the
-    /// population around a LAN player, `populate_lan_centers`).
-    pub count_near: Option<(DVec3, f64)>,
     /// LAN play: where the other players are (host): the traffic is kept around them too.
     pub lan_centers: Vec<DVec3>,
     /// LAN play: where the other players look from (host): what they could see, the
@@ -357,20 +281,10 @@ pub struct TrafficSim {
     /// for the game to let go (see omsi-app's `Traffic::tick`).
     pub retired: Vec<u64>,
     pub accident: accident::Accidents,
-    /// The cars that honked since the game last asked (`horn`): id and whether it is a heavy
-    /// vehicle. The stock cars' sounds have nothing on `ev_AI_Horn`, so the game plays
-    /// OMSI's own AI horn for them.
-    pub honked: Vec<(u64, bool)>,
-    /// The LAN players' vehicles as of this tick (`others` is taken for the tick's scene):
-    /// the lane changes look at them (`players_on`).
-    pub others_now: Vec<PlayerBox>,
+    /// The map's overhead wire, for the AI's trolleybuses (`omsi_wires`).
+    pub trolley_wires: Option<std::sync::Arc<omsi_trolley::WireNet>>,
     /// `OMSI_TRAFFIC_STATS`: the flow statistics of the run (see `stats`).
     pub stats: Option<Box<stats::TrafficStats>>,
-    /// The scenery the traffic drives through: what a car stood for, or could not steer
-    /// free of, for `scenery::PATIENCE` seconds (a path the map lays through an object).
-    pub scenery_through: Vec<Obb>,
-    /// The frame time not yet run as a step (s, see `fixed_step`).
-    pub sim_accum: f64,
     /// Whether the scripts and animations of the cars run in this call's last step (the
     /// game sets it for the frame's last tick of the fixed simulation step; true by
     /// default). The bodies move in every step; the scripts, the animations and the sounds
@@ -384,16 +298,9 @@ pub struct TrafficSim {
     pub frame_alpha: f32,
     /// Every car's parts as they stood before the last step, by id (see `fixed_step`).
     pub poses: fixed_step::StepPoses,
-    /// The lane changes the cars' ways require and those begun this step (see
-    /// `lateral::ChangeClaim`).
-    pub change_claims: Vec<lateral::ChangeClaim>,
-    /// Asks whether a box touches the scenery, for the cars' manoeuvres (`ghost_blocked`);
-    /// None: the player's collision world (`occluders`) is asked.
-    pub scenery_probe: Option<lateral::SceneryProbe>,
-    /// The stops' berths: which timetable bus holds which, who queues for it (`berths`).
-    pub berths: berths::Berths,
     /// Cars taken off the road, by `Removal` (diagnostics).
     pub removals: [u64; Removal::COUNT],
-    /// The requests to put vehicles on the road, and their answers (`admission`).
-    pub admission: admission::Admission,
+    /// The traffic that follows Omsi.exe runs in place of this one's own
+    /// step (`omsi_run`).
+    pub omsi: Option<Box<omsi_run::OmsiRun>>,
 }

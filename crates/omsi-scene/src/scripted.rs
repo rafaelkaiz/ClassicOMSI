@@ -338,12 +338,13 @@ impl World {
         &self,
         scenery: &mut omsi_sim::scenery::SceneryState,
         aspects: &HashMap<i64, f32>,
+        nexts: Option<&HashMap<i64, f32>>,
     ) {
         if self.signal_routes.is_empty() {
             return;
         }
         self.scenery_sync(scenery);
-        scenery.set_signals(&self.signal_routes, &self.signal_ids, aspects);
+        scenery.set_signals(&self.signal_routes, &self.signal_ids, aspects, nexts);
     }
 
     /// The echo at `p`: (reverberation time, how much of it is heard) - full inside an

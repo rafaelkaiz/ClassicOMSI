@@ -38,9 +38,6 @@ impl Source {
 
     /// The first trolleybus makes the map's wires available to all local AI.
     pub(crate) fn prepare_ai(traffic: &mut crate::traffic::Traffic, world: &omsi_scene::World) {
-        if traffic.is_mirror() {
-            return;
-        }
         let Some(source) = traffic.trolley_source.as_mut() else {
             return;
         };
@@ -71,6 +68,14 @@ impl Source {
             source.pending = Some(source.start(world));
             return;
         };
+        log::info!(
+            "AI trolleybuses: {}",
+            net.as_ref()
+                .map_or("the map has no overhead wire".to_string(), |n| format!(
+                    "overhead wire with {} switches",
+                    n.switches.len()
+                ))
+        );
         if let Some(net) = net {
             let mut shared = world.trolley_net.lock();
             traffic.trolley_wires = Some(shared.get_or_insert(net).clone());

@@ -92,6 +92,7 @@ classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 | `--whole-tour` | with `--trip`: drive on with the rest of the tour | |
 | `--passengers` | people at the stops | |
 | `--ai-drive-through-parked` | AI drives through a parked car in its lane, as OMSI's traffic does | |
+| `--omsi-traffic` | accepted and ignored: the traffic that follows Omsi.exe's rules ([OMSI traffic](OMSI_TRAFFIC.md)) is the only one | |
 
 ## Graphics and controls
 

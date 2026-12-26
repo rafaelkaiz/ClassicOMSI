@@ -4,10 +4,6 @@
 use super::*;
 
 impl TrafficSim {
-    pub fn is_mirror(&self) -> bool {
-        self.mirror
-    }
-
     /// A client's frame: interpolate the host's light clocks, without re-evaluating its
     /// stop and jump points from the client's incomplete traffic requests.
     pub fn mirror_tick(&mut self, dt: f32) {

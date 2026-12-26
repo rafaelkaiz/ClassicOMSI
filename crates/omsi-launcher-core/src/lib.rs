@@ -3183,6 +3183,8 @@ const RETIRED_SETTINGS: &[&str] = &[
     "nav_light",
     "mx_graphics",
     "ai_max_parked",
+    "ai_reaction",
+    "ai_honk_factor",
 ];
 
 /// A window size as the settings keep it: "WxH" in pixels (each 320..16384), else "auto".
@@ -3240,8 +3242,9 @@ pub fn effective_mode(v: &Value) -> &'static str {
 
 /// The Graphics settings' quality presets: Low, Medium, High, Extra, Max and Ultra, shared by the
 /// launcher and the game's options. A preset sets the graphics mode as well - Low is Classic (as
-/// OMSI 2 draws), the others Classic Plus, Medium with its defaults. Each is a step up in cost.
-/// The texture memory is left as it is.
+/// OMSI 2 draws), the others Classic Plus, Medium with its graphics defaults. Each is a step up in cost.
+/// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`):
+/// Max and Ultra are OMSI 2's own amounts, the ones the game starts with, and each preset below has less.
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
     let msaa = [1, 2, 4, 4, 4, 8];
@@ -3256,6 +3259,10 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
     let rain = ["low", "high", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
+    let traffic = [40, 55, 70, 85, 100, 100];
+    let cars = [60, 120, 200, 300, 500, 500];
+    let parked = [10, 20, 30, 40, 50, 50];
+    let people = [80, 120, 160, 200, 250, 250];
     std::array::from_fn(|i| {
         let low = i == 0;
         let mut preset = json!({
@@ -3265,6 +3272,8 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
             "puddles": puddles[i],
+            "ai_unsched_factor": traffic[i], "ai_max_random": cars[i], "ai_parked_percent": parked[i],
+            "ai_max_humans": people[i],
         });
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
@@ -3600,8 +3609,6 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     for (k, d) in [
         ("maintenance", json!(0)),
         ("ai_unsched_factor", json!(100)),
-        ("ai_reaction", json!(100)),
-        ("ai_honk_factor", json!(100)),
         ("standing_chance", json!(5)),
         ("ai_max_random", json!(500)),
         ("ai_max_scheduled", json!(500)),
@@ -3958,8 +3965,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "driverview_smooth"
             | "alt_view"
             | "precision_zoom" => v[&k] = json!(b(val)),
-            "maintenance" | "ai_unsched_factor" | "ai_reaction" | "ai_honk_factor"
-            | "ai_max_scheduled" | "standing_chance" => {
+            "maintenance" | "ai_unsched_factor" | "ai_max_scheduled" | "standing_chance" => {
                 v[&k] = json!(
                     val.trim_end_matches('%')
                         .parse::<f64>()
@@ -4829,11 +4835,9 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
     // OMSI's own options (options.cfg): maintenance ([wear_lifespan]), the AI counts and
     // the share of random traffic, the real clock and calendar, collisions, head movement
     let text = format!(
-        "{text}maintenance={}\nai_unsched_factor={}\nai_reaction={}\nai_honk_factor={}\nai_max_random={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
+        "{text}maintenance={}\nai_unsched_factor={}\nai_max_random={}\nai_max_scheduled={}\nai_priority_scheduled={}\nai_parked_percent={}\nai_max_humans={}\nparked_buses_drawn={}\nuse_real_time={}\nuse_real_date={}\nuse_real_year={}\ncollision_vehicles={}\ncollision_objects={}\ncollision_pedestrians={}\nhead_movement={}\ndriverview_smooth={}\nalt_view={}\nprecision_zoom={}\n",
         n("maintenance", 0).clamp(0, 4),
         n("ai_unsched_factor", 100).clamp(0, 300),
-        n("ai_reaction", 100).clamp(25, 200),
-        n("ai_honk_factor", 100).clamp(25, 400),
         n("ai_max_random", 500).max(-1),
         n("ai_max_scheduled", 500).max(0),
         n("ai_priority_scheduled", 4).clamp(1, 4),
