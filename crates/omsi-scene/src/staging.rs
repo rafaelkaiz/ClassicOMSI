@@ -710,8 +710,6 @@ pub(super) fn row_object_key(tx: i32, ty: i32, row: i64, index: usize) -> i64 {
 pub(super) struct StagedSpline {
     /// Positions (relative to the tile origin) and triangles only.
     pub(super) shape: MeshData,
-    /// Solid trough beneath an aligned spline, rather than an open alpha-mask hole.
-    pub(super) terrain_profile: Option<omsi_geometry::SplineTerrainProfile>,
     /// This spline's own cut outlines (world space), for when its backing is not used.
     pub(super) hole_rims: Vec<Vec<DVec3>>,
     pub(super) ty: Arc<SplineType>,

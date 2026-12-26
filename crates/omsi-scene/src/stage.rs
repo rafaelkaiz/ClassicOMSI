@@ -909,7 +909,6 @@ impl World {
                     );
                 }
                 // (the outlines, once: they cut the ground when the fit does not, and shape the fill)
-                let mut aligned_rims = Vec::new();
                 let mut spline_rims = Vec::new();
                 let mode = s
                     .terrain_align
@@ -939,8 +938,7 @@ impl World {
                     let (rims, segments) = omsi_geometry::spline_hole_rims_with_stations(
                         &st.def, &curve, s.mirror, mode,
                     );
-                    aligned_rims = rims;
-                    for rim in &aligned_rims {
+                    for rim in &rims {
                         let ring: Vec<_> = rim.iter().map(|v| v.truncate()).collect();
                         if omsi_geometry::outline_crosses_itself(&ring) {
                             if debug_splines {
@@ -988,16 +986,6 @@ impl World {
                     !overhead_only(&st.def) || !st.def.height_profiles.is_empty() || drivable;
                 out.splines.push(StagedSpline {
                     shape,
-                    terrain_profile: (aligned && cuts_terrain && !overlay).then(|| {
-                        omsi_geometry::build_spline_terrain_profile(
-                            &st.def,
-                            &curve,
-                            s.mirror,
-                            mode,
-                            &aligned_rims,
-                            origin,
-                        )
-                    }),
                     hole_rims: spline_rims,
                     ty: st,
                     bounds,
