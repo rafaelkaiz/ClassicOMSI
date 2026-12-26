@@ -75,7 +75,7 @@ pub(crate) fn traffic_tick(
             t.switch_board.decide(dt, &requests, &occupied, &aspects)
         };
         world.set_switches(scenery, &requests);
-        world.set_signals(scenery, &aspects);
+        world.set_signals(scenery, &aspects, t.signal_nexts().as_ref());
         return t0.elapsed().as_secs_f64();
     }
     0.0

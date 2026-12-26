@@ -122,6 +122,9 @@ impl ObjectInput {
 pub struct RouteInput {
     /// `[signal]`: the object and the number of its signal.
     pub signal: (i64, i32),
+    /// `[distsignal]` and `[nextsignal]`: the objects.
+    pub dist_signal: Option<i64>,
+    pub next_signal: Option<i64>,
     pub entries: Vec<((i32, i32), i64, u32)>,
     pub speedlimit: f32,
     pub reverse: Option<bool>,
@@ -550,6 +553,22 @@ impl Game {
                 let go = input.signal.1 as f32;
                 (input.signal.0, if route.open { go } else { 0.0 })
             })
+            .collect()
+    }
+
+    /// `NextSignal` of the distant signals (§8.4): what the next signal of each set route
+    /// shows (0x691a74..0x691c85).
+    pub fn signal_nexts(&self) -> Vec<(i64, f32)> {
+        let shown = self.signal_aspects();
+        let aspect = |id: i64| {
+            let own = shown.iter().filter(|(s, _)| *s == id).map(|(_, a)| *a);
+            own.fold(0.0, f32::max)
+        };
+        self.routes
+            .iter()
+            .zip(&self.net.rail.routes)
+            .filter(|(_, route)| route.set)
+            .filter_map(|(input, _)| Some((input.dist_signal?, aspect(input.next_signal?))))
             .collect()
     }
 

@@ -219,12 +219,14 @@ impl SceneryState {
         routes: &[omsi_map::ailists::SignalRoute],
         ids: &hashbrown::HashSet<i64>,
         aspects: &hashbrown::HashMap<i64, f32>,
+        nexts: Option<&hashbrown::HashMap<i64, f32>>,
     ) {
         if routes.is_empty() {
             return;
         }
-        let mut next: hashbrown::HashMap<i64, f32> = hashbrown::HashMap::new();
-        for r in routes {
+        let unknown = if nexts.is_some() { -1.0 } else { 0.0 };
+        let mut next: hashbrown::HashMap<i64, f32> = nexts.cloned().unwrap_or_default();
+        for r in routes.iter().filter(|_| nexts.is_none()) {
             let own = aspects.get(&r.signal.0).copied().unwrap_or(0.0);
             if let Some(d) = r.dist_signal {
                 let e = next.entry(d).or_insert(0.0);
@@ -261,8 +263,10 @@ impl SceneryState {
                     );
                 }
             }
-            o.inst
-                .set_var("NextSignal", next.get(&o.map_id).copied().unwrap_or(0.0));
+            o.inst.set_var(
+                "NextSignal",
+                next.get(&o.map_id).copied().unwrap_or(unknown),
+            );
         }
         self.signals.1 = signals;
     }

@@ -3342,10 +3342,14 @@ direction and whose further entries follow the track).
      `speedlimit`;
    - if `set` and a switch is no longer at its wanted position, `set` = false;
    - `open` = `set` and not `occupied`.
-4. What each signal shows: at the start of the update every signal is put back to stop
-   (0x691012..0x6910d7); after the routes, every **open** route gives its signal the number
-   that follows the object in `[signal]` (0x6918a9..0x6919ea), and every **set** route gives
-   its distant signals what its own signal shows (0x691a74..0x691c85). Then every
+4. What each signal shows: at the start of the update every signal is put back to stop and
+   its `NextSignal` to -1, or to the value its pointer +0x0c leads to when it has one
+   (0x691012..0x6910d7, *that pointer was not followed*); after the routes, every **open**
+   route gives its signal the number that follows the object in `[signal]`
+   (0x6918a9..0x6919ea), and every **set** route with a `[nextsignal]` gives its
+   `[distsignal]` signals, as `NextSignal`, what that next signal shows
+   (0x691a74..0x691c85). A main signal that is to show its next one names itself as its
+   distant signal. Then every
    `requested` is cleared (0x691ca5..0x691cce). A signal is at go only while a route of its
    own is set and no rail vehicle is on it.
 

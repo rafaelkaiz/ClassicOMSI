@@ -29,6 +29,8 @@ impl Traffic {
         let routes: Vec<_> = routes
             .map(|r| omsi_sim::omsi_traffic::RouteInput {
                 signal: r.signal,
+                dist_signal: r.dist_signal,
+                next_signal: r.next_signal,
                 entries: r
                     .entries
                     .iter()

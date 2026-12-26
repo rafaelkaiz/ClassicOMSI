@@ -175,6 +175,13 @@ impl TrafficSim {
     /// The switches the trains need set: (map object, `[path]` index) of the next lanes of
     /// every train's timetable route. A train throws the points ahead of it to the
     /// `[switchdir]` of the path its route takes (see `World::set_switches`).
+    /// `NextSignal` of the railway signals as the traffic that follows Omsi.exe gives it;
+    /// none where that traffic does not run.
+    pub fn signal_nexts(&self) -> Option<hashbrown::HashMap<i64, f32>> {
+        let run = self.omsi.as_ref()?;
+        Some(run.game.signal_nexts().into_iter().collect())
+    }
+
     pub fn switch_requests(&self) -> Vec<(i64, u16)> {
         if let Some(run) = self.omsi.as_ref() {
             return run.thrown.clone();
