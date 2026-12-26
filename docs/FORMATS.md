@@ -1617,8 +1617,8 @@ as UTF-16 with a byte-order mark.
   0
   ```
 
-- `options.cfg`: the `[performance_*]` keys and others. ClassicOMSI imports what it uses; see
-  [Launcher and settings](LAUNCHER.md).
+- `options.cfg`: the `[performance_*]` keys and others. ClassicOMSI keeps settings of its own and takes only
+  the last map and the last driver from it; see [Launcher and settings](LAUNCHER.md).
 
 ### Replacement for missing vehicle fonts
 

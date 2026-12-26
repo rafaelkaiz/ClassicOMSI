@@ -12,10 +12,10 @@ Choose it in **Settings → Driving → Driving keys** (or `--drive-keys` on the
 
 | Preset | Throttle / brake | Steering | Notes |
 | --- | --- | --- | --- |
-| **W A S D + arrows** (default) | `W` / `S`, `Up` / `Down` | `A` / `D` | `Left` / `Right` keep switching the interior camera |
+| **W A S D + arrows** | `W` / `S`, `Up` / `Down` | `A` / `D` | `Left` / `Right` keep switching the interior camera |
 | **W A S D only** | `W` / `S` | `A` / `D` | the arrows keep OMSI's jobs |
 | **Arrow keys only** | `Up` / `Down` | `Left` / `Right` | `W`, `S` and `D` keep their OMSI jobs |
-| **Custom controls** | as on the Controls page | as on the Controls page | nothing added |
+| **OMSI 2's keys** (default) | those of OMSI 2's `Inputs/keyboard.cfg` | those of OMSI 2's `Inputs/keyboard.cfg` | nothing added; changed on the Controls page |
 
 In OMSI 2, `W` is the wipers, `S` the viewpoint and `D` the D of the automatic gearbox. With a
 W A S D preset, **hold Shift** to reach a key's OMSI meaning: `Shift+W` wipers, `Shift+S`
@@ -32,7 +32,7 @@ The ready-made presets also add these keys, unless you bound the key to somethin
 
 To change any key, open the launcher's **Controls** page (see
 [Launcher and settings](LAUNCHER.md#controls)). Changing a key there switches the preset to
-**Custom controls**.
+**OMSI 2's keys**.
 
 ## Keys
 
@@ -316,7 +316,7 @@ On a stock SD200:
 
 1. **E**: battery main switch (it puts the ignition key in as well).
 2. **M**, held for about a second: the starter.
-3. **Shift+D** (or **D** with Custom controls or the arrows preset): drive.
+3. **Shift+D** (or **D** with OMSI 2's keys or the arrows preset): drive.
 4. **.**: parking brake off.
 5. Throttle.
 

@@ -102,7 +102,7 @@ classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 | `--radius <n>` | load only tiles within n tiles of the start, all at once | 2 offscreen |
 | `--all` | load every tile of the map | |
 | `--view driver\|pax\|outside\|free\|mirror<n>` | the starting view; `mirror<n>` shows what mirror n sees | driver |
-| `--drive-keys simple\|wasd\|arrows\|omsi` | the driving keys preset (see [Driving](DRIVING.md#driving-keys)) | simple |
+| `--drive-keys simple\|wasd\|arrows\|omsi` | the driving keys preset (see [Driving](DRIVING.md#driving-keys)) | the setting (`omsi`) |
 
 ## Multiplayer and server
 

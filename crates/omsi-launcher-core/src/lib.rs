@@ -297,7 +297,6 @@ pub fn omsi_options(root: &Path) -> Option<OmsiOptions> {
     v["ai_reduced_list"] = json!(o.flag("uselowailist"));
     v["collision_vehicles"] = json!(!o.flag("no_collision_vehtoveh"));
     v["collision_objects"] = json!(!o.flag("no_collision"));
-    v["driver"] = json!(o.flag("see_own_driver"));
     if let Some(x) = num("ticketselling") {
         v["boarding"] = json!(if x > 0.5 { "pay" } else { "auto" });
     }
@@ -3146,17 +3145,6 @@ pub fn get_settings() -> Result<Value> {
     v["frame_generation_choices"] = json!(omsi_cfg::upscaler_files::wgpu_frame_generation_choices(
         game_dir.as_deref().unwrap_or(Path::new(""))
     ));
-    // no settings of our own yet: start from what the player set in OMSI 2
-    if text.is_none() {
-        if let Some(o) = root().ok().and_then(|r| omsi_options(&r)) {
-            if let (Some(dst), Some(src)) = (v.as_object_mut(), o.settings.as_object()) {
-                for (k, x) in src {
-                    dst.insert(k.clone(), x.clone());
-                }
-            }
-            v["imported_from_omsi"] = json!(true);
-        }
-    }
     Ok(v)
 }
 
@@ -3243,8 +3231,9 @@ pub fn effective_mode(v: &Value) -> &'static str {
 /// The Graphics settings' quality presets: Low, Medium, High, Extra, Max and Ultra, shared by the
 /// launcher and the game's options. A preset sets the graphics mode as well - Low is Classic (as
 /// OMSI 2 draws), the others Classic Plus, Medium with its graphics defaults. Each is a step up in cost.
-/// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`):
-/// Max and Ultra are OMSI 2's own amounts, the ones the game starts with, and each preset below has less.
+/// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`),
+/// with the amounts of OMSI 2's own option presets: Low is its "PC 2006", Medium "PC 2008", High "PC 2010",
+/// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013".
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
     let msaa = [1, 2, 4, 4, 4, 8];
@@ -3259,10 +3248,9 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
     let rain = ["low", "high", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
-    let traffic = [40, 55, 70, 85, 100, 100];
-    let cars = [60, 120, 200, 300, 500, 500];
-    let parked = [10, 20, 30, 40, 50, 50];
-    let people = [80, 120, 160, 200, 250, 250];
+    let cars = [40, 75, 150, 200, 500, 1000];
+    let people = [100, 200, 250, 300, 300, 350];
+    let priority = [1, 2, 3, 4, 4, 4];
     std::array::from_fn(|i| {
         let low = i == 0;
         let mut preset = json!({
@@ -3272,8 +3260,9 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 0.55, "traffic_headlights": 1.0,
             "puddles": puddles[i],
-            "ai_unsched_factor": traffic[i], "ai_max_random": cars[i], "ai_parked_percent": parked[i],
-            "ai_max_humans": people[i],
+            "ai_unsched_factor": 100, "ai_max_random": cars[i], "ai_max_scheduled": 1000,
+            "ai_priority_scheduled": priority[i], "ai_parked_percent": 50, "ai_max_humans": people[i],
+            "ai_reduced_list": i < 2,
         });
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
@@ -3534,7 +3523,7 @@ fn display_defaults(v: &mut Value) {
 }
 
 pub fn settings_from_text(text: Option<&str>) -> Value {
-    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "simple", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
+    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "omsi", "shortcuts": "", "render_scale": "auto", "view_distance": "auto", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "high", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
     v["rear_door_boarding"] = json!(false);
     // (#2037: five speakers for the [3d] sounds - set apart, the `json!` above is already as
     // deep as the macro may go)
@@ -4160,11 +4149,11 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                         .clamp(0.5, 3.0)
                 )
             }
-            "wheel_range" => v[&k] = json!(val.parse::<f64>().unwrap_or(900.0).clamp(90.0, 2800.0)),
+            "wheel_range" => v[&k] = json!(val.parse::<f64>().unwrap_or(900.0).clamp(90.0, 2880.0)),
             "wheel_lock" => {
                 v[&k] = json!(
                     val.parse::<f64>()
-                        .map(|x| if x < 45.0 { 0.0 } else { x.min(2800.0) })
+                        .map(|x| if x < 45.0 { 0.0 } else { x.min(2880.0) })
                         .unwrap_or(0.0)
                 )
             }
@@ -4777,7 +4766,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("volume", 0.6),
         v.get("drive_keys")
             .and_then(|x| x.as_str())
-            .unwrap_or("simple"),
+            .unwrap_or("omsi"),
         v.get("shortcuts").and_then(|x| x.as_str()).unwrap_or(""),
         // "auto" or a fraction, as a string (the page's select) or a number
         match v.get("render_scale") {
@@ -4915,8 +4904,8 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         b("old_steering", false),
         b("red_steer_spd", false),
         b("ff_invert", false),
-        f("wheel_range", 900.0).clamp(90.0, 2800.0),
-        f("wheel_lock", 0.0).clamp(0.0, 2800.0),
+        f("wheel_range", 900.0).clamp(90.0, 2880.0),
+        f("wheel_lock", 0.0).clamp(0.0, 2880.0),
         b("cab_wheel_sync", false),
         f("fov", 0.0).clamp(0.0, 120.0),
         f("pedal_throttle", 1.0).clamp(0.25, 4.0),

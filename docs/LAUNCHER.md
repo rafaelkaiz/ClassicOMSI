@@ -160,7 +160,7 @@ The keys are in two lists: the game's (views, menu, chat …) and the bus's (*Dr
 
 The bus list can be filtered by a bus folder or `.bus` file, and says how many installed buses
 use each action. With a ready-made **Driving keys** preset (Settings → Driving), the preset's
-driving keys win over the list; changing a key switches to **Custom controls**. Every default key
+driving keys win over the list; changing a key switches to **OMSI 2's keys**. Every default key
 is listed in [Driving](DRIVING.md#keys).
 
 ### Controls profiles
@@ -355,7 +355,7 @@ graphics settings, not the full screen choice or the graphics API.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Driving keys (`drive_keys`) | W A S D + arrows, W A S D only, Arrow keys only, Custom controls | W A S D + arrows |
+| Driving keys (`drive_keys`) | OMSI 2's keys (those of its `Inputs/keyboard.cfg`, changed on the Controls page), W A S D + arrows, W A S D only, Arrow keys only | OMSI 2's keys |
 | Steering linearity (`steering_linear`) | keys turn at OMSI's steady pace | off |
 | Old Steering (`old_steering`) | the wheel stays where you leave it | off |
 | Dynamic steering (`red_steer_spd`) | slower keys at speed | off |
@@ -379,7 +379,7 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Wheel rotation (`wheel_range`) | your wheel's rotation lock to lock, 180–2800° | 900° |
+| Wheel rotation (`wheel_range`) | your wheel's rotation lock to lock, 180–2880° | 900° |
 | Full lock at (`wheel_lock`) | wheel angle for the bus's full lock; OMSI = the whole wheel | OMSI |
 | 1:1 steering wheel (`cab_wheel_sync`) | the cab's wheel turns degree for degree with yours, without the delay of the bus's animation; set *Wheel rotation* to what your wheel really turns | off |
 | Throttle pedal strength (`pedal_throttle`) | 50–200 % | Normal |

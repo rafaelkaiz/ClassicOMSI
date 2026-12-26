@@ -513,7 +513,7 @@ mod tests {
         let mut app = crate::assemble_app(args, crate::settings::Settings::default());
         app.input.keys.insert(KeyCode::ArrowRight);
 
-        sync_driving_keys(&mut app, "simple");
+        sync_driving_keys(&mut app, "omsi");
         assert_eq!(app.args.drive_keys, "arrows");
         assert!(app.input.keys.contains(&KeyCode::ArrowRight));
     }

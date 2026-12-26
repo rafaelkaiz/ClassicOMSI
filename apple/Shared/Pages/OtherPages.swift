@@ -304,7 +304,7 @@ struct ControlsPage: View {
         PageScroll("Controls", subtitle: "Keys, wheels and gamepads.") {
             TwoColumns {
                 Card("Key bindings") {
-                    SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "Custom controls (Controls page)"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")])
+                    SettingSelect(label: "Driving keys", key: "drive_keys", options: [("omsi", "OMSI 2's keys"), ("simple", "W A S D + arrows"), ("wasd", "W A S D only"), ("arrows", "Arrow keys only")])
                 }
             } right: {
                 Card("Game controllers") {

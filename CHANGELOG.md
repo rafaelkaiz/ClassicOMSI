@@ -3,6 +3,24 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.6 (1.0 beta 7)
+
+### Changes
+
+- **The quality presets carry OMSI 2's own traffic amounts**: each preset now sets the AI traffic of the matching
+  option preset of OMSI 2: Low is its "PC 2006", Medium "PC 2008", High "PC 2010", Extra "PC 2011", Max "PC 2012" and
+  Ultra "PC 2013". That is the maximum of cars (40 to 1000), the people at once (100 to 350), the schedule priority
+  (1 to 4) and, for Low and Medium, the reduced AI list; the amount of traffic stays at 100 % and the parked cars at
+  50 % in all of them, as in OMSI 2.
+- **Wheel rotation up to 2880°**: the wheel rotation and the full lock go to 2880° (eight turns) instead of 2800°.
+- **ClassicOMSI starts with its own settings**: the first start no longer copies OMSI 2's options (traffic amounts,
+  collisions, sound, mirrors, language, the driver at the wheel and others); it only takes the last map and the last
+  driver. The keys and the wheel still come from OMSI 2's `Inputs` folder as you set them there. With this the driver
+  at the wheel is shown from the start.
+- **OMSI 2's keys are the driving keys from the start**: the choice "Custom controls" is now called "OMSI 2's keys" and
+  is the default instead of "W A S D + arrows". Settings already saved keep their choice.
+- **A first start offers Berlin-Spandau and the MAN NL202**, OMSI 2's own map and bus, where they are installed.
+
 ## 1.0.5 (1.0 beta 6)
 
 The sixth beta of ClassicOMSI 1.0: the AI traffic is new. Cars, buses, trains, pedestrians, passengers and traffic
