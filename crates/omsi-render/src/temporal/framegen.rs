@@ -138,6 +138,55 @@ const CREATE_SWAPCHAIN_VERSION_DX12: u64 = 0x0003_000b;
 const QUERY_FRAMEGENERATION_MEMORY: u64 = 0x0002_0007;
 const QUERY_SWAPCHAIN_MEMORY_DX12: u64 = 0x0003_0009;
 const DISPATCH_SWAPCHAIN_WAIT_FOR_PRESENTS_DX12: u64 = 0x0003_0007;
+const CONFIGURE_SWAPCHAIN_KEYVALUE_DX12: u64 = 0x0003_0008;
+const SWAPCHAIN_KEY_FRAMEPACINGTUNING: u64 = 2;
+
+/// `ffxConfigureDescFrameGenerationSwapChainKeyValueDX12`.
+#[repr(C)]
+struct ConfigureSwapChainKeyValue {
+    header: Header,
+    key: u64,
+    value: u64,
+    ptr: *mut c_void,
+}
+
+/// `FfxApiSwapchainFramePacingTuning`.
+#[repr(C)]
+struct PacingTuning {
+    safety_margin_ms: f32,
+    variance_factor: f32,
+    allow_hybrid_spin: bool,
+    hybrid_spin_time: u32,
+    allow_wait_on_fence: bool,
+}
+
+const _: () = {
+    assert!(std::mem::size_of::<PacingTuning>() == 20);
+    assert!(std::mem::offset_of!(PacingTuning, hybrid_spin_time) == 12);
+};
+
+/// AMD's pacing thread sleeps up to its last timer ticks and waits on its fences, as its
+/// defaults do not: it span on a core of its own for the whole of every frame.
+fn sleep_between_presents(api: &Api, swapchain_context: FfxContext) {
+    let mut tuning = PacingTuning {
+        safety_margin_ms: 0.1,
+        variance_factor: 0.1,
+        allow_hybrid_spin: true,
+        hybrid_spin_time: 2,
+        allow_wait_on_fence: true,
+    };
+    let desc = ConfigureSwapChainKeyValue {
+        header: Header::new(CONFIGURE_SWAPCHAIN_KEYVALUE_DX12),
+        key: SWAPCHAIN_KEY_FRAMEPACINGTUNING,
+        value: 0,
+        ptr: (&mut tuning as *mut PacingTuning).cast(),
+    };
+    let mut context = swapchain_context;
+    let result = unsafe { (api.configure)(&mut context, &desc.header) };
+    if result != 0 {
+        log::warn!("frame generation: AMD's swap chain keeps its own pacing ({result})");
+    }
+}
 /// Frames frame generation has run before what AMD's context and swap chain hold is logged:
 /// some of it is made only once it works.
 const MEMORY_LOGGED_AFTER: u32 = 60;
@@ -712,6 +761,7 @@ impl OwnSwapChain {
                     OwnSwapChain::destroy_amd(amd);
                     bail!("AMD's FidelityFX API made no swap chain");
                 }
+                sleep_between_presents(api, *amd.context);
                 // (the swap chain's reference is ours now; the context lets go of its own on destroy)
                 let swapchain = unsafe { IDXGISwapChain4::from_raw(amd._create.2) };
                 let ring = match ListRing::new(&raw_device) {
