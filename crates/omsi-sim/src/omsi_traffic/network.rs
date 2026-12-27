@@ -7,7 +7,6 @@ use omsi_geometry::SplineCurve;
 use omsi_map::MapRule;
 use omsi_scenery::{SceneryObject, Spline};
 
-use super::crossing::calc_crossing;
 use super::lights::LightProgram;
 use super::path::{
     GroupId, GroupKind, LightLink, Occupancy, PathCrossing, PathGroup, PathId, PathLink,
@@ -339,6 +338,7 @@ impl Network {
             parent_id,
             paths: Vec::new(),
             occupancy: Vec::new(),
+            crossed: false,
         });
         GroupId {
             tile,
@@ -500,7 +500,10 @@ impl Network {
         for g in groups {
             if self.group(g).is_some_and(|g| g.kind == GroupKind::Object) {
                 self.refresh_parallel(g);
-                self.refresh_crossing(g);
+                let at = &mut self.tiles[g.tile as usize].groups[g.group as usize];
+                if !std::mem::replace(&mut at.crossed, true) {
+                    self.refresh_crossing(g);
+                }
             }
         }
     }
@@ -703,13 +706,15 @@ impl Network {
             seg.crossing_min = seg.length;
             seg.crossing_max = 0.0;
         }
+        let mut made = super::crossing::Outlines::default();
         for (i, &a) in paths.iter().enumerate() {
-            for &b in &paths[i + 1..] {
+            for (j, &b) in paths.iter().enumerate().skip(i + 1) {
                 let (sa, sb) = (self.path(a).unwrap(), self.path(b).unwrap());
                 if sa.next.iter().chain(&sa.previous).any(|l| l.path == b) {
                     continue;
                 }
-                let Some(span) = calc_crossing(sa, sb) else {
+                let Some(span) = super::crossing::calc_crossing_of(&mut made, (i, sa), (j, sb))
+                else {
                     continue;
                 };
                 let parallel = [sa.heading(0.0), sa.heading(sa.length)].iter().all(|ha| {

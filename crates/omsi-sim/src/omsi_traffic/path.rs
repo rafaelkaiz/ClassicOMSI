@@ -78,6 +78,7 @@ pub struct PathGroup {
     pub parent_id: i64,
     pub paths: Vec<PathId>,
     pub occupancy: Vec<Occupancy>,
+    pub crossed: bool,
 }
 
 #[derive(Debug, Clone)]

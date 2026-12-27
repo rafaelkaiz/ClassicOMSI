@@ -29,6 +29,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   now knows the line, the destination, the stops and their times of the trip it is on, renewed with every trip, as
   in OMSI 2.
 
+- **No more hitches when tiles come in**: every tile that arrived made the traffic work out anew which lanes cross on
+  every loaded junction, 25 to 90 ms each time on a busy map, and told the people about every stop of the tile one by
+  one. A junction's crossings are now worked out once, when its tile arrives, the people are told once, and the
+  bodies of the people who appear with a tile are made over a few frames instead of all in one.
+
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

@@ -492,10 +492,17 @@ impl TrafficSim {
         side: u8,
         presets: (f32, f32, f32),
         places: &[(glam::DVec3, f64, bool)],
-    ) {
-        if let Some(run) = self.omsi.as_mut() {
+    ) -> bool {
+        self.omsi.as_mut().is_some_and(|run| {
             run.game
-                .place_stop(i, pos, heading, length, side, presets, places);
+                .set_stop(i, pos, heading, length, side, presets, places)
+        })
+    }
+
+    /// The people follow the stops `omsi_place_stop` moved.
+    pub fn omsi_stops_set(&mut self) {
+        if let Some(run) = self.omsi.as_mut() {
+            run.game.stops_set();
         }
     }
 

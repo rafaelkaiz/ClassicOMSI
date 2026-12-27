@@ -481,6 +481,7 @@ fn omsi_stops(h: &mut humans::Humans, sim: &mut omsi_sim::ai_traffic::TrafficSim
         return;
     };
     let mut placed = 0;
+    let mut moved = false;
     for (i, id) in ids.iter().enumerate() {
         let Some((pos, rot, name)) = listed.get(&(*id as i64)) else {
             continue;
@@ -498,7 +499,7 @@ fn omsi_stops(h: &mut humans::Humans, sim: &mut omsi_sim::ai_traffic::TrafficSim
         let (max, min) = omsi_sim::people::World::stop_enter(&*data, *id as i64);
         let exit = omsi_sim::people::World::stop_exit_weight(&*data, *id as i64);
         let presets = (max, min, exit);
-        sim.omsi_place_stop(
+        moved |= sim.omsi_place_stop(
             i,
             *pos,
             rot.to_radians(),
@@ -508,6 +509,9 @@ fn omsi_stops(h: &mut humans::Humans, sim: &mut omsi_sim::ai_traffic::TrafficSim
             &places,
         );
         placed += 1;
+    }
+    if moved {
+        sim.omsi_stops_set();
     }
     log::info!(
         "omsi traffic: {placed} of {} stops stand on the loaded tiles",

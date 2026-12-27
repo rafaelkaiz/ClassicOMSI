@@ -1,6 +1,8 @@
 //! `TPathSegment.CalcCrossing` (0x7129bc, §1.4): where the outlines of two paths cut each
 //! other, as a stretch of each. Copied with its quirks, which decide where traffic waits.
 
+use std::collections::HashMap;
+
 use glam::DVec2;
 
 use super::network::flat;
@@ -116,9 +118,55 @@ fn inside_pass(p: &[Corner], q: &[Corner], q_seg: &PathSegment, p_is_b: bool, sp
 /// path earlier in its group's list: its outline is narrowed to 80 %, and the number of
 /// pieces of both outlines comes from its curvature.
 pub fn calc_crossing(a: &PathSegment, b: &PathSegment) -> Option<CrossingSpan> {
+    calc_crossing_of(&mut Outlines::default(), (0, a), (1, b))
+}
+
+type Outline = (Vec<Corner>, [f64; 4]);
+
+/// The outlines already made for the paths of one group, by path, pieces and width.
+#[derive(Default)]
+pub struct Outlines {
+    made: HashMap<(usize, usize, bool), Outline>,
+}
+
+impl Outlines {
+    fn of(&mut self, key: usize, seg: &PathSegment, n: usize, first: bool) -> &Outline {
+        self.made.entry((key, n, first)).or_insert_with(|| {
+            let factor = if first { FIRST_WIDTH_FACTOR } else { 1.0 };
+            let corners = outline(seg, n, factor * seg.width / 2.0);
+            let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
+            for c in &corners {
+                b = [
+                    b[0].min(c.p.x),
+                    b[1].min(c.p.y),
+                    b[2].max(c.p.x),
+                    b[3].max(c.p.y),
+                ];
+            }
+            (corners, b)
+        })
+    }
+}
+
+/// `calc_crossing` for two paths of a group whose outlines `made` keeps, each with its
+/// place in the group's list.
+pub fn calc_crossing_of(
+    made: &mut Outlines,
+    (ka, a): (usize, &PathSegment),
+    (kb, b): (usize, &PathSegment),
+) -> Option<CrossingSpan> {
+    const APART: f64 = 1e-6;
     let pieces = |len: f32| (a.curvature().abs() * len.abs() as f64 / OUTLINE_STEP) as usize + 1;
-    let mut pa = outline(a, pieces(a.length), FIRST_WIDTH_FACTOR * a.width / 2.0);
-    let mut pb = outline(b, pieces(b.length), b.width / 2.0);
+    let (mut pa, box_a) = made.of(ka, a, pieces(a.length), true).clone();
+    let (pb, box_b) = made.of(kb, b, pieces(b.length), false);
+    if box_a[0] > box_b[2] + APART
+        || box_b[0] > box_a[2] + APART
+        || box_a[1] > box_b[3] + APART
+        || box_b[1] > box_a[3] + APART
+    {
+        return None;
+    }
+    let mut pb = pb.clone();
     let mut spans = Spans { span: None };
     let mut hit = false;
     for i in 0..pa.len() {
