@@ -839,6 +839,10 @@ _version: 2
   en: "Paused  |  P to go on"
 "Paused":
   en: "Paused"
+"PAUSED - Press [P] to continue simulation.":
+  en: "PAUSED - Press [P] to continue simulation."
+"Press [P] to continue":
+  en: "Press [P] to continue"
 "Menu":
   en: "Menu"
 "Pedestrian knocked down!":

@@ -385,6 +385,8 @@
 "Click here or press {} to chat": "ここをクリックするか {} を押してチャット"
 "Paused  |  P to go on": "一時停止中  |  Pで再開"
 "Paused": "一時停止中"
+"PAUSED - Press [P] to continue simulation.": "一時停止中 - [P] を押すとシミュレーションを再開します。"
+"Press [P] to continue": "[P] を押すと再開します"
 "Menu": "メニュー"
 "Pedestrian knocked down!": "歩行者をはねました!"
 "This bus has no saloon lights": "このバスには室内灯がありません"
