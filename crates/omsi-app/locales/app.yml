@@ -1063,10 +1063,18 @@ _version: 2
   en: "120 fps"
 "144 fps":
   en: "144 fps"
+"165 fps":
+  en: "165 fps"
+"180 fps":
+  en: "180 fps"
+"240 fps":
+  en: "240 fps"
 "2x MSAA":
   en: "2x MSAA"
 "30 fps":
   en: "30 fps"
+"360 fps":
+  en: "360 fps"
 "45 fps":
   en: "45 fps"
 "4x MSAA":
