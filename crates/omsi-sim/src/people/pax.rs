@@ -188,6 +188,7 @@ pub struct Pax {
     pub room: f32,
     pub step_pack: Option<usize>,
     pub link: Option<usize>,
+    pub link_before: Option<usize>,
     /// Speed wanted (+0x6a0), speed (+0x6a4), walking pace (+0x6ac).
     pub speed_des: f32,
     pub speed: f32,
@@ -273,6 +274,7 @@ impl Pax {
             room: OUTSIDE_ROOM,
             step_pack: None,
             link: None,
+            link_before: None,
             speed_des: 0.0,
             speed: 0.0,
             walk_speed,

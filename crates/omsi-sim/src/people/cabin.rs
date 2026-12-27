@@ -135,49 +135,83 @@ pub fn seat_numbers(seats: &[Seat], sitting: impl Iterator<Item = usize>) -> Vec
     }
     out
 }
-
 impl Cabin {
-    /// The count of each link as the scripts number them: the front vehicle's own links,
-    /// then those of each vehicle behind (0x7d3a70), without the links that join them.
-    pub fn script_links(&self, counts: Vec<u32>) -> Vec<u32> {
-        own_links(counts, &self.joins)
+    /// The people on each link as the scripts number them - the front vehicle's own links,
+    /// then those of each vehicle behind (0x7d3a70), without the links that join them -
+    /// from the link each walker is on and the one they took before it.
+    pub fn script_counts(&self, walking: impl Iterator<Item = (usize, Option<usize>)>) -> Vec<u32> {
+        script_counts(self.links.len(), &self.joins, walking)
     }
-}
 
-fn own_links(counts: Vec<u32>, joins: &[usize]) -> Vec<u32> {
-    let own = |(i, c): (usize, u32)| (!joins.contains(&i)).then_some(c);
-    counts.into_iter().enumerate().filter_map(own).collect()
-}
-
-#[cfg(test)]
-mod script_link_tests {
-    #[test]
-    fn the_link_between_two_vehicles_has_no_number_for_the_scripts() {
-        assert_eq!(
-            super::own_links(vec![1, 2, 9, 3, 4], &[2]),
-            vec![1, 2, 3, 4]
-        );
-        assert_eq!(super::own_links(vec![1, 2], &[]), vec![1, 2]);
-    }
-}
-
-/// The people on each `paths.cfg` link, from the two path points each of them walks
-/// between (in either order).
-pub fn link_numbers(
-    links: &[(i32, i32, bool)],
-    walking: impl Iterator<Item = (usize, usize)>,
-) -> Vec<u32> {
-    let mut out = vec![0u32; links.len()];
-    for (a, b) in walking {
+    /// The link between two path points, either way.
+    pub fn link_of(&self, a: usize, b: usize) -> Option<usize> {
         let (a, b) = (a as i32, b as i32);
-        let link = links
-            .iter()
-            .position(|l| (l.0, l.1) == (a, b) || (l.0, l.1) == (b, a));
-        if let Some(c) = link.and_then(|i| out.get_mut(i)) {
+        let ends = |l: &(i32, i32, bool)| (l.0, l.1) == (a, b) || (l.0, l.1) == (b, a);
+        self.links.iter().position(ends)
+    }
+}
+
+/// The scripts' number of `link`. Omsi.exe has no link between two vehicles: who walks
+/// through changes vehicle (0x62a408) and keeps the number of the last link taken until
+/// they leave a first point of the new one, so they count on that number there.
+fn script_number(
+    links: usize,
+    joins: &[usize],
+    link: usize,
+    before: Option<usize>,
+) -> Option<usize> {
+    let part = |l: usize| joins.iter().filter(|j| **j < l).count();
+    let start = |p: usize| if p == 0 { 0 } else { joins[p - 1] + 1 };
+    let end = |p: usize| joins.get(p).copied().unwrap_or(links);
+    let Some(join) = joins.iter().position(|j| *j == link) else {
+        return (link < links).then(|| link - part(link));
+    };
+    let before = before.filter(|b| *b < links && !joins.contains(b))?;
+    let from = part(before);
+    let to = if from <= join { join + 1 } else { join };
+    let there = start(to) + (before - start(from));
+    (there < end(to)).then(|| there - to)
+}
+
+fn script_counts(
+    links: usize,
+    joins: &[usize],
+    walking: impl Iterator<Item = (usize, Option<usize>)>,
+) -> Vec<u32> {
+    let mut out = vec![0u32; links - joins.len()];
+    for (link, before) in walking {
+        let n = script_number(links, joins, link, before);
+        if let Some(c) = n.and_then(|n| out.get_mut(n)) {
             *c += 1;
         }
     }
     out
+}
+
+#[cfg(test)]
+mod script_link_tests {
+    use super::{script_counts, script_number};
+
+    #[test]
+    fn the_link_between_two_vehicles_has_no_number_for_the_scripts() {
+        assert_eq!(script_number(5, &[2], 1, None), Some(1));
+        assert_eq!(script_number(5, &[2], 3, Some(2)), Some(2));
+        assert_eq!(script_number(5, &[2], 4, None), Some(3));
+        assert_eq!(script_number(5, &[2], 2, None), None);
+        assert_eq!(script_number(2, &[], 1, None), Some(1));
+    }
+
+    #[test]
+    fn who_walks_through_counts_on_the_old_number_in_the_new_vehicle() {
+        assert_eq!(script_number(5, &[2], 2, Some(1)), Some(3));
+        assert_eq!(script_number(5, &[2], 2, Some(3)), Some(0));
+        assert_eq!(script_number(6, &[3], 3, Some(2)), None);
+        let walking = [(0, None), (2, Some(1)), (2, None), (4, None)];
+        assert_eq!(
+            script_counts(5, &[2], walking.into_iter()),
+            vec![1, 0, 0, 2]
+        );
+    }
 }
 
 /// The places of a bus its scripts have switched off: a `[passpos]` naming a variable of

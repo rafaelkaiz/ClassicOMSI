@@ -279,17 +279,15 @@ impl PeopleSim {
             return Vec::new();
         };
         // (the link each walker is on, +0x698)
-        let mut out = vec![0u32; cabin.links.len()];
-        for p in &self.people {
-            if let State::Pax(x) = &p.state {
-                if x.inside == Some(BusId::Player) && (x.st == 1 || x.st == 5 || x.st == 9) {
-                    if let Some(c) = x.link.and_then(|l| out.get_mut(l)) {
-                        *c += 1;
-                    }
-                }
+        let walks = |p: &Person| match &p.state {
+            State::Pax(x)
+                if x.inside == Some(BusId::Player) && (x.st == 1 || x.st == 5 || x.st == 9) =>
+            {
+                x.link.map(|l| (l, x.link_before))
             }
-        }
-        cabin.script_links(out)
+            _ => None,
+        };
+        cabin.script_counts(self.people.iter().filter_map(walks))
     }
 
     /// Where everybody is, for logs.

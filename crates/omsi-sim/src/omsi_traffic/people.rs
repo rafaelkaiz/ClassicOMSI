@@ -148,6 +148,7 @@ pub struct Person {
     pub pt: Option<usize>,
     /// The path point they left for `pt` last: the link they took (+0x698), kept after it.
     pub pt_from: Option<usize>,
+    pub pt_prev: Option<usize>,
     pub pt_target: Option<usize>,
     /// `Tickettype`: 0 none, 2 stamps, 3 buys.
     pub ticket: u8,
@@ -203,6 +204,7 @@ impl Person {
             entry_exit: 0,
             pt: None,
             pt_from: None,
+            pt_prev: None,
             pt_target: None,
             ticket: 0,
             collision: THK_FREE,
@@ -399,14 +401,14 @@ impl People {
     /// scripts' `GetHumanCountOnPathLink` (0x7d3aff): the people aboard whose `AIMode` is 5,
     /// by the link they took last (+0x698, written on leaving a path point, 0x62b0f1) -
     /// also on the way from the last point to the door, and not while they stand.
-    pub fn walking(&self) -> HashMap<ActorId, Vec<(usize, usize)>> {
-        let mut out: HashMap<ActorId, Vec<(usize, usize)>> = HashMap::new();
+    pub fn walking(&self) -> HashMap<ActorId, Vec<(Option<usize>, usize, usize)>> {
+        let mut out: HashMap<ActorId, Vec<(Option<usize>, usize, usize)>> = HashMap::new();
         for p in &self.persons {
             if p.in_world || p.mode != Mode::WalkToPathTarget {
                 continue;
             }
             if let (Some(bus), Some(a), Some(b)) = (p.my_bus, p.pt_from, p.pt) {
-                out.entry(bus).or_default().push((a, b));
+                out.entry(bus).or_default().push((p.pt_prev, a, b));
             }
         }
         out
