@@ -213,6 +213,20 @@ impl Network {
                 LaneKind::Air => {}
             }
         }
+        let boxes: Vec<(glam::DVec2, glam::DVec2)> = self.lanes[first..]
+            .iter()
+            .map(|l| {
+                l.points
+                    .iter()
+                    .fold((glam::DVec2::MAX, glam::DVec2::MIN), |(lo, hi), p| {
+                        (lo.min(p.truncate()), hi.max(p.truncate()))
+                    })
+            })
+            .collect();
+        let apart = |i: usize, j: usize, pad: f64| {
+            let ((alo, ahi), (blo, bhi)) = (boxes[i - first], boxes[j - first]);
+            alo.x - pad > bhi.x || blo.x - pad > ahi.x || alo.y - pad > bhi.y || blo.y - pad > ahi.y
+        };
         let mut n = 0;
         for (key, lanes) in &by_object {
             for (x, &i) in lanes.iter().enumerate() {
@@ -230,6 +244,8 @@ impl Network {
                     let merge = joint && (a.start() - b.start()).truncate().length() > 3.0;
                     let place = if merge {
                         Some((a.length(), b.length()))
+                    } else if apart(i, j, NEAR_PASS) {
+                        None
                     } else {
                         polyline_crossing(a, b).or_else(|| near_pass(a, b))
                     };
@@ -284,6 +300,9 @@ impl Network {
                     .filter(|&&i| self.lanes[i].kind == LaneKind::Street)
                 {
                     for &w in walks {
+                        if apart(i, w, 0.0) {
+                            continue;
+                        }
                         if let Some((sa, sw)) = polyline_crossing(&self.lanes[i], &self.lanes[w]) {
                             self.walks[i].push((w, sa, sw));
                         }
