@@ -1053,16 +1053,40 @@ impl Game {
         presets: (f32, f32, f32),
         places: &[(DVec3, f64, bool)],
     ) {
+        if self.set_stop(i, pos, heading, length, side, presets, places) {
+            self.stops_set();
+        }
+    }
+
+    /// The people follow the stops [`Game::set_stop`] placed.
+    pub fn stops_set(&mut self) {
+        if let Some(p) = self.people.as_mut() {
+            p.network_changed(&self.net);
+        }
+    }
+
+    /// `place_stop` for one stop of many: whether it moved (the caller ends with
+    /// [`Game::stops_set`]).
+    pub fn set_stop(
+        &mut self,
+        i: usize,
+        pos: DVec3,
+        heading: f64,
+        length: f32,
+        side: u8,
+        presets: (f32, f32, f32),
+        places: &[(DVec3, f64, bool)],
+    ) -> bool {
         let tile = self.tile_of(pos).and_then(|c| self.net.tile_at(c));
         let (Some(p), Some(tile)) = (self.people.as_mut(), tile) else {
-            return;
+            return false;
         };
         let Some(s) = p.stops.get_mut(i) else {
-            return;
+            return false;
         };
         (s.preset_max, s.preset_min, s.preset_aussteiger) = presets;
         if s.tile == tile && s.pos == pos && s.places.len() == places.len() {
-            return;
+            return false;
         }
         s.tile = tile;
         s.pos = pos;
@@ -1077,7 +1101,7 @@ impl Game {
         };
         s.set_places(places.iter().map(place).collect());
         p.remove_passengers(i);
-        p.network_changed(&self.net);
+        true
     }
 
     /// Figures for the log: tiles, paths, joined ends, crossings, lit paths, programs

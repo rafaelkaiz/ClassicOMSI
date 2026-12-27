@@ -161,6 +161,9 @@ pub(crate) fn apply_people(
     h.show_bodies(view, world, renderer, scene);
 }
 
+/// New bodies are made for about this long a frame; the others wait for the next.
+const BODIES_A_FRAME_MS: f64 = 3.0;
+
 impl Humans {
     /// Bring the renderer up to what the simulation did (see [`BodyOp`]).
     pub(crate) fn show_bodies(
@@ -198,12 +201,13 @@ impl Humans {
         }
         let ops = std::mem::take(&mut self.sim.bodies.ops);
         let mut ops = ops.into_iter();
+        let mut made_ms = 0.0;
         while let Some(op) = ops.next() {
             let world = match world {
                 Some(w) => w,
                 None if op.needs_world() => {
                     // (cannot happen: whatever makes such ops shows them right after it)
-                    log::warn!("people: {} body changes left for later", ops.len() + 1);
+                    log::debug!("people: {} body changes left for later", ops.len() + 1);
                     self.sim.bodies.ops = std::iter::once(op).chain(ops).collect();
                     return;
                 }
@@ -219,6 +223,21 @@ impl Humans {
                 }
             };
             match op {
+                BodyOp::Spawn {
+                    id,
+                    ty,
+                    variant,
+                    position,
+                } if made_ms >= BODIES_A_FRAME_MS => {
+                    let op = BodyOp::Spawn {
+                        id,
+                        ty,
+                        variant,
+                        position,
+                    };
+                    self.sim.bodies.ops = std::iter::once(op).chain(ops).collect();
+                    return;
+                }
                 BodyOp::Spawn {
                     id,
                     ty,
@@ -240,6 +259,7 @@ impl Humans {
                             t_make.elapsed().as_secs_f64() * 1000.0
                         );
                     }
+                    made_ms += t_make.elapsed().as_secs_f64() * 1000.0;
                     view.people.entry(id).or_default().meshes = meshes;
                 }
                 BodyOp::Retire { id, tkey, variant } => view.retire_meshes(id, tkey, variant),
