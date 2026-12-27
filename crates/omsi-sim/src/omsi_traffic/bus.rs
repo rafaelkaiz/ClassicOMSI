@@ -145,6 +145,10 @@ pub struct Bus {
     /// Departure and arrival, seconds of the start day.
     pub next_busstop_time: f32,
     pub next_busstop_arr_time: f32,
+    /// `_PrevBusstopDist`, `_PrevBusstopDepTime` and `_Delay` (seconds behind).
+    pub prev_busstop_dist: f32,
+    pub prev_busstop_dep_time: f32,
+    pub delay: i32,
     pub time_to_depart: f32,
     /// `_NextBusstopIndex`: the station, −1 when unknown.
     pub next_busstop_station: i32,
@@ -277,6 +281,9 @@ impl Bus {
             next_busstop_rel_hdg: 0.0,
             next_busstop_time: 0.0,
             next_busstop_arr_time: 0.0,
+            prev_busstop_dist: FAR,
+            prev_busstop_dep_time: 0.0,
+            delay: 0,
             time_to_depart: 0.0,
             next_busstop_station: -1,
             next_busstop_id_code: 0,
@@ -395,6 +402,13 @@ impl Bus {
         if let Some(arr) = tt.busstop_time(l, t, e, s, false) {
             self.next_busstop_arr_time = arr;
         }
+        // (0x616c11) the stop before the next one; the next stop's arrival at the first
+        self.prev_busstop_dep_time = match s.checked_sub(1) {
+            Some(p) => tt
+                .busstop_time(l, t, e, p, true)
+                .unwrap_or(self.prev_busstop_dep_time),
+            None => self.next_busstop_arr_time,
+        };
         let stop = self.stops(tt).get(s);
         self.next_busstop_station = stop.map_or(-1, |s| s.station);
         self.next_busstop_id_code = stop.map_or(0, |s| s.id_code);
@@ -598,6 +612,33 @@ impl Bus {
         self.next_busstop_dist = s.pos.distance(self.veh.info.pose.pos) as f32;
         self.next_busstop_rel_hdg =
             super::path::wrap_pi(s.heading - self.veh.info.pose.heading) as f32;
+    }
+
+    /// `_PrevBusstopDist` (0x61f9d8) and `_Delay` (0x7d7500): for scripts and displays alone.
+    fn tell_delay<P: Passengers>(&mut self, ctx: &Ctx<'_, P>) {
+        self.prev_busstop_dist = FAR;
+        let prev = self
+            .prev_busstop
+            .and_then(|i| self.stops(ctx.tt).get(i))
+            .and_then(|s| usize::try_from(s.station).ok())
+            .and_then(|i| ctx.stations.get(i));
+        if let Some(s) = prev {
+            self.prev_busstop_dist = s.pos.distance(self.veh.info.pose.pos) as f32;
+        }
+        if !self.info_valid {
+            return;
+        }
+        let now = self.rel_now(&ctx.today);
+        let (arr, dep) = (self.next_busstop_arr_time, self.prev_busstop_dep_time);
+        if let Some(d) = delay(
+            now,
+            arr,
+            dep,
+            self.next_busstop_dist,
+            self.prev_busstop_dist,
+        ) {
+            self.delay = d;
+        }
     }
 
     /// §5.7 `AI_SetNextBusstop` (0x615b80): the stop is done.
@@ -973,6 +1014,7 @@ impl Bus {
         ctx: &Ctx<'_, P>,
     ) {
         self.search_station(ctx.stations);
+        self.tell_delay(ctx);
         self.calculate_pai(env, actors, ctx);
         let scheduled = self.veh.info.veh_type == Driver::Timetable;
         if !self.has_path() && scheduled {
@@ -1006,5 +1048,31 @@ impl Bus {
             veloc: self.veh.info.veloc,
             at_station: &mut self.at_station,
         }
+    }
+}
+
+/// The seconds a bus is behind (0x7d7500..0x7d765c): the clock less the time due where it
+/// is, between the previous stop's departure and the next stop's arrival by its distances to
+/// both. Nothing when the distances are not numbers or add up to nothing.
+pub fn delay(now: f64, arr_next: f32, dep_prev: f32, to_next: f32, to_prev: f32) -> Option<i32> {
+    let sum = to_next + to_prev;
+    if sum == 0.0 || !to_next.is_finite() || !to_prev.is_finite() {
+        return None;
+    }
+    let due = (arr_next * to_prev + dep_prev * to_next) / sum;
+    Some(now.trunc() as i32 - due.trunc() as i32)
+}
+
+#[cfg(test)]
+mod delay_tests {
+    use super::delay;
+
+    #[test]
+    fn a_bus_half_way_is_due_half_way_between_the_two_times() {
+        assert_eq!(delay(100.0, 200.0, 0.0, 50.0, 50.0), Some(0));
+        assert_eq!(delay(160.9, 200.0, 0.0, 50.0, 50.0), Some(60));
+        assert_eq!(delay(100.0, 200.0, 0.0, 150.0, 50.0), Some(50));
+        assert_eq!(delay(10.0, 200.0, 100.0, 0.0, 0.0), None);
+        assert_eq!(delay(10.0, 200.0, 100.0, f32::NAN, 5.0), None);
     }
 }
