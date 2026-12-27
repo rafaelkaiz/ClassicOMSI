@@ -36,6 +36,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
   come from the trips of the map's timetable, which name every stop, as OMSI 2 does.
 
+- **A timetable bus appearing no longer holds the picture**: when a bus of the AI was put on the road its repaint was
+  read and sent to the graphics card in that very frame, 15 to 35 ms each time, and a tile coming in could put a
+  hundred cars into the picture at once. A new vehicle's set is now read on a worker before it is drawn, and new cars
+  are put into the picture over a few frames.
+
 - **Trams and timetable buses come in from beyond the drawn tiles, as in OMSI 2**: with one neighbour tile OMSI 2
   loads the tiles two away and draws only the nearest ring; timetable vehicles start out there and drive in. ClassicOMSI
   loaded only what it drew, so they started in view, and a tram whose script gives little pull never got going. The
