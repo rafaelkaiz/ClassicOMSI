@@ -261,7 +261,12 @@ impl VehicleInstance {
         let mut drive = drive;
         let driven = diameter.is_some();
         for t in &self.trailers {
-            let own = |n: &str| t.run.as_deref().and_then(|r| r.own_stored(n)).unwrap_or(0.0);
+            let own = |n: &str| {
+                t.run
+                    .as_deref()
+                    .and_then(|r| r.own_stored(n))
+                    .unwrap_or(0.0)
+            };
             if let Some(a) = t.ty.def.axles.first().filter(|_| driven) {
                 let sign = if t.reversed { -1.0 } else { 1.0 };
                 drive += sign * own("M_Wheel") * 2.0 / a.wheel_diameter;
