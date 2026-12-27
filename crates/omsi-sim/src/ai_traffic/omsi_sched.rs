@@ -335,6 +335,15 @@ impl TrafficSim {
         s.set_player_tours(&found);
     }
 
+    /// The line and the tour, by name, that timetable vehicle `id` of Omsi.exe's traffic
+    /// drives.
+    pub fn omsi_tour_of_car(&self, id: u64) -> Option<(String, String)> {
+        let game = &self.omsi.as_ref()?.game;
+        let (b, _) = game.bus_car(crate::omsi_traffic::ActorId(id as u32))?;
+        let line = game.schedule.as_ref()?.tt.lines.get(b.line)?;
+        Some((line.name.clone(), line.tours.get(b.tour)?.name.clone()))
+    }
+
     /// Omsi.exe's traffic runs and has no timetable yet.
     /// The clock was set: the timetable's vehicles are placed anew next frame.
     pub fn omsi_time_set(&mut self) {

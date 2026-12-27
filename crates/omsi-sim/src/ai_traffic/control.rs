@@ -64,6 +64,9 @@ impl TrafficSim {
     /// Take the car of id `id` off the road (`cause`), if it is on it.
     pub fn take_off_id(&mut self, id: u64, cause: Removal) -> Option<AiCar> {
         let i = self.cars.iter().position(|c| c.id == id)?;
+        if let Some(run) = self.omsi.as_mut() {
+            run.game.take_out(crate::omsi_traffic::ActorId(id as u32));
+        }
         Some(self.take_off(i, cause))
     }
 
