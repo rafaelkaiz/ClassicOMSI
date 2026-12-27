@@ -647,6 +647,7 @@ impl World {
             light_map: light_map.map(|i| tile_texture(i, false)),
             cut: None,
             images: Arc::new(HashMap::new()),
+            reduced: Default::default(),
         })
     }
 

@@ -14,7 +14,20 @@ impl World {
     /// types are there, then which of the found files are): the lookups themselves go to
     /// the disk or into an archive the first time a name comes up, and the thread that
     /// draws waited for them - a tile upload of the Ahlheim main station took 372 ms.
+    #[cfg(test)]
     pub(super) fn wanted_textures(&self, p: &Prepared) -> Vec<(String, Vec<PathBuf>)> {
+        self.wanted_textures_split(p).0
+    }
+
+    /// The same, and those among them that something other than an object uses (a spline,
+    /// a tree, the ground).
+    pub(super) fn wanted_textures_split(
+        &self,
+        p: &Prepared,
+    ) -> (
+        Vec<(String, Vec<PathBuf>)>,
+        hashbrown::HashSet<(String, Vec<PathBuf>)>,
+    ) {
         let (have_types, have_splines, have_trees): (
             hashbrown::HashSet<usize>,
             hashbrown::HashSet<usize>,
@@ -113,6 +126,7 @@ impl World {
                 }
             }
         }
+        let of_objects = names.len();
         for (_, st, _, _, _) in &p.splines {
             if have_splines.contains(&(Arc::as_ptr(st) as usize)) {
                 continue;
@@ -144,6 +158,8 @@ impl World {
                 push(&gt.detail_texture, &ground_dirs, &mut names);
             }
         }
+        let not_objects: hashbrown::HashSet<(String, Vec<PathBuf>)> =
+            names[of_objects..].iter().cloned().collect();
         names.sort();
         names.dedup();
         // find the files without the lock, then keep what the GPU does not have yet
@@ -156,11 +172,12 @@ impl World {
             })
             .collect();
         let gpu = self.gpu.lock();
-        found
+        let wanted = found
             .into_iter()
             .filter(|(path, _)| !gpu.textures.contains_key(path))
             .map(|(_, n)| n)
-            .collect()
+            .collect();
+        (wanted, not_objects)
     }
 
     pub(super) fn ground_dirs(&self) -> Vec<PathBuf> {
@@ -867,8 +884,12 @@ impl World {
                         if !path.to_string_lossy().ends_with("#bump") {
                             attach_pbr(renderer, scene, &path, id);
                         }
-                        gpu.textures
-                            .insert(path.clone(), TexEntry::uploaded(id, img, scene));
+                        let mut entry = TexEntry::uploaded(id, img, scene);
+                        if let Some((size, bytes)) = u.prepared.reduced.get(&path) {
+                            entry.reduced_from(*size, *bytes, scene);
+                            entry.far = entry.dropped > 0;
+                        }
+                        gpu.textures.insert(path.clone(), entry);
                         // the tile holds the texture until its object types take it over
                         if slow && t_item.elapsed().as_millis() > 8 {
                             log::info!(

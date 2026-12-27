@@ -14,6 +14,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   picks the level by the person's size on screen, by the same rule as scenery and vehicles, so a street full of people
   costs less to draw and a new person is cheaper to make. Up close nothing changes.
 
+- **Far scenery loads its textures reduced, as in OMSI 2**: a tile more than 400 m from every view loads the
+  textures of its objects from their `_#low` files where the map or the object brings them, and at 256 pixels a side
+  at most either way, as Omsi.exe does for what is small on the screen. The whole texture comes in the background once
+  the tile is nearer. With 6 neighbour tiles in Berlin-Spandau the scenery textures take 220 MB of video memory in place
+  of 328 MB, and the more neighbour tiles, the more it saves. Streets, the ground and trees keep their whole textures.
+
 ### Fixes
 
 - **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
