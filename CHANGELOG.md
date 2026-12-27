@@ -24,6 +24,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Frame generation no longer draws more than the screen can show**: with it on, the game
+  draws half the screen's rate (a third or a quarter with DLSS 3x and 4x) and the made frames
+  fill the rest. Drawn faster, the frames queued behind the screen and the pace fell below
+  half. A lower limit of your own is kept, and so is "no limit".
+
 - **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
   to a door at its stop, whichever bus they were boarding. It waits only for its own passengers, as OMSI 2 does. When
   a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at and why they
