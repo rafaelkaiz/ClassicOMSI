@@ -1127,6 +1127,8 @@ pub struct Prepared {
     pub(super) cut: Option<TextureData>,
     /// Textures prepared on the worker, by file (shared by the tiles of a batch).
     pub(super) images: Arc<HashMap<PathBuf, Arc<TextureData>>>,
+    /// Those of `images` loaded reduced for a far tile: the whole one's size and bytes.
+    pub(super) reduced: Arc<HashMap<PathBuf, ((u32, u32), u64)>>,
 }
 
 /// A prepared tile on its way to the GPU (see [`World::begin_upload`]).
@@ -1309,6 +1311,8 @@ pub(super) struct TexEntry {
     pub(super) tries: RestoreTries,
     pub(super) squeezed: bool,
     pub(super) near_restore: bool,
+    /// Loaded reduced because its tiles were far (see `World::decode_wanted_textures`).
+    pub(super) far: bool,
 }
 
 impl TexEntry {
@@ -1326,9 +1330,22 @@ impl TexEntry {
             tries: Default::default(),
             squeezed: false,
             near_restore: false,
+            far: false,
         };
         entry.record_upload(data, scene);
         entry
+    }
+
+    /// Whole size and bytes of a texture uploaded smaller than its file.
+    pub(super) fn reduced_from(&mut self, size: (u32, u32), bytes: u64, scene: &Scene) {
+        self.full_bytes = bytes;
+        self.texels = u64::from(size.0) * u64::from(size.1);
+        let (w, h) = scene.texture_size_of(self.id).unwrap_or((1, 1));
+        self.dropped = omsi_texture::gpu::mip_count(size.0, size.1)
+            .saturating_sub(omsi_texture::gpu::mip_count(w, h));
+        if self.bytes == 0 {
+            self.dropped = self.dropped.max(1);
+        }
     }
 
     pub(super) fn record_upload(&mut self, source: &TextureData, scene: &Scene) {
@@ -1337,6 +1354,7 @@ impl TexEntry {
         self.format = source.format;
         self.texels = source.width as u64 * source.height as u64;
         self.near_restore = false;
+        self.far = false;
         let (w, h) = scene.texture_size_of(self.id).unwrap_or((1, 1));
         self.dropped = omsi_texture::gpu::mip_count(source.width, source.height)
             .saturating_sub(omsi_texture::gpu::mip_count(w, h));
