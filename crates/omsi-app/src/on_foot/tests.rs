@@ -468,6 +468,7 @@ fn walker_pose_follows_moving_bus() {
         groups: 1,
         point_group: vec![0],
         link_room: Vec::new(),
+        joins: Vec::new(),
         routes: Vec::new(),
         stampers: Vec::new(),
         sale: None,

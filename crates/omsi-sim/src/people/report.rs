@@ -289,7 +289,7 @@ impl PeopleSim {
                 }
             }
         }
-        out
+        cabin.script_links(out)
     }
 
     /// Where everybody is, for logs.

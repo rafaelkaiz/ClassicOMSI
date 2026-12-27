@@ -80,7 +80,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   line. The bus now leaves the traffic when it is taken and the player carries on with its duty.
 - **A bus of the AI tells its scripts who walks where**: `GetHumanCountOnPathLink` answered 0 in every bus the
   player does not drive. It now counts the people walking inside the bus by the link of its paths they took
-  last, as Omsi.exe does.
+  last, as Omsi.exe does. In an articulated bus, the player's too, the links of the rear section are
+  numbered right after the front one's, without the link that joins the two.
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

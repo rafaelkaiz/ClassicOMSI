@@ -103,6 +103,9 @@ pub struct Cabin {
     pub point_group: Vec<usize>,
     /// Each link's room height (`[next_roomheight]`; 2 m before any).
     pub link_room: Vec<f32>,
+    /// The links that join one vehicle to the one behind: no vehicle's own, so scripts do
+    /// not number them (0x7d3a70): there a person changes vehicle (0x62a408), no link between.
+    pub joins: Vec<usize>,
     /// The routing tables of the path network (sub_72410c).
     pub routes: Vec<Vec<RouteLink>>,
     /// The validators and the cash desk: (path point, device). Omsi.exe keeps one of each,
@@ -131,6 +134,31 @@ pub fn seat_numbers(seats: &[Seat], sitting: impl Iterator<Item = usize>) -> Vec
         }
     }
     out
+}
+
+impl Cabin {
+    /// The count of each link as the scripts number them: the front vehicle's own links,
+    /// then those of each vehicle behind (0x7d3a70), without the links that join them.
+    pub fn script_links(&self, counts: Vec<u32>) -> Vec<u32> {
+        own_links(counts, &self.joins)
+    }
+}
+
+fn own_links(counts: Vec<u32>, joins: &[usize]) -> Vec<u32> {
+    let own = |(i, c): (usize, u32)| (!joins.contains(&i)).then_some(c);
+    counts.into_iter().enumerate().filter_map(own).collect()
+}
+
+#[cfg(test)]
+mod script_link_tests {
+    #[test]
+    fn the_link_between_two_vehicles_has_no_number_for_the_scripts() {
+        assert_eq!(
+            super::own_links(vec![1, 2, 9, 3, 4], &[2]),
+            vec![1, 2, 3, 4]
+        );
+        assert_eq!(super::own_links(vec![1, 2], &[]), vec![1, 2]);
+    }
 }
 
 /// The people on each `paths.cfg` link, from the two path points each of them walks
@@ -337,6 +365,7 @@ impl Cabin {
         let mut links: Vec<(i32, i32, bool)> = Vec::new();
         let mut link_pack: Vec<Option<usize>> = Vec::new();
         let mut link_room: Vec<f32> = Vec::new();
+        let mut joins: Vec<usize> = Vec::new();
         let mut step_packs: Vec<Arc<[String]>> = Vec::new();
         // (merged path point or -1, sells tickets, {withbutton}, half width of the section,
         // group)
@@ -397,7 +426,7 @@ impl Cabin {
                 // one's [linkToNextVeh] point (the frontmost aisle point when it has none). A
                 // trailer's hitch (`[coupling_front_character]` type 0, a lorry's coupling) is
                 // no bellows: walked through only where both cabins give those points, as
-                // Omsi.exe joins coupled cabins (0x7d172c) - joined at the aisle's ends, the
+                // Omsi.exe joins coupled cabins (0x62a408) - joined at the aisle's ends, the
                 // passengers of a bus walked through its back wall into the trailer behind
                 // (two cars back to back: walked between only where both cabins give a link)
                 let hitch = turned || def.coupling_front_character.is_some_and(|c| c[3] == 0.0);
@@ -407,6 +436,7 @@ impl Cabin {
                     .or_else(|| if hitch { None } else { end(true) });
                 match (if hitch { rear_declared } else { rear_link }, front) {
                     (Some(a), Some(b)) => {
+                        joins.push(links.len());
                         links.push((a as i32, b as i32, false));
                         link_pack.push(None);
                         link_room.push(2.0);
@@ -652,6 +682,7 @@ impl Cabin {
             groups: group + 1,
             point_group,
             link_room,
+            joins,
             routes,
             stampers,
             sale,
