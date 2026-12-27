@@ -53,6 +53,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   outer ring is now loaded for the traffic alone (its lanes and traffic lights, nothing to draw), and a tile left
   behind keeps its traffic until it is more than three tiles away.
 
+- **A tile with large junctions comes in without a hitch**: when a tile arrived, every lane of each of its junctions
+  was measured against every other one to find where they meet, up to 40 ms in one frame. Lanes that come nowhere
+  near each other are now left out before measuring; the meeting places found are the same.
+
 - **AI buses whose own computer sets the sign show their destination again**: a timetable bus of the AI was told its
   line and destination once, when it appeared, and never the stops of its trip, so a script that asks the timetable
   for the destination got none. Chicago's buses showed only the line number on every line but 124 and 130. Each bus
@@ -64,8 +68,16 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   one. A junction's crossings are now worked out once, when its tile arrives, the people are told once, and the
   bodies of the people who appear with a tile are made over a few frames instead of all in one.
 
+- **Opening the city map no longer holds the picture**: the first picture of the city map was built in the frame
+  that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
+  ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
+
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
+
+- **Somebody in clothes not seen yet no longer holds the picture**: the pictures of a person's clothes were read in
+  the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
+  is drawn when they are there.
 
 - **The log says more**: `game.log` also holds the traffic's
   periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
