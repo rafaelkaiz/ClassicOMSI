@@ -512,3 +512,23 @@ fn a_tile_loaded_for_the_traffic_alone_keeps_its_paths_when_it_is_drawn_and_when
     assert!(g.net.tiles[0].paths.is_empty());
     assert!(!g.tile_drawn((0, 0)));
 }
+
+#[test]
+fn a_vehicle_taken_out_is_gone_from_the_lists_and_the_frame_does_not_report_it() {
+    let mut g = game(12);
+    for k in 0..4 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    g.centre = Some(DVec3::new(0.0, 450.0, 0.0));
+    for f in 0..600 {
+        g.step(&tick(f as f64 * 0.05), None);
+    }
+    let id = g.traffic.vehicles[0].info.id;
+    let before = g.traffic.vehicles.len();
+    assert!(g.take_out(id));
+    assert_eq!(g.traffic.vehicles.len(), before - 1);
+    assert!(g.vehicle(id).is_none());
+    assert!(!g.take_out(id));
+    let c = g.step(&tick(30.05), None);
+    assert!(!c.gone.contains(&id));
+}

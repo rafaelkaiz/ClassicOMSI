@@ -72,6 +72,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
 
+- **Taking over a bus of the AI**: the bus stayed in the traffic as an unseen vehicle holding its lane, so the cars
+  behind it queued up for good, and the game did not know which duty it was on, so the player got it without its
+  line. The bus now leaves the traffic when it is taken and the player carries on with its duty.
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

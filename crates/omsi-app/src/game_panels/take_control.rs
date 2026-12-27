@@ -232,7 +232,12 @@ fn take(app: &mut crate::App, id: u64) -> anyhow::Result<()> {
         .session
         .schedule
         .as_ref()
-        .and_then(|s| s.sim.tour_of_car(id));
+        .and_then(|s| s.sim.tour_of_car(id))
+        .or_else(|| {
+            let t = app.session.traffic.as_ref()?;
+            let (line, tour) = t.omsi_tour_of_car(id)?;
+            Some((line, tour, None))
+        });
     // (in OMSI 2 it is the same vehicle, never without a driver)
     let r = app
         .renderer
