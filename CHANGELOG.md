@@ -11,6 +11,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   levels of detail, each with the least size on screen it is meant for. ClassicOMSI always drew the full one. It now
   picks the level by the person's size on screen, by the same rule as scenery and vehicles, so a street full of people
   costs less to draw and a new person is cheaper to make. Up close nothing changes.
+- **The AMD FSR setting is written `fsr`.** In `settings.cfg`, `upscaler=` and `frame_generation=` take `fsr` where
+  they took `fsr3`, since the game runs whichever FSR version its files bring. A settings file that still says `fsr3`
+  reads as off: choose AMD FSR again in the options.
 
 ### Fixes
 

@@ -496,7 +496,7 @@ impl Upscaler {
             bail!("the game is not running on DirectX 12 or Vulkan (Settings: Graphics API)");
         };
         let gpu = backend.gpu();
-        let missing = omsi_cfg::upscaler_files::missing(&dir, "fsr3", gpu);
+        let missing = omsi_cfg::upscaler_files::missing(&dir, "fsr", gpu);
         if !missing.is_empty() {
             bail!(
                 "{} not found in {} (they come with AMD's FidelityFX SDK, Kits/FidelityFX/signedbin)",

@@ -76,7 +76,7 @@ pub enum FrameGenerationKind {
 impl FrameGenerationKind {
     pub fn parse(s: &str) -> Option<FrameGenerationKind> {
         match omsi_cfg::upscaler_files::frame_generation_word(s) {
-            "fsr3" => Some(FrameGenerationKind::Fsr3),
+            "fsr" => Some(FrameGenerationKind::Fsr3),
             "dlss2x" => Some(FrameGenerationKind::Dlss(2)),
             "dlss3x" => Some(FrameGenerationKind::Dlss(3)),
             "dlss4x" => Some(FrameGenerationKind::Dlss(4)),
@@ -216,7 +216,7 @@ impl TemporalUpscaler {
     pub fn parse(s: &str) -> Option<TemporalUpscaler> {
         match s.trim().to_ascii_lowercase().as_str() {
             "dlss" => Some(TemporalUpscaler::Dlss),
-            "fsr3" => Some(TemporalUpscaler::Fsr3),
+            "fsr" => Some(TemporalUpscaler::Fsr3),
             "metalfx" => Some(TemporalUpscaler::MetalFx),
             _ => None,
         }
@@ -225,7 +225,7 @@ impl TemporalUpscaler {
     pub fn as_str(self) -> &'static str {
         match self {
             TemporalUpscaler::Dlss => "dlss",
-            TemporalUpscaler::Fsr3 => "fsr3",
+            TemporalUpscaler::Fsr3 => "fsr",
             TemporalUpscaler::MetalFx => "metalfx",
         }
     }

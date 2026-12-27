@@ -41,7 +41,7 @@ fn fsr1_menu_settings_round_trip_into_renderer() {
             temporal.upscaler.as_str(),
             temporal.upscale_quality.as_str()
         ),
-        ("fsr3", "ultra_performance")
+        ("fsr", "ultra_performance")
     );
     let mut lost = Settings::from_text("upscaler=dlss\n");
     lost.apply_safe_gpu(1);
@@ -87,7 +87,7 @@ fn frame_generation_round_trips_and_needs_its_upscaler() {
 
 #[test]
 fn frame_generation_survives_the_menus() {
-    for word in ["off", "fsr3", "dlss2x", "dlss3x", "dlss4x"] {
+    for word in ["off", "fsr", "dlss2x", "dlss3x", "dlss4x"] {
         let mut ui = omsi_launcher_lib::settings_from_text(Some("upscaler=dlss\n"));
         ui["frame_generation"] = serde_json::json!(word);
         let game = Settings::from_text(&omsi_launcher_lib::settings_to_text(&ui, None));
