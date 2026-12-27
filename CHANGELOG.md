@@ -107,6 +107,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **Traffic stops behind the rear of an articulated bus of the AI**: the part coupled behind
+  was only drawn, so the car behind drove into it and stood inside. It now holds its lane
+  like any other vehicle, as in OMSI 2; so does the second part of a bi-articulated bus.
+
 - **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
   could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
   appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.

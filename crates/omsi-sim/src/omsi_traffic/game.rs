@@ -39,6 +39,9 @@ pub const PLAYER_ID: ActorId = ActorId(0);
 pub const PEOPLE_FIRST_ID: u32 = 0x2000_0000;
 /// The other players of a network session are bodies with ids from here, by their number.
 pub const GUEST_FIRST_ID: u32 = 0x1E00_0000;
+/// Among the guests' numbers: the parts coupled behind the vehicles of the AI (the rear of
+/// an articulated bus). They stand on the paths for the others and look at nothing.
+pub const TRAILING_PARTS: std::ops::Range<u32> = 0x00C0_0000..0x00E0_0000;
 /// How far beside a path's edge, and above or below it, a body still counts as on it (m).
 const ON_PATH_SIDE: f32 = 0.5;
 const ON_PATH_HEIGHT: f64 = 4.0;
@@ -821,16 +824,26 @@ impl Game {
             self.net.release(id);
         }
         for (n, p) in self.guests.clone() {
+            let trailing = TRAILING_PARTS.contains(&n);
             let Some(at) = self
                 .tile_of(p.centre)
                 .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg))
             else {
-                users.push(user_vehicle(&p));
+                if !trailing {
+                    users.push(user_vehicle(&p));
+                }
                 continue;
             };
             let mut info = player_info(&p, at);
             info.id = ActorId(GUEST_FIRST_ID + n);
             self.guests_on.push(info.id);
+            if trailing {
+                main.push(MainBody {
+                    info,
+                    visible: true,
+                });
+                continue;
+            }
             let mut env = Env {
                 net: &mut self.net,
                 dens: &mut self.traffic.dens,

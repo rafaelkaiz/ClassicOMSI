@@ -399,6 +399,20 @@ impl TrafficSim {
                 light_paths::box_outline(v.position, v.heading, bb, 0.0),
             ));
         }
+        for c in &self.cars {
+            if c.vehicle.trailers.is_empty() || run.game.train_car(ActorId(c.id as u32)).is_some() {
+                continue;
+            }
+            for (j, t) in c.vehicle.trailers.iter().take(2).enumerate() {
+                let Some(bb) = t.ty.def.bounding_box else {
+                    continue;
+                };
+                others.push((
+                    (0xFFD0_0000 - ((j as u32) << 20)) | (c.id as u32 & 0x000F_FFFF),
+                    light_paths::box_outline(t.position, t.heading, bb, c.state.speed),
+                ));
+            }
+        }
         run.game.guests = others
             .iter()
             .map(
@@ -412,7 +426,7 @@ impl TrafficSim {
                         blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
                         light_horn: false,
                     };
-                    let own = id >= 0xFFE0_0000;
+                    let own = id >= 0xFFC0_0000;
                     (
                         if own {
                             ((id >> 20 & 0xF) << 20) | (id & 0x000F_FFFF)
