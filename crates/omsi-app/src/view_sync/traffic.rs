@@ -56,7 +56,8 @@ pub(crate) struct TrafficView {
     /// What the traffic did and the picture has not followed yet, in its order.
     pending: std::collections::VecDeque<TrafficEvent>,
     /// Vehicle sets being read on a worker for a car that waits in `pending`.
-    reading: HashMap<omsi_scene::VehicleKey, (Arc<std::sync::atomic::AtomicBool>, std::time::Instant)>,
+    reading:
+        HashMap<omsi_scene::VehicleKey, (Arc<std::sync::atomic::AtomicBool>, std::time::Instant)>,
 }
 
 impl TrafficView {
