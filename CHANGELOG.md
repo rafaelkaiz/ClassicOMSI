@@ -75,6 +75,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A car knocked aside on a slope no longer sinks into the road**: a car of the AI pushed off its lane by a hit kept
   the height and the tilt it had where it was hit, so on a ramp it ended up partly in the road or above it once it had
   slid and turned. It now stays on the slope it was on.
+- **Taking over a bus of the AI**: the bus stayed in the traffic as an unseen vehicle holding its lane, so the cars
+  behind it queued up for good, and the game did not know which duty it was on, so the player got it without its
+  line. The bus now leaves the traffic when it is taken and the player carries on with its duty.
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 
@@ -82,6 +85,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
+  could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
+  appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.
 - **The log says more**: `game.log` also holds the traffic's
   periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
   a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.

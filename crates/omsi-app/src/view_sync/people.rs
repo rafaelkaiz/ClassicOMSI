@@ -262,10 +262,10 @@ impl Humans {
                         );
                     }
                     made_ms += t_make.elapsed().as_secs_f64() * 1000.0;
-                    let st = view.people.entry(id).or_default();
-                    st.meshes = meshes;
-                    st.level = level;
-                    st.variant = variant;
+                    view.people
+                        .entry(id)
+                        .or_default()
+                        .dress(meshes, level, variant);
                 }
                 BodyOp::Retire { id, tkey, variant } => view.retire_meshes(id, tkey, variant),
                 BodyOp::Renamed { from, to } => view.rename(from, to),
@@ -675,6 +675,19 @@ pub(crate) struct PersonView {
     pub(super) ankles: [Vec3; 2],
 }
 
+impl PersonView {
+    /// New meshes for the person: they are the file's T-pose until posed, also when the
+    /// person was posed before they were made and has not moved since.
+    fn dress(&mut self, meshes: Vec<(MeshId, usize)>, level: usize, variant: usize) {
+        self.meshes = meshes;
+        self.level = level;
+        self.variant = variant;
+        self.skins.clear();
+        self.skin_bones = None;
+        self.skinned = false;
+    }
+}
+
 /// How far behind a seated person's anchor (the hip) the back may reach: what the seats of
 /// the stock buses leave a person of OMSI's own (the deepest of them sits 0.17 m behind
 /// it).
@@ -970,6 +983,19 @@ impl PeopleView {
 #[cfg(test)]
 mod seat_back_tests {
     use super::*;
+
+    #[test]
+    fn somebody_posed_before_their_body_was_made_is_posed_again_with_it() {
+        let mut st = PersonView {
+            skins: vec![Default::default()],
+            skin_bones: Some([glam::Affine3A::IDENTITY; omsi_sim::human::SLOTS]),
+            skinned: true,
+            ..Default::default()
+        };
+        st.dress(vec![(MeshId::default(), 0)], 1, 2);
+        assert!(!st.skinned && st.skin_bones.is_none() && st.skins.is_empty());
+        assert_eq!((st.level, st.variant, st.meshes.len()), (1, 2, 1));
+    }
 
     #[test]
     fn only_a_back_deeper_than_the_seat_allows_is_moved_forward() {
