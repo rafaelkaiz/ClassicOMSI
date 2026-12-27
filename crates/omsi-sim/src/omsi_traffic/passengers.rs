@@ -963,7 +963,7 @@ impl People {
             return;
         };
         p.walk_on_street();
-        let z = seg.project(p.pos.truncate()).clamp(0.0, seg.length);
+        let z = seg.project_free(p.pos.truncate());
         let axis = Pose {
             pos: seg.point_at(z, 0.0),
             heading: seg.heading(z),
