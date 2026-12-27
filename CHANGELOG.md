@@ -69,6 +69,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
   come from the trips of the map's timetable, which name every stop, as OMSI 2 does.
 
+- **Trams and timetable buses come in from beyond the drawn tiles, as in OMSI 2**: with one neighbour tile OMSI 2
+  loads the tiles two away and draws only the nearest ring; timetable vehicles start out there and drive in. ClassicOMSI
+  loaded only what it drew, so they started in view, and a tram whose script gives little pull never got going. The
+  outer ring is now loaded for the traffic alone (its lanes and traffic lights, nothing to draw), and a tile left
+  behind keeps its traffic until it is more than three tiles away.
+
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

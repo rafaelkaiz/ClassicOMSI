@@ -13,6 +13,9 @@ use std::path::PathBuf;
 /// made is missing), statistics and seconds.
 type Batch = (Vec<(i32, i32)>, Vec<crate::Prepared>, crate::LoadStats, f64);
 
+/// A finished batch of tiles for the traffic alone: those asked for and those made.
+type TrafficBatch = (Vec<(i32, i32)>, Vec<(i32, i32)>);
+
 /// The threads tiles are prepared on while the game runs: a pool of their own, a third of
 /// the cores, so that the frame's parallel work (culling, the AI scripts) never waits for a
 /// tile to finish on the shared pool - and at a lower priority, so that they do not take
@@ -135,6 +138,17 @@ pub struct Streamer {
     lists_due: Option<std::time::Instant>,
     /// Loaded tiles to be read again (see `reload`).
     stale: hashbrown::HashSet<(i32, i32)>,
+    /// OMSI 2 loads the tiles up to max(2, neighbour tiles) from the centre and draws those
+    /// up to the neighbour tiles (Omsi.exe 0x77bb38, 0x7a0860): the reach up to which a tile
+    /// that is not drawn is loaded for the traffic alone, and beyond which it goes. None
+    /// where every loaded tile is drawn.
+    traffic_reach: Option<(f64, f64)>,
+    /// The tiles loaded for the traffic alone, and those on their way.
+    traffic: hashbrown::HashSet<(i32, i32)>,
+    traffic_flight: hashbrown::HashSet<(i32, i32)>,
+    traffic_failed: hashbrown::HashSet<(i32, i32)>,
+    traffic_tx: std::sync::mpsc::Sender<TrafficBatch>,
+    traffic_rx: std::sync::mpsc::Receiver<TrafficBatch>,
 }
 
 /// How long the lists of the world (`World::refresh_tile_lists`) may leave out tiles that
@@ -168,6 +182,10 @@ impl Streamer {
             tile_lookup.entry((t.0, t.1)).or_default().push(i);
         }
         let (tx, rx) = std::sync::mpsc::channel();
+        let (traffic_tx, traffic_rx) = std::sync::mpsc::channel();
+        let traffic_reach = neighbours
+            .filter(|n| *n < 2)
+            .map(|_| (2.0 * tile_size() - 0.01, 3.0 * tile_size() - 0.01));
         let mut s = Streamer {
             world,
             tiles,
@@ -200,6 +218,12 @@ impl Streamer {
             relieve,
             lists_due: None,
             stale: Default::default(),
+            traffic_reach,
+            traffic: Default::default(),
+            traffic_flight: Default::default(),
+            traffic_failed: Default::default(),
+            traffic_tx,
+            traffic_rx,
         };
         let first: hashbrown::HashSet<(i32, i32)> = s
             .tiles
@@ -254,6 +278,16 @@ impl Streamer {
     /// unloading's share of the budget allows (see `update`): a snow weather that changed
     /// the season's textures took the whole map away in one frame.
     pub fn reload(&mut self, keys: Option<&[(i32, i32)]>) {
+        let all = keys.is_none();
+        let world = &self.world;
+        self.traffic.retain(|k| {
+            let again = all || keys.is_some_and(|l| l.contains(k));
+            if again {
+                world.unload_traffic_tile(*k);
+            }
+            !again
+        });
+        self.traffic_failed.clear();
         let keys: Vec<(i32, i32)> = match keys {
             Some(k) => k.to_vec(),
             None => {
@@ -481,13 +515,22 @@ impl Streamer {
                 if unloaded > 0 && std::time::Instant::now() >= unload_deadline {
                     break;
                 }
-                self.stale.remove(&key);
-                freed_types |= self.world.unload_tile(renderer, scene, key, audio);
+                let keep = !self.stale.remove(&key)
+                    && self
+                        .traffic_reach
+                        .is_some_and(|(_, out)| self.reach(centers, key.0, key.1) <= out);
+                if keep {
+                    self.traffic.insert(key);
+                }
+                freed_types |= self
+                    .world
+                    .unload_tile_for(renderer, scene, key, audio, keep);
                 self.unloaded_total += 1;
                 unloaded += 1;
                 changed = true;
             }
         }
+        self.update_traffic_tiles(centers);
         if freed_types {
             self.world.trim_object_types();
         }
@@ -679,7 +722,104 @@ impl Streamer {
                 }
             }
         }
+        self.request_traffic_tiles(centers);
         changed
+    }
+
+    /// The tiles loaded for the traffic alone: those that came, those now drawn and those
+    /// that are far.
+    fn update_traffic_tiles(&mut self, centers: &[DVec3]) {
+        let Some((_, out)) = self.traffic_reach else {
+            return;
+        };
+        let mut came = false;
+        while let Ok((asked, made)) = self.traffic_rx.try_recv() {
+            self.inflight = false;
+            for k in &asked {
+                self.traffic_flight.remove(k);
+                if !made.contains(k) {
+                    self.traffic_failed.insert(*k);
+                }
+            }
+            self.traffic.extend(made);
+            came = true;
+        }
+        if self.traffic.is_empty() {
+            return;
+        }
+        let drawn: hashbrown::HashSet<(i32, i32)> = self.world.loaded_tiles().into_iter().collect();
+        let far: Vec<(i32, i32)> = self
+            .traffic
+            .iter()
+            .copied()
+            .filter(|k| !drawn.contains(k) && self.reach(centers, k.0, k.1) > out)
+            .collect();
+        for k in &far {
+            self.world.unload_traffic_tile(*k);
+        }
+        self.traffic
+            .retain(|k| !drawn.contains(k) && !far.contains(k));
+        if came || !far.is_empty() {
+            log::debug!(
+                "tile streaming: {} tiles loaded for the traffic alone",
+                self.traffic.len()
+            );
+        }
+    }
+
+    /// Start loading, for the traffic alone, the tiles in its reach that are not drawn:
+    /// once the drawn ones are all there.
+    fn request_traffic_tiles(&mut self, centers: &[DVec3]) {
+        let Some((reach, _)) = self.traffic_reach else {
+            return;
+        };
+        if self.inflight || self.initial.is_some() || !self.requested.is_empty() {
+            return;
+        }
+        let drawn: hashbrown::HashSet<(i32, i32)> = self.world.loaded_tiles().into_iter().collect();
+        let mut missing: Vec<(f64, (i32, i32))> =
+            tile_candidates(&self.tile_lookup, self.tiles.len(), centers, reach)
+                .into_iter()
+                .map(|i| (self.tiles[i].0, self.tiles[i].1))
+                .filter(|k| {
+                    self.reach(centers, k.0, k.1) <= reach
+                        && !drawn.contains(k)
+                        && !self.traffic.contains(k)
+                        && !self.traffic_failed.contains(k)
+                        && !self.failed.contains(k)
+                })
+                .map(|k| (Self::nearest(centers, k.0, k.1), k))
+                .collect();
+        if missing.is_empty() {
+            return;
+        }
+        missing.sort_by(|a, b| a.0.total_cmp(&b.0));
+        missing.dedup_by_key(|m| m.1);
+        let keys: Vec<(i32, i32)> = missing.into_iter().take(3).map(|(_, k)| k).collect();
+        self.traffic_flight.extend(keys.iter().copied());
+        self.inflight = true;
+        let world = self.world.clone();
+        let tx = self.traffic_tx.clone();
+        let asked = keys.clone();
+        let spawned = std::thread::Builder::new()
+            .name("tile loader".into())
+            .spawn(move || {
+                let made = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    loader_pool().install(|| world.prepare_traffic_tiles(&asked))
+                }))
+                .unwrap_or_else(|_| {
+                    log::error!("tile streaming: loading tiles {asked:?} for the traffic failed");
+                    Vec::new()
+                });
+                let _ = tx.send((asked, made));
+            });
+        if let Err(e) = spawned {
+            log::warn!("tile loader thread: {e}");
+            self.inflight = false;
+            for k in keys {
+                self.traffic_flight.remove(&k);
+            }
+        }
     }
 }
 
@@ -716,6 +856,19 @@ mod tests {
         assert!(loaded.contains(&(1, 4)) && loaded.contains(&(3, 6)) && !near(4, 5));
         assert!(ring_reach(&eye, 4, 5) < ts + 30.0);
         assert!(ring_reach(&[DVec3::new(2.8 * ts, 5.1 * ts, 0.0)], 4, 5) > ts + 30.0);
+    }
+
+    /// Omsi.exe 0x77bb38, 0x77d1d4: tiles are loaded up to two from the centre's and go when
+    /// they are more than three away.
+    #[test]
+    fn the_traffic_ring_is_loaded_two_tiles_out_and_let_go_beyond_three() {
+        let ts = tile_size();
+        let eye = [DVec3::new(2.5 * ts, 5.5 * ts, 0.0)];
+        let (load, out) = (2.0 * ts - 0.01, 3.0 * ts - 0.01);
+        let at = |dx: i32| ring_reach(&eye, 2 + dx, 5);
+        assert!(at(2) <= load && at(-2) <= load);
+        assert!(at(3) > load && at(3) <= out);
+        assert!(at(4) > out);
     }
 
     #[test]
