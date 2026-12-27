@@ -378,6 +378,20 @@ impl Actors for People {
 }
 
 impl People {
+    /// The seats of the people sitting in each bus, for its scripts' `GetHumanCountOnSeat`.
+    pub fn sitting(&self) -> HashMap<ActorId, Vec<usize>> {
+        let mut out: HashMap<ActorId, Vec<usize>> = HashMap::new();
+        for p in &self.persons {
+            if p.mode_ex != ModeEx::SittingInBus {
+                continue;
+            }
+            if let (Some(bus), Some(seat)) = (p.my_bus, p.seat_bus) {
+                out.entry(bus).or_default().push(seat);
+            }
+        }
+        out
+    }
+
     /// §6.2 `SetAIVehicles` (0x709350): `count` = `AIMaxCountRandom[1]` people, all there
     /// will ever be, pedestrians without a path. Their ids run from `first_id`.
     pub fn new(count: usize, first_id: u32, map_version: u32, rng: &mut DelphiRandom) -> People {

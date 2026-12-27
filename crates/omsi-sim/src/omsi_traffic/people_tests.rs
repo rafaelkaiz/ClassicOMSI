@@ -925,3 +925,23 @@ fn a_destination_takes_the_name_the_trip_gives_its_stop() {
     let targets: Vec<&str> = stops[0].termini.iter().map(|t| t.target.as_str()).collect();
     assert_eq!(targets, ["B", "C"]);
 }
+
+#[test]
+fn the_people_sitting_in_a_bus_are_told_by_their_seats() {
+    let mut rng = DelphiRandom::new(1);
+    let mut people = People::new(4, 100, 11, &mut rng);
+    let bus = ActorId(7);
+    for (p, (mode, seat)) in people.persons.iter_mut().zip([
+        (ModeEx::SittingInBus, Some(3)),
+        (ModeEx::SittingInBus, Some(0)),
+        (ModeEx::WalkingInBusToPlace, Some(5)),
+        (ModeEx::SittingInBus, None),
+    ]) {
+        p.mode_ex = mode;
+        p.my_bus = Some(bus);
+        p.seat_bus = seat;
+    }
+    let sitting = people.sitting();
+    assert_eq!(sitting.get(&bus), Some(&vec![3, 0]));
+    assert_eq!(sitting.len(), 1);
+}
