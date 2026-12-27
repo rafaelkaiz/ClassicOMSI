@@ -35,7 +35,7 @@ fn fsr1_menu_settings_round_trip_into_renderer() {
         Settings::from_text("upscaler=anything_else\\n").upscaler,
         "default"
     );
-    let temporal = Settings::from_text("upscaler=FSR3\nupscale_quality=ultra_performance\n");
+    let temporal = Settings::from_text("upscaler=FSR\nupscale_quality=ultra_performance\n");
     assert_eq!(
         (
             temporal.upscaler.as_str(),
