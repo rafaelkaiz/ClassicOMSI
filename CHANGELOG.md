@@ -73,6 +73,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
 
+- **The line number of the AI's buses is back on their displays**: a bus of the timetable showed its destination
+  without the line, and a roller blind its line without the destination. What a display shows once, when the trip
+  is set, was handed over before the bus had anything to draw it with and never came again. It now waits for the
+  bus to be drawn.
 - **A car knocked aside on a slope no longer sinks into the road**: a car of the AI pushed off its lane by a hit kept
   the height and the tilt it had where it was hit, so on a ramp it ended up partly in the road or above it once it had
   slid and turned. It now stays on the slope it was on.

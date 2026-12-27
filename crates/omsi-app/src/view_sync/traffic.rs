@@ -844,6 +844,9 @@ impl Traffic {
             skin_distance: SKIN_DISTANCE,
             upload_budget: SCRIPT_UPLOAD_BUDGET,
         };
+        let cars = self.sim.cars.iter().map(|c| c.id);
+        self.looks
+            .set_undrawn(cars.filter(|id| !view.cars.contains_key(id)));
         self.sim
             .snapshot_looks(&mut self.snapshot, &mut self.looks, &limits);
         // one buffer for the per-mesh alpha of every car: a fresh copy for each mesh of each

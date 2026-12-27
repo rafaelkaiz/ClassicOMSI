@@ -57,6 +57,18 @@ pub struct ScriptUpload {
 #[derive(Default)]
 pub struct LookTracker {
     cars: HashMap<u64, CarTrack>,
+    /// The cars the view has nothing to draw with yet: their looks wait.
+    undrawn: hashbrown::HashSet<u64>,
+}
+
+impl LookTracker {
+    /// `ids`: the cars whose renders are not made yet. What their displays have to show is
+    /// taken once they are, not before (a text drawn once, as a line number is, was taken
+    /// while nothing could show it and never came again).
+    pub fn set_undrawn(&mut self, ids: impl Iterator<Item = u64>) {
+        self.undrawn.clear();
+        self.undrawn.extend(ids);
+    }
 }
 
 #[derive(Default)]
@@ -151,7 +163,7 @@ impl crate::ai_traffic::TrafficSim {
         for (c, frame) in self.cars.iter_mut().zip(out.cars.iter_mut()) {
             debug_assert_eq!(c.id, frame.id);
             frame.looks = None;
-            if !c.vehicle.ai_visuals {
+            if !c.vehicle.ai_visuals || tracker.undrawn.contains(&c.id) {
                 continue;
             }
             let t = tracker.cars.entry(c.id).or_default();
