@@ -391,9 +391,6 @@ impl PeopleSim {
         }
         p.st = st;
         p.pt = pt;
-        if p.link != link {
-            p.link_before = p.link;
-        }
         p.link = link;
         p.room = room;
         p.step_pack = step_pack;
