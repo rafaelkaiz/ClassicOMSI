@@ -3,6 +3,33 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.7 (1.0 beta 8)
+
+### Fixes
+
+- **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
+  to a door at its stop, whichever bus they were boarding. It waits only for its own passengers, as OMSI 2 does. When
+  a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at and why they
+  got up.
+
+- **Passengers no longer walk straight to the exit after boarding, holding the bus at its stop**: stops on tiles not
+  yet loaded when the game started had no name for the rest of the session, so somebody whose destination was one of
+  them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
+  come from the trips of the map's timetable, which name every stop, as OMSI 2 does.
+
+- **Trams and timetable buses come in from beyond the drawn tiles, as in OMSI 2**: with one neighbour tile OMSI 2
+  loads the tiles two away and draws only the nearest ring; timetable vehicles start out there and drive in. ClassicOMSI
+  loaded only what it drew, so they started in view, and a tram whose script gives little pull never got going. The
+  outer ring is now loaded for the traffic alone (its lanes and traffic lights, nothing to draw), and a tile left
+  behind keeps its traffic until it is more than three tiles away.
+
+- **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
+  not only those of the first one.
+
+- **The log says more**: `game.log` also holds the traffic's
+  periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
+  a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.
+
 ## 1.0.6 (1.0 beta 7)
 
 ### Changes
@@ -62,29 +89,6 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   tells the host when their game runs too slowly for the session. From the command line: `--session-traffic 75,200`.
 
 ### Fixes
-
-- **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
-  to a door at its stop, whichever bus they were boarding. It waits only for its own passengers, as OMSI 2 does. When
-  a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at and why they
-  got up.
-
-- **Passengers no longer walk straight to the exit after boarding, holding the bus at its stop**: stops on tiles not
-  yet loaded when the game started had no name for the rest of the session, so somebody whose destination was one of
-  them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
-  come from the trips of the map's timetable, which name every stop, as OMSI 2 does.
-
-- **Trams and timetable buses come in from beyond the drawn tiles, as in OMSI 2**: with one neighbour tile OMSI 2
-  loads the tiles two away and draws only the nearest ring; timetable vehicles start out there and drive in. ClassicOMSI
-  loaded only what it drew, so they started in view, and a tram whose script gives little pull never got going. The
-  outer ring is now loaded for the traffic alone (its lanes and traffic lights, nothing to draw), and a tile left
-  behind keeps its traffic until it is more than three tiles away.
-
-- **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
-  not only those of the first one.
-
-- **The log says more**: `game.log` also holds the traffic's
-  periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
-  a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.
 
 - **The ground beside aligned roads is cut as OMSI 2 cuts it**: under a spline aligned to the terrain, and under the
   holes of crossings, the ground mesh is now cut cell by cell along the hole's rim, the way Omsi.exe builds it,
