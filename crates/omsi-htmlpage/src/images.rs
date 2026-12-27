@@ -126,6 +126,10 @@ pub(crate) struct ImageStore {
 }
 
 impl ImageStore {
+    pub(crate) fn bytes(&self) -> usize {
+        self.files.lock().unwrap().bytes + self.scaled.lock().unwrap().bytes
+    }
+
     /// `dirs` are searched in order for a relative path (the page's folder first).
     pub(crate) fn new(dirs: Vec<PathBuf>) -> ImageStore {
         ImageStore {

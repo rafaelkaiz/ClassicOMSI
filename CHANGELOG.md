@@ -17,6 +17,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   whole session and each lookup had a longer list to go through. What a page replaces is now freed, unless a script
   still holds it, and lookups follow the order of the page as a browser does. From openOMSI.
 
+- **HTML displays of the built-in engine no longer fill the memory either, and the game watches where its memory goes**:
+  the built-in engine, which every display uses unless its page asks for the modern one, never freed what a function
+  call left behind, the elements a page replaced, nor the whole page after its bus had gone. It now frees what nothing
+  can reach any more, and a page that fills more than 64 MB is started again. Once a minute the `status:` line of
+  `game.log` says what the display pages, the sounds and the pictures read ahead hold, and when the memory grows by
+  400 MB one line says which part grew. From openOMSI.
+
 - **Passengers no longer walk straight to the exit after boarding, holding the bus at its stop**: stops on tiles not
   yet loaded when the game started had no name for the rest of the session, so somebody whose destination was one of
   them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
