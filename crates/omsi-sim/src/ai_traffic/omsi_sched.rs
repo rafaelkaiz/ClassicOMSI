@@ -274,6 +274,12 @@ impl TrafficSim {
                 "omsi traffic: {unlisted} stops of the trips are not in the map's stop list"
             );
         }
+        run.station_names = start
+            .data
+            .bus_stops
+            .iter()
+            .map(|b| b.name.clone())
+            .collect();
         let mut sched = Schedule::new(tt, stations, fleet, start.priority, max);
         let trains = consists.len();
         sched.consists = consists;
@@ -449,7 +455,12 @@ impl TrafficSim {
             .iter()
             .map(|s| s.id_code)
             .collect();
-        let names: Vec<String> = ids.iter().map(|id| name(*id)).collect();
+        let listed = |i: usize| run.station_names.get(i).filter(|n| !n.is_empty()).cloned();
+        let names: Vec<String> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| listed(i).unwrap_or_else(|| name(*id)))
+            .collect();
         if !run.game.start_stops(&names) {
             return None;
         }

@@ -855,6 +855,17 @@ impl People {
         if !up {
             return;
         }
+        p.got_up = format!(
+            "at {:.1} m/s, everybody off {}, bus at {:?}, going to {:?} after {:?} ({:.0} m), rode {:.3} of {:.3} km",
+            bus.veloc,
+            state.all_get_off,
+            at,
+            p.target_station,
+            p.pre_target,
+            p.pre_dist,
+            driven,
+            p.way_to_go
+        );
         state.haltewunsch = true;
         if let Some(t) = p.seat_bus.take().and_then(|s| state.seat_taken.get_mut(s)) {
             *t = false;
@@ -926,7 +937,7 @@ impl People {
         if state.mystation.is_some() && state.stood >= 60.0 && !out && !p.held_reported {
             p.held_reported = true;
             log::warn!(
-                "bus {} held at a stop by a rider who cannot get off: exit {} open {:.2}, station {:?}, mode {:?}, point {:?} of {:?}, last {}, route {:?}",
+                "bus {} held at a stop by a rider who cannot get off: exit {} open {:.2}, station {:?}, mode {:?}, point {:?} of {:?}, last {}, route {:?}; got up {}",
                 bus.id.0,
                 e,
                 bus.exits_open[e.min(7)],
@@ -937,6 +948,7 @@ impl People {
                 last,
                 p.pt.zip(p.pt_target)
                     .and_then(|(a, b)| bus.cabin.route_next(a, b)),
+                p.got_up,
             );
         }
         let Some(stop) = state.mystation.filter(|_| out) else {

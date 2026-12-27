@@ -241,7 +241,9 @@ impl VehicleInstance {
     /// What Omsi.exe moves an AI vehicle on its path with (0x7df33a..0x7df48f): the drive
     /// force its script's `M_Wheel` makes at the first axle's wheels, and the brake force
     /// (rolling resistance, `Brakeforce` and every wheel's own, where positive), both in N.
-    /// The brake forces go back to 0 as in `step_physics`.
+    /// The brake forces go back to 0 as in `step_physics`. Every coupled car adds its own:
+    /// its script's `M_Wheel` at its own first axle (negative when it is coupled turned
+    /// round), its rolling resistance and its `Brakeforce`.
     pub fn ai_path_forces(&mut self) -> (f32, f32) {
         let diameter = self.ty.def.axles.first().map(|a| a.wheel_diameter);
         let drive = match diameter {
@@ -255,6 +257,16 @@ impl VehicleInstance {
                 brake += self.get(w[4]).max(0.0);
                 self.put(w[4], 0.0);
             }
+        }
+        let mut drive = drive;
+        let driven = diameter.is_some();
+        for t in &self.trailers {
+            let own = |n: &str| t.run.as_deref().and_then(|r| r.own_stored(n)).unwrap_or(0.0);
+            if let Some(a) = t.ty.def.axles.first().filter(|_| driven) {
+                let sign = if t.reversed { -1.0 } else { 1.0 };
+                drive += sign * own("M_Wheel") * 2.0 / a.wheel_diameter;
+            }
+            brake += t.ty.def.rolling_resistance + own("Brakeforce");
         }
         (drive, brake)
     }
