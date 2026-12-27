@@ -145,6 +145,10 @@ pub struct Bus {
     /// Departure and arrival, seconds of the start day.
     pub next_busstop_time: f32,
     pub next_busstop_arr_time: f32,
+    /// s until the scripts are told the next stop (0x616c63), and its name once they are due
+    /// it, for the frame to take.
+    pub busstop_display_timer: f32,
+    pub busstop_display: Option<String>,
     pub time_to_depart: f32,
     /// `_NextBusstopIndex`: the station, −1 when unknown.
     pub next_busstop_station: i32,
@@ -277,6 +281,8 @@ impl Bus {
             next_busstop_rel_hdg: 0.0,
             next_busstop_time: 0.0,
             next_busstop_arr_time: 0.0,
+            busstop_display_timer: 0.0,
+            busstop_display: None,
             time_to_depart: 0.0,
             next_busstop_station: -1,
             next_busstop_id_code: 0,
@@ -398,6 +404,7 @@ impl Bus {
         let stop = self.stops(tt).get(s);
         self.next_busstop_station = stop.map_or(-1, |s| s.station);
         self.next_busstop_id_code = stop.map_or(0, |s| s.id_code);
+        self.busstop_display_timer = BUSSTOP_DISPLAY;
     }
 
     fn show_trip(&mut self, tt: &Timetable, trip: usize) {
@@ -973,6 +980,15 @@ impl Bus {
         ctx: &Ctx<'_, P>,
     ) {
         self.search_station(ctx.stations);
+        // (0x616256..0x616296, `AI_SetBusstopDisplay` 0x616a48)
+        if display_due(&mut self.busstop_display_timer, env.dt) {
+            let stop = self.stops(ctx.tt).get(self.next_busstop);
+            let known = self.next_busstop_station >= 0;
+            self.busstop_display = Some(
+                stop.filter(|_| known)
+                    .map_or(String::new(), |s| s.name.clone()),
+            );
+        }
         self.calculate_pai(env, actors, ctx);
         let scheduled = self.veh.info.veh_type == Driver::Timetable;
         if !self.has_path() && scheduled {
@@ -1006,5 +1022,31 @@ impl Bus {
             veloc: self.veh.info.veloc,
             at_station: &mut self.at_station,
         }
+    }
+}
+
+/// s from a new next stop to its name reaching the scripts (0x616c63).
+const BUSSTOP_DISPLAY: f32 = 10.0;
+
+/// The stop display's timer run by one frame (0x616256): due in the frame it runs out.
+fn display_due(timer: &mut f32, dt: f32) -> bool {
+    if *timer <= 0.0 {
+        return false;
+    }
+    *timer -= dt;
+    *timer <= 0.0
+}
+
+#[cfg(test)]
+mod display_tests {
+    use super::display_due;
+
+    #[test]
+    fn the_stop_is_shown_once_when_its_ten_seconds_are_over() {
+        let mut t = 0.25;
+        assert!(!display_due(&mut t, 0.1));
+        assert!(!display_due(&mut t, 0.1));
+        assert!(display_due(&mut t, 0.1));
+        assert!(!display_due(&mut t, 0.1));
     }
 }
