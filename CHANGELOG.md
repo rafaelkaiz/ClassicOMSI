@@ -58,6 +58,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   one. A junction's crossings are now worked out once, when its tile arrives, the people are told once, and the
   bodies of the people who appear with a tile are made over a few frames instead of all in one.
 
+- **Opening the city map no longer holds the picture**: the first picture of the city map was built in the frame
+  that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
+  ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
+
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 
