@@ -40,7 +40,7 @@ fn the_settings_words_read_back() {
 #[test]
 fn the_frame_generation_words_read_back() {
     assert_eq!(
-        FrameGenerationKind::parse("fsr3"),
+        FrameGenerationKind::parse("fsr"),
         Some(FrameGenerationKind::Fsr3)
     );
     assert_eq!(
@@ -59,7 +59,7 @@ fn the_frame_generation_words_read_back() {
         assert_eq!(FrameGenerationKind::parse(word), None, "{word}");
     }
     // (no frame generation without DLSS or FSR 3 drawing the picture)
-    assert_eq!(FrameGenerationKind::runnable("fsr3", None, "dx12"), None);
+    assert_eq!(FrameGenerationKind::runnable("fsr", None, "dx12"), None);
 }
 
 #[test]

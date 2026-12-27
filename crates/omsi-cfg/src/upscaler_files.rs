@@ -53,8 +53,8 @@ pub fn program_dir() -> PathBuf {
 pub fn files(upscaler: &str, api: Api) -> &'static [&'static str] {
     match (upscaler, api) {
         ("dlss", _) => &DLSS,
-        ("fsr3", Api::Dx12) => &FSR3_DX12,
-        ("fsr3", Api::Vulkan) => &FSR3_VULKAN,
+        ("fsr", Api::Dx12) => &FSR3_DX12,
+        ("fsr", Api::Vulkan) => &FSR3_VULKAN,
         _ => &[],
     }
 }
@@ -131,7 +131,7 @@ pub fn available(dir: &Path) -> Vec<&'static str> {
 }
 
 fn offered(dir: &Path, windows: bool, rtx: bool, metalfx: bool) -> Vec<&'static str> {
-    let files = ["dlss", "fsr3"]
+    let files = ["dlss", "fsr"]
         .into_iter()
         .filter(|u| windows && (*u != "dlss" || rtx) && present(dir, u));
     files.chain(metalfx.then_some("metalfx")).collect()
@@ -292,14 +292,14 @@ pub fn menu_help(offered: bool) -> &'static str {
     }
 }
 
-/// The `frame_generation` setting's word: `metalfx` (Apple MetalFX); `fsr3` and `dlss2x` to
+/// The `frame_generation` setting's word: `metalfx` (Apple MetalFX); `fsr` and `dlss2x` to
 /// `dlss4x` too, the Windows words of #3763, so that a Mac build saving the settings file does
 /// not turn a Windows choice into `off` (where the game cannot run one, it simply does not);
 /// anything else `off`.
 pub fn frame_generation_word(s: &str) -> &'static str {
     match s.trim().to_ascii_lowercase().as_str() {
         "metalfx" => "metalfx",
-        "fsr3" => "fsr3",
+        "fsr" => "fsr",
         "dlss" | "dlss2x" => "dlss2x",
         "dlss3x" => "dlss3x",
         "dlss4x" => "dlss4x",
@@ -332,7 +332,7 @@ pub fn metalfx_frames_present() -> bool {
     })
 }
 
-/// The frame generation the wgpu game can run, as its menus offer it: `fsr3` and `dlss2x`..`dlss4x`
+/// The frame generation the wgpu game can run, as its menus offer it: `fsr` and `dlss2x`..`dlss4x`
 /// from the vendors' DLLs in `dir` on Windows, `metalfx` on a Mac (part of macOS, no file).
 pub fn wgpu_frame_generation_choices(dir: &Path) -> Vec<&'static str> {
     choices(
@@ -350,7 +350,7 @@ pub fn frame_generation_choices() -> Vec<&'static str> {
 fn choices(amd: bool, nvidia: bool, metalfx: bool) -> Vec<&'static str> {
     let mut out = Vec::new();
     if amd {
-        out.push("fsr3");
+        out.push("fsr");
     }
     if nvidia {
         out.extend(["dlss2x", "dlss3x", "dlss4x"]);
@@ -371,7 +371,7 @@ pub fn frame_generation_menu(choices: &[&str]) -> Vec<(&'static str, &'static st
         ("dlss2x", "NVIDIA DLSS 2x"),
         ("dlss3x", "NVIDIA DLSS 3x"),
         ("dlss4x", "NVIDIA DLSS 4x"),
-        ("fsr3", fsr_label("frames")),
+        ("fsr", fsr_label("frames")),
     ] {
         if choices.contains(&word) {
             menu.push((word, name));
@@ -401,17 +401,17 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("omsi-upscaling-api-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        assert_eq!(first_api("vulkan", "fsr3", &dir), "dx12");
-        for f in files("fsr3", Api::Vulkan) {
+        assert_eq!(first_api("vulkan", "fsr", &dir), "dx12");
+        for f in files("fsr", Api::Vulkan) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(first_api("Vulkan", "fsr3", &dir), "vulkan");
+        assert_eq!(first_api("Vulkan", "fsr", &dir), "vulkan");
         // (only the Vulkan DLLs here: DirectX 12 could not run it)
-        assert_eq!(first_api("auto", "fsr3", &dir), "vulkan");
-        for f in files("fsr3", Api::Dx12) {
+        assert_eq!(first_api("auto", "fsr", &dir), "vulkan");
+        for f in files("fsr", Api::Dx12) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(first_api("auto", "fsr3", &dir), "dx12");
+        assert_eq!(first_api("auto", "fsr", &dir), "dx12");
         assert_eq!(first_api("vulkan", "dlss", &dir), "dx12");
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -429,15 +429,15 @@ mod tests {
     #[test]
     fn an_upscaler_needs_all_of_its_files() {
         let dir = scratch("all");
-        assert_eq!(missing(&dir, "fsr3", Api::Dx12), FSR3_DX12);
+        assert_eq!(missing(&dir, "fsr", Api::Dx12), FSR3_DX12);
         assert!(offered(&dir, true, true, false).is_empty());
         std::fs::write(dir.join(FSR3_DX12[0]), b"").unwrap();
-        assert_eq!(missing(&dir, "fsr3", Api::Dx12), [FSR3_DX12[1]]);
+        assert_eq!(missing(&dir, "fsr", Api::Dx12), [FSR3_DX12[1]]);
         assert!(offered(&dir, true, true, false).is_empty());
         std::fs::write(dir.join(FSR3_DX12[1]), b"").unwrap();
-        assert!(missing(&dir, "fsr3", Api::Dx12).is_empty());
-        assert_eq!(missing(&dir, "fsr3", Api::Vulkan), FSR3_VULKAN);
-        assert_eq!(offered(&dir, true, true, false), ["fsr3"]);
+        assert!(missing(&dir, "fsr", Api::Dx12).is_empty());
+        assert_eq!(missing(&dir, "fsr", Api::Vulkan), FSR3_VULKAN);
+        assert_eq!(offered(&dir, true, true, false), ["fsr"]);
         assert!(offered(&dir, false, true, false).is_empty(), "Windows only");
         assert_eq!(missing(&dir, "dlss", Api::Vulkan), DLSS);
         let _ = std::fs::remove_dir_all(&dir);
@@ -449,7 +449,7 @@ mod tests {
         for f in FSR3_VULKAN {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, true, false), ["fsr3"]);
+        assert_eq!(offered(&dir, true, true, false), ["fsr"]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -488,10 +488,10 @@ mod tests {
         for f in DLSS.iter().chain(&FSR3_DX12) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr3"]);
+        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr"]);
         assert_eq!(
             offered(&dir, true, false, false),
-            ["fsr3"],
+            ["fsr"],
             "no RTX card, no DLSS"
         );
         assert!(offered(&dir, false, true, false).is_empty());
@@ -508,7 +508,7 @@ mod tests {
         for f in DLSS.iter().chain(&FSR3_DX12) {
             std::fs::write(dir.join(f), b"").unwrap();
         }
-        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr3"]);
+        assert_eq!(offered(&dir, true, true, false), ["dlss", "fsr"]);
         assert_eq!(
             offered(&dir, false, true, true),
             ["metalfx"],
@@ -556,26 +556,26 @@ mod tests {
     #[test]
     fn frame_generation_words_and_choices() {
         assert_eq!(frame_generation_word(" MetalFX "), "metalfx");
-        for word in ["off", "", "on", "dlss8x"] {
+        for word in ["off", "", "on", "dlss8x", "fsr3"] {
             assert_eq!(frame_generation_word(word), "off");
         }
         // (the Windows words of #3763 are kept, not turned into `off` by a Mac build)
         assert_eq!(
             [
-                frame_generation_word("FSR3"),
+                frame_generation_word("FSR"),
                 frame_generation_word("dlss"),
                 frame_generation_word("dlss4x")
             ],
-            ["fsr3", "dlss2x", "dlss4x"]
+            ["fsr", "dlss2x", "dlss4x"]
         );
         assert_eq!(
             choices(true, true, false),
-            ["fsr3", "dlss2x", "dlss3x", "dlss4x"]
+            ["fsr", "dlss2x", "dlss3x", "dlss4x"]
         );
         assert_eq!(choices(false, false, true), ["metalfx"]);
         assert!(choices(false, false, false).is_empty());
         assert_eq!(frame_generation_menu(&[]), [("off", "Off")]);
-        assert_eq!(frame_generation_menu(&["fsr3"]).len(), 2);
+        assert_eq!(frame_generation_menu(&["fsr"]).len(), 2);
         assert_eq!(
             frame_generation_menu(&["metalfx"]),
             [("off", "Off"), ("metalfx", "Apple MetalFX (experimental)")]

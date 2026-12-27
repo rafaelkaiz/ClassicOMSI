@@ -13,6 +13,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   costs less to draw and a new person is cheaper to make. Up close nothing changes.
 - **The pause shows as in OMSI 2.** With P the top left says the game is paused and which key goes on, in place of
   the information lines, in the classic red text or as a card after the style chosen for Shift+Y.
+- **The AMD FSR setting is written `fsr`.** In `settings.cfg`, `upscaler=` and `frame_generation=` take `fsr` where
+  they took `fsr3`, since the game runs whichever FSR version its files bring. A settings file that still says `fsr3`
+  reads as off: choose AMD FSR again in the options.
 
 - **Far scenery loads its textures reduced, as in OMSI 2**: a tile more than 400 m from every view loads the
   textures of its objects from their `_#low` files where the map or the object brings them, and at 256 pixels a side
@@ -74,6 +77,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
 
+- **Taking over a bus of the AI**: the bus stayed in the traffic as an unseen vehicle holding its lane, so the cars
+  behind it queued up for good, and the game did not know which duty it was on, so the player got it without its
+  line. The bus now leaves the traffic when it is taken and the player carries on with its duty.
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 
@@ -81,6 +87,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
+  could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
+  appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.
 - **The log says more**: `game.log` also holds the traffic's
   periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
   a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.

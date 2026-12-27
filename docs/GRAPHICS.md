@@ -117,7 +117,7 @@ Upscaling** (`upscaler`):
 | **Standard (Catmull-Rom)** (`default`) | everywhere | at once, with the render scale |
 | **AMD FSR 1** (`fsr1`) | everywhere | at once; *FSR quality* and *FSR sharpness* |
 | **NVIDIA DLSS** (`dlss`) | Windows, NVIDIA RTX, DirectX 12 or Vulkan | next start |
-| **AMD FSR** (`fsr3`) | Windows, any card, DirectX 12 or Vulkan | next start |
+| **AMD FSR** (`fsr`) | Windows, any card, DirectX 12 or Vulkan | next start |
 | **Apple MetalFX** (`metalfx`) | Mac with Apple silicon, macOS 13+ | next start |
 
 The temporal upscalers (DLSS, FSR 3, MetalFX) use the last frames and take the place of the

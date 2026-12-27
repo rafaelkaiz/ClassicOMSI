@@ -457,7 +457,7 @@ fn an_upscaler_at_work_leaves_the_msaa_and_the_render_scale_out_of_the_steps() {
             .iter()
             .any(|k| *k == "msaa" || *k == "render_scale")
     );
-    s["temporal_upscalers"] = json!(["fsr3"]);
+    s["temporal_upscalers"] = json!(["fsr"]);
     assert!(
         keys(&s)
             .iter()

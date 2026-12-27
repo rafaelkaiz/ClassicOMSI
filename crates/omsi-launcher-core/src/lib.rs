@@ -502,7 +502,7 @@ pub fn upscaler_word(s: &str) -> &'static str {
     match s.trim().to_ascii_lowercase().as_str() {
         "fsr1" => "fsr1",
         "dlss" => "dlss",
-        "fsr3" => "fsr3",
+        "fsr" => "fsr",
         "metalfx" => "metalfx",
         _ => "default",
     }

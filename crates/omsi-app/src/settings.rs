@@ -210,7 +210,7 @@ pub struct Settings {
     /// How much DLSS, AMD FSR 3 or Apple MetalFX scale up (`temporal::TemporalQuality`).
     pub upscale_quality: String,
     /// Frame generation (`omsi_cfg::upscaler_files::frame_generation_word`): on Windows (DirectX
-    /// 12) `fsr3` with DLSS or FSR 3 on, `dlss2x` to `dlss4x` with DLSS on; on a Mac `metalfx`
+    /// 12) `fsr` with DLSS or FSR 3 on, `dlss2x` to `dlss4x` with DLSS on; on a Mac `metalfx`
     /// with Apple MetalFX upscaling on; else `off`.
     pub frame_generation: String,
     /// FSR1 internal resolution preset, or custom to use render_scale.
