@@ -385,6 +385,8 @@
 "Click here or press {} to chat": "Kattints ide vagy nyomd meg a {} gombot a csevegéshez"
 "Paused  |  P to go on": "Szünet  |  P a folytatáshoz"
 "Paused": "Szünet"
+"PAUSED - Press [P] to continue simulation.": "SZÜNET - Nyomd meg a [P] gombot a szimuláció folytatásához."
+"Press [P] to continue": "Nyomd meg a [P] gombot a folytatáshoz"
 "Menu": "Menü"
 "Pedestrian knocked down!": "Gyalogos elütve!"
 "This bus has no saloon lights": "Ennek a busznak nincs utastér-világítása"

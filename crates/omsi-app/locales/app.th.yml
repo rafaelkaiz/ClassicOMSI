@@ -380,6 +380,8 @@
 "Click here or press {} to chat": "คลิกที่นี่หรือกด {} เพื่อแชท"
 "Paused  |  P to go on": "หยุดชั่วคราว | กด P เพื่อเล่นต่อ"
 "Paused": "หยุดชั่วคราว"
+"PAUSED - Press [P] to continue simulation.": "หยุดชั่วคราว - กด [P] เพื่อจำลองต่อ"
+"Press [P] to continue": "กด [P] เพื่อดำเนินการต่อ"
 "Menu": "เมนู"
 "This bus has no saloon lights": "รถบัสคันนี้ไม่มีไฟห้องโดยสาร"
 "Saloon lights off": "ไฟห้องโดยสารปิดแล้ว"

@@ -417,6 +417,8 @@
 "Click here or press {} to chat": "დააწკაპუნეთ აქ ან დააჭირეთ {} ჩატისთვის"
 "Paused  |  P to go on": "პაუზა  |  P გასაგრძელებლად"
 "Paused": "პაუზა"
+"PAUSED - Press [P] to continue simulation.": "პაუზა - სიმულაციის გასაგრძელებლად დააჭირეთ [P]-ს."
+"Press [P] to continue": "გასაგრძელებლად დააჭირეთ [P]-ს"
 "Menu": "მენიუ"
 "Pedestrian knocked down!": "ფეხით მოსიარულეს დაეჯახეთ!"
 "This bus has no saloon lights": "ამ ავტობუსს სალონის განათება არ აქვს"
