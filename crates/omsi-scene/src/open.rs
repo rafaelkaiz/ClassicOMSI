@@ -217,7 +217,6 @@ impl World {
             vehicle_ready: Default::default(),
             upgrades_pending: Default::default(),
             decoded_in_flight: Default::default(),
-            view_centers: Default::default(),
             upgrades_done: Default::default(),
             freetex_upgrades: Default::default(),
             texture_limit: Default::default(),
