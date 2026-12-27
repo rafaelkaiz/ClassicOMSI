@@ -717,6 +717,31 @@ impl Game {
         })
     }
 
+    /// Vehicle `id` is taken off the road from outside (the player took it over): it gives
+    /// up its path and its place in the lists at once.
+    pub fn take_out(&mut self, id: ActorId) -> bool {
+        let before = self.traffic.vehicles.len();
+        self.traffic.vehicles.retain(|v| v.info.id != id);
+        if self.traffic.vehicles.len() != before {
+            self.net.release(id);
+            self.known.remove(&id);
+            return true;
+        }
+        let Some(s) = self.schedule.as_mut() else {
+            return false;
+        };
+        let Some(i) = s.buses.iter().position(|b| b.id() == id) else {
+            return false;
+        };
+        let b = s.buses.remove(i);
+        self.net.release(id);
+        for car in b.train.iter().flat_map(|t| t.ids()) {
+            self.net.release(car);
+        }
+        s.refresh_tours();
+        true
+    }
+
     /// The timetable vehicle `id`.
     pub fn bus(&self, id: ActorId) -> Option<&Bus> {
         self.schedule.as_ref()?.buses.iter().find(|b| b.id() == id)
