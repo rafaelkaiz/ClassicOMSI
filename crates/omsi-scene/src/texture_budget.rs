@@ -283,7 +283,6 @@ pub(super) fn queue_whole_restores(
         .iter()
         .filter(|(p, e)| {
             e.dropped > 0
-                && !e.far
                 && !e.tries.parked()
                 && e.retry_after.is_none_or(|t| t <= now)
                 && !pending.contains(*p)
@@ -300,33 +299,6 @@ pub(super) fn queue_whole_restores(
         gpu.wants_restore.push(p);
     }
     scenery + queue_vehicle_restores(gpu, scene, pending, player, (u64::MAX, u64::MAX), now).0
-}
-
-/// The memory saver off: the textures loaded reduced for a far tile come back whole once a
-/// tile that uses them is within `near`, at most 16 a look.
-pub(super) fn queue_far_restores(
-    gpu: &mut GpuCache,
-    pending: &hashbrown::HashSet<PathBuf>,
-    entries: &[(f64, PathBuf)],
-    near: f64,
-    t0: std::time::Instant,
-) -> usize {
-    let mut queued = 0;
-    for (d, p) in entries {
-        if *d > near || queued >= 16 || pending.contains(p) || gpu.wants_restore.contains(p) {
-            continue;
-        }
-        let Some(e) = gpu.textures.get_mut(p) else {
-            continue;
-        };
-        if !e.far || e.dropped == 0 || e.tries.parked() || e.retry_after.is_some_and(|t| t > t0) {
-            continue;
-        }
-        e.retry_after = None;
-        gpu.wants_restore.push(p.clone());
-        queued += 1;
-    }
-    queued
 }
 
 /// A texture shrunk while its tiles were far that is near now comes back whole at once, room
@@ -571,30 +543,23 @@ mod card_pressure_tests {
 }
 
 /// Rank scenery pictures by their nearest tile while preserving shared texture users.
-/// Farther than this from every view, a tile's object textures are loaded reduced; the
-/// budget's `RESTORE` brings the whole ones from the same distance on.
-pub(crate) const FAR_TEXTURES: f64 = 400.0;
-
-/// How far tile `k` is from the nearest of `centers` (0 inside it).
-pub(crate) fn tile_distance(centers: &[DVec3], k: (i32, i32)) -> f64 {
-    let ts = tile_size();
-    centers
-        .iter()
-        .map(|c| {
-            let (x0, y0) = (k.0 as f64 * ts, k.1 as f64 * ts);
-            let dx = (x0 - c.x).max(c.x - (x0 + ts)).max(0.0);
-            let dy = (y0 - c.y).max(c.y - (y0 + ts)).max(0.0);
-            (dx * dx + dy * dy).sqrt()
-        })
-        .fold(f64::MAX, f64::min)
-}
-
 pub(super) fn texture_budget_entries(
     states: &HashMap<(i32, i32), TileState>,
     gpu: &GpuCache,
     centers: &[DVec3],
 ) -> (Vec<(f64, PathBuf)>, hashbrown::HashSet<PathBuf>) {
-    let tile_distance = |k: &(i32, i32)| -> f64 { tile_distance(centers, *k) };
+    let ts = tile_size();
+    let tile_distance = |k: &(i32, i32)| -> f64 {
+        centers
+            .iter()
+            .map(|c| {
+                let (x0, y0) = (k.0 as f64 * ts, k.1 as f64 * ts);
+                let dx = (x0 - c.x).max(c.x - (x0 + ts)).max(0.0);
+                let dy = (y0 - c.y).max(c.y - (y0 + ts)).max(0.0);
+                (dx * dx + dy * dy).sqrt()
+            })
+            .fold(f64::MAX, f64::min)
+    };
     // how near each scenery texture is: the nearest tile that uses it
     let mut near: hashbrown::HashMap<TextureId, f64> = hashbrown::HashMap::new();
     let mut spline_textures = hashbrown::HashSet::new();

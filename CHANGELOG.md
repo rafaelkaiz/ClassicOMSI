@@ -1,3 +1,6 @@
+- **A bus of the AI tells its scripts how late it is**: `GetTTDelay` answered 0 for every bus of the timetable
+  that the AI drives. It now answers as Omsi.exe works it out: the clock less the time due where the bus is,
+  between the previous stop's departure and the next stop's arrival.
 # Changelog
 
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
@@ -7,16 +10,17 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Frame limit up to 360 fps.** The frame limit also offers 165, 180, 240 and 360 fps, for screens faster than
+  144 Hz.
 - **People are drawn with their simpler models from afar, as in OMSI 2**: a person's model comes in up to three
   levels of detail, each with the least size on screen it is meant for. ClassicOMSI always drew the full one. It now
   picks the level by the person's size on screen, by the same rule as scenery and vehicles, so a street full of people
   costs less to draw and a new person is cheaper to make. Up close nothing changes.
-
-- **Far scenery loads its textures reduced, as in OMSI 2**: a tile more than 400 m from every view loads the
-  textures of its objects from their `_#low` files where the map or the object brings them, and at 256 pixels a side
-  at most either way, as Omsi.exe does for what is small on the screen. The whole texture comes in the background once
-  the tile is nearer. With 6 neighbour tiles in Berlin-Spandau the scenery textures take 220 MB of video memory in place
-  of 328 MB, and the more neighbour tiles, the more it saves. Streets, the ground and trees keep their whole textures.
+- **The pause shows as in OMSI 2.** With P the top left says the game is paused and which key goes on, in place of
+  the information lines, in the classic red text or as a card after the style chosen for Shift+Y.
+- **The AMD FSR setting is written `fsr`.** In `settings.cfg`, `upscaler=` and `frame_generation=` take `fsr` where
+  they took `fsr3`, since the game runs whichever FSR version its files bring. A settings file that still says `fsr3`
+  reads as off: choose AMD FSR again in the options.
 
 ### Fixes
 
@@ -75,6 +79,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
 
+- **The line number of the AI's buses is back on their displays**: a bus of the timetable showed its destination
+  without the line, and a roller blind its line without the destination. What a display shows once, when the trip
+  is set, was handed over before the bus had anything to draw it with and never came again. It now waits for the
+  bus to be drawn.
+- **A car knocked aside on a slope no longer sinks into the road**: a car of the AI pushed off its lane by a hit kept
+  the height and the tilt it had where it was hit, so on a ramp it ended up partly in the road or above it once it had
+  slid and turned. It now stays on the slope it was on.
 - **Taking over a bus of the AI**: the bus stayed in the traffic as an unseen vehicle holding its lane, so the cars
   behind it queued up for good, and the game did not know which duty it was on, so the player got it without its
   line. The bus now leaves the traffic when it is taken and the player carries on with its duty.

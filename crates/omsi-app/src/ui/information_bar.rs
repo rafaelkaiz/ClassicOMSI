@@ -46,6 +46,28 @@ pub struct InfoBar {
 }
 
 impl InfoBar {
+    /// What stands in the bar's place while the simulation is paused with P, as OMSI 2's
+    /// line or as a card.
+    pub(crate) fn paused(classic: bool) -> Self {
+        let item = if classic {
+            InfoItem::new(
+                "PAUSED - Press [P] to continue simulation.",
+                String::new(),
+                InfoItemStyle::Status,
+            )
+        } else {
+            InfoItem::new(
+                "Paused",
+                omsi_ui::tr("Press [P] to continue").into_owned(),
+                InfoItemStyle::Status,
+            )
+        };
+        Self {
+            primary: vec![item],
+            ..Default::default()
+        }
+    }
+
     fn sections(&self) -> [&[InfoItem]; 3] {
         [&self.primary, &self.secondary, &self.technical]
     }

@@ -45,8 +45,8 @@ const tripleOn = (s) => !!s.triple_screen;
 const vrOn = (s, p) => windows(s, p) && !!s.vr;
 // (what `Settings::temporal_upscaling` tells: DLSS, FSR 3 or MetalFX take the place of the anti-aliasing and the render scale)
 // (the upscalers `temporal_upscalers` may name, as `omsi_cfg::upscaler_files::label` calls them)
-const TEMPORAL_LABELS = { dlss: 'NVIDIA DLSS', fsr3: 'AMD FSR', metalfx: 'Apple MetalFX (experimental)' };
-const fsrName = (s, part) => { const v = s.fsr_versions?.[part]; return v && v !== 'unavailable' ? `${TEMPORAL_LABELS.fsr3} ${v}` : `${TEMPORAL_LABELS.fsr3} ${part === 'frames' ? '3.1 / 4.0' : '3.1 / 4.1'}`; };
+const TEMPORAL_LABELS = { dlss: 'NVIDIA DLSS', fsr: 'AMD FSR', metalfx: 'Apple MetalFX (experimental)' };
+const fsrName = (s, part) => { const v = s.fsr_versions?.[part]; return v && v !== 'unavailable' ? `${TEMPORAL_LABELS.fsr} ${v}` : `${TEMPORAL_LABELS.fsr} ${part === 'frames' ? '3.1 / 4.0' : '3.1 / 4.1'}`; };
 const fsrOff = (s, b, part) => (s.fsr_versions?.[part] === 'unavailable' ? 'This graphics card cannot run it' : b?.platform === 'windows' && ['gl', 'angle'].includes(s.graphics_api) ? 'Works with DirectX 12 or Vulkan only' : undefined);
 const temporalOn = (s, p) => (s.temporal_upscalers || []).includes(s.upscaler) && !tripleOn(s) && !vrOn(s, p);
 const dlssUnavailable = (s, b) => (b?.platform === 'windows' && !s.nvidia_rtx && !(s.temporal_upscalers || []).includes('dlss') ? [['dlss', TEMPORAL_LABELS.dlss, 'Needs an NVIDIA RTX card']] : []);
@@ -56,7 +56,7 @@ const dlssUnavailable = (s, b) => (b?.platform === 'windows' && !s.nvidia_rtx &&
 const generationChoices = (s) => s.frame_generation_choices || [];
 const generationOptions = (s, b) => [
   ['off', 'Off'],
-  ...(generationChoices(s).includes('fsr3') ? [['fsr3', fsrName(s, 'frames'), fsrOff(s, b, 'frames')]] : []),
+  ...(generationChoices(s).includes('fsr') ? [['fsr', fsrName(s, 'frames'), fsrOff(s, b, 'frames')]] : []),
   ...(s.upscaler === 'dlss' ? [['dlss2x', 'NVIDIA DLSS 2x'], ['dlss3x', 'NVIDIA DLSS 3x (RTX 50)'], ['dlss4x', 'NVIDIA DLSS 4x (RTX 50)']].filter((o) => generationChoices(s).includes(o[0])) : []),
   ...(generationChoices(s).includes('metalfx') && s.upscaler === 'metalfx' ? [['metalfx', TEMPORAL_LABELS.metalfx]] : []),
 ];
@@ -104,7 +104,7 @@ const graphics = {
         { type: 'custom', id: 'preset' },
         { type: 'custom', id: 'optimise' },
         { type: 'select', key: 'msaa', label: 'Anti-aliasing', options: [['1', 'Off'], ['2', '2x MSAA'], ['4', '4x MSAA'], ['8', '8x MSAA']], heavy: (v) => v === '8', when: (s, p) => !temporalOn(s, p) },
-        { type: 'select', key: 'upscaler', label: 'Upscaling', unknown: 'default', options: (s, b) => [['default', 'Standard (Catmull-Rom)'], ['fsr1', 'AMD FSR 1'], ...(s.temporal_upscalers || []).filter((u) => TEMPORAL_LABELS[u]).map((u) => (u === 'fsr3' ? [u, fsrName(s, 'upscaling'), fsrOff(s, b, 'upscaling')] : [u, TEMPORAL_LABELS[u]])), ...dlssUnavailable(s, b)], help: (s) => (!(s.temporal_upscalers || []).length ? 'Standard Catmull-Rom or AMD FSR 1; changes show at once' : (s.temporal_upscalers || []).includes('metalfx') ? 'Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start' : 'Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start') },
+        { type: 'select', key: 'upscaler', label: 'Upscaling', unknown: 'default', options: (s, b) => [['default', 'Standard (Catmull-Rom)'], ['fsr1', 'AMD FSR 1'], ...(s.temporal_upscalers || []).filter((u) => TEMPORAL_LABELS[u]).map((u) => (u === 'fsr' ? [u, fsrName(s, 'upscaling'), fsrOff(s, b, 'upscaling')] : [u, TEMPORAL_LABELS[u]])), ...dlssUnavailable(s, b)], help: (s) => (!(s.temporal_upscalers || []).length ? 'Standard Catmull-Rom or AMD FSR 1; changes show at once' : (s.temporal_upscalers || []).includes('metalfx') ? 'Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start' : 'Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start') },
         { type: 'custom', id: 'nvidia_dlss_install', when: (s, p) => windows(s, p) && !!s.nvidia_rtx },
         { type: 'select', key: 'upscale_quality', label: 'Upscaling quality', options: [['native', 'Native'], ['quality', 'Quality'], ['balanced', 'Balanced'], ['performance', 'Performance'], ['ultra_performance', 'Ultra performance']], help: "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate", when: (s, p) => temporalOn(s, p) },
         { type: 'select', key: 'frame_generation', label: 'Frame generation', unknown: 'off', options: generationOptions, help: (s) => (generationChoices(s).includes('metalfx') ? "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate" : "AMD FSR (any card) or NVIDIA DLSS (with DLSS upscaling; 3x and 4x on an RTX 50) adds generated frames between the drawn ones: smoother motion, slightly more input lag; DirectX 12 only"), off: generationNeedsDx12, when: generationOffered },
@@ -142,7 +142,7 @@ const graphics = {
         { type: 'toggle', key: 'hud_safe_area', label: '16:9 HUD safe area', help: 'Centre the interface in a 16:9 area in very wide windows; off: OMSI 2\'s interface, anchored to the window edges' },
         { type: 'toggle', key: 'vsync', label: 'V-sync' },
         { type: 'toggle', key: 'sim_thread', label: 'Simulation on its own thread' },
-        { type: 'select', key: 'max_fps', label: 'Frame limit', options: [['0', 'Screen refresh rate'], ['30', '30 fps'], ['45', '45 fps'], ['60', '60 fps'], ['120', '120 fps'], ['144', '144 fps'], ['1000', 'Unlimited']] },
+        { type: 'select', key: 'max_fps', label: 'Frame limit', options: [['0', 'Screen refresh rate'], ['30', '30 fps'], ['45', '45 fps'], ['60', '60 fps'], ['120', '120 fps'], ['144', '144 fps'], ['165', '165 fps'], ['180', '180 fps'], ['240', '240 fps'], ['360', '360 fps'], ['1000', 'Unlimited']] },
         // (a Mac has Metal only; ANGLE is Windows' path for a chip with none of the others)
         { type: 'select', key: 'graphics_api', label: 'Graphics API', options: [['auto', 'Automatic'], ['vulkan', 'Vulkan'], ['dx12', 'DirectX 12'], ['gl', 'OpenGL'], ['angle', 'DirectX 11 (older graphics cards)']], when: windows },
         { type: 'select', key: 'graphics_api', label: 'Graphics API', options: [['auto', 'Automatic'], ['vulkan', 'Vulkan'], ['gl', 'OpenGL']], when: (s, p) => p !== 'windows' && p !== 'macos' },

@@ -479,15 +479,6 @@ impl World {
     // The textures of object types, splines and trees that are not on the GPU yet are
     // decoded here instead of on the thread that draws. A big batch (a whole map at
     // once) decodes them as it uploads instead: all at once they would not fit.
-    /// Where the views are now: a tile prepared far from all of them loads the textures of
-    /// its objects reduced (`omsi_texture::gpu::load_gpu_reduced`), and the texture budget
-    /// brings the whole ones when the tile is near (`RESTORE` in `texture_budget_pass`).
-    pub(super) fn note_view_centers(&self, centers: &[DVec3]) {
-        let mut known = self.view_centers.lock();
-        known.clear();
-        known.extend_from_slice(centers);
-    }
-
     fn decode_wanted_textures(&self, prepared: &mut [Prepared]) {
         if prepared.len() <= 16 {
             for p in prepared.iter_mut() {
@@ -509,27 +500,12 @@ impl World {
                     }
                 }
             }
-            // (how far the nearest tile of the batch that wants each is, and whether
-            // something other than an object wants it)
-            let centers = self.view_centers.lock().clone();
-            let mut reach: HashMap<(String, Vec<PathBuf>), (f64, bool)> = HashMap::new();
-            for p in prepared.iter() {
-                let d = crate::props::tile_distance(&centers, (p.tx, p.ty));
-                let (names, not_objects) = self.wanted_textures_split(p);
-                for n in names {
-                    let other = not_objects.contains(&n);
-                    let e = reach.entry(n).or_insert((f64::MAX, false));
-                    e.0 = e.0.min(d);
-                    e.1 |= other;
-                }
-            }
-            let reduce =
-                !centers.is_empty() && !omsi_cfg::flags::OMSI_DEBUG_WHOLE_TEXTURES.is_set();
-            let mut wanted: Vec<((String, Vec<PathBuf>), bool)> = reach
-                .into_iter()
-                .map(|(n, (d, other))| (n, reduce && !other && d > crate::props::FAR_TEXTURES))
+            let mut wanted: Vec<(String, Vec<PathBuf>)> = prepared
+                .iter()
+                .flat_map(|p| self.wanted_textures(p))
                 .collect();
             wanted.sort();
+            wanted.dedup();
             // A texture an earlier batch decoded that is still waiting for its upload is
             // taken from there, not read and decoded once more (the next batch is prepared
             // while the last one goes up, and neighbouring tiles share most textures).
@@ -542,43 +518,29 @@ impl World {
                     .collect()
             };
             let in_flight: HashMap<PathBuf, Arc<TextureData>> = in_flight.into_iter().collect();
-            type Whole = Option<((u32, u32), u64)>;
-            let decoded: Vec<(PathBuf, Arc<TextureData>, bool, Whole)> = wanted
+            let decoded: Vec<(PathBuf, Arc<TextureData>, bool)> = wanted
                 .par_iter()
-                .filter_map(|((name, dirs), far)| {
+                .filter_map(|(name, dirs)| {
                     let dirs_ref: Vec<&Path> = dirs.iter().map(|d| d.as_path()).collect();
                     let path = omsi_texture::find_texture(name, &dirs_ref)?;
                     if let Some(t) = in_flight.get(&path) {
-                        return Some((path, t.clone(), false, None));
-                    }
-                    if *far {
-                        let r = omsi_texture::gpu::load_gpu_reduced(&path).ok()?;
-                        let whole = (r.data.width < r.full_size.0 || r.data.height < r.full_size.1)
-                            .then_some((r.full_size, r.full_bytes));
-                        return Some((path, Arc::new(r.data), false, whole));
+                        return Some((path, t.clone(), false));
                     }
                     let (img, _) = omsi_texture::gpu::load_gpu(&path).ok()?;
                     let img = omsi_texture::gpu::halved_plain(&img).unwrap_or(img);
-                    Some((path, Arc::new(img), true, None))
+                    Some((path, Arc::new(img), true))
                 })
                 .collect();
             {
                 let mut known = self.decoded_in_flight.lock();
-                for (p, t, ..) in decoded.iter().filter(|d| d.2) {
+                for (p, t, _) in decoded.iter().filter(|d| d.2) {
                     known.insert(p.clone(), Arc::downgrade(t));
                 }
             }
-            let reduced: Arc<HashMap<PathBuf, ((u32, u32), u64)>> = Arc::new(
-                decoded
-                    .iter()
-                    .filter_map(|(p, _, _, w)| Some((p.clone(), (*w)?)))
-                    .collect(),
-            );
             let decoded: Arc<HashMap<PathBuf, Arc<TextureData>>> =
-                Arc::new(decoded.into_iter().map(|(p, t, ..)| (p, t)).collect());
+                Arc::new(decoded.into_iter().map(|(p, t, _)| (p, t)).collect());
             for p in prepared.iter_mut() {
                 p.images = decoded.clone();
-                p.reduced = reduced.clone();
             }
             // (and how a surface object's pictures blend, which `type_gpu` reads from the whole
             // file: 30-60 ms on the thread that draws for St-Servan's crossings and depot)

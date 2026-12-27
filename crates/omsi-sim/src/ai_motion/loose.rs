@@ -91,10 +91,55 @@ impl AiBody {
     }
 }
 
+/// A body that lay on a slope with `heading` (radians clockwise from north), `pitch` (nose
+/// up) and `roll` (right side down), after sliding `slid` over that slope and turning
+/// `spun` degrees: how far up it has come, and its pitch and roll now.
+pub fn on_its_slope(
+    heading: f64,
+    pitch: f64,
+    roll: f64,
+    slid: DVec2,
+    spun: f64,
+) -> (f64, f64, f64) {
+    let axes = |h: f64| {
+        let (s, c) = h.sin_cos();
+        (DVec2::new(s, c), DVec2::new(c, -s))
+    };
+    let (ahead, right) = axes(heading);
+    let rise = ahead * pitch.tan() - right * roll.tan();
+    let (ahead, right) = axes(heading + spun.to_radians());
+    (
+        rise.dot(slid),
+        rise.dot(ahead).atan(),
+        (-rise.dot(right)).atan(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::super::tests::golf;
     use super::*;
+
+    #[test]
+    fn a_car_knocked_across_a_slope_stays_on_it() {
+        // facing north up a 10 % slope
+        let pitch = 0.1f64.atan();
+        let (up, p, r) = on_its_slope(0.0, pitch, 0.0, DVec2::new(0.0, 3.0), 0.0);
+        assert!((up - 0.3).abs() < 1e-9 && (p - pitch).abs() < 1e-9 && r.abs() < 1e-9);
+        // pushed 2 m down the slope and turned to face east: lower, level along its length,
+        // its left side (uphill) up
+        let (up, p, r) = on_its_slope(0.0, pitch, 0.0, DVec2::new(1.0, -2.0), 90.0);
+        assert!((up + 0.2).abs() < 1e-9 && p.abs() < 1e-9, "{up} {p}");
+        assert!((r - pitch).abs() < 1e-9, "{r}");
+        // turned right round: nose down by as much
+        let (_, p, r) = on_its_slope(0.0, pitch, 0.0, DVec2::ZERO, 180.0);
+        assert!((p + pitch).abs() < 1e-9 && r.abs() < 1e-9);
+        // on the level nothing changes
+        assert_eq!(
+            on_its_slope(1.0, 0.0, 0.0, DVec2::new(4.0, 2.0), 70.0).0,
+            0.0
+        );
+    }
 
     #[test]
     fn a_loose_car_slides_off_its_path_and_stays_there() {
