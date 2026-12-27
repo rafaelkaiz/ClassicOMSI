@@ -77,6 +77,10 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("60", "60 fps"),
             ("120", "120 fps"),
             ("144", "144 fps"),
+            ("165", "165 fps"),
+            ("180", "180 fps"),
+            ("240", "240 fps"),
+            ("360", "360 fps"),
             ("1000", "Unlimited"),
         ],
         "neighbour_tiles" => vec![

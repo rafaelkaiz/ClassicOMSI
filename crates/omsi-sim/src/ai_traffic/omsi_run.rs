@@ -217,6 +217,10 @@ impl OmsiRun {
         for id in &gone {
             self.odometer.remove(id);
             self.sched_trip.remove(id);
+            self.sched_shown.remove(id);
+            self.lane_changes.remove(id);
+            self.cabins.remove(id);
+            self.crashed.remove(id);
         }
         gone
     }
@@ -833,6 +837,7 @@ impl TrafficSim {
         let scripts = self.step_scripts;
         let mut released = Vec::new();
         let wires = self.trolley_wires.clone();
+        let sitting = run.game.people.as_ref().map(|p| p.sitting());
         for c in &mut self.cars {
             if let (Some(w), true) = (wires.as_ref(), c.vehicle.supports_ai_trolley())
                 && let Some(v) = run.game.vehicle(ActorId(c.id as u32))
@@ -897,6 +902,7 @@ impl TrafficSim {
                     b.station_side,
                     b.engine,
                     b.next_busstop_id_code,
+                    b.delay,
                 )
             });
             let sign = run.game.bus_car(ActorId(c.id as u32)).and_then(|(b, _)| {
@@ -956,7 +962,7 @@ impl TrafficSim {
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
-            if let Some((at, side, _, stop)) = station {
+            if let Some((at, side, _, stop, _)) = station {
                 let b = c
                     .bus
                     .get_or_insert_with(|| Box::new(BusService::new(Vec::new())));
@@ -1006,19 +1012,27 @@ impl TrafficSim {
             }
             let (lift, delta) = car.ai_rest_offset();
             let up = (lift - v.params.ai_deltaheight) as f64;
-            car.position = v.pose.pos + DVec3::new(slid.x, slid.y, up);
+            let (rise, pitch, roll) = crate::ai_motion::on_its_slope(
+                v.pose.heading,
+                v.pose.pitch,
+                v.pose.roll,
+                slid,
+                spun,
+            );
+            car.position = v.pose.pos + DVec3::new(slid.x, slid.y, up + rise);
             for axle in &mut car.physics.wheels {
                 axle[0].suspension = delta;
                 axle[1].suspension = delta;
             }
             let (turn, way) = if turned { (180.0, -1.0) } else { (0.0, 1.0) };
             car.heading = (v.pose.heading.to_degrees() + turn + spun).rem_euclid(360.0);
-            car.pitch = way * v.pose.pitch.to_degrees() as f32;
-            car.bank = way * v.pose.roll.to_degrees() as f32;
+            car.pitch = way * pitch.to_degrees() as f32;
+            car.bank = way * roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
-            if let Some((at, side, engine, _)) = station {
+            if let Some((at, side, engine, _, delay)) = station {
+                car.host.tt_delay = delay as f32;
                 frame.at_station = at as i32;
                 frame.at_station_side = side as f32;
                 frame.engine_off |= engine < 0;
@@ -1034,6 +1048,14 @@ impl TrafficSim {
             }
             if let (Some(doors), Some(Some((cabin, _)))) = (&doors, run.cabins.get(&c.id)) {
                 crate::people::PeopleSim::write_door_requests_cabin(car, doors, cabin);
+            }
+            if let Some(Some((cabin, _))) = run.cabins.get(&c.id) {
+                let seats = sitting
+                    .as_ref()
+                    .and_then(|s| s.get(&ActorId(c.id as u32)))
+                    .map_or(&[][..], |s| s);
+                car.host.humans_on_seat =
+                    crate::people::cabin::seat_numbers(&cabin.seats, seats.iter().copied());
             }
             if wish {
                 car.trigger("int_haltewunsch");
