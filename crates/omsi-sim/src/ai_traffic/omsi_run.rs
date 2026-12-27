@@ -218,6 +218,9 @@ impl OmsiRun {
             self.odometer.remove(id);
             self.sched_trip.remove(id);
             self.sched_shown.remove(id);
+            self.lane_changes.remove(id);
+            self.cabins.remove(id);
+            self.crashed.remove(id);
         }
         gone
     }
