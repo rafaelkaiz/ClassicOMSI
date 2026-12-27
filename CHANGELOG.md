@@ -72,6 +72,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
 
+- **A car knocked aside on a slope no longer sinks into the road**: a car of the AI pushed off its lane by a hit kept
+  the height and the tilt it had where it was hit, so on a ramp it ended up partly in the road or above it once it had
+  slid and turned. It now stays on the slope it was on.
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

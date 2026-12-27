@@ -998,15 +998,22 @@ impl TrafficSim {
             }
             let (lift, delta) = car.ai_rest_offset();
             let up = (lift - v.params.ai_deltaheight) as f64;
-            car.position = v.pose.pos + DVec3::new(slid.x, slid.y, up);
+            let (rise, pitch, roll) = crate::ai_motion::on_its_slope(
+                v.pose.heading,
+                v.pose.pitch,
+                v.pose.roll,
+                slid,
+                spun,
+            );
+            car.position = v.pose.pos + DVec3::new(slid.x, slid.y, up + rise);
             for axle in &mut car.physics.wheels {
                 axle[0].suspension = delta;
                 axle[1].suspension = delta;
             }
             let (turn, way) = if turned { (180.0, -1.0) } else { (0.0, 1.0) };
             car.heading = (v.pose.heading.to_degrees() + turn + spun).rem_euclid(360.0);
-            car.pitch = way * v.pose.pitch.to_degrees() as f32;
-            car.bank = way * v.pose.roll.to_degrees() as f32;
+            car.pitch = way * pitch.to_degrees() as f32;
+            car.bank = way * roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
