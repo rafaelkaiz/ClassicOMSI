@@ -42,6 +42,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   outer ring is now loaded for the traffic alone (its lanes and traffic lights, nothing to draw), and a tile left
   behind keeps its traffic until it is more than three tiles away.
 
+- **A tile with large junctions comes in without a hitch**: when a tile arrived, every lane of each of its junctions
+  was measured against every other one to find where they meet, up to 40 ms in one frame. Lanes that come nowhere
+  near each other are now left out before measuring; the meeting places found are the same.
+
 - **AI buses whose own computer sets the sign show their destination again**: a timetable bus of the AI was told its
   line and destination once, when it appeared, and never the stops of its trip, so a script that asks the timetable
   for the destination got none. Chicago's buses showed only the line number on every line but 124 and 130. Each bus
