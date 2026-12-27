@@ -67,6 +67,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   now knows the line, the destination, the stops and their times of the trip it is on, renewed with every trip, as
   in OMSI 2.
 
+- **A bus of the AI tells its scripts the name of its next stop**: ten seconds after a timetable bus of the AI
+  turns to its next stop, Omsi.exe writes the stop's name into `act_busstop` and fires `ai_scheduled_setbusstop`;
+  the inside displays and announcements of AI buses go by it. ClassicOMSI did neither.
 - **No more hitches when tiles come in**: every tile that arrived made the traffic work out anew which lanes cross on
   every loaded junction, 25 to 90 ms each time on a busy map, and told the people about every stop of the tile one by
   one. A junction's crossings are now worked out once, when its tile arrives, the people are told once, and the

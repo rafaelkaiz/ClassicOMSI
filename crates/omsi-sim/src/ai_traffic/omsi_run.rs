@@ -954,6 +954,10 @@ impl TrafficSim {
             }
             let (slid, spun) = c.body.slide(dt);
             let turned = run.game.train_car(ActorId(c.id as u32)) == Some(true);
+            let shown = run
+                .game
+                .bus_mut(ActorId(c.id as u32))
+                .and_then(|b| b.busstop_display.take());
             let Some(v) = run.game.vehicle_mut(ActorId(c.id as u32)) else {
                 continue;
             };
@@ -984,6 +988,10 @@ impl TrafficSim {
                 }
             }
             let car = &mut c.vehicle;
+            if let (Some(name), Some(i)) = (shown, car.ty.program.str_var("act_busstop")) {
+                car.state.str_vars[i as usize] = name;
+                car.trigger("ai_scheduled_setbusstop");
+            }
             if let Some((key, new, next)) = sheet {
                 if let Some(t) = new {
                     t.install(&mut car.host, None);
