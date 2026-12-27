@@ -195,6 +195,9 @@ files, or show a debug view.
 
 ### Logs
 
+`game.log` holds the messages of level `info` and above. It also holds the
+periodic reports of the traffic (`omsi_sim::ai_traffic::omsi_run` at `debug`). `RUST_LOG`, when set, decides instead.
+
 | Variable | Values / default | What it does |
 | --- | --- | --- |
 | `OMSI_AMBIENCE_DENSITY` | default `1` | The ambience's one-shots (birds, the far life, thunder, the objects' calls) this many times as often (a number), or only some of them (slot=factor,…: bird.geese=40) - what fits the place, season and hour stays the same (for demos and checks). |

@@ -138,6 +138,9 @@ pub struct TileInput {
     pub origin: DVec2,
     pub splines: Vec<SplineInput>,
     pub objects: Vec<ObjectInput>,
+    /// `renderMe` (§3.10): the tile is one of those being drawn. OMSI loads the tiles up to
+    /// max(2, neighbour tiles) from the player's and draws those up to the neighbour tiles.
+    pub drawn: bool,
 }
 
 /// A tile came or went.
@@ -145,6 +148,8 @@ pub struct TileInput {
 pub enum TileChange {
     Loaded(TileInput),
     Unloaded((i32, i32)),
+    /// A loaded tile is no longer drawn; its paths and vehicles stay.
+    Undrawn((i32, i32)),
 }
 
 /// One vehicle file of the random traffic and the group of `ailists.cfg` it is listed in.
@@ -371,6 +376,8 @@ pub struct Game {
     pub bus_views: Vec<BusView>,
     buses_known: hashbrown::HashSet<ActorId>,
     trains_turned: HashMap<ActorId, bool>,
+    /// The loaded tiles that are not drawn (§3.10): a vehicle on one is not `visible_logical`.
+    undrawn: hashbrown::HashSet<u32>,
     closed_before: HashMap<PathId, u8>,
 }
 
@@ -414,6 +421,7 @@ impl Game {
             bus_views: Vec::new(),
             buses_known: Default::default(),
             trains_turned: HashMap::new(),
+            undrawn: Default::default(),
         }
     }
 
@@ -424,15 +432,38 @@ impl Game {
         match change {
             TileChange::Loaded(input) => {
                 let loaded = self.net.tile_at(input.coord);
-                if loaded.is_some_and(|t| self.net.tile_loaded(t)) {
+                if let Some(t) = loaded.filter(|t| self.net.tile_loaded(*t)) {
                     self.repeats += 1;
+                    if input.drawn {
+                        self.undrawn.remove(&t);
+                    }
                     return;
                 }
+                let drawn = input.drawn;
+                let tile = self.net.tile(input.coord);
                 self.load(input);
+                if drawn {
+                    self.undrawn.remove(&tile);
+                } else {
+                    self.undrawn.insert(tile);
+                }
             }
             TileChange::Unloaded(coord) => self.unload(coord),
+            TileChange::Undrawn(coord) => {
+                if let Some(t) = self.net.tile_at(coord).filter(|t| self.net.tile_loaded(*t)) {
+                    self.undrawn.insert(t);
+                }
+                return;
+            }
         }
         self.changed = true;
+    }
+
+    /// Whether the tile at `coord` is loaded and one of those being drawn (§3.10).
+    pub fn tile_drawn(&self, coord: (i32, i32)) -> bool {
+        self.net
+            .tile_at(coord)
+            .is_some_and(|t| self.net.tile_loaded(t) && !self.undrawn.contains(&t))
     }
 
     fn load(&mut self, input: TileInput) {
@@ -484,6 +515,7 @@ impl Game {
         if let Some(s) = self.schedule.as_mut() {
             s.tile_unloading(&mut self.net, tile);
         }
+        self.undrawn.remove(&tile);
         self.net.unload_tile(tile);
         self.lights.clear_tile(tile);
         self.lamps.remove(&tile);
@@ -807,7 +839,13 @@ impl Game {
             users: &users,
         };
         let net = &mut self.net;
-        let loaded: Vec<bool> = net.tiles.iter().map(|t| t.loaded).collect();
+        let undrawn = &self.undrawn;
+        let loaded: Vec<bool> = net
+            .tiles
+            .iter()
+            .enumerate()
+            .map(|(i, t)| t.loaded && !undrawn.contains(&(i as u32)))
+            .collect();
         let drawn = |tile: u32| loaded.get(tile as usize).copied().unwrap_or(false);
         let own = main.len();
         if let (Some(s), Some(today)) = (self.schedule.as_mut(), self.today) {

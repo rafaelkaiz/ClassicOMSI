@@ -385,12 +385,28 @@ impl World {
         key: (i32, i32),
         audio: Option<&omsi_audio::AudioEngine>,
     ) -> bool {
+        self.unload_tile_for(renderer, scene, key, audio, false)
+    }
+
+    /// `unload_tile`; with `keep_traffic` the tile stays loaded for the traffic, which is
+    /// only told that it is no longer drawn.
+    pub fn unload_tile_for(
+        &self,
+        renderer: &Renderer,
+        scene: &mut Scene,
+        key: (i32, i32),
+        audio: Option<&omsi_audio::AudioEngine>,
+        keep_traffic: bool,
+    ) -> bool {
         let Some(state) = self.tile_state.lock().remove(&key) else {
             self.drop_scripted(key, audio);
             return false;
         };
-        self.omsi_traffic_inbox
-            .push(omsi_sim::omsi_traffic::TileChange::Unloaded(key));
+        self.omsi_traffic_inbox.push(if keep_traffic {
+            omsi_sim::omsi_traffic::TileChange::Undrawn(key)
+        } else {
+            omsi_sim::omsi_traffic::TileChange::Unloaded(key)
+        });
         self.help_arrows.lock().remove(&key);
         self.parked_objects.lock().retain(|_, p| p.tile != key);
         self.departed_objects

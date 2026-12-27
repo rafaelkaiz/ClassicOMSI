@@ -489,9 +489,12 @@ pub fn refresh_schedule(stops: &mut [Stop], tt: &Timetable) {
                 stop.calls[ci].time = next.start_time;
             }
             let name_of = |k: usize| {
-                station_of(&names, trip.busstops[k].station)
-                    .cloned()
-                    .unwrap_or_default()
+                let b = &trip.busstops[k];
+                if b.name.is_empty() {
+                    station_of(&names, b.station).cloned().unwrap_or_default()
+                } else {
+                    b.name.clone()
+                }
             };
             for k in first..trip.busstops.len() {
                 let target = name_of(k);

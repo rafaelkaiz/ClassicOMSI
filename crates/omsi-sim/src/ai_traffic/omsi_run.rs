@@ -100,8 +100,10 @@ pub struct OmsiRun {
     pub(super) sched_since: f32,
     pub(super) sched_places: Option<u64>,
     pub(super) stops_placed: Option<u64>,
+    pub(super) station_names: Vec<String>,
     lane_changes: HashMap<u64, (bool, Option<(f32, f32, f32)>)>,
     pub(super) sched_shown: HashMap<u64, (String, String)>,
+    sched_trip: HashMap<u64, (usize, usize, usize, usize)>,
     odometer: HashMap<u64, f32>,
     /// Each bus's cabin as the game's people read it, and as Omsi.exe's people do.
     pub(super) cabins: HashMap<u64, Option<(Arc<crate::people::cabin::Cabin>, OmsiCabin)>>,
@@ -163,8 +165,10 @@ impl OmsiRun {
             sched_since: 0.0,
             sched_places: None,
             stops_placed: None,
+            station_names: Vec::new(),
             lane_changes: HashMap::new(),
             sched_shown: HashMap::new(),
+            sched_trip: HashMap::new(),
             odometer: HashMap::new(),
             cabins: HashMap::new(),
             objects: Vec::new(),
@@ -212,6 +216,7 @@ impl OmsiRun {
         self.on_crossing.retain(|id, _| !gone.contains(id));
         for id in &gone {
             self.odometer.remove(id);
+            self.sched_trip.remove(id);
         }
         gone
     }
@@ -899,6 +904,27 @@ impl TrafficSim {
                 (shown.is_none_or(|(l, t)| *l != b.linie || *t != b.terminus))
                     .then(|| (b.linie.clone(), b.terminus.clone()))
             });
+            let sheet = run.game.bus_car(ActorId(c.id as u32)).and_then(|(b, _)| {
+                let tt = &run.game.schedule.as_ref()?.tt;
+                let trip = tt.trips.get(b.trip)?;
+                let key = (b.line, b.tour, b.tour_entry, b.trip);
+                let new = (run.sched_trip.get(&c.id) != Some(&key)).then(|| {
+                    let at = |k, dep| {
+                        tt.busstop_time(b.line, b.tour, b.tour_entry, k, dep)
+                            .unwrap_or(0.0)
+                    };
+                    let stops = trip.busstops.iter().enumerate();
+                    let stops = stops.map(|(k, s)| {
+                        (s.id_code as i64, s.name.clone(), at(k, false), at(k, true))
+                    });
+                    bus_service::AiTimetable {
+                        line: trip.linie.clone(),
+                        terminus: trip.target.clone(),
+                        stops: stops.collect(),
+                    }
+                });
+                Some((key, new, b.next_busstop))
+            });
             let asked = run.game.people.as_ref();
             let asked = asked.and_then(|p| p.buses.get(&ActorId(c.id as u32)));
             let wish = asked.is_some_and(|st| st.haltewunsch);
@@ -951,6 +977,14 @@ impl TrafficSim {
                 }
             }
             let car = &mut c.vehicle;
+            if let Some((key, new, next)) = sheet {
+                if let Some(t) = new {
+                    t.install(&mut car.host, None);
+                    run.sched_trip.insert(c.id, key);
+                }
+                let last = car.host.tt_stops.len().saturating_sub(1);
+                car.host.tt_busstop_index = next.min(last) as i32;
+            }
             if let Some((line, terminus)) = sign {
                 let hof = car.host.hof.clone();
                 crate::timetable_run::set_ai_destination(

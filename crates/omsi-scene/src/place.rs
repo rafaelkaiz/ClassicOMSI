@@ -243,6 +243,76 @@ impl World {
         (t, aligned_points, biggest, deformed)
     }
 
+    /// What the traffic takes from one placed object: its paths, light program and lamps.
+    fn traffic_object(
+        o: &StagedObject,
+        pose: Pose,
+    ) -> impl Iterator<Item = omsi_sim::omsi_traffic::ObjectInput> {
+        let Pose { pos, rot: xf } = pose;
+        let heading = pose.heading();
+        let (sx, sy) = (xf.x_axis.z, xf.y_axis.z);
+        let tilted = sx.abs() > 1e-5 || sy.abs() > 1e-5;
+        let field = o.ot.deform.as_ref();
+        let ground = |x: f32, y: f32| {
+            let on_field = field.and_then(|m| field_ground(m, x, y));
+            if on_field.is_none() && !tilted {
+                return None;
+            }
+            let (h, fx, fy) = on_field.unwrap_or_default();
+            Some((h + sx * x + sy * y, fx + sx, fy + sy))
+        };
+        let laid_on = (field.is_some() || tilted)
+            .then_some(&ground as omsi_sim::omsi_traffic::ObjectGround<'_>);
+        omsi_sim::omsi_traffic::ObjectInput::new(
+            o.id,
+            &o.ot.sco,
+            pos,
+            heading,
+            &o.rules,
+            o.lamp_parent,
+            &o.extra,
+            laid_on,
+        )
+        .into_iter()
+        .collect::<Vec<_>>()
+        .into_iter()
+    }
+
+    /// The traffic's part of a staged tile that is not drawn: its paths, light programs and
+    /// lamps, as `place_tile` hands them over. False where the tile cannot be made.
+    pub(super) fn place_tile_traffic(
+        &self,
+        key: (i32, i32),
+        staged: &HashMap<(i32, i32), Arc<StagedTile>>,
+        layout: &TileLayout,
+    ) -> bool {
+        let src = Self::sources(layout, staged, key);
+        let Some(st) = src.get(&key).cloned() else {
+            return false;
+        };
+        let Some(res) = self.resolve(key, &src) else {
+            return false;
+        };
+        let mut objects = Vec::new();
+        for (o, fp) in st.objects.iter().zip(res.poses.iter()) {
+            let Some(pose) = *fp else { continue };
+            if o.parked && !crate::parked_share::space_taken(o.key, self.parked_percent) {
+                continue;
+            }
+            objects.extend(Self::traffic_object(o, pose));
+        }
+        let input = omsi_sim::omsi_traffic::TileInput {
+            coord: key,
+            origin: st.origin.truncate(),
+            splines: st.omsi_splines.clone(),
+            objects,
+            drawn: false,
+        };
+        self.omsi_traffic_inbox
+            .push(omsi_sim::omsi_traffic::TileChange::Loaded(input));
+        true
+    }
+
     /// Stand the objects of a staged tile on its final ground, hang the attached ones on
     /// their parents, and register what the traffic, the passengers, the collisions and the
     /// lights need from them.
@@ -319,31 +389,7 @@ impl World {
             }
             let ot = o.ot.clone();
             let heading = Pose { pos, rot: xf }.heading();
-            {
-                let (sx, sy) = (xf.x_axis.z, xf.y_axis.z);
-                let tilted = sx.abs() > 1e-5 || sy.abs() > 1e-5;
-                let field = ot.deform.as_ref();
-                let ground = |x: f32, y: f32| {
-                    let on_field = field.and_then(|m| field_ground(m, x, y));
-                    if on_field.is_none() && !tilted {
-                        return None;
-                    }
-                    let (h, fx, fy) = on_field.unwrap_or_default();
-                    Some((h + sx * x + sy * y, fx + sx, fy + sy))
-                };
-                let laid_on = (field.is_some() || tilted)
-                    .then_some(&ground as omsi_sim::omsi_traffic::ObjectGround<'_>);
-                omsi_objects.extend(omsi_sim::omsi_traffic::ObjectInput::new(
-                    o.id,
-                    &ot.sco,
-                    pos,
-                    heading,
-                    &o.rules,
-                    o.lamp_parent,
-                    &o.extra,
-                    laid_on,
-                ));
-            }
+            omsi_objects.extend(Self::traffic_object(o, Pose { pos, rot: xf }));
             // (a spline attachment row's first object stands for the row: an entry point or a
             // stop put on a road is found by its id)
             if o.map_object || o.instance == 0 {
@@ -574,6 +620,7 @@ impl World {
                 origin: st.origin.truncate(),
                 splines: st.omsi_splines.clone(),
                 objects: omsi_objects,
+                drawn: true,
             };
             self.omsi_traffic_inbox
                 .push(omsi_sim::omsi_traffic::TileChange::Loaded(input));

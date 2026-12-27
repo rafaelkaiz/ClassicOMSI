@@ -250,6 +250,13 @@ impl TrafficSim {
             .filter(|t| t.aigroup_index.is_some())
             .count();
         let mut stations = start.stations;
+        let mut names: Vec<String> = start
+            .data
+            .bus_stops
+            .iter()
+            .map(|b| b.name.clone())
+            .collect();
+        names.resize(stations.len(), String::new());
         let mut unlisted = 0;
         for stop in tt.trips.iter_mut().flat_map(|t| t.busstops.iter_mut()) {
             if stop.station >= 0 {
@@ -267,6 +274,12 @@ impl TrafficSim {
                 });
                 stations.len() - 1
             });
+            if names.len() < stations.len() {
+                names.resize(stations.len(), String::new());
+            }
+            if names[at].is_empty() {
+                names[at] = stop.name.clone();
+            }
             stop.station = at as i32;
         }
         if unlisted > 0 {
@@ -274,6 +287,7 @@ impl TrafficSim {
                 "omsi traffic: {unlisted} stops of the trips are not in the map's stop list"
             );
         }
+        run.station_names = names;
         let mut sched = Schedule::new(tt, stations, fleet, start.priority, max);
         let trains = consists.len();
         sched.consists = consists;
@@ -449,7 +463,17 @@ impl TrafficSim {
             .iter()
             .map(|s| s.id_code)
             .collect();
-        let names: Vec<String> = ids.iter().map(|id| name(*id)).collect();
+        let listed = |i: usize| run.station_names.get(i).filter(|n| !n.is_empty()).cloned();
+        let names: Vec<String> = ids
+            .iter()
+            .enumerate()
+            .map(|(i, id)| listed(i).unwrap_or_else(|| name(*id)))
+            .collect();
+        log::info!(
+            "omsi traffic: {} stops, {} of them without a name",
+            names.len(),
+            names.iter().filter(|n| n.is_empty()).count()
+        );
         if !run.game.start_stops(&names) {
             return None;
         }

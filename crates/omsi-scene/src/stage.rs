@@ -313,6 +313,54 @@ impl World {
         self.prepare_tiles_impl(tiles, true)
     }
 
+    /// Give the traffic tiles that are loaded for it alone and not drawn: their paths, light
+    /// programs and lamps (`place_tile_traffic`). Returns the tiles that were made.
+    pub fn prepare_traffic_tiles(&self, keys: &[(i32, i32)]) -> Vec<(i32, i32)> {
+        let index = self.index();
+        let layout = self.layout();
+        let mut wanted: Vec<(i32, i32)> = keys
+            .iter()
+            .flat_map(|k| layout.sources_of(*k).iter().copied())
+            .collect();
+        wanted.sort();
+        wanted.dedup();
+        let missing: Vec<(i32, i32)> = {
+            let cache = self.staged.lock();
+            wanted
+                .iter()
+                .copied()
+                .filter(|k| !cache.contains_key(k))
+                .collect()
+        };
+        let fresh: Vec<((i32, i32), Arc<StagedTile>)> = missing
+            .par_iter()
+            .filter_map(|k| {
+                let path = layout.paths.get(k)?;
+                Some((*k, Arc::new(self.stage_tile(k.0, k.1, path, &index))))
+            })
+            .collect();
+        let staged: HashMap<(i32, i32), Arc<StagedTile>> = {
+            let mut cache = self.staged.lock();
+            for (k, st) in fresh {
+                cache.insert(k, st);
+            }
+            wanted
+                .iter()
+                .filter_map(|k| cache.get(k).map(|s| (*k, s.clone())))
+                .collect()
+        };
+        keys.iter()
+            .copied()
+            .filter(|k| self.place_tile_traffic(*k, &staged, &layout))
+            .collect()
+    }
+
+    /// A tile loaded for the traffic alone goes.
+    pub fn unload_traffic_tile(&self, key: (i32, i32)) {
+        self.omsi_traffic_inbox
+            .push(omsi_sim::omsi_traffic::TileChange::Unloaded(key));
+    }
+
     pub(super) fn prepare_tiles_impl(
         &self,
         tiles: &[(i32, i32, PathBuf)],

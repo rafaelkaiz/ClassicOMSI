@@ -1566,7 +1566,7 @@ drives (`CalculateFree`); it is moved along the path by `TRoadVehicleInst.Calcul
 
 **Visible** (`visible_logical`, 0x613576..0x6135da, at the end of the move): the model has
 `noDistanceCheck` (`TComplObj` +0xad), or the tile of the vehicle's path has `renderMe`
-(`TMapKachel` +0xd8: it is one of the tiles being drawn; set at 0x6dee50, not traced). A
+(`TMapKachel` +0xd8: it is one of the tiles being drawn. `SetPosMat` sets it at 0x7a0860..0x7a08a6 for a loaded tile at most the neighbour-tiles option away from the centre tile in x and in y, so with one neighbour tile the outer ring of the 5 × 5 loaded tiles (§5.4) is not drawn and its vehicles are not `physical`). A
 trailing part copies the part ahead. The move also sets `tacho` = ±3.6 × `veloc`.
 
 **The path's shape: `TCoordSystem`** (`TPathSegment.CoordSystem` +0x148; fields

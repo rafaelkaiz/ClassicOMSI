@@ -35,6 +35,7 @@ fn tile(k: i32) -> TileInput {
             rules: Vec::new(),
         }],
         objects: Vec::new(),
+        drawn: true,
     }
 }
 
@@ -252,6 +253,7 @@ fn the_tile_of_a_place_goes_by_the_spacing_of_the_loaded_tiles() {
             origin: DVec2::new(x as f64 * wide, y as f64 * wide),
             splines: Vec::new(),
             objects: Vec::new(),
+            drawn: true,
         }));
     }
     let at = |x: f64, y: f64| g.tile_of(DVec3::new(x * wide, y * wide, 0.0));
@@ -477,4 +479,36 @@ fn a_crashed_vehicle_stands_off_its_lane_until_the_accident_is_settled() {
         g.traffic.losses[Lost::Unplaced as usize] + g.traffic.replaced[Lost::Unplaced as usize];
     assert_eq!(after, lost + 1, "path -1: placed anew or taken off");
     assert!(g.vehicle(id).is_none_or(|v| !v.crashed));
+}
+
+/// §3.10, §5.4: a tile may be loaded without being drawn (the ring beyond the neighbour
+/// tiles); drawing it later, or no longer, leaves its paths as they are.
+#[test]
+fn a_tile_loaded_for_the_traffic_alone_keeps_its_paths_when_it_is_drawn_and_when_not() {
+    let mut g = game(0);
+    g.apply(TileChange::Loaded(TileInput {
+        drawn: false,
+        ..tile(0)
+    }));
+    g.settle();
+    let paths = g.net.tiles[0].paths.len();
+    assert!(paths > 0);
+    assert!(!g.tile_drawn((0, 0)));
+    g.apply(TileChange::Loaded(tile(0)));
+    assert!(g.tile_drawn((0, 0)));
+    assert!(!g.settle(), "nothing was read again");
+    g.apply(TileChange::Undrawn((0, 0)));
+    assert!(!g.tile_drawn((0, 0)));
+    assert_eq!(g.net.tiles[0].paths.len(), paths);
+    g.apply(TileChange::Loaded(TileInput {
+        drawn: false,
+        ..tile(0)
+    }));
+    assert!(
+        !g.tile_drawn((0, 0)),
+        "a late load for the traffic does not draw it"
+    );
+    g.apply(TileChange::Unloaded((0, 0)));
+    assert!(g.net.tiles[0].paths.is_empty());
+    assert!(!g.tile_drawn((0, 0)));
 }
