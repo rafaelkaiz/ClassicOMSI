@@ -41,3 +41,14 @@ fn rig_is_sane() {
         r.cadence(0.6)
     );
 }
+
+#[test]
+fn the_level_of_detail_is_the_first_whose_least_size_is_reached() {
+    let lower = || [0.2f32, 0.0].into_iter();
+    assert_eq!(rig::level_of(0.4, lower(), 0.5), 0);
+    assert_eq!(rig::level_of(0.4, lower(), 0.4), 0);
+    assert_eq!(rig::level_of(0.4, lower(), 0.3), 1);
+    assert_eq!(rig::level_of(0.4, lower(), 0.1), 2);
+    assert_eq!(rig::level_of(0.4, [0.2f32, 0.1].into_iter(), 0.05), 2);
+    assert_eq!(rig::level_of(0.4, [].into_iter(), 0.05), 0);
+}

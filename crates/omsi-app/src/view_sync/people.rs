@@ -245,7 +245,9 @@ impl Humans {
                     position,
                 } => {
                     let t_make = std::time::Instant::now();
-                    let meshes = view.make_meshes(world, renderer, scene, &ty, variant, position);
+                    let level = view.level_at(&ty, position);
+                    let meshes =
+                        view.make_meshes(world, renderer, scene, &ty, variant, level, position);
                     if omsi_cfg::flags::OMSI_PROFILE.is_set()
                         && t_make.elapsed().as_secs_f64() > 0.005
                     {
@@ -260,7 +262,10 @@ impl Humans {
                         );
                     }
                     made_ms += t_make.elapsed().as_secs_f64() * 1000.0;
-                    view.people.entry(id).or_default().meshes = meshes;
+                    let st = view.people.entry(id).or_default();
+                    st.meshes = meshes;
+                    st.level = level;
+                    st.variant = variant;
                 }
                 BodyOp::Retire { id, tkey, variant } => view.retire_meshes(id, tkey, variant),
                 BodyOp::Renamed { from, to } => view.rename(from, to),
@@ -294,14 +299,42 @@ impl PeopleView {
     /// Person `id` has gone: their meshes hidden and kept for the next person of the type
     /// (`tkey`) dressed alike (`variant`).
     fn retire_meshes(&mut self, id: u32, tkey: usize, variant: usize) {
-        let meshes = self
+        let (level, meshes) = self
             .people
             .remove(&id)
-            .map(|p| p.meshes)
+            .map(|p| (p.level, p.meshes))
             .unwrap_or_default();
         for (mi, m) in meshes.iter().enumerate() {
             self.hidden.push(m.1);
-            self.spare.entry((tkey, variant, mi)).or_default().push(*m);
+            self.spare
+                .entry((tkey, variant, level * LEVEL_KEY + mi))
+                .or_default()
+                .push(*m);
+        }
+    }
+
+    /// The level of detail somebody of type `ty` at `position` is drawn with, as the eye of
+    /// the last frame sees them.
+    fn level_at(&self, ty: &HumanType, position: DVec3) -> usize {
+        self.frame.eye.map_or(0, |e| {
+            ty.level_for(screen_size(ty, position - e.pos, e.fov as f32))
+        })
+    }
+
+    /// Somebody's meshes of a level they are no longer drawn with: hidden and kept.
+    fn spare_level(
+        &mut self,
+        renderer: &Renderer,
+        scene: &mut Scene,
+        key: (usize, usize, usize),
+        meshes: Vec<(MeshId, usize)>,
+    ) {
+        for (mi, m) in meshes.into_iter().enumerate() {
+            renderer.set_params(scene, m.1, &[], false, &[]);
+            self.spare
+                .entry((key.0, key.1, key.2 * LEVEL_KEY + mi))
+                .or_default()
+                .push(m);
         }
     }
 
@@ -321,21 +354,30 @@ impl PeopleView {
         scene: &mut Scene,
         ty: &Arc<HumanType>,
         variant: usize,
+        level: usize,
         position: DVec3,
     ) -> Vec<(MeshId, usize)> {
+        self.make_materials(world, renderer, scene, ty, variant);
+        self.level_meshes(renderer, scene, ty, variant, level, position)
+            .unwrap_or_default()
+    }
+
+    /// The materials of every level of a type in the clothes `variant`, made once.
+    fn make_materials(
+        &mut self,
+        world: &World,
+        renderer: &Renderer,
+        scene: &mut Scene,
+        ty: &Arc<HumanType>,
+        variant: usize,
+    ) {
         let tkey = Arc::as_ptr(ty) as usize;
-        let mut meshes = Vec::new();
-        for (mi, hm) in ty.meshes.iter().enumerate() {
-            let key = (tkey, variant, mi);
-            // somebody of this type has gone: their mesh and instance
-            if let Some((id, inst)) = self.spare.get_mut(&key).and_then(|v| v.pop()) {
-                self.hidden.retain(|h| *h != inst);
-                renderer.set_transform(scene, inst, position, Mat4::IDENTITY);
-                renderer.set_params(scene, inst, &[], true, &[]);
-                meshes.push((id, inst));
-                continue;
-            }
-            if !self.gpu_materials.contains_key(&key) {
+        for level in 0..=ty.lower.len() {
+            for (mi, hm) in ty.level_meshes(level).iter().enumerate() {
+                let key = (tkey, variant, level * LEVEL_KEY + mi);
+                if self.gpu_materials.contains_key(&key) {
+                    continue;
+                }
                 let dirs = ty.texture_dirs(&world.root);
                 let mut mats = Vec::new();
                 for (k, m) in hm.materials.iter().enumerate() {
@@ -380,23 +422,61 @@ impl PeopleView {
                 }
                 self.gpu_materials.insert(key, mats);
             }
-            let mats = self.gpu_materials[&key].clone();
+        }
+    }
+
+    /// The meshes and instances of level `level` of a type whose materials are made: those
+    /// of somebody gone or drawn with another level since, else made afresh.
+    fn level_meshes(
+        &mut self,
+        renderer: &Renderer,
+        scene: &mut Scene,
+        ty: &Arc<HumanType>,
+        variant: usize,
+        level: usize,
+        position: DVec3,
+    ) -> Option<Vec<(MeshId, usize)>> {
+        let tkey = Arc::as_ptr(ty) as usize;
+        let key = |mi: usize| (tkey, variant, level * LEVEL_KEY + mi);
+        let of = ty.level_meshes(level);
+        if !(0..of.len()).all(|mi| self.gpu_materials.contains_key(&key(mi))) {
+            return None;
+        }
+        let mut meshes = Vec::new();
+        for (mi, hm) in of.iter().enumerate() {
+            if let Some((id, inst)) = self.spare.get_mut(&key(mi)).and_then(|v| v.pop()) {
+                self.hidden.retain(|h| *h != inst);
+                renderer.set_transform(scene, inst, position, Mat4::IDENTITY);
+                renderer.set_params(scene, inst, &[], true, &[]);
+                meshes.push((id, inst));
+                continue;
+            }
+            let mats = self.gpu_materials[&key(mi)].clone();
             let id = renderer.add_mesh(scene, &hm.data);
             let inst = renderer.add_instance(scene, id, position, Mat4::IDENTITY, mats);
-            meshes.push((id, inst));
-        }
-        let radius = person_radius(ty);
-        for &(_, inst) in &meshes {
             renderer.set_object_culling(
                 scene,
                 inst,
-                radius,
+                ty.radius,
                 ty.model.detail_factor,
                 ty.model.no_distance_check,
             );
+            meshes.push((id, inst));
         }
-        meshes
+        Some(meshes)
     }
+}
+
+/// Where the keys of a level's meshes start among a type's.
+const LEVEL_KEY: usize = 1 << 8;
+
+/// New levels of detail are made for about this long a frame.
+const LEVELS_A_FRAME_MS: f64 = 2.0;
+
+/// The size on the screen of somebody `to` away from the eye, as the renderer measures an
+/// object's (`omsi_render`'s `object_screen_size`).
+fn screen_size(ty: &HumanType, to: DVec3, fov: f32) -> f32 {
+    2.0 * ty.radius / ((to.length() as f32).max(0.01) * fov.max(1e-3))
 }
 
 /// The ticket blocks taken out of the picture (the player's bus they hung in is gone or
@@ -554,6 +634,9 @@ impl PeopleView {
 #[derive(Default)]
 pub(crate) struct PersonView {
     pub(crate) meshes: Vec<(MeshId, usize)>,
+    /// The level of detail the meshes are of, and the clothes.
+    level: usize,
+    variant: usize,
     /// Skinned positions and normals, per mesh.
     skins: Vec<(Vec<Vec3>, Vec<Vec3>)>,
     /// The bones the skins were made with, and whether this frame's pose changed them
@@ -626,6 +709,8 @@ impl PeopleView {
         );
         let mut due = std::mem::take(&mut self.due);
         due.clear();
+        let fov = eye.map_or(0.785, |e| e.fov as f32);
+        let mut made_ms = 0.0;
         let mirror_every = match self.mirror_hz {
             None => 1,
             Some(hz) if hz > 0.0 => ((1.0 / hz) / sdt.max(1e-3) + 0.05).floor().max(1.0) as u32,
@@ -635,6 +720,26 @@ impl PeopleView {
             st.since_posed = st.since_posed.saturating_add(1);
             let d = p.position + DVec3::Z * 0.9 - from;
             let dist = d.length();
+            let size = screen_size(&p.ty, p.position - from, fov);
+            let to = p.ty.level_for(size * 0.94);
+            if to != st.level
+                && to == p.ty.level_for(size * 1.06)
+                && !st.meshes.is_empty()
+                && made_ms < LEVELS_A_FRAME_MS
+            {
+                let t_make = std::time::Instant::now();
+                let made = self.level_meshes(renderer, scene, &p.ty, st.variant, to, p.position);
+                if let Some(meshes) = made {
+                    let key = (Arc::as_ptr(&p.ty) as usize, st.variant, st.level);
+                    let old = std::mem::replace(&mut st.meshes, meshes);
+                    self.spare_level(renderer, scene, key, old);
+                    st.level = to;
+                    st.skins.clear();
+                    st.skin_bones = None;
+                    st.skinned = false;
+                }
+                made_ms += t_make.elapsed().as_secs_f64() * 1000.0;
+            }
             let visible = match eye {
                 Some(e) => dist < 4.0 || d.dot(e.fwd) / dist.max(1e-3) > e.cos_half - 0.15,
                 None => true,
@@ -677,6 +782,7 @@ impl PeopleView {
                 skins,
                 skin_bones,
                 pose_changed,
+                level,
                 ..
             } = &mut **st;
             *pose_changed = false;
@@ -685,15 +791,15 @@ impl PeopleView {
                 return;
             }
             // (the same bones as the mesh was made with: nothing to skin or upload)
-            if skins.len() == ty.meshes.len()
+            if skins.len() == ty.level_meshes(*level).len()
                 && skin_bones
                     .as_ref()
                     .is_some_and(|b| b.iter().zip(&bones).all(|(a, c)| a.abs_diff_eq(*c, 1e-6)))
             {
                 return;
             }
-            skins.resize_with(ty.meshes.len(), Default::default);
-            for (k, m) in ty.meshes.iter().enumerate() {
+            skins.resize_with(ty.level_meshes(*level).len(), Default::default);
+            for (k, m) in ty.level_meshes(*level).iter().enumerate() {
                 let (pos, nrm) = &mut skins[k];
                 skin(m, &bones, pos, nrm);
             }
@@ -729,7 +835,9 @@ impl PeopleView {
                         _ => 0.0,
                     };
                     for (k, (id, _)) in st.meshes.iter().enumerate() {
-                        if let (Some((pos, nrm)), Some(m)) = (st.skins.get(k), ty.meshes.get(k)) {
+                        if let (Some((pos, nrm)), Some(m)) =
+                            (st.skins.get(k), ty.level_meshes(st.level).get(k))
+                        {
                             renderer.update_mesh(scene, *id, pos, nrm, &m.data.uvs);
                         }
                     }
@@ -865,12 +973,4 @@ mod seat_back_tests {
         assert_eq!(seat_back_shift(&body(-1.0), hip, 0.15), 0.12);
         assert_eq!(seat_back_shift(&[], hip, 0.15), 0.0);
     }
-}
-
-fn person_radius(ty: &HumanType) -> f32 {
-    ty.meshes
-        .iter()
-        .flat_map(|m| &m.data.positions)
-        .map(|p| p.length())
-        .fold(0.0f32, f32::max)
 }
