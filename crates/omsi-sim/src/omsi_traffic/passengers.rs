@@ -928,6 +928,7 @@ impl People {
                 p.pt.zip(p.pt_target)
                     .and_then(|(a, b)| bus.cabin.route_next(a, b));
             if let Some(n) = next {
+                p.pt_from = p.pt;
                 p.pt = Some(n);
                 p.mode = Mode::WalkToPathTarget;
                 return;

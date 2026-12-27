@@ -133,6 +133,25 @@ pub fn seat_numbers(seats: &[Seat], sitting: impl Iterator<Item = usize>) -> Vec
     out
 }
 
+/// The people on each `paths.cfg` link, from the two path points each of them walks
+/// between (in either order).
+pub fn link_numbers(
+    links: &[(i32, i32, bool)],
+    walking: impl Iterator<Item = (usize, usize)>,
+) -> Vec<u32> {
+    let mut out = vec![0u32; links.len()];
+    for (a, b) in walking {
+        let (a, b) = (a as i32, b as i32);
+        let link = links
+            .iter()
+            .position(|l| (l.0, l.1) == (a, b) || (l.0, l.1) == (b, a));
+        if let Some(c) = link.and_then(|i| out.get_mut(i)) {
+            *c += 1;
+        }
+    }
+    out
+}
+
 /// The places of a bus its scripts have switched off: a `[passpos]` naming a variable of
 /// its own that is 0 now (#721), by index into the cabin's.
 /// (A place in a section of its own without an entry or without an exit is off too: nobody
