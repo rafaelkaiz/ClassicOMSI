@@ -504,7 +504,7 @@ enum Choices {
         return names.compactMap(\.string).compactMap { name in
             switch name {
             case "metalfx": return (name, "Apple MetalFX (experimental)")
-            case "fsr3": return (name, "AMD FSR")
+            case "fsr": return (name, "AMD FSR")
             case "dlss": return (name, "NVIDIA DLSS")
             default: return nil
             }
