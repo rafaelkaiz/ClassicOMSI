@@ -217,6 +217,7 @@ impl OmsiRun {
         for id in &gone {
             self.odometer.remove(id);
             self.sched_trip.remove(id);
+            self.sched_shown.remove(id);
         }
         gone
     }
