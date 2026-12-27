@@ -241,7 +241,7 @@ pub(super) fn queue_vehicle_restores(
     let mut queued = 0;
     let mut blocked = false;
     for (path, e) in candidates {
-        if e.tries.parked() || e.retry_after > now {
+        if e.tries.parked() || e.retry_after > now || (e.hold && !player.contains(path)) {
             continue;
         }
         if gpu.wants_restore.contains(path) || awaiting_upgrade(&upgrades, pending, path) {

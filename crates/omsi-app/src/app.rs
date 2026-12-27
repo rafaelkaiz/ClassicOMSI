@@ -1195,6 +1195,14 @@ pub(crate) fn streaming(cx: StreamingCx) {
     );
     r.trim_targets_for_budget(scene, video_memory_limit(&cx.common.settings));
     w.update_texture_budget(r, scene, &centers, false);
+    if let (Some(t), Some(camera), Some(s)) = (
+        cx.traffic.traffic.as_ref(),
+        cx.view.camera.as_ref(),
+        cx.gfx.gfx.surface.as_ref(),
+    ) {
+        let height = s.config.height as f32;
+        t.texture_look(&mut cx.gfx.gfx.sim_view.traffic, w, r, scene, camera, height);
+    }
     if centers.is_empty() {
         return;
     }

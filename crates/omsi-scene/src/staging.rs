@@ -1293,6 +1293,10 @@ pub(super) struct VehicleRestore {
     pub(super) bytes: u64,
     pub(super) retry_after: std::time::Instant,
     pub(super) tries: RestoreTries,
+    /// Reduced because no vehicle needed it whole (see `vehicle_texture_look`), and
+    /// whether that still holds: held, it is not brought back.
+    pub(super) far: bool,
+    pub(super) hold: bool,
 }
 
 pub(super) struct TexEntry {

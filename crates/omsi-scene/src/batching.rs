@@ -207,6 +207,8 @@ impl GpuCache {
                 bytes,
                 retry_after: std::time::Instant::now(),
                 tries: Default::default(),
+                far: false,
+                hold: false,
             });
         if e.id != id {
             *e = VehicleRestore {
@@ -215,9 +217,34 @@ impl GpuCache {
                 bytes,
                 retry_after: std::time::Instant::now(),
                 tries: Default::default(),
+                far: false,
+                hold: false,
             };
         }
         e.retry_after = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    }
+
+    /// A vehicle texture reduced while no vehicle needs it whole: kept back from the
+    /// restores until one does.
+    pub(super) fn track_far_vehicle_texture(
+        &mut self,
+        path: &Path,
+        id: TextureId,
+        size: (u32, u32),
+        bytes: u64,
+    ) {
+        self.vehicle_restores.insert(
+            path.to_path_buf(),
+            VehicleRestore {
+                id,
+                size,
+                bytes,
+                retry_after: std::time::Instant::now(),
+                tries: Default::default(),
+                far: true,
+                hold: true,
+            },
+        );
     }
 
     pub(super) fn forget_vehicle_restore(&mut self, path: &Path) {

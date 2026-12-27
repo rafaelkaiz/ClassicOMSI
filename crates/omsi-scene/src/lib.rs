@@ -67,6 +67,7 @@ pub use scripted::DayKind;
 mod freetex_reload;
 mod vehicle_freetex;
 mod vehicle_materials;
+mod vehicle_texture_look;
 mod vehicle_types;
 pub use freetex_reload::FreeTextureReloads;
 mod pane_uv;
@@ -101,6 +102,7 @@ mod lamp_slots;
 pub use lamp_slots::*;
 pub use terrain_paint::*;
 pub use vehicle_materials::*;
+pub use vehicle_texture_look::VehicleSeen;
 pub use vehicle_types::*;
 pub use world::*;
 

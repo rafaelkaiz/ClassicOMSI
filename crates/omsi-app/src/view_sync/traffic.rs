@@ -58,6 +58,8 @@ pub(crate) struct TrafficView {
     /// Vehicle sets being read on a worker for a car that waits in `pending`.
     reading:
         HashMap<omsi_scene::VehicleKey, (Arc<std::sync::atomic::AtomicBool>, std::time::Instant)>,
+    /// When the vehicles' textures were last looked at (`Traffic::texture_look`).
+    texture_look: Option<std::time::Instant>,
 }
 
 impl TrafficView {
@@ -241,6 +243,48 @@ impl TrafficView {
             return false;
         }
         true
+    }
+}
+
+impl Traffic {
+    /// Four times a second: tell the world which vehicle sets a car near enough to
+    /// `camera` is drawn with, in a picture `height` pixels high (see
+    /// `World::vehicle_texture_look`).
+    pub(crate) fn texture_look(
+        &self,
+        view: &mut TrafficView,
+        world: &World,
+        renderer: &Renderer,
+        scene: &mut Scene,
+        camera: &omsi_render::Camera,
+        height: f32,
+    ) {
+        if view
+            .texture_look
+            .is_some_and(|t| t.elapsed().as_secs_f32() < 0.25)
+        {
+            return;
+        }
+        view.texture_look = Some(std::time::Instant::now());
+        let mut seen = Vec::new();
+        for c in &self.sim.cars {
+            let Some(r) = view.cars.get(&c.id) else {
+                continue;
+            };
+            let v = &c.vehicle;
+            let parts = std::iter::once((v.position, &v.ty))
+                .chain(v.trailers.iter().map(|t| (t.position, &t.ty)));
+            for ((position, ty), r) in parts.zip(std::iter::once(&r.body).chain(&r.trailers)) {
+                if let Some(set) = &r.set {
+                    seen.push(omsi_scene::VehicleSeen {
+                        set,
+                        distance: (position - camera.position).length() as f32,
+                        tex_detail: ty.model.tex_detail_factor,
+                    });
+                }
+            }
+        }
+        world.vehicle_texture_look(renderer, scene, &seen, camera.fov_deg.to_radians(), height);
     }
 }
 

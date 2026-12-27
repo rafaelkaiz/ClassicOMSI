@@ -60,6 +60,8 @@ pub struct World {
     pub(super) decoded_in_flight: Mutex<HashMap<PathBuf, std::sync::Weak<TextureData>>>,
     /// Where the views are, for the tile loader (see `decode_wanted_textures`).
     pub(super) view_centers: Mutex<Vec<DVec3>>,
+    /// Vehicle textures no vehicle needs whole, and since when (see `vehicle_texture_look`).
+    pub(super) vehicle_unwanted: Mutex<HashMap<PathBuf, std::time::Instant>>,
     pub(super) upgrades_done: Arc<Mutex<Vec<crate::freetex_reload::TextureUpgrade>>>,
     /// Roller-blind pictures (`[matl_freetex]`) uploaded as RGBA, to be compressed.
     pub(super) freetex_upgrades: Arc<Mutex<Vec<PathBuf>>>,

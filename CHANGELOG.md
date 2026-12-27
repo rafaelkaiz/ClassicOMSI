@@ -17,6 +17,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   at most either way, as Omsi.exe does for what is small on the screen. The whole texture comes in the background once
   the tile is nearer. With 6 neighbour tiles in Berlin-Spandau the scenery textures take 220 MB of video memory in place
   of 328 MB, and the more neighbour tiles, the more it saves. Streets, the ground and trees keep their whole textures.
+- **AI vehicles far away use reduced textures, as in OMSI 2.** A vehicle of the traffic too small on the screen to show
+  more keeps its textures at 256 pixels a side, and gets them whole again when it comes near or the view zooms in. The
+  measure is the size on the screen over the model's `[tex_detail_factor]`, as in OMSI 2, counted in pixels so that
+  nothing drawn loses detail. Your own bus always keeps its whole textures. In Berlin-Spandau this takes about 150 MB
+  off the texture memory.
 
 ### Fixes
 
