@@ -26,6 +26,77 @@ pub(crate) struct Warm {
     pub(super) prepared: hashbrown::HashMap<std::path::PathBuf, Arc<omsi_texture::TextureData>>,
     /// The map's own figures being read ahead (see `Warm::map_figures`).
     figures: Option<FigureRead>,
+    /// Pictures a person about to be drawn needs, being read on a worker: since when.
+    asked: hashbrown::HashMap<std::path::PathBuf, std::time::Instant>,
+    /// The pictures of the clothes last asked about (type, clothes).
+    wanted: Option<((usize, usize), Vec<std::path::PathBuf>)>,
+    /// What those workers finished, not yet taken in.
+    arrived: Arc<Mutex<Vec<(std::path::PathBuf, Arc<omsi_texture::TextureData>)>>>,
+}
+
+/// Longest somebody waits to be drawn for their pictures to be read on a worker.
+const PICTURE_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+impl Warm {
+    /// Whether pictures of `ty` in the clothes `variant` are still being read on a worker,
+    /// which starts the reading of those neither on the GPU (`on_gpu`) nor read: somebody
+    /// in clothes not seen yet had them read on the frame that first drew them.
+    pub(super) fn reading(
+        &mut self,
+        ty: &Arc<HumanType>,
+        root: &std::path::Path,
+        variant: usize,
+        on_gpu: impl Fn(&std::path::Path) -> bool,
+    ) -> bool {
+        for (path, picture) in self.arrived.lock().drain(..) {
+            self.asked.remove(&path);
+            self.prepared.entry(path).or_insert(picture);
+        }
+        let key = (Arc::as_ptr(ty) as usize, variant);
+        if self.wanted.as_ref().is_none_or(|w| w.0 != key) {
+            let dirs = ty.texture_dirs(root);
+            let mut paths = Vec::new();
+            for level in 0..=ty.lower.len() {
+                for m in ty.level_meshes(level).iter().flat_map(|hm| &hm.materials) {
+                    if let Some(p) = material_texture(ty, &dirs, &m.texture, variant) {
+                        if !paths.contains(&p) {
+                            paths.push(p);
+                        }
+                    }
+                }
+            }
+            self.wanted = Some((key, paths));
+        }
+        let mut fresh = Vec::new();
+        let mut waiting = false;
+        for p in self.wanted.iter().flat_map(|w| &w.1) {
+            if on_gpu(p) || self.prepared.contains_key(p) {
+                continue;
+            }
+            match self.asked.get(p) {
+                Some(since) => waiting |= since.elapsed() < PICTURE_WAIT,
+                None => {
+                    self.asked.insert(p.clone(), std::time::Instant::now());
+                    fresh.push(p.clone());
+                    waiting = true;
+                }
+            }
+        }
+        if !fresh.is_empty() {
+            let sink = self.arrived.clone();
+            omsi_scene::threads::background_pool().spawn(move || {
+                for path in fresh {
+                    if let Ok((data, _)) = omsi_texture::gpu::load_gpu(&path) {
+                        sink.lock().push((path, Arc::new(data)));
+                    }
+                }
+            });
+        }
+        if !waiting {
+            self.wanted = None;
+        }
+        waiting
+    }
 }
 
 /// How much the read-ahead of a map's figures decodes in all (bytes): it stops there, and
