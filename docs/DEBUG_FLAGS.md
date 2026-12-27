@@ -266,6 +266,7 @@ periodic reports of the traffic (`omsi_sim::ai_traffic::omsi_run` at `debug`). `
 | `OMSI_DEBUG_WALLS` | flag | Log the walls a walking player slides along. |
 | `OMSI_DEBUG_WARP` | flag | Log crossings whose ground was moved by more than a metre. |
 | `OMSI_DEBUG_WHEELS` | flag | Log where the wheel meshes of every vehicle type turn. |
+| `OMSI_DEBUG_WHOLE_TEXTURES` | flag | Load the object textures of far tiles whole, not reduced. |
 | `OMSI_FRAME_ORDER` | flag | Log the window's frame and the offscreen run's step as their ordered stages (phase, what each reads and writes, its profile key), once at start. |
 | `OMSI_GROUND_LANES` | flag | Along every street lane, every metre, how far the ground lies over or under the lane. |
 | `OMSI_LIST_ALIGNED` | flag | Log the splines aligned to the terrain. |

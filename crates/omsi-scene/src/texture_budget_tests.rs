@@ -839,6 +839,7 @@ fn emergency_squeezed_near_texture_needs_budget_for_an_intermediate_mip() {
             tries: Default::default(),
             squeezed: true,
             near_restore: false,
+            far: false,
         },
     );
     let entries = [(0.0, path.clone())];
@@ -1250,4 +1251,63 @@ fn a_vehicle_texture_halved_at_load_waits_for_its_upgrade_not_a_restore() {
     assert_eq!(queue(&mut gpu, &pending), (0, false));
     // the upgrade has landed without bringing it back: the restore goes on
     assert_eq!(queue(&mut gpu, &none).0, 1);
+}
+
+fn far_entry() -> TexEntry {
+    TexEntry {
+        id: 0,
+        alpha: false,
+        users: 1,
+        texels: 1024 * 1024,
+        bytes: 43_000,
+        full_bytes: 700_000,
+        format: omsi_texture::PixelFormat::Bc1,
+        dropped: 2,
+        retry_after: None,
+        tries: Default::default(),
+        squeezed: false,
+        near_restore: false,
+        far: true,
+    }
+}
+
+#[test]
+fn a_texture_loaded_reduced_for_a_far_tile_comes_back_when_the_tile_is_near() {
+    let (far, near) = (PathBuf::from("far.dds"), PathBuf::from("near.dds"));
+    let mut gpu = GpuCache::default();
+    gpu.textures.insert(far.clone(), far_entry());
+    gpu.textures.insert(near.clone(), far_entry());
+    let entries = [(FAR_TEXTURES + 1.0, far.clone()), (120.0, near.clone())];
+    let pending = hashbrown::HashSet::new();
+    let now = std::time::Instant::now();
+    assert_eq!(
+        queue_far_restores(&mut gpu, &pending, &entries, FAR_TEXTURES, now),
+        1
+    );
+    assert_eq!(gpu.wants_restore, [near.clone()]);
+    // (asked for already: not twice)
+    assert_eq!(
+        queue_far_restores(&mut gpu, &pending, &entries, FAR_TEXTURES, now),
+        0
+    );
+}
+
+#[test]
+fn the_memory_saver_off_does_not_bring_far_textures_back_by_itself() {
+    let path = PathBuf::from("far.dds");
+    let mut gpu = GpuCache::default();
+    gpu.textures.insert(path.clone(), far_entry());
+    let renderer = renderer();
+    let scene = renderer.new_scene();
+    let none = hashbrown::HashSet::new();
+    let now = std::time::Instant::now();
+    assert_eq!(
+        queue_whole_restores(&mut gpu, &scene, (&none, &none), true, now),
+        0
+    );
+    gpu.textures.get_mut(&path).unwrap().far = false;
+    assert_eq!(
+        queue_whole_restores(&mut gpu, &scene, (&none, &none), true, now),
+        1
+    );
 }
