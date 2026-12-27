@@ -29,6 +29,7 @@ pub(super) fn stop(id: u32, trackentry: usize, path: PathId) -> Busstop {
         dist: 300.0 * trackentry as f32 + 150.0,
         trackentry,
         x_path: 0.7,
+        name: String::new(),
     }
 }
 

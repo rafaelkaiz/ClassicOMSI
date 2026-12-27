@@ -907,3 +907,21 @@ fn the_bus_is_the_last_one_offered_that_shows_a_terminus_of_the_destination() {
     s.next_buses.truncate(1);
     assert_eq!(s.next_bus(Some(1), &shows), None);
 }
+
+/// §6.5 (0x61d2bd..0x61d302): a destination is named by the trip's own stop list, so a stop
+/// whose object is not loaded, and has no name yet, is still a destination by its name.
+#[test]
+fn a_destination_takes_the_name_the_trip_gives_its_stop() {
+    let mut tt = simple();
+    for (b, name) in tt.trips[0].busstops.iter_mut().zip(["A", "B", "C"]) {
+        b.name = name.to_string();
+    }
+    let mut stops = vec![
+        stop_at(0, "A", 60.0),
+        stop_at(1, "", 160.0),
+        stop_at(2, "", 260.0),
+    ];
+    refresh_schedule(&mut stops, &tt);
+    let targets: Vec<&str> = stops[0].termini.iter().map(|t| t.target.as_str()).collect();
+    assert_eq!(targets, ["B", "C"]);
+}

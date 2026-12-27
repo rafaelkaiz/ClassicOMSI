@@ -86,6 +86,8 @@ pub struct Busstop {
     pub trackentry: usize,
     /// The stop's lateral place on its path.
     pub x_path: f32,
+    /// The stop's name as the trip has it (the name of a destination, 0x61d2bd).
+    pub name: String,
 }
 
 /// `TTTTrip`.

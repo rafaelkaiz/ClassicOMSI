@@ -150,6 +150,7 @@ fn build_trip(
                 dist: num(5) as f32,
                 trackentry: num(1).max(0.0) as usize,
                 x_path: num(4) as f32,
+                name: s.get(2).map_or(String::new(), |n| n.trim().to_string()),
             });
         }
         end_dist = tracks[tr].laenge;
@@ -181,6 +182,11 @@ fn build_trip(
                 dist,
                 trackentry,
                 x_path,
+                name: data
+                    .bus_stops
+                    .iter()
+                    .find(|b| b.object_id == *id)
+                    .map_or(String::new(), |b| b.name.clone()),
             });
             stn_links.push(leaving);
         }
