@@ -228,7 +228,7 @@ impl Humans {
                     ty,
                     variant,
                     position,
-                } if made_ms >= BODIES_A_FRAME_MS => {
+                } if made_ms >= BODIES_A_FRAME_MS || view.pictures_awaited(world, &ty, variant) => {
                     let op = BodyOp::Spawn {
                         id,
                         ty,
@@ -360,6 +360,20 @@ impl PeopleView {
         self.make_materials(world, renderer, scene, ty, variant);
         self.level_meshes(renderer, scene, ty, variant, level, position)
             .unwrap_or_default()
+    }
+
+    /// Whether the pictures of `ty` in the clothes `variant` are still being read on a worker
+    /// (see `figures::Warm::reading`).
+    fn pictures_awaited(&mut self, world: &World, ty: &Arc<HumanType>, variant: usize) -> bool {
+        if self
+            .gpu_materials
+            .contains_key(&(Arc::as_ptr(ty) as usize, variant, 0))
+        {
+            return false;
+        }
+        let on_gpu = &self.gpu_textures;
+        self.warm
+            .reading(ty, &world.root, variant, |p| on_gpu.contains_key(p))
     }
 
     /// The materials of every level of a type in the clothes `variant`, made once.

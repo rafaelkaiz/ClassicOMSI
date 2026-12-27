@@ -56,6 +56,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 
+- **Somebody in clothes not seen yet no longer holds the picture**: the pictures of a person's clothes were read in
+  the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
+  is drawn when they are there.
+
 - **The log says more**: `game.log` also holds the traffic's
   periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
   a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.
