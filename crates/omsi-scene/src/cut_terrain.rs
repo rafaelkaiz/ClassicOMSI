@@ -481,7 +481,19 @@ impl World {
     // once) decodes them as it uploads instead: all at once they would not fit.
     /// Where the views are now: a tile prepared far from all of them loads the textures of
     /// its objects reduced (`omsi_texture::gpu::load_gpu_reduced`), and the texture budget
-    /// brings the whole ones when the tile is near (`RESTORE` in `texture_budget_pass`).
+    /// brings the whole ones when the tile is near enough for the object's size (`whole_within`).
+    /// The view the textures are judged for: its vertical field of view in radians and
+    /// the picture's height in pixels.
+    pub fn note_view_scale(&self, fov_y: f32, height: f32) {
+        let scale = height / fov_y.max(1e-3);
+        self.view_scale
+            .store(scale.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    }
+
+    pub(super) fn view_scale(&self) -> f32 {
+        f32::from_bits(self.view_scale.load(std::sync::atomic::Ordering::Relaxed))
+    }
+
     pub(super) fn note_view_centers(&self, centers: &[DVec3]) {
         let mut known = self.view_centers.lock();
         known.clear();
@@ -512,22 +524,24 @@ impl World {
             // (how far the nearest tile of the batch that wants each is, and whether
             // something other than an object wants it)
             let centers = self.view_centers.lock().clone();
-            let mut reach: HashMap<(String, Vec<PathBuf>), (f64, bool)> = HashMap::new();
+            let scale = self.view_scale();
+            let mut whole: HashMap<(String, Vec<PathBuf>), bool> = HashMap::new();
             for p in prepared.iter() {
                 let d = crate::props::tile_distance(&centers, (p.tx, p.ty));
-                let (names, not_objects) = self.wanted_textures_split(p);
+                let (names, not_objects, reaches) = self.wanted_textures_split(p);
                 for n in names {
-                    let other = not_objects.contains(&n);
-                    let e = reach.entry(n).or_insert((f64::MAX, false));
-                    e.0 = e.0.min(d);
-                    e.1 |= other;
+                    let near = not_objects.contains(&n)
+                        || reaches
+                            .get(&n)
+                            .is_none_or(|r| d <= crate::props::whole_within(*r, scale));
+                    *whole.entry(n).or_insert(false) |= near;
                 }
             }
             let reduce =
                 !centers.is_empty() && !omsi_cfg::flags::OMSI_DEBUG_WHOLE_TEXTURES.is_set();
-            let mut wanted: Vec<((String, Vec<PathBuf>), bool)> = reach
+            let mut wanted: Vec<((String, Vec<PathBuf>), bool)> = whole
                 .into_iter()
-                .map(|(n, (d, other))| (n, reduce && !other && d > crate::props::FAR_TEXTURES))
+                .map(|(n, whole)| (n, reduce && !whole))
                 .collect();
             wanted.sort();
             // A texture an earlier batch decoded that is still waiting for its upload is

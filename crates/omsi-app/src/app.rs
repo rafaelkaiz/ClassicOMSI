@@ -1194,6 +1194,9 @@ pub(crate) fn streaming(cx: StreamingCx) {
         Some(Instant::now() + std::time::Duration::from_millis(2)),
     );
     r.trim_targets_for_budget(scene, video_memory_limit(&cx.common.settings));
+    if let (Some(camera), Some(s)) = (cx.view.camera.as_ref(), cx.gfx.gfx.surface.as_ref()) {
+        w.note_view_scale(camera.fov_deg.to_radians(), s.config.height as f32);
+    }
     w.update_texture_budget(r, scene, &centers, false);
     if centers.is_empty() {
         return;

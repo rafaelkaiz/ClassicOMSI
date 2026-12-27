@@ -1311,3 +1311,16 @@ fn the_memory_saver_off_does_not_bring_far_textures_back_by_itself() {
         1
     );
 }
+
+#[test]
+fn an_object_keeps_its_whole_textures_as_far_as_its_size_shows_them() {
+    // a 1080 pixel picture with a 45 degree view
+    let scale = 1080.0 / 45f32.to_radians();
+    let (lamp, house) = (whole_within(3.0, scale), whole_within(20.0, scale));
+    assert!((lamp - 48.3).abs() < 0.5, "{lamp}");
+    assert!((house - 322.3).abs() < 1.0, "{house}");
+    // zoomed in or on a bigger picture, from farther; the view unknown, the fixed distance
+    assert!(whole_within(3.0, 1080.0 / 10f32.to_radians()) > 4.0 * lamp);
+    assert!(whole_within(3.0, 2160.0 / 45f32.to_radians()) > 1.9 * lamp);
+    assert_eq!(whole_within(3.0, 0.0), FAR_TEXTURES);
+}

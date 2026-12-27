@@ -17,6 +17,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   at most either way, as Omsi.exe does for what is small on the screen. The whole texture comes in the background once
   the tile is nearer. With 6 neighbour tiles in Berlin-Spandau the scenery textures take 220 MB of video memory in place
   of 328 MB, and the more neighbour tiles, the more it saves. Streets, the ground and trees keep their whole textures.
+- **Scenery textures follow the object's size on the screen.** Whether an object's textures are loaded reduced no
+  longer depends on a fixed 400 m: a small object gives its whole textures up nearer than a big building, by its size
+  on the screen over its `[tex_detail_factor]` as in OMSI 2, and gets them back when it is near enough or the view
+  zooms in.
 
 ### Fixes
 

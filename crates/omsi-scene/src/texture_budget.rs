@@ -570,10 +570,66 @@ mod card_pressure_tests {
     }
 }
 
-/// Rank scenery pictures by their nearest tile while preserving shared texture users.
 /// Farther than this from every view, a tile's object textures are loaded reduced; the
-/// budget's `RESTORE` brings the whole ones from the same distance on.
+/// budget brings the whole ones from the same distance on, while the view is not known.
 pub(crate) const FAR_TEXTURES: f64 = 400.0;
+
+/// Up to how far an object type of `reach` (see `type_reach`) is drawn from its whole
+/// textures: as long as its sphere is at least a reduced texture's side high on the screen,
+/// and half as far again; `FAR_TEXTURES` while the view's `scale` is not known.
+pub(crate) fn whole_within(reach: f32, scale: f32) -> f64 {
+    if scale <= 0.0 {
+        return FAR_TEXTURES;
+    }
+    1.5 * 2.0 * (reach * scale) as f64 / omsi_texture::gpu::REDUCED_SIDE as f64
+}
+
+/// An object type's radius about its origin over its `[tex_detail_factor]`: what its size on
+/// the screen is measured with for its textures, as OMSI 2 does (`docs/OMSI_TEXTURES.md`).
+pub(crate) fn type_reach(ot: &ObjectType) -> f32 {
+    let radius = ot
+        .meshes
+        .iter()
+        .flat_map(|(m, ..)| m.positions.iter())
+        .map(|p| p.length_squared())
+        .fold(0.0f32, f32::max)
+        .sqrt();
+    radius / ot.model.tex_detail_factor.max(1e-3)
+}
+
+/// The textures loaded reduced that an object type near enough for its size uses now, as
+/// entries for `queue_far_restores` (distance 0).
+pub(super) fn far_textures_wanted(
+    states: &HashMap<(i32, i32), TileState>,
+    gpu: &GpuCache,
+    centers: &[DVec3],
+    scale: f32,
+) -> Vec<(f64, PathBuf)> {
+    let mut types: hashbrown::HashMap<usize, f64> = Default::default();
+    for (key, st) in states.iter() {
+        let d = tile_distance(centers, *key);
+        for t in st.gpu.types.iter() {
+            let e = types.entry(*t).or_insert(f64::MAX);
+            *e = e.min(d);
+        }
+    }
+    let mut out: Vec<(f64, PathBuf)> = Vec::new();
+    for (t, d) in types {
+        let Some(t) = gpu.types.get(&t) else {
+            continue;
+        };
+        if d > whole_within(t.reach, scale) {
+            continue;
+        }
+        out.extend(
+            t.textures
+                .iter()
+                .filter(|p| gpu.textures.get(*p).is_some_and(|e| e.far))
+                .map(|p| (0.0, p.clone())),
+        );
+    }
+    out
+}
 
 /// How far tile `k` is from the nearest of `centers` (0 inside it).
 pub(crate) fn tile_distance(centers: &[DVec3], k: (i32, i32)) -> f64 {
@@ -589,6 +645,7 @@ pub(crate) fn tile_distance(centers: &[DVec3], k: (i32, i32)) -> f64 {
         .fold(f64::MAX, f64::min)
 }
 
+/// Rank scenery pictures by their nearest tile while preserving shared texture users.
 pub(super) fn texture_budget_entries(
     states: &HashMap<(i32, i32), TileState>,
     gpu: &GpuCache,

@@ -60,6 +60,9 @@ pub struct World {
     pub(super) decoded_in_flight: Mutex<HashMap<PathBuf, std::sync::Weak<TextureData>>>,
     /// Where the views are, for the tile loader (see `decode_wanted_textures`).
     pub(super) view_centers: Mutex<Vec<DVec3>>,
+    /// Pixels a screen size of 1 takes in the view (the picture's height over the vertical
+    /// field of view), as `f32` bits; 0 while unknown (see `note_view_scale`).
+    pub(super) view_scale: std::sync::atomic::AtomicU32,
     pub(super) upgrades_done: Arc<Mutex<Vec<crate::freetex_reload::TextureUpgrade>>>,
     /// Roller-blind pictures (`[matl_freetex]`) uploaded as RGBA, to be compressed.
     pub(super) freetex_upgrades: Arc<Mutex<Vec<PathBuf>>>,

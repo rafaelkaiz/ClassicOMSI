@@ -1383,6 +1383,8 @@ pub(super) struct TypeGpu {
     pub(super) users: usize,
     /// Some texture has a night copy in the `night` folder beside it (lit windows).
     pub(super) auto_night: bool,
+    /// `type_reach` of the type.
+    pub(super) reach: f32,
     /// The screen sizes from and up to which the first level (`meshes`) is drawn (see
     /// `lods`).
     pub(super) lod0_lo: f32,

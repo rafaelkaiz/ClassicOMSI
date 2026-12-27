@@ -27,6 +27,7 @@ impl World {
     ) -> (
         Vec<(String, Vec<PathBuf>)>,
         hashbrown::HashSet<(String, Vec<PathBuf>)>,
+        HashMap<(String, Vec<PathBuf>), f32>,
     ) {
         let (have_types, have_splines, have_trees): (
             hashbrown::HashSet<usize>,
@@ -60,7 +61,19 @@ impl World {
             out.push((name.to_string(), dirs.to_vec()));
         };
         let mut seen: hashbrown::HashSet<*const ObjectType> = hashbrown::HashSet::new();
+        let mut type_reaches: HashMap<*const ObjectType, f32> = HashMap::new();
+        let mut reaches: HashMap<(String, Vec<PathBuf>), f32> = HashMap::new();
         for o in &p.objects {
+            let from = names.len();
+            let reach = *type_reaches
+                .entry(Arc::as_ptr(&o.ot))
+                .or_insert_with(|| crate::props::type_reach(&o.ot));
+            let mut note = |names: &[(String, Vec<PathBuf>)]| {
+                for n in &names[from..] {
+                    let e = reaches.entry(n.clone()).or_insert(0.0);
+                    *e = e.max(reach);
+                }
+            };
             if let Some(inst) = &o.script {
                 let selection = scenery_texture_selection(&o.ot, &|n| inst.var(n));
                 for (group, &index) in o.ot.dynamic_textures.iter().zip(&selection) {
@@ -92,6 +105,7 @@ impl World {
             }
             let key = Arc::as_ptr(&o.ot);
             if have_types.contains(&(key as usize)) || !seen.insert(key) {
+                note(&names);
                 continue;
             }
             let dirs = self.object_texture_dirs(&o.ot);
@@ -125,6 +139,7 @@ impl World {
                     }
                 }
             }
+            note(&names);
         }
         let of_objects = names.len();
         for (_, st, _, _, _) in &p.splines {
@@ -177,7 +192,7 @@ impl World {
             .filter(|(path, _)| !gpu.textures.contains_key(path))
             .map(|(_, n)| n)
             .collect();
-        (wanted, not_objects)
+        (wanted, not_objects, reaches)
     }
 
     pub(super) fn ground_dirs(&self) -> Vec<PathBuf> {
@@ -346,6 +361,7 @@ impl World {
             textures: Vec::new(),
             users: 0,
             auto_night: false,
+            reach: crate::props::type_reach(ot),
             lod0_lo: 0.0,
             lod0_max: f32::MAX,
             terrain_slots: Vec::new(),

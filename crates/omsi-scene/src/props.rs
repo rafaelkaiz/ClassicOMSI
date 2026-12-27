@@ -4,7 +4,7 @@ use super::*;
 #[path = "texture_budget.rs"]
 mod texture_budget;
 use texture_budget::*;
-pub(crate) use texture_budget::{FAR_TEXTURES, tile_distance};
+pub(crate) use texture_budget::{tile_distance, type_reach, whole_within};
 
 #[cfg(test)]
 #[path = "texture_budget_tests.rs"]
@@ -1294,8 +1294,8 @@ impl World {
             if !gpu.textures.values().any(|e| e.far) {
                 return whole;
             }
-            let (entries, _) = texture_budget_entries(&states, &gpu, centers);
-            return whole + queue_far_restores(&mut gpu, &pending, &entries, RESTORE, t0);
+            let entries = far_textures_wanted(&states, &gpu, centers, self.view_scale());
+            return whole + queue_far_restores(&mut gpu, &pending, &entries, 0.0, t0);
         }
         if pass == BudgetPass::AfterStreaming && usage <= limit && !memo.resume {
             // (the bytes are all a forced look is for: the restores wait for the second's)
