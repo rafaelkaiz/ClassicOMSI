@@ -155,7 +155,6 @@ fn mapped_splines_and_objects_use_uncut_base_while_ground_keeps_paint() {
         light_map: Some(TextureData::from_image(Image::solid([80, 70, 60, 255]))),
         cut: Some(TextureData::from_image(Image::solid([255, 255, 255, 0]))),
         images: Arc::new(HashMap::new()),
-        reduced: Default::default(),
     };
     let mut upload = world.begin_upload(prepared);
     while !world.upload_step(&renderer, &mut scene, &mut upload, None) {}
@@ -301,7 +300,6 @@ fn a_maps_own_route_arrow_shows_only_with_the_route_arrows() {
         light_map: None,
         cut: None,
         images: Arc::new(HashMap::new()),
-        reduced: Default::default(),
     };
     let mut upload = world.begin_upload(prepared);
     while !world.upload_step(&renderer, &mut scene, &mut upload, None) {}
@@ -382,7 +380,6 @@ fn a_cut_tile_still_asks_for_its_painted_ground_textures() {
         light_map: None,
         cut: None,
         images: Arc::new(HashMap::new()),
-        reduced: Default::default(),
     };
     let names: Vec<String> = world
         .wanted_textures(&prepared)
@@ -459,7 +456,6 @@ fn ground_texture_under_map_folder_only_is_wanted_and_found() {
         light_map: None,
         cut: None,
         images: Arc::new(HashMap::new()),
-        reduced: Default::default(),
     };
     let names: Vec<String> = world
         .wanted_textures(&prepared)
