@@ -79,6 +79,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
+  could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
+  appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.
 - **The log says more**: `game.log` also holds the traffic's
   periodic reports (where each timetable bus and train is and what it waits for), about 17 MB an hour, so a report of
   a stuck bus can be read from the log alone. `RUST_LOG` still decides when it is set.
