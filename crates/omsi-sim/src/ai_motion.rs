@@ -18,6 +18,7 @@ use std::f32::consts::FRAC_PI_2;
 
 mod ground;
 mod loose;
+pub use loose::on_its_slope;
 
 /// What kind of way the vehicle follows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

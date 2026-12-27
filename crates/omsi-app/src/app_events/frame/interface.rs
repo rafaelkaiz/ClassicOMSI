@@ -916,22 +916,28 @@ impl App {
                         )
                     })
                     .flatten(),
-                info: self.menus.info_bar.then(|| {
-                    info_line(
-                        &self.clock,
-                        self.player.as_ref(),
-                        self.session.duty.as_ref(),
-                        self.session.humans.as_ref().map(|h| h.riding()),
-                        self.session.career.metres,
-                        self.menus
-                            .navigator
-                            .as_ref()
-                            .filter(|n| n.enabled)
-                            .and_then(|n| n.speed_limit),
-                        &info_extras,
-                    )
-                    .up_to(info_level)
-                }),
+                info: if self.paused && self.menus.game_menu.is_none() {
+                    Some(crate::ui::InfoBar::paused(
+                        self.settings.info_bar_style == "classic",
+                    ))
+                } else {
+                    self.menus.info_bar.then(|| {
+                        info_line(
+                            &self.clock,
+                            self.player.as_ref(),
+                            self.session.duty.as_ref(),
+                            self.session.humans.as_ref().map(|h| h.riding()),
+                            self.session.career.metres,
+                            self.menus
+                                .navigator
+                                .as_ref()
+                                .filter(|n| n.enabled)
+                                .and_then(|n| n.speed_limit),
+                            &info_extras,
+                        )
+                        .up_to(info_level)
+                    })
+                },
                 info_room: self
                     .input
                     .touch

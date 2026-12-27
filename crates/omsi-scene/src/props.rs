@@ -4,7 +4,6 @@ use super::*;
 #[path = "texture_budget.rs"]
 mod texture_budget;
 use texture_budget::*;
-pub(crate) use texture_budget::{FAR_TEXTURES, tile_distance};
 
 #[cfg(test)]
 #[path = "texture_budget_tests.rs"]
@@ -1202,7 +1201,7 @@ impl World {
         pass: BudgetPass,
     ) -> usize {
         const NEAR: f64 = 150.0;
-        const RESTORE: f64 = FAR_TEXTURES;
+        const RESTORE: f64 = 400.0;
         const MIN_SIDE: u32 = 64;
         let limit = self
             .texture_limit
@@ -1290,12 +1289,7 @@ impl World {
         memo.in_use = usage;
         if gpu.keep_whole {
             memo.checked = Some(t0);
-            let whole = queue_whole_restores(&mut gpu, scene, (&pending, &player), any_dropped, t0);
-            if !gpu.textures.values().any(|e| e.far) {
-                return whole;
-            }
-            let (entries, _) = texture_budget_entries(&states, &gpu, centers);
-            return whole + queue_far_restores(&mut gpu, &pending, &entries, RESTORE, t0);
+            return queue_whole_restores(&mut gpu, scene, (&pending, &player), any_dropped, t0);
         }
         if pass == BudgetPass::AfterStreaming && usage <= limit && !memo.resume {
             // (the bytes are all a forced look is for: the restores wait for the second's)

@@ -350,7 +350,6 @@ impl Streamer {
         budget: std::time::Duration,
         audio: Option<&omsi_audio::AudioEngine>,
     ) -> bool {
-        self.world.note_view_centers(centers);
         let mut changed = false;
         let first_area = self.initial.is_some();
         while let Ok((asked, prepared, stats, secs)) = self.rx.try_recv() {
