@@ -7,6 +7,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Frame limit up to 360 fps.** The frame limit also offers 165, 180, 240 and 360 fps, for screens faster than
+  144 Hz.
 - **People are drawn with their simpler models from afar, as in OMSI 2**: a person's model comes in up to three
   levels of detail, each with the least size on screen it is meant for. ClassicOMSI always drew the full one. It now
   picks the level by the person's size on screen, by the same rule as scenery and vehicles, so a street full of people
