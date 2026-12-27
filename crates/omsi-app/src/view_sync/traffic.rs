@@ -53,6 +53,10 @@ pub(crate) struct TrafficView {
     drivers: HashMap<u64, crate::driver::DriverFigure>,
     /// Figures let go by their bus, hidden, for the next one (their GPU meshes stay).
     driver_pool: Vec<crate::driver::DriverFigure>,
+    /// What the traffic did and the picture has not followed yet, in its order.
+    pending: std::collections::VecDeque<TrafficEvent>,
+    /// Vehicle sets being read on a worker for a car that waits in `pending`.
+    reading: HashMap<omsi_scene::VehicleKey, (Arc<std::sync::atomic::AtomicBool>, std::time::Instant)>,
 }
 
 impl TrafficView {
@@ -197,10 +201,52 @@ impl TrafficView {
     }
 }
 
+/// New cars are put into the picture for about this long a call; the others wait.
+const SPAWNS_A_CALL_MS: f64 = 3.0;
+/// Longest a new car waits for its vehicle set to be read on a worker.
+const READ_WAIT: std::time::Duration = std::time::Duration::from_millis(1500);
+
+impl TrafficView {
+    /// Start reading the set of `ty` in `scheme` on a worker, unless it is on the GPU.
+    fn read_ahead(
+        &mut self,
+        world: &World,
+        renderer: &Renderer,
+        ty: &Arc<VehicleType>,
+        scheme: Option<usize>,
+    ) {
+        let key = (ty.def.path.clone(), scheme);
+        if self.reading.contains_key(&key) || world.has_vehicle_set(&key) {
+            return;
+        }
+        let done = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        self.reading
+            .insert(key, (done.clone(), std::time::Instant::now()));
+        let (reader, ty) = (world.vehicle_prefetch(renderer), ty.clone());
+        omsi_scene::threads::background_pool().spawn(move || {
+            reader.prefetch(&ty, scheme);
+            done.store(true, std::sync::atomic::Ordering::Release);
+        });
+    }
+
+    /// Whether the set of `ty` in `scheme` is still being read (not for longer than `READ_WAIT`).
+    fn being_read(&mut self, ty: &VehicleType, scheme: Option<usize>) -> bool {
+        let key = (ty.def.path.clone(), scheme);
+        let Some((done, since)) = self.reading.get(&key) else {
+            return false;
+        };
+        if done.load(std::sync::atomic::Ordering::Acquire) || since.elapsed() > READ_WAIT {
+            self.reading.remove(&key);
+            return false;
+        }
+        true
+    }
+}
+
 /// Bring the renderer up to what the traffic's calls did since the last time: replay
-/// `Traffic::events` in their order (see [`TrafficEvent`]). Called right after each call
-/// that can put cars on the road or take them off, where those calls used to make the
-/// renderer calls themselves.
+/// `Traffic::events` in their order (see [`TrafficEvent`]). A new car's vehicle set is read
+/// on a worker first, and new cars are made for about `SPAWNS_A_CALL_MS` a call: what
+/// comes after them waits in its order for the next call.
 pub(crate) fn apply_traffic(
     t: &mut Traffic,
     view: &mut TrafficView,
@@ -208,10 +254,38 @@ pub(crate) fn apply_traffic(
     renderer: &Renderer,
     scene: &mut Scene,
 ) {
-    if t.events.is_empty() {
-        return;
-    }
     for e in std::mem::take(&mut t.events) {
+        if let TrafficEvent::Spawned {
+            ty,
+            scheme,
+            trailers,
+            ..
+        } = &e
+        {
+            view.read_ahead(world, renderer, ty, *scheme);
+            for (ty, scheme) in trailers {
+                view.read_ahead(world, renderer, ty, *scheme);
+            }
+        }
+        view.pending.push_back(e);
+    }
+    let t0 = std::time::Instant::now();
+    while let Some(e) = view.pending.pop_front() {
+        if let TrafficEvent::Spawned {
+            ty,
+            scheme,
+            trailers,
+            ..
+        } = &e
+        {
+            let late = t0.elapsed().as_secs_f64() * 1000.0 >= SPAWNS_A_CALL_MS;
+            let reading = view.being_read(ty, *scheme)
+                || trailers.iter().any(|(ty, s)| view.being_read(ty, *s));
+            if late || reading {
+                view.pending.push_front(e);
+                return;
+            }
+        }
         view.apply(e, world, renderer, scene);
     }
 }
