@@ -19,6 +19,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at and why they
   got up.
 
+- **HTML displays of the modern engine no longer fill the memory**: a bus display or tablet made as an HTML page kept
+  every element it had ever replaced with `innerHTML` or `textContent`, so a page that rewrites its rows grew for the
+  whole session and each lookup had a longer list to go through. What a page replaces is now freed, unless a script
+  still holds it, and lookups follow the order of the page as a browser does. From openOMSI.
+
 - **Passengers no longer walk straight to the exit after boarding, holding the bus at its stop**: stops on tiles not
   yet loaded when the game started had no name for the rest of the session, so somebody whose destination was one of
   them took any other unnamed stop for it, got up at once and waited at a door the bus never opened. Stop names now
