@@ -112,6 +112,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **People getting off a bus of the AI no longer vanish at the door**: where the door stood
+  before the start or past the end of the stop's footpath, they were put at the footpath's
+  end, often many metres away. They now step out where the door is and walk off from there,
+  as in OMSI 2.
+
 - **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
   could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
   appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.
