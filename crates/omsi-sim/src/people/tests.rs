@@ -1895,3 +1895,13 @@ fn a_timetable_bus_passenger_asks_for_its_own_stop() {
     assert_eq!(h.take_ai_stop_requests(), vec![5]);
     assert!(h.take_ai_stop_requests().is_empty());
 }
+
+#[test]
+fn the_people_on_a_link_are_counted_whichever_way_they_walk_it() {
+    let links = [(0, 1, false), (1, 2, false), (2, 5, true)];
+    let walking = [(0, 1), (2, 1), (1, 2), (7, 8)];
+    assert_eq!(
+        super::cabin::link_numbers(&links, walking.into_iter()),
+        vec![1, 2, 0]
+    );
+}

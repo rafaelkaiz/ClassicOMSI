@@ -945,3 +945,24 @@ fn the_people_sitting_in_a_bus_are_told_by_their_seats() {
     assert_eq!(sitting.get(&bus), Some(&vec![3, 0]));
     assert_eq!(sitting.len(), 1);
 }
+
+#[test]
+fn the_people_walking_in_a_bus_are_told_by_the_link_they_took_last() {
+    let mut rng = DelphiRandom::new(1);
+    let mut people = People::new(4, 100, 11, &mut rng);
+    let bus = ActorId(7);
+    for (p, (mode, aboard)) in people.persons.iter_mut().zip([
+        (Mode::WalkToPathTarget, true),
+        (Mode::WaitOnPath, true),
+        (Mode::WalkToPathTarget, false),
+        (Mode::WalkToPathTarget, true),
+    ]) {
+        p.mode = mode;
+        p.in_world = !aboard;
+        p.my_bus = Some(bus);
+        p.pt_from = Some(2);
+        p.pt = Some(3);
+    }
+    people.persons[3].pt_from = None;
+    assert_eq!(people.walking().get(&bus), Some(&vec![(2, 3)]));
+}

@@ -838,6 +838,7 @@ impl TrafficSim {
         let mut released = Vec::new();
         let wires = self.trolley_wires.clone();
         let sitting = run.game.people.as_ref().map(|p| p.sitting());
+        let walking = run.game.people.as_ref().map(|p| p.walking());
         for c in &mut self.cars {
             if let (Some(w), true) = (wires.as_ref(), c.vehicle.supports_ai_trolley())
                 && let Some(v) = run.game.vehicle(ActorId(c.id as u32))
@@ -1048,6 +1049,13 @@ impl TrafficSim {
                     .map_or(&[][..], |s| s);
                 car.host.humans_on_seat =
                     crate::people::cabin::seat_numbers(&cabin.seats, seats.iter().copied());
+                let links = walking
+                    .as_ref()
+                    .and_then(|w| w.get(&ActorId(c.id as u32)))
+                    .map_or(&[][..], |w| w);
+                car.host.humans_on_path_link = cabin.script_links(
+                    crate::people::cabin::link_numbers(&cabin.links, links.iter().copied()),
+                );
             }
             if wish {
                 car.trigger("int_haltewunsch");
