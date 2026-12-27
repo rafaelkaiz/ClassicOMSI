@@ -68,6 +68,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   one. A junction's crossings are now worked out once, when its tile arrives, the people are told once, and the
   bodies of the people who appear with a tile are made over a few frames instead of all in one.
 
+- **A bus of the AI tells its scripts who sits where**: `GetHumanCountOnSeat` answered 0 for every seat of a bus
+  the AI drives, so a script that counts its passengers by their seats saw an empty bus. It now answers with the
+  people sitting there.
 - **Opening the city map no longer holds the picture**: the first picture of the city map was built in the frame
   that opened it, a fifth of a second on a large map and more on a slower computer. It is built on a worker like the
   ones that follow: the map opens at once with its names and stops, and its streets come in a moment later.
