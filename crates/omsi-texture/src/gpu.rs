@@ -5,7 +5,7 @@
 use crate::bc::{self, Bc};
 use crate::disk_cache::{DiskCache, Key};
 use crate::{Image, TextureError};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 
 /// Pixel layout of a [`TextureData`] level.
@@ -643,6 +643,69 @@ pub fn halved_for_now(t: TextureData) -> TextureData {
     }
 }
 
+/// Longest side of a texture loaded reduced, as Omsi.exe limits it (see `docs/OMSI_TEXTURES.md`).
+pub const REDUCED_SIDE: u32 = 256;
+
+/// A texture as a far object gets it, and what the whole one takes.
+pub struct Reduced {
+    pub data: TextureData,
+    pub full_size: (u32, u32),
+    pub full_bytes: u64,
+}
+
+/// `<name>_#low.<ext>` beside a texture, where the map or the object brings one.
+pub fn low_file(path: &Path) -> Option<PathBuf> {
+    let stem = path.file_stem()?.to_str()?;
+    let ext = path.extension()?.to_str()?;
+    let low = path.with_file_name(format!("{stem}_#low.{ext}"));
+    omsi_cfg::vfs::is_file(&low).then_some(low)
+}
+
+/// The texture at `path` at most [`REDUCED_SIDE`] a side: from its `_#low` file where there
+/// is one (half the size, so the whole one is taken as twice that), else from the file itself.
+pub fn load_gpu_reduced(path: &Path) -> Result<Reduced, TextureError> {
+    if let Some((t, _)) = low_file(path).and_then(|low| load_gpu(&low).ok()) {
+        let full_size = (t.width.saturating_mul(2), t.height.saturating_mul(2));
+        let full_bytes = t.gpu_bytes().saturating_mul(4);
+        return Ok(Reduced {
+            data: capped(t, REDUCED_SIDE),
+            full_size,
+            full_bytes,
+        });
+    }
+    let (t, _) = load_gpu(path)?;
+    let (full_size, full_bytes) = ((t.width, t.height), t.gpu_bytes());
+    Ok(Reduced {
+        data: capped(t, REDUCED_SIDE),
+        full_size,
+        full_bytes,
+    })
+}
+
+/// `t` without its finest levels until no side is over `side` (a compressed one only down to
+/// sizes of whole blocks).
+pub fn capped(mut t: TextureData, side: u32) -> TextureData {
+    while t.width.max(t.height) > side {
+        let (w, h) = ((t.width / 2).max(1), (t.height / 2).max(1));
+        if t.levels.len() > 1 {
+            if t.format != PixelFormat::Rgba8 && (w % 4 != 0 || h % 4 != 0) {
+                break;
+            }
+            t.levels.remove(0);
+            t.width = w;
+            t.height = h;
+        } else if t.format == PixelFormat::Rgba8 && t.levels.len() == 1 {
+            let (rgba, w, h) = bc::downsample_alpha_weighted(&t.levels[0], t.width, t.height);
+            t.levels = vec![rgba];
+            t.width = w;
+            t.height = h;
+        } else {
+            break;
+        }
+    }
+    t
+}
+
 pub fn load_gpu_bytes(
     bytes: &[u8],
     path: &Path,
@@ -1170,5 +1233,77 @@ mod tests {
         );
         assert_eq!(mip_count(256, 128), 9);
         assert_eq!(PixelFormat::Bc3.level_bytes(1, 1), 16);
+    }
+
+    fn compressed(w: u32, h: u32) -> TextureData {
+        let levels = (0..mip_count(w, h))
+            .map(|l| vec![0u8; PixelFormat::Bc1.level_bytes((w >> l).max(1), (h >> l).max(1))])
+            .collect();
+        TextureData {
+            width: w,
+            height: h,
+            format: PixelFormat::Bc1,
+            levels,
+            has_alpha: false,
+            gpu_mips: false,
+        }
+    }
+
+    #[test]
+    fn a_reduced_texture_is_at_most_256_a_side() {
+        let t = capped(compressed(2048, 1024), REDUCED_SIDE);
+        assert_eq!((t.width, t.height), (256, 128));
+        assert_eq!(t.levels.len(), 9);
+        assert_eq!(t.levels[0].len(), PixelFormat::Bc1.level_bytes(256, 128));
+        let small = capped(compressed(128, 64), REDUCED_SIDE);
+        assert_eq!(
+            (small.width, small.height, small.levels.len()),
+            (128, 64, 8)
+        );
+    }
+
+    #[test]
+    fn a_compressed_texture_stops_at_whole_blocks() {
+        // 1000 -> 500 -> 250, which is not a whole number of 4x4 blocks
+        let t = capped(compressed(1000, 1000), REDUCED_SIDE);
+        assert_eq!((t.width, t.height), (500, 500));
+    }
+
+    #[test]
+    fn a_plain_texture_is_halved_until_it_fits() {
+        let t = capped(
+            TextureData {
+                width: 1074,
+                height: 256,
+                format: PixelFormat::Rgba8,
+                levels: vec![vec![255u8; 1074 * 256 * 4]],
+                has_alpha: true,
+                gpu_mips: true,
+            },
+            REDUCED_SIDE,
+        );
+        assert_eq!((t.width, t.height), (134, 32));
+        assert_eq!(t.levels, vec![vec![255u8; 134 * 32 * 4]]);
+        assert!(t.has_alpha && t.gpu_mips);
+    }
+
+    #[test]
+    fn the_low_file_beside_a_texture_is_what_a_far_object_gets() {
+        let dir = std::env::temp_dir().join(format!("omsi-low-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let whole = dir.join("house.dds");
+        let blocks = |w: u32, h: u32| vec![0u8; PixelFormat::Bc1.level_bytes(w, h)];
+        std::fs::write(&whole, dds(b"DXT1", 1024, 1024, 1, &blocks(1024, 1024))).unwrap();
+        assert_eq!(low_file(&whole), None);
+        let alone = load_gpu_reduced(&whole).unwrap();
+        assert_eq!(alone.full_size, (1024, 1024));
+        assert!(alone.data.width <= REDUCED_SIDE && alone.data.height <= REDUCED_SIDE);
+        let low = dir.join("house_#low.dds");
+        std::fs::write(&low, dds(b"DXT1", 512, 512, 1, &blocks(512, 512))).unwrap();
+        assert_eq!(low_file(&whole), Some(low));
+        let r = load_gpu_reduced(&whole).unwrap();
+        assert_eq!(r.full_size, (1024, 1024));
+        assert!(r.data.width <= REDUCED_SIDE && r.data.height <= REDUCED_SIDE);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
