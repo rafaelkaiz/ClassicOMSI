@@ -1,3 +1,6 @@
+- **A bus of the AI tells its scripts how late it is**: `GetTTDelay` answered 0 for every bus of the timetable
+  that the AI drives. It now answers as Omsi.exe works it out: the clock less the time due where the bus is,
+  between the previous stop's departure and the next stop's arrival.
 # Changelog
 
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what

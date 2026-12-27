@@ -897,6 +897,7 @@ impl TrafficSim {
                     b.station_side,
                     b.engine,
                     b.next_busstop_id_code,
+                    b.delay,
                 )
             });
             let sign = run.game.bus_car(ActorId(c.id as u32)).and_then(|(b, _)| {
@@ -952,7 +953,7 @@ impl TrafficSim {
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
-            if let Some((at, side, _, stop)) = station {
+            if let Some((at, side, _, stop, _)) = station {
                 let b = c
                     .bus
                     .get_or_insert_with(|| Box::new(BusService::new(Vec::new())));
@@ -1017,7 +1018,8 @@ impl TrafficSim {
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
-            if let Some((at, side, engine, _)) = station {
+            if let Some((at, side, engine, _, delay)) = station {
+                car.host.tt_delay = delay as f32;
                 frame.at_station = at as i32;
                 frame.at_station_side = side as f32;
                 frame.engine_off |= engine < 0;
