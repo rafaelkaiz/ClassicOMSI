@@ -199,7 +199,7 @@ impl HtmlRenderer for EngineRenderer {
     }
 
     fn poll_frame(&mut self) -> Option<Vec<u8>> {
-        self.call(|c| {
+        let frame = self.call(|c| {
             c.clock();
             c.run_timers();
             let generation = c.st.borrow().dom.generation;
@@ -210,8 +210,12 @@ impl HtmlRenderer for EngineRenderer {
             let frame = c.render();
             c.rendered_gen = c.st.borrow().dom.generation;
             Some(frame)
-        })
-        .flatten()
+        });
+        // (the last call of a frame: the game does not wait for this one)
+        if let Some(tx) = self.tx.as_ref() {
+            let _ = tx.send(Box::new(PageCore::sweep));
+        }
+        frame.flatten()
     }
 
     fn take_events(&mut self) -> Vec<(String, f32)> {
@@ -252,5 +256,17 @@ impl HtmlRenderer for EngineRenderer {
     fn take_departure_wants(&mut self) -> Vec<String> {
         self.call(|c| std::mem::take(&mut c.st.borrow_mut().departure_wants))
             .unwrap_or_default()
+    }
+
+    // shortcut: without what the scripts themselves hold, count it once Boa tells its heap's size
+    fn memory(&self) -> omsi_sim::htmltex::PageMemory {
+        self.call(|c| {
+            let st = c.st.borrow();
+            omsi_sim::htmltex::PageMemory {
+                page: st.dom.bytes(),
+                pictures: st.imgs.bytes(),
+            }
+        })
+        .unwrap_or_default()
     }
 }
