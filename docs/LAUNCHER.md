@@ -560,7 +560,7 @@ OMSI's own options.
 | Translate the remaining texts automatically (`machine_translation`) | offline, downloads 620 MB once | off |
 | The launcher rests while a game runs (`launcher_rest`) | gives the graphics card to the game | on |
 | Minimise the launcher while a game runs (`launcher_minimise`) | the window steps aside when a game starts from it and comes back when the last game ends | on |
-| Discord Rich Presence (`discord_status`) | your status in Discord (Discord must run on this computer; shown once `discord_app_id` in `settings.cfg` names a Discord application, as ClassicOMSI has none of its own) | off |
+| Discord Rich Presence (`discord_status`) | your status in Discord (Discord must run on this computer; it shows as "ClassicOMSI", or as the Discord application `discord_app_id` in `settings.cfg` names; the launcher asks once, on its first start, whether to switch it on) | off |
 | Discord: the map / bus / line / next stop / multiplayer / buttons | what Discord shows | on |
 | Disable plugins (`disable_plugins`) | next game without Lua or OMSI plugins | on (new installs) |
 | Game interface size (`ui_scale`) | 50–200 % | 100 % |
