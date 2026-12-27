@@ -10,6 +10,8 @@ pub struct Eye {
     pub fwd: DVec3,
     /// Cosine of half the diagonal field of view, with a margin.
     pub cos_half: f64,
+    /// The vertical field of view (radians).
+    pub fov: f64,
 }
 
 impl Eye {
@@ -21,6 +23,7 @@ impl Eye {
         Eye {
             pos,
             fwd: fwd.normalize_or_zero(),
+            fov: fov_deg.to_radians(),
             cos_half: (half_diag + 10f64.to_radians())
                 .min(89f64.to_radians())
                 .cos(),

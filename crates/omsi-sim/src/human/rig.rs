@@ -290,6 +290,12 @@ pub struct HumanType {
     pub model: Model,
     pub model_dir: PathBuf,
     pub meshes: Vec<HumanMesh>,
+    /// The lower levels of detail (`[LOD]` 2 and on of the model), each with its least size.
+    pub lower: Vec<(f32, Vec<HumanMesh>)>,
+    /// The least size of the full model.
+    pub lod0_min: f32,
+    /// How far the full model reaches from its origin (m).
+    pub radius: f32,
     pub joints: Joints,
     pub rig: Rig,
     /// Clothing variants: the `[item]`s of the `.cti` files in the model's `[CTC]` folder
@@ -299,6 +305,20 @@ pub struct HumanType {
     /// Folders the textures may lie in besides the usual ones: the `[CTC]` folders and
     /// the sub-folders of the human's own folder (see [`HumanType::texture_dirs`]).
     pub(super) extra_dirs: Vec<PathBuf>,
+}
+
+/// The level of detail drawn at screen size `size`: the first, in the model's order, whose
+/// least size it reaches, else the last (Omsi.exe 0x5ef910, reached by people at 0x62faf4).
+/// `first`: the least size of the full model; `lower`: those of the levels after it.
+pub fn level_of(first: f32, lower: impl ExactSizeIterator<Item = f32>, size: f32) -> usize {
+    let n = lower.len();
+    if n == 0 || size >= first {
+        return 0;
+    }
+    lower
+        .enumerate()
+        .find(|l| size >= l.1)
+        .map_or(n, |l| l.0 + 1)
 }
 
 impl HumanType {
@@ -312,9 +332,9 @@ impl HumanType {
             .parent()
             .map(|p| p.to_path_buf())
             .unwrap_or_default();
-        let mut meshes = Vec::new();
-        if !model.lods.is_empty() {
-            for md in model.lod_meshes(0) {
+        let level = |l: usize| -> Result<Vec<HumanMesh>> {
+            let mut meshes = Vec::new();
+            for md in model.lod_meshes(l) {
                 let p = omsi_cfg::resolve_path(&model_dir, &md.file);
                 let m =
                     omsi_o3d::load_mesh(&p).with_context(|| format!("loading {}", p.display()))?;
@@ -361,13 +381,39 @@ impl HumanType {
                     alpha,
                 });
             }
+            Ok(meshes)
+        };
+        let mut meshes = if model.lods.is_empty() {
+            Vec::new()
+        } else {
+            level(0)?
+        };
+        let mut lower: Vec<(f32, Vec<HumanMesh>)> = Vec::new();
+        for l in 1..model.lods.len() {
+            match level(l) {
+                Ok(m) if !m.is_empty() => lower.push((model.lods[l].min_size, m)),
+                Ok(_) => {}
+                Err(e) => log::warn!(
+                    "human {}: level of detail {l} left out: {e:#}",
+                    path.display()
+                ),
+            }
         }
         let mut joints = Joints::from_links(&def.links);
         fit_leg_joints(&mut joints, &meshes, path);
         let rig = Rig::measure(&def, &joints, &meshes);
-        for m in meshes.iter_mut() {
+        for m in meshes
+            .iter_mut()
+            .chain(lower.iter_mut().flat_map(|l| l.1.iter_mut()))
+        {
             split_feet(m, &rig);
         }
+        let radius = meshes
+            .iter()
+            .flat_map(|m| &m.data.positions)
+            .map(|p| p.length())
+            .fold(0.0f32, f32::max);
+        let lod0_min = model.lods.first().map(|l| l.min_size).unwrap_or(0.0);
         // The `[CTC]` folder is relative to the .hum file's folder (`Texture\man02` is
         // Humans/Other/texture/man02). An add-on that put that folder straight into its own
         // folder instead (GSPNS: Humans/GSPNS/man02, with the default texture in it too) is
@@ -413,9 +459,25 @@ impl HumanType {
             model,
             model_dir,
             meshes,
+            lower,
+            lod0_min,
+            radius,
             variants,
             extra_dirs,
         })
+    }
+
+    /// The meshes of level `l` (0: the full model).
+    pub fn level_meshes(&self, l: usize) -> &[HumanMesh] {
+        match l {
+            0 => &self.meshes,
+            l => self.lower.get(l - 1).map_or(&[], |m| &m.1),
+        }
+    }
+
+    /// The level drawn at screen size `size` (see [`level_of`]).
+    pub fn level_for(&self, size: f32) -> usize {
+        level_of(self.lod0_min, self.lower.iter().map(|l| l.0), size)
     }
 
     pub fn texture_dirs(&self, root: &Path) -> Vec<PathBuf> {
