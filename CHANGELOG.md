@@ -19,7 +19,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The pause shows as in OMSI 2.** With P the top left says the game is paused and which key goes on, in place of
   the information lines, in the classic red text or as a card after the style chosen for Shift+Y.
 - **AMD's frame generation leaves the processor alone between frames**: its pacing thread
-  sleeps and waits instead of spinning. On a six-core machine the game kept 2.2 cores busy
+  sleeps and waits instead of spinning. In our measurement the game kept 2.2 cores busy
   with frame generation on and now keeps 1.5; the frame rate is the same.
 
 - **The AMD FSR setting is written `fsr`.** In `settings.cfg`, `upscaler=` and `frame_generation=` take `fsr` where
