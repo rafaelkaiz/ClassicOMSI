@@ -993,6 +993,7 @@ fn a_client_takes_the_hosts_world_and_clock() {
     assert!(c.warnings[0].contains("will not meet"));
     // the host's clock goes on; the next CLOCK says so
     host.set_clock("1990-01-15", 18.0 * 3600.0);
+    host.refuel_anywhere = true;
     host.clock_acc = CLOCK_EVERY;
     pump(&mut [&mut host, &mut c], &[pose(1.0), pose(2.0)], 40, |s| {
         s[1].host_clock.is_some()
@@ -1000,6 +1001,7 @@ fn a_client_takes_the_hosts_world_and_clock() {
     let clock = c.take_host_clock().expect("clock message");
     assert_eq!(clock.world.time, 18.0 * 3600.0);
     assert_eq!(clock.world.date, "1990-01-15");
+    assert!(c.refuel_anywhere);
 }
 
 #[test]

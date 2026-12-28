@@ -16,6 +16,7 @@ mod dest_form;
 mod move_here;
 mod multiplayer;
 pub(crate) mod radio_panel;
+pub(crate) mod refuel_anywhere;
 pub(crate) mod take_control;
 pub(crate) mod teleport;
 pub(crate) use dest_form::open as open_dest_form;
@@ -56,6 +57,8 @@ pub(crate) struct GamePanels {
     /// Where the map camera's click asks to move the bus to.
     pub(crate) move_to: Option<glam::DVec3>,
     pub(crate) take: Option<u64>,
+    /// The question before refuelling away from a station is open: who asked (`service`).
+    pub(crate) fuel_ask: Option<&'static str>,
     pub(crate) teleport: Option<omsi_map::spots::Spots>,
     /// The blurred picture behind the windows of a glass look: 0 none wanted, 1 to be taken
     /// (this frame shows no window, so that none is in it), 2 taken.
@@ -73,6 +76,7 @@ impl GamePanels {
             || self.radio.is_some()
             || self.move_to.is_some()
             || self.take.is_some()
+            || self.fuel_ask.is_some()
             || self.teleport.is_some()
             || self.remote.is_some()
             || self.setvars.is_some()
@@ -272,6 +276,7 @@ impl crate::App {
                 "view" => view_editor::click(self, el),
                 "move" => move_here::click(self, el),
                 "take" => take_control::click(self, el),
+                "fuel" => refuel_anywhere::click(self, el),
                 "teleport" => teleport::click(self, el),
                 "radio" => radio_panel::click(self, el),
                 "remote" => remote_panel::click(self, el),
@@ -323,6 +328,7 @@ impl crate::App {
             }
         }
         take_control::forget_gone(self);
+        refuel_anywhere::forget_gone(self);
         let panels: Vec<(&str, Option<Panel>)> = vec![
             (
                 "view",
@@ -366,6 +372,13 @@ impl crate::App {
                     .take
                     .and_then(|id| take_control::name_of(self, id))
                     .map(|n| take_control::panel(&n, pal)),
+            ),
+            (
+                "fuel",
+                self.menus
+                    .game_panels
+                    .fuel_ask
+                    .map(|_| refuel_anywhere::panel(refuel_anywhere::tank_of(self), pal)),
             ),
             (
                 "teleport",
@@ -519,6 +532,7 @@ impl crate::App {
                 || gp.dest.is_some()
                 || gp.move_to.is_some()
                 || gp.take.is_some()
+                || gp.fuel_ask.is_some()
                 || gp.teleport.is_some()
                 || gp.remote.is_some()
                 || gp.setvars.is_some();
@@ -587,6 +601,7 @@ impl crate::App {
         if gp.quick.take().is_some()
             || gp.move_to.take().is_some()
             || gp.take.take().is_some()
+            || gp.fuel_ask.take().is_some()
             || gp.teleport.take().is_some()
             || gp.dest.take().is_some()
             || gp.trip.take().is_some()

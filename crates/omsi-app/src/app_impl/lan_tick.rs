@@ -100,6 +100,9 @@ impl App {
             world: self.world.as_deref(),
         };
         if lan.role == omsi_net::Role::Host {
+            lan.refuel_anywhere = self.settings.refuel_anywhere;
+        }
+        if lan.role == omsi_net::Role::Host {
             // (#1464) the buses this session drives: a player who drives another is sent away
             // and told the list, as a dedicated server does with its server.cfg's `vehicles`
             if self.net.session_buses.is_none() {

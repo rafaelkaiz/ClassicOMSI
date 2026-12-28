@@ -7,51 +7,22 @@ impl App {
     /// by `by` (the `service` event's).
     pub(crate) fn run_service(&mut self, kind: &str, by: &'static str) {
         let Some(w) = self.world.clone() else { return };
+        if matches!(kind, "refuel" | "wash") {
+            let Some(p) = self.player.as_ref() else {
+                return;
+            };
+            if at_petrol_station(&w, &p.vehicle) {
+                self.start_pump(kind, by, false);
+                return;
+            }
+            if self.refuel_anywhere() {
+                self.menus.game_panels.fuel_ask = Some(by);
+                return;
+            }
+        }
         let Some(p) = self.player.as_mut() else {
             return;
         };
-        // The pump and the wash run as OMSI's do, `veh_tank` / `veh_wash` every frame
-        // while they are on, the tank filling litre by litre (`tick_service`); it had been
-        // full the moment the menu was clicked (#1785). (Off a station: the message below.)
-        if matches!(kind, "refuel" | "wash") && at_petrol_station(&w, &p.vehicle) {
-            let name = if kind == "refuel" {
-                "veh_tank"
-            } else {
-                "veh_wash"
-            };
-            if !p.vehicle.service(name, 0.0) {
-                self.service_msg = Some((
-                    if kind == "refuel" {
-                        format!("this vehicle has no fuel pump handling ({name})")
-                    } else {
-                        format!("this vehicle has no bus wash handling ({name})")
-                    },
-                    6.0,
-                ));
-                return;
-            }
-            if kind == "wash" {
-                p.vehicle.dirt = 0.0;
-                p.vehicle.set_engine_var("Dirt_Norm", 0.0);
-            }
-            let from = p.vehicle.var("engine_tank_content").unwrap_or(0.0);
-            self.session.pumping = Some(Pumping {
-                kind: if kind == "refuel" { "refuel" } else { "wash" },
-                idle: 0.0,
-                from,
-                by,
-            });
-            self.service_msg = Some((
-                if kind == "refuel" {
-                    "Refuelling... (drive off to stop)"
-                } else {
-                    "Washing..."
-                }
-                .into(),
-                4.0,
-            ));
-            return;
-        }
         let one = Args {
             refuel: kind == "refuel",
             wash: kind == "wash",
@@ -92,6 +63,62 @@ impl App {
         }
         if let Some(minutes) = repaired {
             self.service_event("repair", by, Some(minutes));
+        }
+    }
+
+    /// The pump or the wash started: they run as OMSI's do, `veh_tank` / `veh_wash` every frame
+    /// while they are on, the tank filling litre by litre (`tick_service`); it had been full
+    /// the moment the menu was clicked (#1785). `wash_too`: the wash follows once the tank
+    /// is full.
+    pub(crate) fn start_pump(&mut self, kind: &str, by: &'static str, then_wash: bool) {
+        let Some(p) = self.player.as_mut() else {
+            return;
+        };
+        let name = if kind == "refuel" {
+            "veh_tank"
+        } else {
+            "veh_wash"
+        };
+        if !p.vehicle.service(name, 0.0) {
+            self.service_msg = Some((
+                if kind == "refuel" {
+                    format!("this vehicle has no fuel pump handling ({name})")
+                } else {
+                    format!("this vehicle has no bus wash handling ({name})")
+                },
+                6.0,
+            ));
+            return;
+        }
+        if kind == "wash" {
+            p.vehicle.dirt = 0.0;
+            p.vehicle.set_engine_var("Dirt_Norm", 0.0);
+        }
+        let from = p.vehicle.var("engine_tank_content").unwrap_or(0.0);
+        self.session.pumping = Some(Pumping {
+            kind: if kind == "refuel" { "refuel" } else { "wash" },
+            idle: 0.0,
+            from,
+            by,
+            then_wash,
+        });
+        self.service_msg = Some((
+            if kind == "refuel" {
+                "Refuelling... (drive off to stop)"
+            } else {
+                "Washing..."
+            }
+            .into(),
+            4.0,
+        ));
+    }
+
+    /// Refuelling and washing away from a petrol station or a depot, after a question: the
+    /// player's own setting, a LAN client's as its host has it.
+    pub(crate) fn refuel_anywhere(&self) -> bool {
+        match self.net.lan.as_ref() {
+            Some(l) if l.role == omsi_net::Role::Client => l.refuel_anywhere,
+            _ => self.settings.refuel_anywhere,
         }
     }
 
@@ -175,6 +202,17 @@ impl PlayerPart<'_> {
         };
         if idle > SERVICE_SETTLE {
             *self.pumping = None;
+            if pumping.then_wash && p.vehicle.service("veh_wash", 0.0) {
+                p.vehicle.dirt = 0.0;
+                p.vehicle.set_engine_var("Dirt_Norm", 0.0);
+                *self.pumping = Some(Pumping {
+                    kind: "wash",
+                    idle: 0.0,
+                    from: 0.0,
+                    by: pumping.by,
+                    then_wash: false,
+                });
+            }
             let line = if kind == "refuel" {
                 format!("refuelled: {now:.0} l in the tank")
             } else {

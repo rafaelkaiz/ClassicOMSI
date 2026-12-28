@@ -13,6 +13,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The ground is drawn in the order of the map, as in OMSI 2**: the terrain, then the streets, then the objects lying on the ground, tile by tile as the map lists them and within a tile in the order of its file, so the later of two that share a height is the one seen. The guesses that stood in for that order are gone: what counts as a street laid on another, and the markings brought nearer to the eye.
 
 
+- **Refuel anywhere (optional)**: a new setting, off by default, lets the bus be refuelled and washed away from a petrol station or depot. With it on, Refuel or Wash away from one asks first, in a window with the tank's level: "Yes, refuel only", "Yes, refuel and wash" or "No". Off, it is as in OMSI 2: only at a petrol station or in the depot. In multiplayer the host's setting counts for everybody.
+
+
 - **Frame limit up to 360 fps.** The frame limit also offers 165, 180, 240 and 360 fps, for screens faster than
   144 Hz.
 - **People are drawn with their simpler models from afar, as in OMSI 2**: a person's model comes in up to three

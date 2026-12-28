@@ -43,7 +43,7 @@
 //!                                                every two seconds and on a change; relayed
 //! PLACE|<id>|x|y|z|heading|length|width          client → host, once its bus stands
 //! NEAR|<id>|<footprints>                         host → client
-//! CLOCK|<map>|<date>|<time>|<weather>|<season>   host → clients, every five seconds
+//! CLOCK|<map>|<date>|<time>|<weather>|<season>|<speed>|<refuel anywhere>   host → clients, every five seconds
 //! CHAT|<id>|<text>                               client → host
 //! SAY|<id>|<name>|<text>                         host → clients (a chat line; to one client
 //!                                                 alone: an admin's private word)
@@ -1500,6 +1500,9 @@ pub struct LanSession {
     /// How fast the session's clock runs (the host's time speed; a client: the host's as
     /// its clock messages say).
     pub clock_speed: f64,
+    /// Refuelling and washing away from a station is allowed in this session (the host's
+    /// setting; a client: as the host's clock messages say).
+    pub refuel_anywhere: bool,
 }
 
 /// This machine's addresses for another player on its own network, with `port`.
@@ -1630,6 +1633,7 @@ impl LanSession {
             ban_realm: None,
             commands: Vec::new(),
             clock_speed: 1.0,
+            refuel_anywhere: false,
         }
     }
 
@@ -2693,7 +2697,13 @@ impl LanSession {
         if self.role == Role::Host && self.clock_acc >= CLOCK_EVERY {
             self.clock_acc = 0.0;
             self.broadcast(
-                format!("CLOCK|{}|{}", self.world.fields(), self.clock_speed).as_bytes(),
+                format!(
+                    "CLOCK|{}|{}|{}",
+                    self.world.fields(),
+                    self.clock_speed,
+                    u8::from(self.refuel_anywhere)
+                )
+                .as_bytes(),
                 None,
             );
         }
@@ -2927,6 +2937,7 @@ impl LanSession {
                         .filter(|v| v.is_finite() && *v > 0.0 && *v <= 1000.0)
                         .unwrap_or(1.0);
                     self.clock_speed = speed;
+                    self.refuel_anywhere = field(&parts, 7) == "1";
                     if !world.date.is_empty() {
                         self.host_clock = Some(HostClock {
                             world,

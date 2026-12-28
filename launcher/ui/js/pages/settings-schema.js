@@ -395,6 +395,7 @@ const gameplay = {
         { type: 'slider', key: 'pax_density', label: 'How many passengers', min: 0, max: 2, step: 0.1, def: 1, format: pct, store: r2 },
         { type: 'toggle', key: 'get_up', label: 'Ability to get up (Ctrl+Shift+G)' },
         { type: 'toggle', key: 'full_tank', label: 'Start with a full tank' },
+        { type: 'toggle', key: 'refuel_anywhere', label: 'Refuel anywhere', help: 'Refuel and wash the bus away from a petrol station or depot, after a question; off, as in OMSI 2' },
         { type: 'toggle', key: 'trip_summary', label: 'Trip summary' },
         { type: 'section', title: 'Traffic' },
         { type: 'slider', key: 'ai_unsched_factor', label: 'Amount of traffic', min: 0, max: 300, step: 1, def: 100, format: (v) => `${Math.round(v)}%`, store: round },
