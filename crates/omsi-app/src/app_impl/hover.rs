@@ -176,27 +176,24 @@ impl App {
             && self.player.is_some()
             && self.input.both_drag.is_none()
             && matches!(self.view.as_str(), "driver" | "outside" | "pax" | "free");
-        // 5 is the closed hand for a drag; 4 stays the up-down resize the right-button zoom
-        // shows - they used to share a kind, so the software cursor drew a fist while zooming.
-        let kind: u8 = if self.input.both_drag.is_some() && self.menus.game_menu.is_none() {
-            5
-        } else if rmb_zoom && self.menus.game_menu.is_none() {
-            4
-        } else if self.input.mouse_look && self.menus.game_menu.is_none() {
-            3
-        } else if self.input.mouse_drive
-            && self.mouse_steers_in_view()
-            && self.menus.game_menu.is_none()
-        {
-            2
-        } else if self.menus.game_menu.is_some() {
-            // (the game menu's own cursor: not overwritten here, or it flips back and forth)
-            self.menu_cursor_kind()
-        } else if self.menus.hover.is_some() || self.menus.hover_hand {
-            1
-        } else {
-            0
-        };
+        let kind: u8 =
+            if (self.input.both_drag.is_some() || rmb_zoom) && self.menus.game_menu.is_none() {
+                4
+            } else if self.input.mouse_look && self.menus.game_menu.is_none() {
+                3
+            } else if self.input.mouse_drive
+                && self.mouse_steers_in_view()
+                && self.menus.game_menu.is_none()
+            {
+                2
+            } else if self.menus.game_menu.is_some() {
+                // (the game menu's own cursor: not overwritten here, or it flips back and forth)
+                self.menu_cursor_kind()
+            } else if self.menus.hover.is_some() || self.menus.hover_hand {
+                1
+            } else {
+                0
+            };
         self.set_cursor_kind(kind);
     }
 
