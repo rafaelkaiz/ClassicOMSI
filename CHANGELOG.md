@@ -105,6 +105,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   player does not drive. It now counts the people walking inside the bus by the link of its paths they took
   last, as Omsi.exe does. In an articulated bus, the player's too, the links of the rear section are
   numbered right after the front one's, without the link that joins the two.
+- **Somebody walking through the bellows counts as in OMSI 2**: for a bus's scripts
+  (`GetHumanCountOnPathLink`) a person who has just stepped into the other half of an
+  articulated bus still counts on the number of the last stretch they walked, until they
+  leave a first point of the new half. In the player's bus and in the buses of the AI.
+
 - **A train of the AI is driven by all its cars**: the pull and the brake of every coupled car count, as in OMSI 2,
   not only those of the first one.
 

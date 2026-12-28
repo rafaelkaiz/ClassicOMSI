@@ -1061,9 +1061,11 @@ impl TrafficSim {
                     .as_ref()
                     .and_then(|w| w.get(&ActorId(c.id as u32)))
                     .map_or(&[][..], |w| w);
-                car.host.humans_on_path_link = cabin.script_links(
-                    crate::people::cabin::link_numbers(&cabin.links, links.iter().copied()),
-                );
+                let on = |&(prev, a, b): &(Option<usize>, usize, usize)| {
+                    let before = prev.and_then(|p| cabin.link_of(p, a));
+                    cabin.link_of(a, b).map(|l| (l, before))
+                };
+                car.host.humans_on_path_link = cabin.script_counts(links.iter().filter_map(on));
             }
             if wish {
                 car.trigger("int_haltewunsch");
