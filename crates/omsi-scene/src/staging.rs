@@ -687,6 +687,8 @@ pub(super) struct StagedObject {
     pub(super) parked: bool,
     /// The record is an `[object]` (its position goes into `object_positions`).
     pub(super) map_object: bool,
+    /// The map lets the object's `[terrainhole]` cut the ground (`[spline_terrain_align]`).
+    pub(super) terrain_hole: bool,
     /// The instance of a spline-attachment row this object represents.
     pub(super) instance: usize,
     /// What the collisions call this object: its map id, or for an object of a spline

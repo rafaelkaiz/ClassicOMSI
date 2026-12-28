@@ -8,8 +8,10 @@ use omsi_scenery::Spline;
 
 pub mod damage;
 mod ground_sound;
+mod hole_outline;
 mod hole_rims;
 mod terrain_clip;
+pub use hole_outline::spline_hole_outline_is_valid;
 #[cfg(test)]
 mod terrain_clip_tests;
 mod terrain_cut;
