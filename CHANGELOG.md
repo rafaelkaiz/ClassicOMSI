@@ -1,6 +1,3 @@
-- **A bus of the AI tells its scripts how late it is**: `GetTTDelay` answered 0 for every bus of the timetable
-  that the AI drives. It now answers as Omsi.exe works it out: the clock less the time due where the bus is,
-  between the previous stop's departure and the next stop's arrival.
 # Changelog
 
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
@@ -36,6 +33,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   reads as off: choose AMD FSR again in the options.
 
 ### Fixes
+
+- **A bus of the AI tells its scripts how late it is**: `GetTTDelay` answered 0 for every bus of the timetable
+  that the AI drives. It now answers as Omsi.exe works it out: the clock less the time due where the bus is,
+  between the previous stop's departure and the next stop's arrival.
 
 - **Frame generation no longer draws more than the screen can show**: with it on, the game
   draws half the screen's rate (a third or a quarter with DLSS 3x and 4x) and the made frames
