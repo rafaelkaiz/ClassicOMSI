@@ -334,6 +334,10 @@ pub struct Navigator {
     frame_dt: f32,
     last_frame: Option<std::time::Instant>,
     draw_every: u32,
+    name_spots: Option<(
+        (u64, (i32, i32), u32, String),
+        Vec<(u32, DVec3, DVec3, f32)>,
+    )>,
     frames_since_drawn: u32,
     pub enabled: bool,
     /// The next stops with their times under the map (Shift+N cycles map, map and
@@ -570,7 +574,7 @@ fn draw_every(now: u32, frame_dt: f32) -> u32 {
     if ideal > n - 1.0 - 0.08 && ideal <= n + 0.08 {
         return now;
     }
-    (ideal.ceil() as u32).clamp(1, 4)
+    (ideal.ceil() as u32).clamp(1, 8)
 }
 
 const MAX_ZOOM: f64 = 320.0;
@@ -632,6 +636,7 @@ impl Navigator {
             frame_dt: 1.0 / 60.0,
             last_frame: None,
             draw_every: 1,
+            name_spots: None,
             frames_since_drawn: u32::MAX,
             enabled,
             schedule: true,

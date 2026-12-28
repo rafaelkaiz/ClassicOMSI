@@ -1042,21 +1042,47 @@ impl Navigator {
             let px = 9.5 * s;
             let mut named: Vec<u32> = Vec::new();
             let mut labels: Vec<(u32, Vec2, f32)> = Vec::new();
-            for l in roads::lanes_near(&g, f.bus.truncate(), 260.0) {
-                let (Some(&id), Some(lane)) = (st.of_lane.get(l), g.lanes.get(l)) else {
-                    continue;
-                };
-                let len = lane.length();
-                if named.contains(&id) || len < 45.0 || lane.kind != LaneKind::Street {
+            let cell = omsi_sim::traffic::Network::grid_cell(f.bus);
+            let fresh = self.name_spots.as_ref().is_some_and(|(k, _)| {
+                k.0 == self.global_version
+                    && k.1 == cell
+                    && k.2 == px.to_bits()
+                    && k.3 == *f.language
+            });
+            if !fresh {
+                let spots = roads::lanes_near(&g, f.bus.truncate(), 260.0)
+                    .into_iter()
+                    .filter_map(|l| {
+                        let (&id, lane) = (st.of_lane.get(l)?, g.lanes.get(l)?);
+                        let len = lane.length();
+                        if len < 45.0 || lane.kind != LaneKind::Street {
+                            return None;
+                        }
+                        let name = st.names.get(id as usize)?;
+                        Some((
+                            id,
+                            lane.at(len * 0.5).0,
+                            lane.at(len * 0.5 + 8.0).0,
+                            self.fonts.width(name, px, Weight::Medium),
+                        ))
+                    })
+                    .collect();
+                let key = (
+                    self.global_version,
+                    cell,
+                    px.to_bits(),
+                    f.language.to_string(),
+                );
+                self.name_spots = Some((key, spots));
+            }
+            let spots = self.name_spots.as_ref().map_or(&[][..], |(_, v)| v);
+            for &(id, mid, ahead, tw) in spots {
+                if named.contains(&id) {
                     continue;
                 }
-                let Some(name) = st.names.get(id as usize) else {
-                    continue;
-                };
-                let (Some(p), Some(ahead)) = (
-                    project(vpm, vp, rel(lane.at(len * 0.5).0)),
-                    project(vpm, vp, rel(lane.at(len * 0.5 + 8.0).0)),
-                ) else {
+                let (Some(p), Some(ahead)) =
+                    (project(vpm, vp, rel(mid)), project(vpm, vp, rel(ahead)))
+                else {
                     continue;
                 };
                 let dir = ahead - p;
@@ -1066,7 +1092,6 @@ impl Navigator {
                 } else if ang <= -std::f32::consts::FRAC_PI_2 {
                     ang += std::f32::consts::PI;
                 }
-                let tw = self.fonts.width(name, px, Weight::Medium);
                 let (hx, hy) = (
                     (ang.cos() * tw * 0.5).abs() + (ang.sin() * px * 0.6).abs(),
                     (ang.sin() * tw * 0.5).abs() + (ang.cos() * px * 0.6).abs(),

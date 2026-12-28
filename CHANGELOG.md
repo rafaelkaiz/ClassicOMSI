@@ -3,6 +3,12 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.8 (1.0 beta 9)
+
+### Changes
+
+- **The navigator costs less than half as much**: writing the street names on its map looked up every street within 260 m of the bus and measured every name each time the navigator was redrawn. That list is now kept while the bus stays in the same 50 m square of the map, and at very high frame rates the navigator is redrawn 75 times a second at most. What it shows is the same.
+
 ## 1.0.7 (1.0 beta 8)
 
 ### Changes
