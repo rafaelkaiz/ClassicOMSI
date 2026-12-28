@@ -71,10 +71,12 @@ fn a_vehicle_under_the_footbridge_does_not_push_who_walks_over_it() {
 #[test]
 fn somebody_on_a_path_keeps_its_height_over_a_floor_further_than_a_step() {
     use super::mirror::figure_height;
-    assert_eq!(figure_height(1.5, Some(0.0), true), 1.5);
-    assert_eq!(figure_height(0.1, Some(0.25), true), 0.25);
-    assert_eq!(figure_height(1.5, Some(0.0), false), 0.0);
-    assert_eq!(figure_height(1.5, None, true), 1.5);
-    assert_eq!(figure_height(0.2, Some(0.64), true), 0.64);
-    assert_eq!(figure_height(0.2, Some(6.0), true), 0.2);
+    assert_eq!(figure_height(1.5, Some(0.0), true, false), 1.5);
+    assert_eq!(figure_height(0.1, Some(0.25), true, false), 0.25);
+    assert_eq!(figure_height(1.5, Some(0.0), false, false), 0.0);
+    assert_eq!(figure_height(1.5, None, true, false), 1.5);
+    assert_eq!(figure_height(0.2, Some(0.64), true, false), 0.64);
+    assert_eq!(figure_height(0.2, Some(6.0), true, false), 0.2);
+    assert_eq!(figure_height(6.2, Some(4.3), true, true), 4.3);
+    assert_eq!(figure_height(6.2, Some(4.3), true, false), 6.2);
 }

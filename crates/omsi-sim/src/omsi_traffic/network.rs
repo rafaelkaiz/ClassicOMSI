@@ -310,6 +310,13 @@ impl Network {
             .get_mut(id.path as usize)
     }
 
+    pub fn set_surfaced(&mut self, id: GroupId) {
+        let t = self.tiles.get_mut(id.tile as usize);
+        if let Some(g) = t.and_then(|t| t.groups.get_mut(id.group as usize)) {
+            g.surfaced = true;
+        }
+    }
+
     pub fn group(&self, id: GroupId) -> Option<&PathGroup> {
         self.tiles
             .get(id.tile as usize)?
@@ -334,6 +341,7 @@ impl Network {
     fn new_group(&mut self, tile: u32, kind: GroupKind, parent_id: i64) -> GroupId {
         let t = &mut self.tiles[tile as usize];
         t.groups.push(PathGroup {
+            surfaced: kind == GroupKind::Spline,
             kind,
             parent_id,
             paths: Vec::new(),
