@@ -90,27 +90,28 @@ Two consequences matter for maps:
 
 ## 4. ClassicOMSI: how it draws the same frame
 
-ClassicOMSI does not draw in map order. To stay fast it **batches** draws by material and
-sorts them by distance, and keeps the map order alive by depth tricks instead:
+ClassicOMSI draws the ground in the map's order, as Omsi.exe does (§7, F1): the terrain, then
+the splines, then the surface objects, each kind tile by tile in the order of `global.cfg`
+(`omsi_cfg::tile_order`) and within a tile in the order its file lists them. Everything
+else is **batched** by material and sorted by distance, with these depth tricks:
 
 | Trick | What it does | Where |
 |---|---|---|
 | Reversed-Z float depth, near 0.1 m | Far more precision than 24 bits far away | `view.rs` |
-| Surface pull | Splines, surface objects, paint and shadow blobs are pulled towards the eye along the line of sight: 0.3 % of the distance (capped at 5 cm on upright faces), plus a fixed amount by kind: road 0, surface object/decal 1 cm, road paint 1.5 cm, shadow blob 1.8 cm | `03_vertex.wgsl` (`scene_clip`), `frame_plan.rs` |
+| Surface pull | Splines, surface objects, paint and shadow blobs are pulled towards the eye along the line of sight: 0.3 % of the distance (capped at 5 cm on upright faces). Surface objects, decals and road paint no longer take a fixed amount more by kind (`surface_instance_code` 0.9), so their heights and the order decide among them; a shadow blob keeps its 1.8 cm | `03_vertex.wgsl` (`scene_clip`), `frame_plan.rs` |
 | Not pulled | Terrain, and **painted ground layers** (code 0.75) | same |
 | Draw order depth step | Of two surfaces of one model in one plane, the later one is brought nearer by up to 3 steps | `upload.rs` (`draw_order_level`) |
-| Spline layers | A spline is a "layer" on an earlier one of its tile when 80 % of its sampled triangles lie within **4 mm** of it; it then takes a depth step, at most 3 | `spline_layers.rs` |
-| Blended draws | Sorted by distance; spline surfaces by their placement origin; the player's vehicle last | `passes/batch.rs` |
+| Blended draws | Sorted by distance, those of the ground in the map's order; the player's vehicle last | `passes/batch.rs` |
 
 ## 5. Differences, and what each shows on screen
 
 | # | Omsi.exe | ClassicOMSI | Seen on screen |
 |---|---|---|---|
-| D1 | Splines of a tile in list order after the whole terrain; later wins ties | Layers recognised only within 4 mm and 80 % coverage; batched by material and distance | Layers that tie or nearly tie are decided by the batch, not by the map |
+| D1 | Splines of a tile in list order after the whole terrain; later wins ties | The same; short segments of one material within 48 m still share a draw | Nothing known |
 | D2 | Roads and terrain at their true depth | Roads pulled 0.3 % towards the eye, terrain and painted ground not | A road under the terrain or under painted ground comes through it from afar, more the further away |
 | D3 | Painted ground is the terrain mesh drawn again, same depth, always wins | Painted ground is a separate mesh pass at the terrain's depth, not pulled | Where the paint and the terrain do not coincide to the bit, the base texture can win (not seen yet on a map) |
 | D4 | No distance sort at all for map objects and splines, also blended ones | Blended draws sorted by distance | Blended map layers (glass, foliage cards, decals with `[matl_alpha] 2`) can overlap in another order than in OMSI 2 |
-| D5 | Order: terrain → splines → surface objects → on-surface objects | Ground pass mixes splines and surface objects by distance and pull | A surface object under a spline (or the other way round) can swap places |
+| D5 | Order: terrain → splines → surface objects → on-surface objects | The same | Nothing known |
 | D6 | 24-bit fixed depth: 5 mm apart fight past ~100 m | Float depth, far finer | Far away ClassicOMSI is steadier than OMSI 2; up close the pull can push a lower layer over a higher one |
 
 ## 6. Case: GE-Buerer Straße (Ruhrgebiet)
@@ -132,10 +133,8 @@ time in a local debug build:
 - The street there is not painted ground: the tile's asphalt paint (`str_asphdrk.bmp`, 26 %)
   lies in another part of the tile. An earlier reading of this section that put the paint over
   the track was wrong.
-- Drawing the ground in Omsi.exe's order (an `OMSI_GROUND_ORDER` experiment: splines before
-  surface objects, neither pulled towards the eye nor stepped as layers) changed 0.2–0.8 % of
-  the pixels of Buerer Straße, Grundorf, Spandau, London and St-Servan, mostly rain, and did
-  not touch the strip.
+- Drawing the ground in Omsi.exe's order (F1) does not touch the strip: with the profile
+  drawn again the strip is back in either order.
 
 Related, read from Omsi.exe: a `[terrainmapping]` texture sets a flag on the texture record
 (+0x62, +0x63 for `_alpha`, read at 0x7fe402); the face is then drawn with blending and alpha
@@ -154,10 +153,13 @@ The herringbone pavement from afar: `Terrain-Spline_Innenstadt8` at 0.148 m with
 | F3. No surface pull for a spline part that lies under the terrain or painted ground at that point | D2 | Any track laid under the terrain or painted ground (none measured yet) |
 | F4. Map objects and splines with `[matl_alpha] 2` in list order, not by distance | D4 | To be measured |
 
-F1 removes the most heuristics and is the largest; tried as `OMSI_GROUND_ORDER`, it changed
-little on the maps above (§6). F2 and F3 wait for a map that shows their
+F1 is done. Without rain it changed under 0.1 % of the pixels of one view each of Spandau,
+Grundorf, Köln, London, Hamburg, Numazu, Beijing, Düsseldorf, Novi Sad and the Ruhr, and the
+frame rate of Spandau and the Ruhr stayed (77 to 87 and 86 to 87 fps over the same 80 s); the
+red bus lanes of Crystal Palace Parade, which the 4 mm heuristic was made for, hold by the
+order alone. F2 and F3 wait for a map that shows their
 difference. Each fix needs before/after screenshots of the maps above and of Spandau and
 Grundorf, which must not change.
 
-Still to read from Omsi.exe: the order of the tile list (`map+0x118`), what the per-tile mesh
-at `tile+0x70` is, and whether a mesh draws its blended subsets after its opaque ones.
+The tile list (`map+0x118`) is filled in the order of `global.cfg`'s `[map]` entries
+(0x77b6e0). Still to read from Omsi.exe: what the per-tile mesh at `tile+0x70` is, and whether a mesh draws its blended subsets after its opaque ones.

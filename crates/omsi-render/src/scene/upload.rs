@@ -517,10 +517,8 @@ impl Renderer {
 /// an earlier surface of its object takes a step (`Instance::slot_levels`, at most 3), and no
 /// more than any surface lying just off its plane takes, so that the step never decides
 /// between surfaces that are apart (#2790); everything else, and the ground, the roads and
-/// what lies on them, keep their depth -
-/// but for a spline laid on an earlier spline of its tile at the same height (a red bus
-/// lane over the road, `Renderer::set_spline_layer`): Omsi.exe draws a tile's splines in
-/// order with LESSEQUAL, so it is seen over the road, where the two fought for every pixel.
+/// what lies on them, keep their depth: a tile's splines are drawn in its order, as in
+/// Omsi.exe, and the later one is seen (`Renderer::clear_spline_steps`).
 /// `OMSI_ZFIGHT_PROBE` swaps the steps of the slots that have one for a hash (1) or its
 /// reverse (2), `OMSI_NO_DRAW_ORDER_DEPTH` turns them off.
 pub(crate) fn draw_order_level(i: &Instance, slot: usize) -> f32 {

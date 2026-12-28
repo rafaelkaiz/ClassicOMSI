@@ -125,16 +125,7 @@ fn mapped_splines_and_objects_use_uncut_base_while_ground_keeps_paint() {
         paint: vec![(1, TextureData::from_image(Image::solid([255; 4])), 1.0)],
         wall_paint: vec![(1, TextureData::from_image(Image::solid([255; 4])))],
         water: None,
-        // Both upload paths must agree: a spatially batched mapped spline and one
-        // left in the per-spline path (OMSI_NO_GROUND_SPLINE_BATCHING).
-        ground_splines: batch_ground_splines(vec![Arc::new(triangle(0.5))]),
-        splines: vec![(
-            Arc::new(triangle(1.0)),
-            spline,
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        )],
+        splines: vec![(Arc::new(triangle(1.0)), spline, false, DVec3::ZERO)],
         objects: vec![PlacedObject {
             ot: object,
             pos: DVec3::ZERO,
@@ -203,7 +194,7 @@ fn mapped_splines_and_objects_use_uncut_base_while_ground_keeps_paint() {
         .collect();
     assert_eq!(
         mapped.len(),
-        3,
+        2,
         "exactly one base-ground draw for each mapped spline/object, with no painted overlays"
     );
     assert_eq!(
@@ -211,7 +202,7 @@ fn mapped_splines_and_objects_use_uncut_base_while_ground_keeps_paint() {
             .iter()
             .filter(|i| i.render_phase == RenderPhase::Spline)
             .count(),
-        2
+        1
     );
     for instance in mapped {
         assert_eq!(instance.materials.len(), 1);
@@ -278,7 +269,6 @@ fn a_maps_own_route_arrow_shows_only_with_the_route_arrows() {
         paint: Vec::new(),
         wall_paint: Vec::new(),
         water: None,
-        ground_splines: Vec::new(),
         splines: Vec::new(),
         objects: vec![PlacedObject {
             ot: object,
@@ -372,7 +362,6 @@ fn a_cut_tile_still_asks_for_its_painted_ground_textures() {
         paint: vec![(1, TextureData::from_image(Image::solid([255; 4])), 1.0)],
         wall_paint: vec![(2, TextureData::from_image(Image::solid([255; 4])))],
         water: None,
-        ground_splines: batch_ground_splines(Vec::new()),
         splines: Vec::new(),
         objects: Vec::new(),
         trees: Vec::new(),
@@ -448,7 +437,6 @@ fn ground_texture_under_map_folder_only_is_wanted_and_found() {
         paint: vec![(0, TextureData::from_image(Image::solid([255; 4])), 1.0)],
         wall_paint: Vec::new(),
         water: None,
-        ground_splines: batch_ground_splines(Vec::new()),
         splines: Vec::new(),
         objects: Vec::new(),
         trees: Vec::new(),

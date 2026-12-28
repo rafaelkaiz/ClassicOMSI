@@ -819,103 +819,25 @@ fn spline_batches_keep_materials_cells_shadows_and_long_segments_separate() {
         })
     };
     let batched = batch_static_splines(vec![
-        (
-            mesh(1.0, 2.0),
-            ty.clone(),
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(5.0, 2.0),
-            ty.clone(),
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(9.0, 2.0),
-            compatible,
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(49.0, 2.0),
-            ty.clone(),
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 2.0),
-            other,
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 2.0),
-            other_dir,
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 2.0),
-            tested,
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 2.0),
-            ty.clone(),
-            true,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 100.0),
-            ty.clone(),
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
-        (
-            mesh(1.0, 100.0),
-            ty.clone(),
-            false,
-            DVec3::ZERO,
-            Default::default(),
-        ),
+        (mesh(1.0, 2.0), ty.clone(), false, DVec3::ZERO),
+        (mesh(5.0, 2.0), ty.clone(), false, DVec3::ZERO),
+        (mesh(9.0, 2.0), compatible, false, DVec3::ZERO),
+        (mesh(49.0, 2.0), ty.clone(), false, DVec3::ZERO),
+        (mesh(1.0, 2.0), other, false, DVec3::ZERO),
+        (mesh(1.0, 2.0), other_dir, false, DVec3::ZERO),
+        (mesh(1.0, 2.0), tested, false, DVec3::ZERO),
+        (mesh(1.0, 2.0), ty.clone(), true, DVec3::ZERO),
+        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO),
+        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO),
         (
             mesh(1.0, 2.0),
             blended.clone(),
             false,
             DVec3::new(1.0, 2.0, 3.0),
-            Default::default(),
         ),
-        (
-            mesh(5.0, 2.0),
-            blended,
-            false,
-            DVec3::new(4.0, 5.0, 6.0),
-            Default::default(),
-        ),
-        // a layer laid on another spline keeps its depth step: not merged with the others
-        (
-            mesh(13.0, 2.0),
-            ty,
-            false,
-            DVec3::ZERO,
-            crate::spline_layers::SplineLayer {
-                level: 1,
-                on_object: false,
-            },
-        ),
+        (mesh(5.0, 2.0), blended, false, DVec3::new(4.0, 5.0, 6.0)),
     ]);
-    assert_eq!(batched.len(), 11);
+    assert_eq!(batched.len(), 10);
     assert_eq!(batched[8].0.indices.len(), 3);
     assert_eq!(batched[9].0.indices.len(), 3);
     assert_eq!(batched[8].3, DVec3::new(1.0, 2.0, 3.0));
@@ -923,57 +845,9 @@ fn spline_batches_keep_materials_cells_shadows_and_long_segments_separate() {
     assert_eq!(batched[0].0.indices.len(), 9);
     assert_eq!(batched[0].0.ranges, vec![(0, 9, 0)]);
     assert_eq!(batched.iter().filter(|b| b.2).count(), 1);
-    assert_eq!((batched[10].0.indices.len(), batched[10].4.level), (3, 1));
-    assert!(batched[..10].iter().all(|b| b.4.level == 0));
-    assert_eq!(batched.iter().map(|b| b.0.indices.len()).sum::<usize>(), 39);
+    assert_eq!(batched.iter().map(|b| b.0.indices.len()).sum::<usize>(), 36);
 }
 
-#[test]
-fn ground_spline_batches_preserve_faces_and_uvs_with_local_bounds() {
-    let mesh = |x: f32, z: f32, length: f32, one_sided: bool| {
-        Arc::new(MeshData {
-            positions: vec![
-                glam::Vec3::new(x, 0.0, z),
-                glam::Vec3::new(x + length, 0.0, z),
-                glam::Vec3::new(x, 1.0, z),
-            ],
-            normals: vec![glam::Vec3::Z; 3],
-            uvs: vec![glam::Vec2::new(x / 300.0, z / 300.0); 3],
-            indices: vec![0, 1, 2],
-            ranges: vec![(0, 3, 0)],
-            one_sided,
-        })
-    };
-    let a = mesh(1.0, 0.0, 2.0, true);
-    let b = mesh(5.0, 0.0, 2.0, true);
-    let batched = batch_ground_splines(vec![
-        a.clone(),
-        b.clone(),
-        mesh(49.0, 0.0, 2.0, true),
-        mesh(1.0, 49.0, 2.0, true),
-        mesh(1.0, 0.0, 2.0, false),
-        mesh(1.0, 0.0, 100.0, true),
-        mesh(1.0, 0.0, 100.0, true),
-    ]);
-    assert_eq!(batched.len(), 6);
-    let combined = &batched[0];
-    assert_eq!(
-        combined.positions,
-        [a.positions.clone(), b.positions.clone()].concat()
-    );
-    assert_eq!(
-        combined.normals,
-        [a.normals.clone(), b.normals.clone()].concat()
-    );
-    assert_eq!(combined.uvs, [a.uvs.clone(), b.uvs.clone()].concat());
-    assert_eq!(combined.indices, vec![0, 1, 2, 3, 4, 5]);
-    assert_eq!(combined.ranges, vec![(0, 6, 0)]);
-    assert_eq!(batched.iter().map(|m| m.indices.len()).sum::<usize>(), 21);
-}
-
-/// A light map covers the 3x3 tiles around its own: a lamp's pool in the middle of the
-/// picture is in the middle of the tile, one in a neighbour's third is left out, and the
-/// tile's edges take the texels a third of the way in.
 #[test]
 fn a_light_map_is_laid_on_its_middle_third() {
     let n = 12usize;

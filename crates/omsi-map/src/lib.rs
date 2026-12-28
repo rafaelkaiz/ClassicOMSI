@@ -104,6 +104,7 @@ pub fn configure_grid(global: &GlobalCfg) {
     } else {
         TILE_SIZE
     });
+    omsi_cfg::tile_order::set(tile_size(), global.tiles.iter().map(|t| (t.x, t.y)));
     set_world_coordinates(global.world_coordinates && !old_grid);
 }
 

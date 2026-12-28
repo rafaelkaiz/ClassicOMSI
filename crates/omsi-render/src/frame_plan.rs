@@ -345,6 +345,8 @@ pub(crate) fn surface_instance_code(
 ) -> f32 {
     if blob {
         2.0
+    } else if surface && !ground_layer {
+        0.9
     } else if paint && surface && surface_bias && !decal {
         // a road's painted lines (`RenderPhase::BeforeNormal` spline paint): pulled a little
         // more than the surface objects, so that a crossing laid over the road - drawn after
@@ -355,8 +357,6 @@ pub(crate) fn surface_instance_code(
         0.75
     } else if decal {
         if surface_bias { 1.25 } else { 0.9 }
-    } else if surface {
-        if surface_bias { 1.0 } else { 0.9 }
     } else {
         0.0
     }
