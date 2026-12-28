@@ -9,6 +9,7 @@
 
 use std::cell::Cell;
 use std::sync::RwLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::Color;
 
@@ -158,6 +159,29 @@ impl Palette {
         glass: Some(Glass::OWN),
     };
 
+    /// The light look on the cream sheet (the setting `ui_theme` "paper"), as the launcher has
+    /// it (`launcher/ui/styles.css`, `data-sheet="paper"`).
+    pub const PAPER: Palette = Palette {
+        text: Color::rgba(44, 44, 44, 1.0),
+        text_soft: Color::rgba(74, 70, 56, 1.0),
+        text_dim: Color::rgba(110, 105, 90, 1.0),
+        text_faint: Color::rgba(140, 134, 118, 1.0),
+        rail: Color::rgba(251, 248, 239, 1.0),
+        panel: Color::rgba(251, 248, 239, 1.0),
+        field: Color::rgba(239, 232, 214, 1.0),
+        hover: Color::rgba(233, 226, 206, 1.0),
+        selected: Color::rgba(227, 219, 197, 1.0),
+        bg: Color::rgba(244, 239, 226, 1.0),
+        sidebar: Color::rgba(251, 248, 239, 1.0),
+        surface: Color::rgba(251, 248, 239, 1.0),
+        surface_2: Color::rgba(239, 232, 214, 1.0),
+        surface_3: Color::rgba(227, 219, 197, 1.0),
+        ink: Color::rgba(44, 44, 44, 1.0),
+        ink_2: Color::rgba(74, 70, 56, 1.0),
+        ink_muted: Color::rgba(122, 117, 102, 1.0),
+        ..Palette::LIGHT
+    };
+
     /// The colour of `name` (the field's name, as a theme file has it), to set it.
     pub fn color_mut(&mut self, name: &str) -> Option<&mut Color> {
         Some(match name {
@@ -250,9 +274,22 @@ impl Palette {
     }
 }
 
-/// ClassicOMSI's own look, light or dark.
+static PAPER: AtomicBool = AtomicBool::new(false);
+
+/// The light look is on its cream sheet (`ui_theme` "paper"). Whether that changed.
+pub fn set_paper(on: bool) -> bool {
+    PAPER.swap(on, Ordering::Relaxed) != on
+}
+
+pub fn paper() -> bool {
+    PAPER.load(Ordering::Relaxed)
+}
+
+/// ClassicOMSI's own look, light (on white or on the cream sheet) or dark.
 pub fn palette(light: bool) -> Palette {
-    if light {
+    if light && paper() {
+        Palette::PAPER
+    } else if light {
         Palette::LIGHT
     } else {
         Palette::CLASSICOMSI
@@ -337,6 +374,19 @@ pub fn rgba8(c: Color) -> [u8; 4] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_paper_sheet_is_the_light_look_on_cream() {
+        let (p, l) = (Palette::PAPER, Palette::LIGHT);
+        assert_eq!((p.accent, p.pick, p.danger), (l.accent, l.pick, l.danger));
+        assert_eq!(p.surface, Color::rgba(251, 248, 239, 1.0));
+        assert_eq!(
+            (p.panel, p.sidebar, p.rail),
+            (p.surface, p.surface, p.surface)
+        );
+        assert!(p.surface.0[2] < p.surface.0[0], "warmer than white");
+        assert!(p.bg != l.bg && p.surface_2 != l.surface_2 && p.surface_3 != l.surface_3);
+    }
 
     /// The opacity's default is the design; below it the backgrounds fade, never quite away.
     #[test]

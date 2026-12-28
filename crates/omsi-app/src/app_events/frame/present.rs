@@ -83,7 +83,7 @@ impl App {
     ) {
         let mut finish = false;
         let mut reconfigure = false;
-        crate::themes::sync(&self.settings.ui_theme_pack, self.settings.is_light_theme());
+        crate::theme_sheet::sync(&self.settings);
         if let (Some(s), Some(r)) = (self.gfx.surface.as_mut(), self.renderer.as_mut()) {
             s.set_glass(r, omsi_ui::theme::th().glass.is_some());
             // A Mac's frame generation (MetalFX), asked every frame: off for this drive once the
