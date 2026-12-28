@@ -300,11 +300,6 @@ fn read_list(r: &mut omsi_cfg::CfgReader, base: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-fn mirror_camera(mut c: Camera) -> Camera {
-    c.dist = c.dist.max(0.0);
-    c
-}
-
 fn read_camera(r: &mut omsi_cfg::CfgReader, extra: bool) -> Camera {
     let pos = r.f32s::<3>();
     let dist = r.f32();
@@ -599,15 +594,11 @@ impl Vehicle {
                 "scriptshare" => v.script_share = true,
                 "add_camera_driver" => v.cameras_driver.push(read_camera(&mut r, false)),
                 "add_camera_pax" => v.cameras_pax.push(read_camera(&mut r, false)),
-                "add_camera_reflexion" => v
-                    .cameras_reflexion
-                    .push(mirror_camera(read_camera(&mut r, false))),
-                "add_camera_reflexion_2" => v
-                    .cameras_reflexion
-                    .push(mirror_camera(read_camera(&mut r, true))),
+                "add_camera_reflexion" => v.cameras_reflexion.push(read_camera(&mut r, false)),
+                "add_camera_reflexion_2" => v.cameras_reflexion.push(read_camera(&mut r, true)),
                 "add_camera_reflexion_static" => v.cameras_reflexion.push(Camera {
                     fixed: true,
-                    ..mirror_camera(read_camera(&mut r, false))
+                    ..read_camera(&mut r, false)
                 }),
                 "view_schedule" => v.view_schedule = Some(v.cameras_driver.len().saturating_sub(1)),
                 "view_ticketselling" => {
