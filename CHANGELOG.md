@@ -117,6 +117,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the frame that first drew them, 5 to 50 ms for each new outfit. They are read on a worker first, and the person
   is drawn when they are there.
 
+- **Traffic stops behind the rear of an articulated bus of the AI**: the part coupled behind
+  was only drawn, so the car behind drove into it and stood inside. It now holds its lane
+  like any other vehicle, as in OMSI 2; so does the second part of a bi-articulated bus.
 - **People getting off a bus of the AI no longer vanish at the door**: where the door stood
   before the start or past the end of the stop's footpath, they were put at the footpath's
   end, often many metres away. They now step out where the door is and walk off from there,
