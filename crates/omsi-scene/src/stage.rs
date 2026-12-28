@@ -987,11 +987,15 @@ impl World {
                         &st.def, &curve, s.mirror, mode,
                     );
                     for rim in &rims {
-                        let ring: Vec<_> = rim.iter().map(|v| v.truncate()).collect();
-                        if omsi_geometry::outline_crosses_itself(&ring) {
+                        let mut outline = rim.clone();
+                        outline.dedup();
+                        if outline.len() > 1 && outline.first() == outline.last() {
+                            outline.pop();
+                        }
+                        if !omsi_geometry::spline_hole_outline_is_valid(&outline) {
                             if debug_splines {
                                 log::info!(
-                                    "tile {tx},{ty} spline {} {}: its hole outline crosses itself, no hole (as in Omsi.exe)",
+                                    "tile {tx},{ty} spline {} {}: its hole outline is not valid, no hole (as in Omsi.exe)",
                                     s.id,
                                     s.file
                                 );
@@ -1141,6 +1145,7 @@ impl World {
                 lamp_parent: o.var_parent,
                 parked,
                 map_object: true,
+                terrain_hole: o.terrain_hole,
                 instance: 0,
                 key: o.id,
             });
@@ -1173,6 +1178,7 @@ impl World {
                 lamp_parent: o.var_parent.or(Some(parent)),
                 parked,
                 map_object: false,
+                terrain_hole: o.terrain_hole,
                 instance: 0,
                 key: o.id,
             });
@@ -1253,6 +1259,7 @@ impl World {
                     lamp_parent: a.var_parent,
                     parked,
                     map_object: false,
+                    terrain_hole: a.terrain_align,
                     instance: ro.index,
                     key,
                 });

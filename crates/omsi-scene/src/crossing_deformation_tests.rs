@@ -120,6 +120,7 @@ fn staged(path: PathBuf, ot: Arc<ObjectType>, pose: Pose) -> StagedTile {
             lamp_parent: None,
             parked: false,
             map_object: true,
+            terrain_hole: true,
             instance: 0,
             key: 1,
         }],
