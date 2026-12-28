@@ -76,7 +76,7 @@ pub struct Occupancy {
 pub struct PathGroup {
     pub kind: GroupKind,
     pub parent_id: i64,
-    /// Its parent has a surface to stand on: a spline, or an object with `[surface]`.
+    /// Its parent is an object with `[surface]`: its people stand on what lies under them.
     pub surfaced: bool,
     pub paths: Vec<PathId>,
     pub occupancy: Vec<Occupancy>,

@@ -341,7 +341,7 @@ impl Network {
     fn new_group(&mut self, tile: u32, kind: GroupKind, parent_id: i64) -> GroupId {
         let t = &mut self.tiles[tile as usize];
         t.groups.push(PathGroup {
-            surfaced: kind == GroupKind::Spline,
+            surfaced: false,
             kind,
             parent_id,
             paths: Vec::new(),
