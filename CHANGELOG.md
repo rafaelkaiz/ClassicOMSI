@@ -28,6 +28,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Frame generation no longer draws more than the screen can show**: with it on, the game
+  draws half the screen's rate (a third or a quarter with DLSS 3x and 4x) and the made frames
+  fill the rest. Drawn faster, the frames queued behind the screen and the pace fell below
+  half. A lower limit of your own is kept, and so is "no limit".
+
 - **A timetable bus is no longer kept at its stop by people boarding another bus**: a bus waited for everybody walking
   to a door at its stop, whichever bus they were boarding. It waits only for its own passengers, as OMSI 2 does. When
   a passenger still keeps a bus at its stop after a minute, the log now says which door they wait at and why they
@@ -110,6 +115,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Traffic stops behind the rear of an articulated bus of the AI**: the part coupled behind
   was only drawn, so the car behind drove into it and stood inside. It now holds its lane
   like any other vehicle, as in OMSI 2; so does the second part of a bi-articulated bus.
+- **People getting off a bus of the AI no longer vanish at the door**: where the door stood
+  before the start or past the end of the stop's footpath, they were put at the footpath's
+  end, often many metres away. They now step out where the door is and walk off from there,
+  as in OMSI 2.
 
 - **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
   could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they

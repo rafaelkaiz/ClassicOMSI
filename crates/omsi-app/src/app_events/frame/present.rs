@@ -846,34 +846,8 @@ impl App {
                 .unwrap_or(self.settings.max_fps)
         };
         let asked = max_fps;
-        // 0 = the screen's refresh rate: frames the screen never shows only heat the
-        // machine (with V-sync off and no limit an M4 drew 300 frames a second in the
-        // depot and ran hot); 1000 and more = no limit at all
-        let max_fps = if max_fps == 0 {
-            // (asked of the system once a second, not every frame: it is a round trip to
-            // the window server, and a window only moves to another screen now and then)
-            static RATE: parking_lot::Mutex<Option<(Instant, u32)>> = parking_lot::Mutex::new(None);
-            let mut rate = RATE.lock();
-            match *rate {
-                Some((at, r)) if now.duration_since(at) < std::time::Duration::from_secs(1) => r,
-                _ => {
-                    let r = self
-                        .window
-                        .as_ref()
-                        .and_then(|w| w.current_monitor())
-                        .and_then(|m| m.refresh_rate_millihertz())
-                        .map(|mhz| (mhz as f64 / 1000.0).round() as u32)
-                        .filter(|r| *r >= 30)
-                        .unwrap_or(120);
-                    *rate = Some((now, r));
-                    r
-                }
-            }
-        } else if max_fps >= 1000 {
-            0
-        } else {
-            max_fps
-        };
+        let shown = self.frames_shown_per_drawn();
+        let max_fps = drawn_limit(max_fps, shown, || self.screen_rate(now));
         // a frame not shown (the window minimised or out of sight): 30 frames a
         // second keep the simulation and the sound going; more is only heat
         // (OMSI_RENDER_OCCLUDED, which draws them anyway, keeps its pace)
@@ -892,6 +866,7 @@ impl App {
         // frame slept past one and waited for the next, two refreshes for one frame.
         let vsync_paces = presented
             && asked == 0
+            && shown < 2
             && self.gfx.surface.as_ref().is_some_and(|s| {
                 matches!(
                     s.config.present_mode,
@@ -910,6 +885,42 @@ impl App {
                 crate::profile_keys::ProfKey::Limiter,
                 __t.elapsed().as_secs_f64(),
             );
+        }
+    }
+
+    /// The frames shown for each frame drawn: more than one while frame generation makes some.
+    fn frames_shown_per_drawn(&self) -> u32 {
+        let making = self
+            .renderer
+            .as_ref()
+            .is_some_and(|r| r.frames_generated().is_some());
+        match self.settings.frame_generation_kind() {
+            Some(omsi_render::FrameGenerationKind::Fsr3) if making => 2,
+            Some(omsi_render::FrameGenerationKind::Dlss(n)) if making => n.max(1),
+            _ => 1,
+        }
+    }
+
+    /// The refresh rate of the screen the window is on.
+    fn screen_rate(&self, now: Instant) -> u32 {
+        // (asked of the system once a second, not every frame: it is a round trip to
+        // the window server, and a window only moves to another screen now and then)
+        static RATE: parking_lot::Mutex<Option<(Instant, u32)>> = parking_lot::Mutex::new(None);
+        let mut rate = RATE.lock();
+        match *rate {
+            Some((at, r)) if now.duration_since(at) < std::time::Duration::from_secs(1) => r,
+            _ => {
+                let r = self
+                    .window
+                    .as_ref()
+                    .and_then(|w| w.current_monitor())
+                    .and_then(|m| m.refresh_rate_millihertz())
+                    .map(|mhz| (mhz as f64 / 1000.0).round() as u32)
+                    .filter(|r| *r >= 30)
+                    .unwrap_or(120);
+                *rate = Some((now, r));
+                r
+            }
         }
     }
 
@@ -1135,6 +1146,22 @@ impl App {
     }
 }
 
+/// The frames drawn in a second for the limit `asked` (0 = the screen's rate, 1000 and more =
+/// none; the answer 0 = none) while `shown` frames are shown for each drawn one: with frame
+/// generation no more are drawn than the screen has room to show with the made ones between
+/// them. Drawn faster, each frame waited for the screen twice and the pace fell below half.
+fn drawn_limit(asked: u32, shown: u32, screen: impl FnOnce() -> u32) -> u32 {
+    if asked >= 1000 {
+        return 0;
+    }
+    if asked > 0 && shown < 2 {
+        return asked;
+    }
+    let screen = screen();
+    let own = if asked == 0 { screen } else { asked };
+    own.min((screen / shown.max(1)).max(1))
+}
+
 /// Waits for the next frame's deadline (see [`next_deadline`]).
 fn pace_until(frame_start: Instant, period: std::time::Duration) {
     use std::time::Duration;
@@ -1186,6 +1213,17 @@ fn next_deadline(
 
 #[cfg(test)]
 mod pace_tests {
+    #[test]
+    fn frame_generation_draws_half_of_what_the_screen_shows() {
+        use super::drawn_limit;
+        assert_eq!(drawn_limit(0, 1, || 180), 180);
+        assert_eq!(drawn_limit(144, 1, || 180), 144);
+        assert_eq!(drawn_limit(0, 2, || 180), 90);
+        assert_eq!(drawn_limit(180, 2, || 180), 90);
+        assert_eq!(drawn_limit(60, 2, || 180), 60);
+        assert_eq!(drawn_limit(0, 4, || 240), 60);
+        assert_eq!(drawn_limit(1000, 2, || 180), 0);
+    }
     use super::next_deadline;
     use std::time::{Duration, Instant};
 

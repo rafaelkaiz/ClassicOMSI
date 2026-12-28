@@ -333,6 +333,38 @@ fn they_alight_at_their_destination_through_an_open_exit_and_walk_away_on_its_fo
     }
 }
 
+/// §6.8, `GetPosRelPath` (0x5ab384): beyond the footpath's end they stand where the door is.
+#[test]
+fn who_alights_beyond_the_footpaths_end_stays_at_the_door() {
+    let mut t = riding();
+    t.buses[0].pose.pos.y = 235.0;
+    t.buses[0].kmcounter = 10.2;
+    t.buses[0].exits_open = [0.0; 8];
+    t.run(10.0);
+    t.people.stops[2].pos.y = 295.0;
+    t.buses[0].pose.pos.y = 303.0;
+    t.run(5.0);
+    assert_eq!(t.count(ModeEx::WalkingInBusToExit), 2);
+    t.buses[0].exits_open = [1.0; 8];
+    let mut out = 0;
+    for _ in 0..200 {
+        t.step();
+        for p in t.people.persons.iter().filter(|p| p.walks()) {
+            if p.dist_timer > 9.99 {
+                out += 1;
+                assert_eq!(p.info.path, t.paths[0][1]);
+                assert!(
+                    (p.info.path_pos.z - 302.0).abs() < 0.2,
+                    "{}",
+                    p.info.path_pos.z
+                );
+                assert!((p.pos.y - 302.0).abs() < 0.2, "{}", p.pos.y);
+            }
+        }
+    }
+    assert_eq!(out, 2);
+}
+
 /// §6.8
 #[test]
 fn everybody_gets_up_in_a_bus_on_a_service_run_or_at_the_stop_it_shows() {
