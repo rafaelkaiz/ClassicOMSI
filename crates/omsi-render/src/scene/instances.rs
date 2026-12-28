@@ -368,17 +368,16 @@ impl Renderer {
         }
     }
 
-    /// The depth step of a spline laid on an earlier spline of its tile at the same height
-    /// (every slot alike, at most `MAX_LEVEL`; see `draw_order_level`).
-    pub fn set_spline_layer(&self, scene: &mut Scene, instance: usize, level: u8) {
+    /// A spline takes no depth step: the order its tile lists it in decides what is seen, as
+    /// in Omsi.exe (see `draw_order_level`).
+    pub fn clear_spline_steps(&self, scene: &mut Scene, instance: usize) {
         if let Some(i) = scene.instances.get_mut(instance) {
-            let level = level.min(crate::scene::overlay::MAX_LEVEL);
-            if i.slot_levels.iter().any(|l| *l != level)
+            if i.slot_levels.iter().any(|l| *l != 0)
                 || i.slot_depth_caps
                     .iter()
                     .any(|caps| caps.positive.is_finite() || caps.negative.is_finite())
             {
-                i.slot_levels.iter_mut().for_each(|l| *l = level);
+                i.slot_levels.iter_mut().for_each(|l| *l = 0);
                 i.slot_depth_caps
                     .fill(crate::scene::overlay::DepthCaps::default());
                 Self::mark_changed(scene, instance);

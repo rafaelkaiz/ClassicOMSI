@@ -10,6 +10,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The ground is drawn in the order of the map, as in OMSI 2**: the terrain, then the streets, then the objects lying on the ground, tile by tile as the map lists them and within a tile in the order of its file, so the later of two that share a height is the one seen. The guesses that stood in for that order are gone: what counts as a street laid on another, and the markings brought nearer to the eye.
+
+
 - **Frame limit up to 360 fps.** The frame limit also offers 165, 180, 240 and 360 fps, for screens faster than
   144 Hz.
 - **People are drawn with their simpler models from afar, as in OMSI 2**: a person's model comes in up to three

@@ -496,7 +496,6 @@ comparing the two.
 | `OMSI_NO_FXAA` | flag | No FXAA. |
 | `OMSI_NO_GLASS_PICTURE` | flag | No picture behind the glass (rain films). |
 | `OMSI_NO_GROUND_PAINT` | flag | No painted ground layers. |
-| `OMSI_NO_GROUND_SPLINE_BATCHING` | flag | No batching of ground splines. |
 | `OMSI_NO_LIGHT_MAP` | flag | No night light maps on the tiles (A/B). |
 | `OMSI_NO_MATERIAL_SPLINE_BATCHING` | flag | No batching of splines by material. |
 | `OMSI_NO_MIRROR_OCCLUSION` | flag | Render all requested mirrors without GPU visibility queries for A/B profiling. |

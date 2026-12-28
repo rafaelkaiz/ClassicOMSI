@@ -43,6 +43,7 @@ pub mod profile_keys;
 pub mod publisher;
 pub mod radio;
 pub mod template;
+pub mod tile_order;
 pub mod transport;
 pub mod upscaler_files;
 pub mod vfs;

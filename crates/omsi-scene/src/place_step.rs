@@ -131,22 +131,6 @@ impl World {
                     done_some = true;
                 }
                 1 => {
-                    if !only_object && pl.ground_next < p.ground_splines.len() {
-                        let mesh = &p.ground_splines[pl.ground_next];
-                        pl.ground_next += 1;
-                        let id = gpu.add_mesh(renderer, scene, mesh);
-                        scene.meshes[id].source = Some("terrain-mapped spline cells".to_string());
-                        tg.meshes.push(id);
-                        if let Some(mat) = pl.terrain_mapping_mat {
-                            let si = instance!(gpu, renderer, scene, tg; renderer.add_surface_instance(scene, id, p.origin, Mat4::IDENTITY, vec![mat]));
-                            if let Some(inst) = scene.instances.get_mut(si) {
-                                inst.render_phase = RenderPhase::Spline;
-                            }
-                        }
-                        done_some = true;
-                        pl.secs[1] += t_phase.elapsed().as_secs_f64();
-                        continue;
-                    }
                     if only_object || pl.next >= p.splines.len() {
                         pl.phase = 2;
                         pl.next = 0;
@@ -437,7 +421,7 @@ impl World {
         ground_mat: MaterialId,
     ) {
         let images: &HashMap<PathBuf, Arc<TextureData>> = &p.images;
-        let (mesh, st, casts_shadow, sort_origin, level) = &p.splines[pl.next];
+        let (mesh, st, casts_shadow, sort_origin) = &p.splines[pl.next];
         pl.next += 1;
         let skey = Arc::as_ptr(st) as usize;
         if !gpu.splines.contains_key(&skey) {
@@ -565,7 +549,7 @@ impl World {
                     inst.render_phase = spline_render_phase(&st.def);
                     inst.blend_sort_origin = Some(*sort_origin);
                 }
-                renderer.set_spline_layer(scene, terrain_instance, level.level);
+                renderer.clear_spline_steps(scene, terrain_instance);
             }
         }
         let rest = (!terrain.is_empty()).then(|| terrain_rest(mesh, &terrain));
@@ -604,14 +588,8 @@ impl World {
             if let Some(inst) = scene.instances.get_mut(si) {
                 inst.render_phase = phase;
                 inst.blend_sort_origin = Some(*sort_origin);
-                // laid on a `[surface]` object: pulled towards the eye as the object is, so
-                // that their heights decide (the paint keeps its own, larger pull)
-                if level.on_object && phase == RenderPhase::Spline {
-                    inst.decal = true;
-                }
             }
-            // a spline laid on an earlier one at its height is drawn over it (`spline_layers`)
-            renderer.set_spline_layer(scene, si, level.level);
+            renderer.clear_spline_steps(scene, si);
             // Preserve the deck's shadow geometry after splitting its slots.
             if *casts_shadow {
                 renderer.set_casts_shadow(scene, si, true);

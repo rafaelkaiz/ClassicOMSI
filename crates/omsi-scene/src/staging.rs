@@ -1108,16 +1108,8 @@ pub struct Prepared {
     pub(super) water: Option<[f32; 4]>,
     /// Spline meshes are local to the tile origin.
     /// Spline meshes (local to the tile origin), their type, whether they cast a shadow,
-    /// their blend sort origin and their depth step (`spline_layers`).
-    pub(super) splines: Vec<(
-        Arc<MeshData>,
-        Arc<SplineType>,
-        bool,
-        DVec3,
-        crate::spline_layers::SplineLayer,
-    )>,
-    /// Terrain-mapped spline faces pooled across types within spatial cells.
-    pub(super) ground_splines: Vec<Arc<MeshData>>,
+    /// their blend sort origin.
+    pub(super) splines: Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3)>,
     pub(super) objects: Vec<PlacedObject>,
     /// (type, texture, position, height, width, heading)
     pub(super) trees: Vec<(Arc<ObjectType>, String, DVec3, f64, f64, f64)>,
@@ -1145,7 +1137,6 @@ pub(super) struct Placing {
     pub(super) phase: u8,
     /// The next spline or tree of the phase.
     pub(super) next: usize,
-    pub(super) ground_next: usize,
     pub(super) night_slots: Vec<(usize, usize, MaterialId, MaterialId)>,
     pub(super) night_modes: Vec<NightMode>,
     pub(super) light_objects: Vec<LightObject>,

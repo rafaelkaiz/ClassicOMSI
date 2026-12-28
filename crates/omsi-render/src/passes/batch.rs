@@ -378,7 +378,9 @@ impl Renderer {
                 |p: RenderPhase| matches!(p, RenderPhase::Normal | RenderPhase::AfterNormal);
             let mut late_blended: Vec<usize> = Vec::new();
             let mut blended: Vec<usize> = Vec::new();
-            for phase in RenderPhase::DRAW_ORDER {
+            let mut phases_in_order = RenderPhase::DRAW_ORDER;
+            phases_in_order.swap(RenderPhase::Surface as usize, RenderPhase::Spline as usize);
+            for phase in phases_in_order {
                 // Finish surface composition before committing the fully covered ground
                 // pixels to depth. Doing this in the global prepass (or while blending
                 // each spline) would reject authored road overlaps and on-surface rails.
@@ -390,6 +392,16 @@ impl Renderer {
                         surface_depth_items(scene, v, exclude_texture, &mut items);
                     }
                     batch_items(scene, &mut items, true, list, &mut main_batches);
+                }
+                let map_order = (phase as u8) < RenderPhase::BeforeNormal as u8;
+                if map_order {
+                    by_phase[phase as usize].sort_by_key(|e| {
+                        let i = &scene.instances[e.0];
+                        (
+                            omsi_cfg::tile_order::rank(i.origin.x, i.origin.y),
+                            i.draw_order,
+                        )
+                    });
                 }
                 let visible = &by_phase[phase as usize];
                 items.clear();
@@ -406,7 +418,7 @@ impl Renderer {
                 main_draws[0] += items.len();
 
                 let opaque_from = main_batches.len();
-                batch_items(scene, &mut items, true, list, &mut main_batches);
+                batch_items(scene, &mut items, !map_order, list, &mut main_batches);
                 if f.with_overlays
                     && phase == RenderPhase::Normal
                     && (!prepass_on || (self.options.msaa > 1 || f.puddles_wanted))
@@ -598,6 +610,8 @@ impl Renderer {
                 // painted the road back over it (OMSI draws it over the road it lies on).
                 let dist = if inst.blob {
                     -1.0
+                } else if inst.surface {
+                    0.0
                 } else if let Some(sort_origin) = inst.blend_sort_origin {
                     // Spline surfaces use the C++ handler's placement-origin distance
                     // in the horizontal plane (Rust's world axes are x/y horizontal,
@@ -619,7 +633,15 @@ impl Renderer {
         // sort panics on that, which ended the game)
         // AI meshes reuse slots from separate pools by material-slot count. Their ids
         // can put display glass between two text rows; keep the model's creation order.
-        sort_blended_draws(&mut keyed, |i| scene.instances[i].draw_order);
+        sort_blended_draws(&mut keyed, |i| {
+            let inst = &scene.instances[i];
+            if inst.surface {
+                let rank = omsi_cfg::tile_order::rank(inst.origin.x, inst.origin.y) as u64;
+                (rank << 40) | (inst.draw_order & 0xFF_FFFF_FFFF)
+            } else {
+                inst.draw_order
+            }
+        });
         keyed
     }
 
