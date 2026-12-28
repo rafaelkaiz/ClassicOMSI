@@ -58,10 +58,17 @@ For priority 1 (`TMRP_Surfaces`) only, before the objects:
    texture and mask in the texture stages. The vertices are the same, so the depth is the
    same to the bit, and with `LESSEQUAL` **a painted layer always covers the terrain under
    it**, and the layer painted last covers the earlier ones.
-2. A per-tile mesh at `tile+0x70`, for each tile (0x78fb64, 0x78fb85). Not identified yet.
+2. A per-tile mesh at `tile+0x70`, for each tile (0x78fb64, 0x78fb85), drawn only when it is
+   set, with the tile's matrix (`tile+0xf8`). The tile's constructor clears it (0x791a53) and
+   its destructor frees it (0x791d77); no code was found that sets it, so it is most likely
+   never drawn (an indirect write is not ruled out). It is not the tile's forest, which is
+   `tile+0x84` (0x78fd90).
 3. **Splines, tile by tile, each tile's splines in its list order** (`tile+0x7c`, drawn by
    0x5b27dc). Splines have no priority of their own: all of them are drawn here, after the
-   whole terrain and its paint, and before any surface object.
+   whole terrain and its paint, and before any surface object. A spline's mesh is drawn by
+   the common mesh routine (0x7c33dc), which goes through the material slots in their order
+   and draws each subset as it comes (`DrawSubset`), blended or not: **a spline's blended
+   parts are drawn in its own turn**, not after the opaque parts of the splines that follow.
 
 Then, for every priority (0x78eaec): **objects tile by tile, each tile's objects in its list
 order**, those whose type has this priority, each by its own `Render` (virtual `+0x0c`).
@@ -111,6 +118,7 @@ else is **batched** by material and sorted by distance, with these depth tricks:
 | D2 | Roads and terrain at their true depth | Roads pulled 0.3 % towards the eye, terrain and painted ground not | A road under the terrain or under painted ground comes through it from afar, more the further away |
 | D3 | Painted ground is the terrain mesh drawn again, same depth, always wins | Painted ground is a separate mesh pass at the terrain's depth, not pulled | Where the paint and the terrain do not coincide to the bit, the base texture can win (not seen yet on a map) |
 | D4 | No distance sort at all for map objects and splines, also blended ones | Blended draws sorted by distance | Blended map layers (glass, foliage cards, decals with `[matl_alpha] 2`) can overlap in another order than in OMSI 2 |
+| D5 | A spline draws all its subsets in its own turn, blended ones too | A spline's blended parts wait until the opaque parts of every spline are drawn | A later spline that covers an earlier one's blended part is covered by it instead (not seen yet on a map) |
 | D5 | Order: terrain → splines → surface objects → on-surface objects | The same | Nothing known |
 | D6 | 24-bit fixed depth: 5 mm apart fight past ~100 m | Float depth, far finer | Far away ClassicOMSI is steadier than OMSI 2; up close the pull can push a lower layer over a higher one |
 
@@ -162,4 +170,20 @@ difference. Each fix needs before/after screenshots of the maps above and of Spa
 Grundorf, which must not change.
 
 The tile list (`map+0x118`) is filled in the order of `global.cfg`'s `[map]` entries
-(0x77b6e0). Still to read from Omsi.exe: what the per-tile mesh at `tile+0x70` is, and whether a mesh draws its blended subsets after its opaque ones.
+(0x77b6e0). Still to read from Omsi.exe: what the passes before a slot's draw do (0x7fc878, for a texture with flag `+0x5e`, twice with `+0x5f`).
+
+## 8. What ClassicOMSI still does of its own, checked
+
+One view of each of nine maps (Beijing, Berlin-Spandau, Düsseldorf, Grundorf, Hamburg, Köln,
+London, Project Numazu, Ruhrgebiet), noon, 1600x900, against main at `155119c`, counting the
+pixels that differ by more than 12 of 255 in a channel:
+
+| Change | Pixels that differ |
+|---|---|
+| No draw order depth step (`OMSI_NO_DRAW_ORDER_DEPTH=1`) | 0 in the nine |
+| No merging of short spline segments (`OMSI_NO_SPLINE_BATCHING=1`) | 0 in the nine |
+| A spline's blended parts drawn in its own turn, as in section 2 | 0 in eight, 3 in Project Numazu |
+
+The first two stay: the merging only saves draws, and the step is how the later of two
+surfaces of one object in one plane wins here, where objects are not drawn in list order.
+The third is not in the game: no map at hand shows the difference it would make.
