@@ -613,7 +613,11 @@ impl World {
         // trees are cheap: a few dozen at a time
         let end = (pl.next + 64).min(p.trees.len());
         for (ot, texture, pos, height, width, heading) in &p.trees[pl.next..end] {
-            let tkey = texture.to_ascii_lowercase();
+            let tkey = format!(
+                "{}|{texture}",
+                ot.sco.path.parent().unwrap_or(Path::new("")).display()
+            )
+            .to_ascii_lowercase();
             if !gpu.trees.contains_key(&tkey) {
                 let dirs = self.object_texture_dirs(ot);
                 let found = gpu.texture(renderer, scene, texture, &dirs, images);
