@@ -18,10 +18,23 @@ use std::collections::HashMap;
 /// The side of one tile of the film's texture on the glass (m).
 pub const TILE: f32 = 1.0;
 
+static MODEL_LAYOUT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Whether the films keep the coordinates of their model, as Omsi.exe draws its texture
+/// rain (the rain quality Low), for the meshes made from now on.
+pub fn keep_model_layout(keep: bool) {
+    MODEL_LAYOUT.store(keep, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// Mesh `i` of `vt` as the GPU takes it: the film slots' texture coordinates in metres
 /// (a film vertex that other slots share becomes a copy of its own).
 pub(crate) fn gpu_mesh(vt: &omsi_sim::VehicleType, i: usize) -> Option<Cow<'_, MeshData>> {
     let data = vt.mesh_data(i)?;
+    if MODEL_LAYOUT.load(std::sync::atomic::Ordering::Relaxed)
+        || omsi_cfg::flags::OMSI_TEXTURE_RAIN.is_set()
+    {
+        return Some(data);
+    }
     let vm = vt.meshes.get(i)?;
     let film: Vec<u32> = (0..vm.materials.len() as u32)
         .filter(|slot| {

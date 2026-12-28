@@ -400,7 +400,8 @@ impl WindowWipers {
         let now = vehicle.host.clock.run_time;
         let dt = (now - self.time).max(0.0) as f32;
         self.time = now;
-        let liquid = vehicle.host.precip_type != 2.0 || vehicle.host.temperature > 0.0;
+        let liquid =
+            rain_quality == 0 || vehicle.host.precip_type != 2.0 || vehicle.host.temperature > 0.0;
         if liquid {
             self.snow_pane_cover = 1.0;
         } else if dt > 0.0 {
@@ -447,7 +448,9 @@ impl WindowWipers {
                 .map(|p| vehicle.mesh_transforms[blade.mesh].transform_point3(p));
         }
         for film in &mut self.films {
-            let liquid = vehicle.host.precip_type != 2.0 || vehicle.host.temperature > 0.0;
+            let liquid = rain_quality == 0
+                || vehicle.host.precip_type != 2.0
+                || vehicle.host.temperature > 0.0;
             let previous_wetness = film.unwiped;
             let pane_washer = if film.swept { washer } else { 0.0 };
             if dt > 0.0 {

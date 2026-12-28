@@ -66,8 +66,14 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
         (&json!("1"), &json!("2"), &json!("3"))
     );
     assert_eq!(defaults["neighbour_tiles"], "2");
+    assert_eq!(
+        (&medium["rain_quality"], &medium["mirror_refresh"]),
+        (&json!("low"), &json!("eco"))
+    );
     for (k, x) in medium.as_object().unwrap() {
-        if TRAFFIC_PRESET_KEYS.contains(&k.as_str()) || k == "neighbour_tiles" {
+        if TRAFFIC_PRESET_KEYS.contains(&k.as_str())
+            || ["neighbour_tiles", "rain_quality", "mirror_refresh"].contains(&k.as_str())
+        {
             continue;
         }
         assert_eq!(

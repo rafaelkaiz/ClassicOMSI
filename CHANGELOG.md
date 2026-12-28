@@ -3,6 +3,16 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.9 (1.0 beta 10)
+
+### Changes
+
+- **The Medium graphics preset shows OMSI 2's own rain and redraws the mirrors less often**: it sets the rain quality to Low and the mirror refresh to Economical, as the Low preset does. The settings a new installation starts with are not changed.
+
+### Fixes
+
+- **The drops of OMSI 2's own rain are as small as in OMSI 2**: with the rain quality Low a bus shows the rain texture of its model on the glass, but it was laid out one picture to a metre of pane instead of as the model lays it out, so the drops came out many times too large. The texture keeps the model's own layout now, and it stays on the glass while it snows, as in OMSI 2. It applies to buses loaded after the setting is changed.
+
 ## 1.0.8 (1.0 beta 9)
 
 ### Changes

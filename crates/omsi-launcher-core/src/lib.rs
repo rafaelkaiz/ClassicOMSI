@@ -3245,11 +3245,11 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let shadow = [512, 2048, 2048, 4096, 4096, 4096];
     let shadow_distance = ["normal", "normal", "normal", "far", "far", "farthest"];
     let mirror = [128, 256, 512, 512, 1024, 1024];
-    let refresh = ["eco", "full", "full", "full", "full", "every"];
+    let refresh = ["eco", "eco", "full", "full", "full", "every"];
     let obj_size = [0.03, 0.013, 0.013, 0.01, 0.005, 0.005];
     let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
     let tiles = ["1", "2", "3", "3", "3", "3"];
-    let rain = ["low", "high", "high", "high", "high", "high"];
+    let rain = ["low", "low", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
     let cars = [40, 75, 150, 200, 500, 1000];
     let people = [100, 200, 250, 300, 300, 350];
