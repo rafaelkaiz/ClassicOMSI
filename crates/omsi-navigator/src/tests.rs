@@ -683,6 +683,8 @@ fn redraw_rate_holds_steady_at_its_edges() {
     assert_eq!(run(&[144.0]), 2);
     assert_eq!(run(&[144.0, 148.0, 152.0, 147.0]), 2);
     assert_eq!(run(&[240.0]), 4);
+    assert_eq!(run(&[480.0]), 7);
+    assert_eq!(run(&[1000.0]), 8);
     assert_eq!(run(&[25.0]), 2);
     assert_eq!(run(&[25.0, 31.0, 29.5, 31.5]), 2);
     assert_eq!(run(&[31.0, 29.0, 31.0]), 1);
