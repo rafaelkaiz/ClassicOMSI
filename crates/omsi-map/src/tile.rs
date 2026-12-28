@@ -28,6 +28,10 @@ pub struct MapObject {
     pub var_parent: Option<i64>,
     /// `[rule]` / `[kill_rule]` lines that follow the object: they apply to its `[path]`s.
     pub rules: Vec<MapRule>,
+    /// `[spline_terrain_align]` after the record: the editor's flag that the object's
+    /// `[terrainhole]` cuts the ground. Without it Omsi.exe cuts nothing for the object
+    /// (GenerateTerrain asks the flag at 0x7a8e92 before it takes the hole polygons).
+    pub terrain_hole: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -403,6 +407,7 @@ impl Tile {
                         attach_index,
                         var_parent: None,
                         rules: Vec::new(),
+                        terrain_hole: false,
                     };
                     if attach {
                         t.attach_objects.push(o);
@@ -463,6 +468,16 @@ impl Tile {
                     Last::SplineAttach => {
                         if let Some(a) = t.spline_attachments.last_mut() {
                             a.terrain_align = true;
+                        }
+                    }
+                    Last::Object => {
+                        if let Some(o) = t.objects.last_mut() {
+                            o.terrain_hole = true;
+                        }
+                    }
+                    Last::Attach => {
+                        if let Some(o) = t.attach_objects.last_mut() {
+                            o.terrain_hole = true;
                         }
                     }
                     _ => {}
@@ -877,6 +892,16 @@ Object Nr. 3\n[splineAttachement_repeater]\n0\n12\n5\nSceneryobjects\\lamp.sco\n
         );
         assert_eq!(o.extra, vec!["first".to_string(), "second".to_string()]);
         assert_eq!((t.objects[1].rot, t.objects[1].flag), ([45.0, 0.0, 0.0], 0));
+    }
+
+    #[test]
+    fn the_terrain_hole_flag_goes_to_the_object_it_follows() {
+        let t = tile(
+            "[version]\n11\n\n[object]\n0\nSceneryobjects\\x.sco\n12\n10\n20\n0.5\n90\n0\n\n[spline_terrain_align]\n\n[object]\n0\nSceneryobjects\\y.sco\n13\n1\n2\n0\n45\n0\n",
+        );
+        assert_eq!(t.objects.len(), 2);
+        assert!(t.objects[0].terrain_hole);
+        assert!(!t.objects[1].terrain_hole);
     }
 
     /// Labels are a count and exactly that many lines: an empty one in the middle and one

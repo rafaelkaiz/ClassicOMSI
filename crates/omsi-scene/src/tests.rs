@@ -1697,6 +1697,7 @@ fn a_crossing_far_over_the_ground_is_draped_by_its_height_field() {
             lamp_parent: None,
             parked: false,
             map_object: true,
+            terrain_hole: true,
             instance: 0,
             key: 1,
         }],

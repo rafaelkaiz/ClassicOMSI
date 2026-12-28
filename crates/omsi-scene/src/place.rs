@@ -1453,6 +1453,7 @@ mod hidden_script_tests {
             lamp_parent: parent,
             parked: false,
             map_object: true,
+            terrain_hole: true,
             instance: 0,
             key: 11,
         }
