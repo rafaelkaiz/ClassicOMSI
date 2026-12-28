@@ -170,7 +170,14 @@ difference. Each fix needs before/after screenshots of the maps above and of Spa
 Grundorf, which must not change.
 
 The tile list (`map+0x118`) is filled in the order of `global.cfg`'s `[map]` entries
-(0x77b6e0). Still to read from Omsi.exe: what the passes before a slot's draw do (0x7fc878, for a texture with flag `+0x5e`, twice with `+0x5f`).
+(0x77b6e0).
+
+The passes before a slot's draw (0x7fc878, for a texture with flag `+0x5e`, twice with `+0x5f`,
+and only with two settings on, 0x859e9c and `+0x148` of 0x859448) change no order: they draw the
+slot with `SRCBLEND` `ZERO` and `DESTBLEND` `ONE`, so no colour, with `ZWRITEENABLE` 0, so no
+depth, and with `STENCILPASS` `REPLACE` and a reference of 2 or 3: they only mark the pixels of
+that surface in the stencil. The mesh of a tile (`tile+0x70`, section 2) is written nowhere in
+the map's code (0x770000 to 0x7b0000) but by the tile's constructor and destructor.
 
 ## 8. What ClassicOMSI still does of its own, checked
 
