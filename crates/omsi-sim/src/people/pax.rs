@@ -188,6 +188,8 @@ pub struct Pax {
     pub room: f32,
     pub step_pack: Option<usize>,
     pub link: Option<usize>,
+    pub link_before: Option<usize>,
+    link_seen: Option<usize>,
     /// Speed wanted (+0x6a0), speed (+0x6a4), walking pace (+0x6ac).
     pub speed_des: f32,
     pub speed: f32,
@@ -215,6 +217,14 @@ pub struct Pax {
 }
 
 impl Pax {
+    /// Notes the link left when the link has changed since the last call.
+    pub(crate) fn note_link(&mut self) {
+        if self.link != self.link_seen {
+            self.link_before = self.link_seen;
+            self.link_seen = self.link;
+        }
+    }
+
     pub fn new(walk_speed: f32, stop_request_random: f64) -> Pax {
         Pax {
             task: Task::Nothing,
@@ -273,6 +283,8 @@ impl Pax {
             room: OUTSIDE_ROOM,
             step_pack: None,
             link: None,
+            link_before: None,
+            link_seen: None,
             speed_des: 0.0,
             speed: 0.0,
             walk_speed,

@@ -214,6 +214,11 @@ impl PeopleSim {
             &mut taken_ticket,
             &mut remove,
         );
+        for p in &mut self.people {
+            if let State::Pax(x) = &mut p.state {
+                x.note_link();
+            }
+        }
         stage!("passengers");
         // the pedestrians: a crowd on the pavements (the cars around every player: the people
         // around the other LAN players wait for them at the kerb too)

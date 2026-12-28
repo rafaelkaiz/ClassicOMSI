@@ -964,5 +964,5 @@ fn the_people_walking_in_a_bus_are_told_by_the_link_they_took_last() {
         p.pt = Some(3);
     }
     people.persons[3].pt_from = None;
-    assert_eq!(people.walking().get(&bus), Some(&vec![(2, 3)]));
+    assert_eq!(people.walking().get(&bus), Some(&vec![(None, 2, 3)]));
 }

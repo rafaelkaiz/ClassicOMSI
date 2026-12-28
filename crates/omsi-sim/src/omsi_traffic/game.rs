@@ -8,7 +8,7 @@ use omsi_geometry::SplineCurve;
 use omsi_map::MapRule;
 use omsi_scenery::{SceneryObject, Spline};
 
-use super::ailist::{AiGroup, AiList, AiType};
+use super::ailist::AiList;
 use super::bodies::UserVehicle;
 use super::bus::{Bus, Passengers, ScriptVars, VehicleScript};
 use super::density::{DayKind, Settings, VehGroup};
@@ -29,7 +29,10 @@ use super::stops::{Stop, TourVehicle, WaitPlace};
 use super::timetable::Today;
 use super::vehicle::{DelphiRandom, VehicleParams};
 
+mod lists;
 mod measure;
+
+pub use lists::{ListedGroup, ListedVehicle, lists};
 
 /// The edge of a map tile (m).
 pub const TILE: f64 = 300.0;
@@ -39,6 +42,9 @@ pub const PLAYER_ID: ActorId = ActorId(0);
 pub const PEOPLE_FIRST_ID: u32 = 0x2000_0000;
 /// The other players of a network session are bodies with ids from here, by their number.
 pub const GUEST_FIRST_ID: u32 = 0x1E00_0000;
+/// Among the guests' numbers: the parts coupled behind the vehicles of the AI (the rear of
+/// an articulated bus). They stand on the paths for the others and look at nothing.
+pub const TRAILING_PARTS: std::ops::Range<u32> = 0x00C0_0000..0x00E0_0000;
 /// How far beside a path's edge, and above or below it, a body still counts as on it (m).
 const ON_PATH_SIDE: f32 = 0.5;
 const ON_PATH_HEIGHT: f64 = 4.0;
@@ -153,84 +159,6 @@ pub enum TileChange {
     Unloaded((i32, i32)),
     /// A loaded tile is no longer drawn; its paths and vehicles stay.
     Undrawn((i32, i32)),
-}
-
-/// One vehicle file of the random traffic and the group of `ailists.cfg` it is listed in.
-#[derive(Debug, Clone)]
-pub struct ListedVehicle {
-    pub params: VehicleParams,
-    /// The number written behind the file in the list.
-    pub count: f32,
-    pub group: usize,
-}
-
-/// One group of the random traffic: its place in `unsched_vehgroups.txt` (None on a map
-/// without the file), and its `unsched_trafficdens.txt` entry.
-#[derive(Debug, Clone, Default)]
-pub struct ListedGroup {
-    pub uvg: Option<usize>,
-    /// The factor the file's curves are multiplied with.
-    pub factor: f32,
-    /// (`[set_day_of_week]` mask: 0 every day, +1 weekdays, +2 Saturday, +4 Sunday; points).
-    pub curves: Vec<(i32, Vec<(f32, f32)>)>,
-}
-
-/// §2.1, §2.4: the AI list and the vehicle groups of a map. `defaults` are the numbers of
-/// `unsched_vehgroups.txt` in file order (empty without the file: the one group of the
-/// list is then group 0). `AiList::all_veh` is parallel to `vehicles`.
-pub fn lists(
-    vehicles: &[ListedVehicle],
-    groups: &[ListedGroup],
-    defaults: &[i32],
-) -> (AiList, Vec<VehGroup>) {
-    let mut ai = AiList {
-        all_veh: vehicles.iter().map(|v| v.params.clone()).collect(),
-        groups: vec![AiGroup::default(); groups.len()],
-        random_group: 0,
-    };
-    for (i, v) in vehicles.iter().enumerate() {
-        if let Some(g) = ai.groups.get_mut(v.group) {
-            g.types.push(AiType {
-                vehicle: i,
-                nonused_count: v.count.round().max(0.0) as u32,
-            });
-        }
-    }
-    let curve = |g: &ListedGroup, bit: i32| {
-        g.curves
-            .iter()
-            .rev()
-            .find(|(mask, _)| *mask == 0 || mask & bit != 0)
-            .map(|(_, points)| points.iter().map(|(h, v)| (*h, v * g.factor)).collect())
-            .unwrap_or_default()
-    };
-    let veh_group = |index: usize, g: Option<&ListedGroup>, default: i32| {
-        let mut out = VehGroup::new(index);
-        out.default_density = default.max(0) as u32;
-        if let Some(g) = g {
-            out.weekday = curve(g, 1);
-            out.saturday = curve(g, 2);
-            out.sunday = curve(g, 4);
-        }
-        out
-    };
-    if defaults.is_empty() {
-        let vg = (0..groups.len().min(1))
-            .map(|i| veh_group(i, groups.get(i), 1))
-            .collect();
-        return (ai, vg);
-    }
-    let mut vg = Vec::with_capacity(defaults.len());
-    for (u, default) in defaults.iter().enumerate() {
-        match groups.iter().position(|g| g.uvg == Some(u)) {
-            Some(i) => vg.push(veh_group(i, groups.get(i), *default)),
-            None => {
-                ai.groups.push(AiGroup::default());
-                vg.push(veh_group(ai.groups.len() - 1, None, *default));
-            }
-        }
-    }
-    (ai, vg)
 }
 
 impl VehicleParams {
@@ -827,16 +755,26 @@ impl Game {
             self.net.release(id);
         }
         for (n, p) in self.guests.clone() {
+            let trailing = TRAILING_PARTS.contains(&n);
             let Some(at) = self
                 .tile_of(p.centre)
                 .and_then(|t| locate(&self.net, t, p.centre, p.heading_deg))
             else {
-                users.push(user_vehicle(&p));
+                if !trailing {
+                    users.push(user_vehicle(&p));
+                }
                 continue;
             };
             let mut info = player_info(&p, at);
             info.id = ActorId(GUEST_FIRST_ID + n);
             self.guests_on.push(info.id);
+            if trailing {
+                main.push(MainBody {
+                    info,
+                    visible: true,
+                });
+                continue;
+            }
             let mut env = Env {
                 net: &mut self.net,
                 dens: &mut self.traffic.dens,
