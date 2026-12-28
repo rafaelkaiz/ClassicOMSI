@@ -26,6 +26,8 @@ pub struct OmsiFigure {
     pub sitting: bool,
     /// Walking a footpath of the network, at the height of the path's own spline or object.
     pub on_path: bool,
+    /// That path is a spline's, or an object's that has `[surface]`.
+    pub on_surface: bool,
     /// The height of the seat they sit on in a bus (0: none, or a seat at a stop).
     pub seat_h: f32,
     pub aboard: Option<(u64, glam::Vec3, f64, Option<usize>)>,
@@ -431,6 +433,12 @@ impl TrafficSim {
                     0.0
                 },
                 sitting: p.state == 2,
+                on_surface: run
+                    .game
+                    .net
+                    .path(p.info.path)
+                    .and_then(|s| run.game.net.group(s.group))
+                    .is_some_and(|g| g.surfaced),
                 on_path: p.has_path
                     && matches!(
                         p.mode,

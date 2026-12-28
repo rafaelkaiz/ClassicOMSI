@@ -2728,8 +2728,12 @@ Each frame:
 5. **Move**: `CalculatePath` advances `pathPos` and calls `CheckPath`; the way at a fork is
    the `veh_type` 2 rule of §3.7 (the link whose path line is emptiest, else random).
 6. **Height** (0x62ac55..0x62adb6): the body is put on the surface of the path's parent, a
-   spline (0x7c41e0) or an object (0x5f92c8): the person walks at the height of the path's
-   own spline or object, stairs and bridges included.
+   spline (0x7c41e0) or an object whose file has `[surface]` (`TComplObj` +0x157, set at
+   0x7b6948; 0x5f92c8): a ray is cast down the parent's mesh from 3 m over the person, in
+   the parent's frame, and the person's height is lowered by the distance found less those
+   3 m. With no limit below, so stairs and bridges carry them; on the path of an object
+   without `[surface]` the height of the path stays *(what a ray that hits nothing returns
+   was not read)*.
 
 Pedestrians therefore queue behind a slower or standing one ahead (no overtaking), walk
 through each other when they meet head on, wait at a red light and at a reserved crossing,

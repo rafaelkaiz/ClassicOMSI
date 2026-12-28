@@ -125,6 +125,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   end, often many metres away. They now step out where the door is and walk off from there,
   as in OMSI 2.
 
+- **People on the pavements stand on the ground where it lies below their path**: on a
+  footpath of a street, or of an object with a surface of its own, a walker is put down on
+  what lies under them, as OMSI 2 does; on a quay with steps down to the water they walked
+  in the air, up to two metres over the ground.
+
 - **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,
   could stay in the model's rest pose, arms stretched out, until they walked. Their body is made a moment after they
   appear, and the pose worked out before it was there was taken for applied. A body just made is now always posed.

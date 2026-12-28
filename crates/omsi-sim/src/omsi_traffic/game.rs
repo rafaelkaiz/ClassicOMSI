@@ -85,6 +85,8 @@ pub struct ObjectInput {
     pub lamp: Option<(i64, String)>,
     /// §8.2: a switch.
     pub switch: bool,
+    /// `[surface]`: people on its paths stand on its faces (§6.4).
+    pub surface: bool,
 }
 
 impl ObjectInput {
@@ -118,6 +120,7 @@ impl ObjectInput {
             program,
             lamp,
             switch: sco.switch.is_some() || sco.path_switch_dir.iter().any(|d| d.is_some()),
+            surface: sco.surface,
         })
     }
 }
@@ -421,6 +424,9 @@ impl Game {
                 o.program.as_ref(),
             );
             let group = ids.first().and_then(|p| self.net.path(*p)).map(|s| s.group);
+            if let (true, Some(g)) = (o.surface, group) {
+                self.net.set_surfaced(g);
+            }
             if let Some(group) = group.filter(|_| o.switch) {
                 self.net.add_switch(group);
             }
