@@ -461,13 +461,14 @@ impl PeopleView {
             if let Some((id, inst)) = self.spare.get_mut(&key(mi)).and_then(|v| v.pop()) {
                 self.hidden.retain(|h| *h != inst);
                 renderer.set_transform(scene, inst, position, Mat4::IDENTITY);
-                renderer.set_params(scene, inst, &[], true, &[]);
+                renderer.set_params(scene, inst, &[], false, &[]);
                 meshes.push((id, inst));
                 continue;
             }
             let mats = self.gpu_materials[&key(mi)].clone();
             let id = renderer.add_mesh(scene, &hm.data);
             let inst = renderer.add_instance(scene, id, position, Mat4::IDENTITY, mats);
+            renderer.set_params(scene, inst, &[], false, &[]);
             renderer.set_object_culling(
                 scene,
                 inst,
@@ -867,6 +868,11 @@ impl PeopleView {
                         {
                             renderer.update_mesh(scene, *id, pos, nrm, &m.data.uvs);
                         }
+                    }
+                }
+                if !st.skinned {
+                    for (_, inst) in &st.meshes {
+                        renderer.set_params(scene, *inst, &[], true, &[]);
                     }
                 }
                 st.skinned = true;
