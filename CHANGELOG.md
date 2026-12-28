@@ -9,6 +9,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The navigator costs less than half as much**: writing the street names on its map looked up every street within 260 m of the bus and measured every name each time the navigator was redrawn. That list is now kept while the bus stays in the same 50 m square of the map, and at very high frame rates the navigator is redrawn 75 times a second at most. What it shows is the same.
 
+### Fixes
+
+- **Each tree shows its own picture**: two tree objects of different folders whose pictures have the same file name both showed whichever was loaded first. On St-Servan the trees planted over the tunnel of the boulevard, a crown without a trunk, were drawn with the other object's tall trunk, which stood as posts inside the tunnel.
+
 ## 1.0.7 (1.0 beta 8)
 
 ### Changes
