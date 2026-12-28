@@ -114,6 +114,7 @@ mod depot_bus;
 mod devtools;
 #[rustfmt::skip]
 mod telemetry;
+mod theme_sheet;
 #[rustfmt::skip]
 mod themes;
 mod remote;

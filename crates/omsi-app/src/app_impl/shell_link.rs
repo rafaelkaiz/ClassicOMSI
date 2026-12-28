@@ -185,8 +185,7 @@ impl App {
             summary: self.pause_summary(),
             online: crate::shell::pause::online_ui::from_app(self),
         };
-        omsi_ui::theme::set_paper(self.settings.is_paper_theme());
-        crate::themes::sync(&self.settings.ui_theme_pack, self.settings.is_light_theme());
+        crate::theme_sheet::sync(&self.settings);
         self.shell.begin(w, h, scale, dt);
         crate::shell::pause::draw(&mut self.shell, &view);
         self.shell.finish();

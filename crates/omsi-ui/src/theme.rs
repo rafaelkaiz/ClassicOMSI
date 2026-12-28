@@ -276,9 +276,9 @@ impl Palette {
 
 static PAPER: AtomicBool = AtomicBool::new(false);
 
-/// The light look is on its cream sheet (`ui_theme` "paper").
-pub fn set_paper(on: bool) {
-    PAPER.store(on, Ordering::Relaxed);
+/// The light look is on its cream sheet (`ui_theme` "paper"). Whether that changed.
+pub fn set_paper(on: bool) -> bool {
+    PAPER.swap(on, Ordering::Relaxed) != on
 }
 
 pub fn paper() -> bool {
@@ -380,7 +380,10 @@ mod tests {
         let (p, l) = (Palette::PAPER, Palette::LIGHT);
         assert_eq!((p.accent, p.pick, p.danger), (l.accent, l.pick, l.danger));
         assert_eq!(p.surface, Color::rgba(251, 248, 239, 1.0));
-        assert_eq!((p.panel, p.sidebar, p.rail), (p.surface, p.surface, p.surface));
+        assert_eq!(
+            (p.panel, p.sidebar, p.rail),
+            (p.surface, p.surface, p.surface)
+        );
         assert!(p.surface.0[2] < p.surface.0[0], "warmer than white");
         assert!(p.bg != l.bg && p.surface_2 != l.surface_2 && p.surface_3 != l.surface_3);
     }

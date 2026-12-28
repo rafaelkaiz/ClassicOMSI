@@ -336,11 +336,10 @@ pub(crate) fn setting(v: &str) -> String {
 struct State {
     wanted: String,
     light: bool,
-    paper: bool,
     theme: Option<Arc<Theme>>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { wanted: String::new(), light: false, paper: false, theme: None });
+static STATE: Mutex<State> = Mutex::new(State { wanted: String::new(), light: false, theme: None });
 
 /// Puts the theme `id` (the setting `ui_theme_pack`) in force over ClassicOMSI's light or dark
 /// look (`ui_theme`), when they are not already: the theme read anew when it is another, the
@@ -348,8 +347,7 @@ static STATE: Mutex<State> = Mutex::new(State { wanted: String::new(), light: fa
 /// the log why. Cheap to call every frame.
 pub(crate) fn sync(id: &str, light: bool) {
     let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-    let paper = theme::paper();
-    if s.wanted == id && s.light == light && s.paper == paper {
+    if s.wanted == id && s.light == light {
         return;
     }
     if s.wanted != id {
@@ -366,7 +364,6 @@ pub(crate) fn sync(id: &str, light: bool) {
         }
     }
     s.light = light;
-    s.paper = paper;
     let palette = s.theme.as_ref().map_or(theme::palette(light), |t| t.palette(light));
     theme::set(palette);
 }
