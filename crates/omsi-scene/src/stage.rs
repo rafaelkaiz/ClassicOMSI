@@ -988,10 +988,10 @@ impl World {
                     );
                     for rim in &rims {
                         let ring: Vec<_> = rim.iter().map(|v| v.truncate()).collect();
-                        if omsi_geometry::outline_crosses_itself(&ring) {
+                        if !omsi_geometry::spline_hole_outline_is_valid(rim) {
                             if debug_splines {
                                 log::info!(
-                                    "tile {tx},{ty} spline {} {}: its hole outline crosses itself, no hole (as in Omsi.exe)",
+                                    "tile {tx},{ty} spline {} {}: its hole outline is not valid, no hole (as in Omsi.exe)",
                                     s.id,
                                     s.file
                                 );

@@ -93,8 +93,9 @@ fn merge(points: &mut [Point], edges: &mut [Edge]) {
 ///
 /// The edge list holds the cell's sides, then each hole's sides that come near the cell;
 /// two edges that cross are both replaced by their halves, added at the end, one crossing
-/// at a time and from the start again after each; edges inside a hole or outside the cell
-/// go; and each outline is followed from the first edge of the list not yet used. None
+/// at a time and from the start again after each (None once there are more crossings than
+/// pairs of sides to begin with: two sides that nearly lie on each other never run out);
+/// edges inside a hole or outside the cell go; and each outline is followed from the first edge of the list not yet used. None
 /// when an outline does not close or a hole lies loose inside the cell.
 pub(crate) fn omsi_cell_outlines(
     cell: [DVec2; 4],
@@ -163,7 +164,9 @@ pub(crate) fn omsi_cell_outlines(
         p.gone = !u;
     }
     merge(&mut points, &mut edges);
-    for _ in 0..4096 {
+    let sides = edges.iter().filter(|e| !e.dead).count();
+    let mut crossings = 0;
+    loop {
         let mut hit = None;
         'scan: for i in 0..edges.len().saturating_sub(1) {
             if edges[i].dead {
@@ -186,6 +189,10 @@ pub(crate) fn omsi_cell_outlines(
             }
         }
         let Some((i, j, p)) = hit else { break };
+        crossings += 1;
+        if crossings > sides * (sides - 1) / 2 {
+            return None;
+        }
         let k = points.len();
         points.push(Point {
             at: p,

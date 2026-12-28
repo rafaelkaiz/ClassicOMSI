@@ -9,6 +9,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The navigator costs less than half as much**: writing the street names on its map looked up every street within 260 m of the bus and measured every name each time the navigator was redrawn. That list is now kept while the bus stays in the same 50 m square of the map, and at very high frame rates the navigator is redrawn 75 times a second at most. What it shows is the same.
 
+### Fixes
+
+- **A map no longer hangs while loading at a tunnel whose street is drawn as a closed arch**: such a street gives the outline of its hole in the ground a spike some 160 m long, which the cut never finished, so the game stayed at "loading the map 0/9" (the tunnel between Elbbruchstr. and Kreuzkamp of Städtedreieck). Omsi.exe checks every such outline before it cuts and leaves a street out that fails, and ClassicOMSI now applies the same check: no side under a centimetre, no two sides that are not neighbours meeting, and the outline turning the right way. The tunnel is free of earth as in OMSI 2, and a cut that cannot finish is now given up at once.
+
 ## 1.0.7 (1.0 beta 8)
 
 ### Changes
