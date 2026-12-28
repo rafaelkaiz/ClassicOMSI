@@ -570,9 +570,10 @@ impl PeopleSim {
     }
 }
 
-/// Omsi.exe drops a pedestrian onto the surface of their path's parent, a spline or an object
-/// with `[surface]`, from 3 m over them (docs/OMSI_TRAFFIC.md §6.4, 0x62ac55); on the path of
-/// another object they keep the path's height. The floor here is whatever lies under them, so
+/// Omsi.exe drops a pedestrian onto the mesh of their path's parent from 3 m over them
+/// (docs/OMSI_TRAFFIC.md §6.4, 0x62ac55): a spline's own, which lies at the path's height, or
+/// that of an object with `[surface]`; on the path of another object they keep the path's
+/// height. The floor here is whatever lies under them, so
 /// on such a path it counts within a step only: stairs and bridges nobody can stand on still
 /// carry them.
 pub(crate) fn figure_height(at: f64, floor: Option<f64>, on_path: bool, on_surface: bool) -> f64 {

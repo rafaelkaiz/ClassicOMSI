@@ -126,8 +126,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   as in OMSI 2.
 
 - **People on the pavements stand on the ground where it lies below their path**: on a
-  footpath of a street, or of an object with a surface of its own, a walker is put down on
-  what lies under them, as OMSI 2 does; on a quay with steps down to the water they walked
+  footpath of an object with a surface of its own a walker is put down on what lies under
+  them, as OMSI 2 does, and on a footpath of a street they keep to the street, up the stairs
+  of a footbridge too; on a quay with steps down to the water they walked
   in the air, up to two metres over the ground.
 
 - **People waiting no longer stand with their arms out**: somebody who appeared standing still, at a stop for instance,

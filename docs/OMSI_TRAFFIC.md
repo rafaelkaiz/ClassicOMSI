@@ -2731,7 +2731,9 @@ Each frame:
    spline (0x7c41e0) or an object whose file has `[surface]` (`TComplObj` +0x157, set at
    0x7b6948; 0x5f92c8): a ray is cast down the parent's mesh from 3 m over the person, in
    the parent's frame, and the person's height is lowered by the distance found less those
-   3 m. With no limit below, so stairs and bridges carry them; on the path of an object
+   3 m. The mesh is the parent's own (0x7c41e0 for a spline, 0x5f92c8 for an object), never
+   the ground under it: a pavement spline laid up the stairs of a footbridge carries its
+   people at its own height. On the path of an object
    without `[surface]` the height of the path stays *(what a ray that hits nothing returns
    was not read)*.
 
