@@ -433,7 +433,7 @@ fn mirror_rendering_can_be_disabled() {
 
 #[test]
 fn mirror_refresh_survives_the_launcher() {
-    assert_eq!(settings_from_text(None)["mirror_refresh"], "full");
+    assert_eq!(settings_from_text(None)["mirror_refresh"], "eco");
     for mode in ["off", "eco", "full", "every"] {
         let v = settings_from_text(Some(&format!("mirror_refresh={mode}\n")));
         assert_eq!(v["mirror_refresh"], mode);

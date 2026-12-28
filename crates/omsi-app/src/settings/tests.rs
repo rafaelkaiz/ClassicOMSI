@@ -555,7 +555,7 @@ fn mirror_size_zero_disables_mirror_rendering() {
 
 #[test]
 fn mirror_refresh_reads_omsi_realreflexions_and_round_trips() {
-    assert_eq!(Settings::default().mirror_refresh, "full");
+    assert_eq!(Settings::default().mirror_refresh, "eco");
     assert_eq!(
         Settings::from_text("performance_realreflexions=none\n").mirror_refresh,
         "off"

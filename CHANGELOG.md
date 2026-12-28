@@ -7,7 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
-- **The Medium graphics preset shows OMSI 2's own rain and redraws the mirrors less often**: it sets the rain quality to Low and the mirror refresh to Economical, as the Low preset does. The settings a new installation starts with are not changed.
+- **The Medium graphics preset and a new installation use the rain quality Medium and the mirror refresh Economical**: they were High and Full. The drops on the glass are painted half as often and a mirror is redrawn at most 15 times a second instead of 30. Settings already saved are kept.
 
 ### Fixes
 
