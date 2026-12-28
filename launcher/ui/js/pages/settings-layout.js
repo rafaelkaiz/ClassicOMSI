@@ -33,7 +33,7 @@ const groups = {
   gameplay: [
     ['passengers', 'Passengers', 'boarding standing_chance passenger_* exact_fare pax_* auto_announce'],
     ['traffic', 'Traffic', '#Traffic ai_*'],
-    ['simulation', 'Simulation', 'maintenance collision_* realistic_damage use_real_* time_* metar_sync get_up full_tank trip_summary'],
+    ['simulation', 'Simulation', 'maintenance collision_* realistic_damage use_real_* time_* metar_sync get_up full_tank refuel_anywhere trip_summary'],
   ],
   general: [
     ['appearance', 'Interface', '@theme @launcher_layout @launcher_size language machine_translation launcher_rest launcher_minimise ui_* tooltips'],

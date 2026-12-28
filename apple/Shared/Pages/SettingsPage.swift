@@ -341,6 +341,7 @@ struct SettingsPage: View {
             SettingSlider(label: "How many passengers", key: "pax_density", range: 0 ... 2, step: 0.1, fallback: 1, round: 0.01) { pct($0) }
             SettingToggle(label: "Ability to get up (Ctrl+Shift+G)", key: "get_up")
             SettingToggle(label: "Start with a full tank", key: "full_tank", fallback: true)
+            SettingToggle(label: "Refuel anywhere", key: "refuel_anywhere")
             SettingToggle(label: "Trip summary", key: "trip_summary", fallback: true)
             SectionTitle("Traffic").padding(.top, 8)
             SettingSlider(label: "Amount of traffic", key: "ai_unsched_factor", range: 0 ... 300, step: 1, fallback: 100) { "\(Int($0))%" }

@@ -674,4 +674,6 @@ pub(crate) struct Pumping {
     pub(crate) from: f32,
     /// Who started it (the `service` event's `by`).
     pub(crate) by: &'static str,
+    /// The wash starts when this pump is done ("Yes, refuel and wash").
+    pub(crate) then_wash: bool,
 }

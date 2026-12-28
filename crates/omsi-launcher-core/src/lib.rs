@@ -3541,6 +3541,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     for k in ["full_tank", "trip_summary"] {
         v[k] = json!(true);
     }
+    v["refuel_anywhere"] = json!(false);
     display_defaults(&mut v);
     // Only fresh installs opt in; existing settings files retain enabled plugins.
     v["disable_plugins"] = json!(text.is_none());
@@ -4365,7 +4366,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
                         .unwrap_or(100.0)
                 )
             }
-            "full_tank" | "trip_summary" => v[&k] = json!(b(val)),
+            "full_tank" | "trip_summary" | "refuel_anywhere" => v[&k] = json!(b(val)),
             "nav_ai"
             | "nav_ai_cars"
             | "nav_surface"
@@ -5238,6 +5239,10 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         "trip_summary={}\nfull_tank={}\n",
         b("trip_summary", true),
         b("full_tank", true)
+    ));
+    text.push_str(&format!(
+        "refuel_anywhere={}\n",
+        b("refuel_anywhere", false)
     ));
     text.push_str(&format!("ibis_auto_stop={}\n", b("ibis_auto_stop", false)));
     text.push_str(&format!("pax_bad_driving={}\n", b("pax_bad_driving", true)));

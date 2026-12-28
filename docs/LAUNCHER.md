@@ -510,6 +510,7 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | How many passengers (`pax_density`) | 0–200 % | 100 % |
 | Ability to get up (`get_up`) | `Ctrl+Shift+G` gets up and walks | off |
 | Start with a full tank (`full_tank`) | | on |
+| Refuel anywhere (`refuel_anywhere`) | the pump and the wash work away from a petrol station or depot, after a question; in multiplayer the host's setting counts | off |
 | Trip summary (`trip_summary`) | | on |
 
 ### Traffic

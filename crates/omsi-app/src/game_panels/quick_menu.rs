@@ -133,7 +133,7 @@ impl TileState {
             .as_ref()
             .zip(app.player.as_ref())
             .is_some_and(|(w, p)| crate::at_petrol_station(w, &p.vehicle));
-        if !at_pump {
+        if !at_pump && !app.refuel_anywhere() {
             off.extend(["refuel", "wash"]);
         }
         TileState { off, lit }

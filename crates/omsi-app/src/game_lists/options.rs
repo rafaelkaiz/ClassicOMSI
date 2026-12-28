@@ -682,6 +682,7 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "trip_summary" => s.trip_summary,
         "sim_thread" => s.sim_thread,
         "full_tank" => s.full_tank,
+        "refuel_anywhere" => s.refuel_anywhere,
         "time_sync" => s.time_sync,
         "metar_sync" => s.metar_sync,
         "snow_cover" => app.session.weather.as_ref().is_some_and(|w| w.snow),
@@ -956,6 +957,10 @@ fn toggle_set_gameplay(
         "full_tank" => {
             app.settings.full_tank = on;
             Some(("full_tank", bit))
+        }
+        "refuel_anywhere" => {
+            app.settings.refuel_anywhere = on;
+            Some(("refuel_anywhere", bit))
         }
         // the real-time sync: the clock takes the device's date and time at once (a host's
         // clock runs at real time while it is on, at its time speed again after)
