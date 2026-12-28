@@ -1663,6 +1663,7 @@ pub(super) fn photo_panel(cx: &mut super::PhotoCx, dt: f32) {
         return;
     };
     cx.menus.shell.opaque = ph.render.showing_photo() && cx.menus.shell.picture_tex.is_some();
+    omsi_ui::theme::set_paper(cx.common.settings.is_paper_theme());
     crate::themes::sync(
         &cx.common.settings.ui_theme_pack,
         cx.common.settings.is_light_theme(),

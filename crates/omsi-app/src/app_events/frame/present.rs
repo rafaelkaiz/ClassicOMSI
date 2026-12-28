@@ -83,6 +83,7 @@ impl App {
     ) {
         let mut finish = false;
         let mut reconfigure = false;
+        omsi_ui::theme::set_paper(self.settings.is_paper_theme());
         crate::themes::sync(&self.settings.ui_theme_pack, self.settings.is_light_theme());
         if let (Some(s), Some(r)) = (self.gfx.surface.as_mut(), self.renderer.as_mut()) {
             s.set_glass(r, omsi_ui::theme::th().glass.is_some());

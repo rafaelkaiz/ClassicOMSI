@@ -15,6 +15,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **Frame limit up to 360 fps.** The frame limit also offers 165, 180, 240 and 360 fps, for screens faster than
   144 Hz.
+- **The Paper theme is on cream in the game too**: with the interface theme set to Paper, the game's menu and windows take the cream tones the launcher already had for it, instead of the white of the light theme. The green and the dark text stay as they were.
+
+
 - **People are drawn with their simpler models from afar, as in OMSI 2**: a person's model comes in up to three
   levels of detail, each with the least size on screen it is meant for. ClassicOMSI always drew the full one. It now
   picks the level by the person's size on screen, by the same rule as scenery and vehicles, so a street full of people
