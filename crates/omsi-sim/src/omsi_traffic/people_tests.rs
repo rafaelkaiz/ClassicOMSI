@@ -825,6 +825,23 @@ fn destinations_are_weighted_by_the_alighting_preset_and_the_ride_time_and_sum_t
 
 /// §6.5
 #[test]
+fn a_trip_that_gives_a_stops_alighting_preset_overrides_the_stations() {
+    let (mut stops, mut tt) = timetable_stops();
+    let names: Vec<String> = stops.iter().map(|s| s.name.clone()).collect();
+    for t in &mut tt.trips {
+        for b in &mut t.busstops {
+            if names.get(b.station as usize).is_some_and(|n| n == "C") {
+                b.aussteiger = Some(0.0);
+            }
+        }
+    }
+    stops[0].refresh_arrivals(&tt, &day(1000.0), &[], &names, &[0.0, 1.0, 3.0]);
+    let a = &stops[0].alighting;
+    assert!((a[0].probability - 1.0).abs() < 1e-5 && a[1].probability == 0.0);
+}
+
+/// §6.5
+#[test]
 fn the_gather_point_is_a_metre_to_the_kerb_and_a_metre_on_and_places_count_on_that_side() {
     let mut s = stop_at(0, "A", 60.0);
     assert_eq!(s.gotopoint(false), DVec3::new(2.5, 61.0, 0.0));

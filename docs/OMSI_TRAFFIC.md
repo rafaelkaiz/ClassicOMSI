@@ -2859,6 +2859,9 @@ of that trip, a weight
     Preset_Aussteiger of that stop (TTBusstop +0x20) × shorttimefactor of the call
       × clamp(line through (100 s, 0) and (1000 s, 1) at the ride time to that stop, 0, 1)
 
+The trip's file gives `Preset_Aussteiger`: the fourth number after the tile of a `[station]`
+(0x7294d4..0x729980 stores the four at +0x34, +0x3c, +0x38 and +0x20).
+
 and the weights are normalised to sum 1. `SetHumanWaitAtMe` draws the destination from that
 list (0x61bb85..0x61bc62): `Target_Station` = the stop's name and `SollDeparture` = the
 call's departure; when the draw runs past the list the person has no destination. The

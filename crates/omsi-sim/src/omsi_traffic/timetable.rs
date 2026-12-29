@@ -88,6 +88,8 @@ pub struct Busstop {
     pub x_path: f32,
     /// The stop's name as the trip has it (the name of a destination, 0x61d2bd).
     pub name: String,
+    /// `Preset_Aussteiger` (+0x20) as the trip's file gives it; None: the station's.
+    pub aussteiger: Option<f32>,
 }
 
 /// `TTTTrip`.
