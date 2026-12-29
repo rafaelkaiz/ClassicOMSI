@@ -1647,6 +1647,9 @@ finds its path.
   `buses_allowed` +0x1b): 0 fits unless `cars_prohibited`; 1 fits unless `cars_prohibited`
   with neither `buses_allowed` nor `trucks_allowed`; 2 fits only with `buses_allowed`; 3 only
   with `trucks_allowed`.
+  `ignore_truckflags` is set when the map's `unsched_vehgroups.txt` was read and gave at
+  least one group (0x7864d8), and cleared when the one default group is made instead
+  (0x786623); a byte of the loader (ebp-0xe1) that skips the file when set was not traced.
 
 ### 3.12 Where ClassicOMSI differs
 
