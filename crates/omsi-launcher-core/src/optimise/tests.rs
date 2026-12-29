@@ -82,7 +82,7 @@ fn run_on(machine: &mut Bench, settings: Value, target: u32, hw: Machine) -> (Ou
 }
 
 fn pc_1440p() -> Value {
-    json!({ "graphics": "classic_plus", "msaa": 4, "mirror_size": 1024, "mirror_refresh": "full", "ssao": true, "shadows": true, "shadow_size": 2048, "render_scale": "auto", "max_obj_dist": "auto", "min_obj_size": 0.013, "max_fps": 1000, "sim_thread": true, "clouds": true, "rain_quality": "high" })
+    json!({ "graphics": "classic_plus", "msaa": 4, "mirror_size": 1024, "mirror_refresh": "full", "ssao": true, "shadows": true, "shadow_size": 2048, "render_scale": "auto", "max_obj_dist": "900", "min_obj_size": 0.013, "max_fps": 1000, "sim_thread": true, "clouds": true, "rain_quality": "high" })
 }
 
 fn changed(o: &Outcome, key: &str) -> Option<Value> {
@@ -237,7 +237,7 @@ fn a_step_that_brings_nothing_is_taken_back() {
     assert_eq!(changed(&o, "mirror_refresh"), None);
     assert_ne!(
         after["max_obj_dist"],
-        json!("auto"),
+        json!("900"),
         "the processor was the limit: {o:?}"
     );
 }
