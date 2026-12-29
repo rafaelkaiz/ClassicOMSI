@@ -2454,7 +2454,8 @@ after it leaves its last stop.
   `_AtStation` on every part of the train (0x70d8c8).
   The depot destination is the `[servicetrip]` of the vehicle's present hof file (the entry
   +0x7c8 of the vehicle file's list +0x5e4, its text +0x0c; empty without one,
-  0x7da5a8..0x7da5d5).
+  0x7da5a8..0x7da5d5). In both cases the line is set empty with it (0x7da62a, 0x70dc4f):
+  `SetLineTo` gets no text (0x7e6f08) and the sign shows no line number.
 - The player's own bus counts for `hasNormalVeh` when it has a timetable (`veh_type` ≤ 1, same
   line and tour), so no AI bus is made for the player's tour.
 - **`[AIPriorityScheduled]`** is read in one place: the thread skips every line whose
