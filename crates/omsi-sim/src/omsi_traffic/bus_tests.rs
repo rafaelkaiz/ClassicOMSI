@@ -1094,8 +1094,8 @@ fn a_bus_whose_tour_the_player_takes_leaves_service_at_its_next_stop_and_is_remo
     let b = sim.bus();
     assert!(b.aussetzen_betriebsfahrt && !b.holds);
     assert_eq!(
-        (b.terminus.as_str(), b.veh.info.veh_type),
-        ("Depot", Driver::Timetable)
+        (b.terminus.as_str(), b.linie.as_str(), b.veh.info.veh_type),
+        ("Depot", "", Driver::Timetable)
     );
     // it serves its next stop; leaving it, it is random traffic, here off the near tiles
     assert!(sim.run(60.0, |s| s.sched.buses.is_empty()));
@@ -1143,11 +1143,12 @@ fn a_bus_the_player_hands_over_on_its_track_carries_on_as_a_timetable_bus() {
         (Driver::Player, PaiMode::Off, 0)
     );
     b.depot_terminus = "Depot".into();
+    b.linie = "5".into();
     b.veh.info.path = pid(5);
     assert!(!b.give_to_ai(&tt));
     assert_eq!(
-        (b.veh.info.veh_type, b.terminus.as_str()),
-        (Driver::Random, "Depot")
+        (b.veh.info.veh_type, b.terminus.as_str(), b.linie.as_str()),
+        (Driver::Random, "Depot", "")
     );
 }
 

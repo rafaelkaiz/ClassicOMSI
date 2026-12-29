@@ -523,6 +523,7 @@ impl Bus {
             }
             None => {
                 self.terminus = self.depot_terminus.clone();
+                self.linie.clear();
                 self.veh.info.veh_type = Driver::Random;
                 self.veh.mode = PaiMode::Driving;
                 false

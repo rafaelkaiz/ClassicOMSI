@@ -718,6 +718,7 @@ impl Bus {
         {
             self.aussetzen_betriebsfahrt = true;
             self.terminus = self.depot_terminus.clone();
+            self.linie.clear();
         }
         self.holds = self.info_valid
             && !self.aussetzen_betriebsfahrt
