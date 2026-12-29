@@ -1117,6 +1117,7 @@ fn lighting_for(
         settings.shadows,
         settings.brightness,
         sky,
+        [0.0; 3],
     );
     l.shadows = settings.shadows && daylight.altitude_deg > 2.0;
     l.detail = settings.detail_textures;
