@@ -15,6 +15,10 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
             assert_eq!(saved["language"], "PTB");
             assert_eq!(saved["ai_unsched_factor"], preset["ai_unsched_factor"]);
             for (key, x) in preset.as_object().unwrap() {
+                if x == "modern" {
+                    assert_eq!(saved["graphics"], "classic_plus", "{start}");
+                    continue;
+                }
                 assert_eq!(
                     saved[key.as_str()].to_string().trim_matches('"'),
                     x.to_string().trim_matches('"'),
@@ -35,7 +39,11 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
             "classic_plus",
             "classic_plus",
             "classic_plus",
-            "classic_plus"
+            if modern_available("auto") {
+                "modern"
+            } else {
+                "classic_plus"
+            }
         ]
     );
     let names: Vec<&str> = graphics_presets().iter().map(|(n, _)| *n).collect();
@@ -390,6 +398,26 @@ fn a_graphics_profile_copied_under_another_file_name_is_one_profile() {
     std::fs::remove_file(&copy).unwrap();
     assert!(graphics_profiles_in(&dir).is_empty());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Modern and its reflections survive a save and belong to a graphics profile.
+#[test]
+fn modern_graphics_are_saved_and_kept_in_graphics_profiles() {
+    let v = settings_from_text(None);
+    assert_eq!(v["window_reflections"], "high");
+    let text = "graphics=modern\nwindow_reflections=low\n";
+    let v = settings_from_text(Some(&settings_to_text(
+        &settings_from_text(Some(text)),
+        None,
+    )));
+    let mode = |available| if available { "modern" } else { "classic_plus" };
+    assert_eq!(v["graphics"], mode(modern_available("auto")));
+    assert_eq!(v["window_reflections"], "low");
+    assert!(GRAPHICS_PROFILE_KEYS.contains(&"window_reflections"));
+    for api in ["gl", "angle"] {
+        let v = settings_from_text(Some(&format!("{text}graphics_api={api}\n")));
+        assert_eq!(v["graphics"], "classic_plus");
+    }
 }
 
 /// The modes openOMSI names in a settings file or a shared profile: its Vanilla is Classic, every

@@ -1,0 +1,34 @@
+# Group names, and below each its pages: file in docs/|title in the menu
+Playing
+GETTING_STARTED|Getting started
+DRIVING|Driving
+LAUNCHER|Launcher and settings
+GRAPHICS|Graphics
+MODS|Mods
+MULTIPLAYER|Playing together
+SERVER|Dedicated server
+VR|Virtual reality
+VOICE|Voice chat
+TROUBLESHOOTING|Troubleshooting
+
+Making content
+MODDING|Modding
+FORMATS|Content formats
+ROUTES|Routes and timetables
+PBR|PBR materials
+HTMLTEXTURE|HTML textures
+PLUGINS|Plugins
+PLUGIN_API|Plugin API
+THEMES|Interface themes
+RAIL|Trams, metros and trains
+TROLLEYBUS|Trolleybuses
+MAP_PACKAGE|Map packages
+
+Developing
+BUILDING|Building
+ARCHITECTURE|Architecture
+COMMAND_LINE|Command line
+DEBUG_FLAGS|Debug switches
+VERSIONING|Versions and releases
+OMSI_TRAFFIC|How the AI traffic works
+OMSI_DRAW_ORDER|How OMSI 2 draws

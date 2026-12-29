@@ -919,6 +919,7 @@ impl Renderer {
         let gpu_timers = GpuTimers::for_views(&device, false);
         // GLES cannot reliably read the depth buffer (the same limitation as SSAO).
         let puddles = build_puddle_pipelines(&device, &scene, &options);
+        let window_reflections = crate::window_reflections::WindowReflections::new(&device, format);
         report(4);
         Renderer {
             mirror_visibility: mirror_occlusion::Visibility::new(&scene),
@@ -996,6 +997,7 @@ impl Renderer {
             address_next: std::cell::Cell::new(TexAddressing::Wrap),
             light_map_next: std::cell::Cell::new(false),
             puddles,
+            window_reflections,
             texture_aspect: None,
             last_frame: None,
             adapter: None,
