@@ -301,7 +301,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let uv = vec2<f32>(u, v);
     // (Omsi.exe blends two of its pictures by the sun's height, see `Daylight::sky_weights`;
     // the sky textures have no mip levels, so the seam of u behind the sun is not seen)
-    let sky = textureSample(t_day, s_sky, uv).rgb * camera.sky.y + textureSample(t_twilight, s_sky, uv).rgb * camera.sky.z + textureSample(t_night, s_sky, uv).rgb * camera.sky.w;
+    let sky = srgb_encode(textureSample(t_day, s_sky, uv).rgb) * camera.sky.y + srgb_encode(textureSample(t_twilight, s_sky, uv).rgb) * camera.sky.z + srgb_encode(textureSample(t_night, s_sky, uv).rgb) * camera.sky.w;
     // the cloud texture on the ground plan where the ray meets the cone, sampled outside
     // any branch (its mip levels by the screen's derivatives)
     let reach = vanilla_cloud_reach(d);
@@ -311,7 +311,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let cuv = (ground + vsky.cloud.zw) / size + vec2<f32>(0.5, -0.5) * (vsky.cloud.x / size);
     // (blended in the 8-bit sRGB terms of Omsi.exe's fixed-function stages)
     let fog = camera.fog.xyz;
-    let sunlit = min(srgb_encode(sky) + vanilla_sun(d), vec3<f32>(1.0));
+    let sunlit = min(sky + vanilla_sun(d), vec3<f32>(1.0));
     var col = vanilla_moon(sunlit, d, length(fwidth(d)));
     col = mix(col, fog, vanilla_haze(v));
     // (where the ray meets the layer's shell and the texture's footprint there, taken here in
