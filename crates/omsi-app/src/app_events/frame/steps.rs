@@ -766,6 +766,7 @@ pub(crate) fn picture_lighting(
             settings.shadows,
             settings.brightness,
             sky,
+            driven.map_or([0.0; 3], |v| v.position.to_array()),
         ),
         None => lights::lighting_from(daylight, 50000.0),
     };
