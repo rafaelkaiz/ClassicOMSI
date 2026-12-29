@@ -37,7 +37,7 @@ pub fn set_eye(p: DVec3) {
     *EYE.write().unwrap_or_else(|e| e.into_inner()) = Some(p);
 }
 
-fn eye() -> Option<DVec3> {
+pub fn eye() -> Option<DVec3> {
     *EYE.read().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -81,6 +81,7 @@ pub struct Particle {
     /// World z of the ground under where it was set off (the plane its owner stands on;
     /// minus infinity where it has none).
     pub ground: f64,
+    pub pick: u32,
 }
 
 impl Particle {
@@ -105,7 +106,7 @@ pub struct Emitter {
     burst_done: bool,
     /// Where and how fast its particles were going when they ended this frame, and the
     /// ground under them (for an emitter attached in burst mode).
-    ended: Vec<(DVec3, Vec3, f64)>,
+    ended: Vec<(DVec3, Vec3, f64, u32)>,
 }
 
 /// The weather's wind (m/s, world, x east y north), as the air the particles move in
@@ -120,6 +121,7 @@ pub fn set_wind(w: Vec3) {
 /// The particle systems of one vehicle part or scenery object.
 #[derive(Debug, Clone, Default)]
 pub struct ParticleSet {
+    idle: bool,
     pub emitters: Vec<Emitter>,
     rng: u64,
 }
@@ -133,7 +135,7 @@ fn eval(v: &PsValue, value: &dyn Fn(&str) -> f32) -> f32 {
 
 impl ParticleSet {
     pub fn new(defs: Vec<ParticleSystemDef>, seed: u64) -> ParticleSet {
-        ParticleSet {
+        let mut set = ParticleSet {
             emitters: defs
                 .into_iter()
                 .map(|def| Emitter {
@@ -144,8 +146,21 @@ impl ParticleSet {
                     ended: Vec::new(),
                 })
                 .collect(),
-            rng: seed | 1,
+            idle: false,
+            rng: 1,
+        };
+        let mut z = seed.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        set.rng = (z ^ (z >> 31)) | 1;
+        for i in 0..set.emitters.len() {
+            set.emitters[i].carry = (set.rand() + 1.0) * 0.5;
         }
+        set
+    }
+
+    pub fn set_emitting(&mut self, on: bool) {
+        self.idle = !on;
     }
 
     pub fn is_empty(&self) -> bool {
@@ -224,7 +239,7 @@ impl ParticleSet {
                 e.particles.retain_mut(|p| {
                     p.age += dt;
                     if p.age >= p.life {
-                        ended.push((p.pos, p.vel, p.ground));
+                        ended.push((p.pos, p.vel, p.ground, p.pick));
                         return false;
                     }
                     // (braked against the air, which moves with the wind: smoke drifts off
@@ -264,15 +279,34 @@ impl ParticleSet {
             }
             let mut sources: Vec<(DVec3, Vec3, f64)> = Vec::new();
             let mut burst_sources: Vec<(DVec3, Vec3, f64)> = Vec::new();
+            let mut source_ages: Vec<f32> = Vec::new();
             match def.attach {
                 Some((parent, mode)) if parent < i => {
+                    let weight = |e: &Emitter| e.def.attach_weight.max(1);
+                    let same = |e: &&Emitter| e.def.attach == Some((parent, mode));
+                    let total: u32 = self.emitters.iter().filter(same).map(weight).sum();
+                    let first: u32 = self.emitters[..i].iter().filter(same).map(weight).sum();
+                    let last = first + def.attach_weight.max(1);
+                    let mine = |pick: u32| {
+                        let mut m = pick ^ (mode as u32).wrapping_mul(0x9e37_79b1);
+                        m = (m ^ (m >> 16)).wrapping_mul(0x85eb_ca6b);
+                        let r = (m ^ (m >> 13)) % total.max(1);
+                        r >= first && r < last
+                    };
                     let pe = &self.emitters[parent];
                     match mode {
-                        1 => burst_sources = pe.ended.clone(),
-                        _ => {
-                            sources = pe
-                                .particles
+                        1 => {
+                            burst_sources = pe
+                                .ended
                                 .iter()
+                                .filter(|s| mine(s.3))
+                                .map(|s| (s.0, s.1, s.2))
+                                .collect()
+                        }
+                        _ => {
+                            let chosen = || pe.particles.iter().filter(|p| mine(p.pick));
+                            source_ages = chosen().map(|p| p.age).collect();
+                            sources = chosen()
                                 .map(|p| (p.pos, if mode == 2 { -p.vel } else { dir }, p.ground))
                                 .collect()
                         }
@@ -301,16 +335,25 @@ impl ParticleSet {
                 }
             }
             // continuous emission
-            let mut n = 0usize;
-            if freq > 0.0 && !sources.is_empty() {
-                let e = &mut self.emitters[i];
-                e.carry += freq * dt;
-                n = e.carry.floor() as usize;
-                e.carry -= n as f32;
+            if self.idle {
+                sources.clear();
+                burst_sources.clear();
+                source_ages.clear();
             }
             let mut spawn: Vec<(DVec3, Vec3, f64)> = Vec::new();
-            for _ in 0..n {
-                spawn.extend(sources.iter().copied());
+            if freq > 0.0 && !source_ages.is_empty() {
+                for (s, age) in sources.iter().zip(&source_ages) {
+                    let n = (age * freq).floor() - ((age - dt).max(0.0) * freq).floor();
+                    spawn.extend(std::iter::repeat(*s).take(n.max(0.0) as usize));
+                }
+            } else if freq > 0.0 && !sources.is_empty() {
+                let e = &mut self.emitters[i];
+                e.carry += freq * dt;
+                let n = e.carry.floor() as usize;
+                e.carry -= n as f32;
+                for _ in 0..n {
+                    spawn.extend(sources.iter().copied());
+                }
             }
             if let Some(b) = &def.burst {
                 for s in &burst_sources {
@@ -362,10 +405,11 @@ impl ParticleSet {
             alpha0: self.draw(&def.alpha_initial, value),
             alpha1: self.draw(&def.alpha_final, value),
             color,
-            brake: self.draw(&def.brake, value),
+            brake: eval(&def.brake.0, value),
             gravity: self.draw(&def.gravity, value),
             spin: (self.rand() + 1.0) * std::f32::consts::PI,
             ground: f64::NEG_INFINITY,
+            pick: (self.rng >> 20) as u32,
         }
     }
 }

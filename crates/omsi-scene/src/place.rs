@@ -493,6 +493,7 @@ impl World {
                         &o.rules,
                     ));
                 }
+                self.object_particles(&ot, o, pos, xf, key);
                 continue;
             }
             let is_surface = ot.sco.render_type.is_ground_layer() || ot.sco.surface;
@@ -519,27 +520,7 @@ impl World {
                 ));
             }
             self.object_collision(&mut state, &st, &ot, o, (pos, xf, heading), is_surface);
-            if !ot.model.smokes.is_empty() || !ot.model.particle_emitters.is_empty() {
-                let set = omsi_sim::particles::ParticleSet::new(
-                    ot.model.particle_systems(),
-                    (o.id as u64) ^ 0x51ed_2701,
-                );
-                self.particle_objects
-                    .lock()
-                    .entry(key)
-                    .or_default()
-                    .push(ParticleObject {
-                        map_id: o.id,
-                        pos,
-                        rot: xf,
-                        set,
-                    });
-                // (its emitters read the variables of the scripted object of the same id)
-                self.scripted
-                    .lock()
-                    .inbox
-                    .push(omsi_sim::scenery::SceneryChange::Watch(o.id));
-            }
+            self.object_particles(&ot, o, pos, xf, key);
             for tb in &ot.sco.trigger_boxes {
                 if let Some((time, fade)) = tb.reverb {
                     let bb = [
@@ -690,6 +671,37 @@ impl World {
                 idx
             }))
         }
+    }
+
+    fn object_particles(
+        &self,
+        ot: &Arc<ObjectType>,
+        o: &StagedObject,
+        pos: DVec3,
+        xf: Mat4,
+        key: (i32, i32),
+    ) {
+        if ot.model.smokes.is_empty() && ot.model.particle_emitters.is_empty() {
+            return;
+        }
+        let set = omsi_sim::particles::ParticleSet::new(
+            ot.model.particle_systems(),
+            (o.id as u64) ^ 0x51ed_2701,
+        );
+        self.particle_objects
+            .lock()
+            .entry(key)
+            .or_default()
+            .push(ParticleObject {
+                map_id: o.id,
+                pos,
+                rot: xf,
+                set,
+            });
+        self.scripted
+            .lock()
+            .inbox
+            .push(omsi_sim::scenery::SceneryChange::Watch(o.id));
     }
 
     /// What vehicles hit of a placed object: its collision mesh or its bounding box.
