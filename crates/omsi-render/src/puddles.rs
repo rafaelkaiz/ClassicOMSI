@@ -607,8 +607,9 @@ impl Renderer {
             )
         });
         // Exactly the sky sheen replaced in shade_vanilla.
-        let surround =
-            lighting.secondary * 0.5 + lighting.sun_color * lighting.sun_intensity * 0.35;
+        let high_sun = (cu.sun_dir[2] * 4.0).clamp(0.0, 1.0);
+        let surround = lighting.secondary * 0.5
+            + lighting.sun_color * lighting.sun_intensity * 0.35 * high_sun;
         // (low: no capture of the player's vehicle - the screen-space rays still find it)
         let origins = if low {
             Vec::new()
