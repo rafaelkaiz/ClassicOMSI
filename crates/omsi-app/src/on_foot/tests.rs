@@ -1,5 +1,6 @@
 //! Tests of walking: steps, slopes, kneeling and the cab's sound.
 
+use super::doorway::{Doorway, doorway_step};
 use super::*;
 
 fn walker() -> OnFoot {
