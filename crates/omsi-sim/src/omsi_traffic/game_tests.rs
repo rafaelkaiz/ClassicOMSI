@@ -32,6 +32,7 @@ fn tile(k: i32) -> TileInput {
             curve: line(0.0, TILE * k as f64, 0.0, TILE),
             mirror: false,
             paths: specs,
+            rail_enh: Vec::new(),
             rules: Vec::new(),
         }],
         objects: Vec::new(),
@@ -568,4 +569,23 @@ fn a_vehicle_taken_out_is_gone_from_the_lists_and_the_frame_does_not_report_it()
     assert!(!g.take_out(id));
     let c = g.step(&tick(30.05), None);
     assert!(!c.gone.contains(&id));
+}
+
+/// §8.8
+#[test]
+fn a_spline_path_takes_the_rail_enh_its_type_gives_it() {
+    let mut g = game(0);
+    let mut input = tile(0);
+    let enh = bogie::RailEnh {
+        wave_y: 30.0,
+        amp_y: 0.02,
+        exp_y: 7,
+        ..Default::default()
+    };
+    input.splines[0].rail_enh = vec![(1, enh)];
+    g.apply(TileChange::Loaded(input));
+    g.settle();
+    let paths = &g.net.tiles[0].paths;
+    assert_eq!(paths[0].rail_enh, None);
+    assert_eq!(paths[1].rail_enh, Some(enh));
 }

@@ -3530,6 +3530,11 @@ values → +0x5ac .. +0x5c4 in order. *(Inferred: r the wheel radius, g the gaug
 conicity; the `rail_enh` record's fields from its layout, the eight values of `[rail_enh]`
 in order from +0x00.)*
 
+A spline type's `[rail_enh]` (0x5ad028..0x5ad49c) belongs to the last `[path]` read before
+it (none: it is skipped): a 32-byte record at +0x18 of that path's entry, made once, so a
+second one for the same path overwrites the first. The eight lines go to +0x00, +0x04 (a
+flag: `true` or `1`), +0x08, +0x0c, +0x10, +0x14, +0x18, +0x1c.
+
 **The oscillator** (0x7f2d04; state (`x`, `w`), target (`x₀`, `v₀`), `ω`, `d`, step `h`):
 on reset `x = x₀`, `w = v₀ / ω`. Else the state relative to the target, `(x − x₀,
 w − v₀ / ω)`, is turned by the angle `ω h` (from `x` towards `w`) and scaled by
@@ -3560,7 +3565,7 @@ else `CalcBoogies` returns false and `GetGlobalPosition` places the car by its o
 ### 8.9 Not read
 
 The signals' aspects and the second pass of the manager; how `TTrackEntry` +0x1c is built;
-the loader of `[rail_enh]`; the integer at [0x8591f8]; contact shoes and `third_rails`, rail
+the integer at [0x8591f8]; contact shoes and `third_rails`, rail
 joints (sound and scripts only: the traffic code does not read them); the couplings'
 `coupling_front_character` and the control cables (the player's train).
 

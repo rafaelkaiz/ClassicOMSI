@@ -72,6 +72,7 @@ pub struct SplineTexture {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct RailEnh {
     pub values: [f32; 8],
+    pub path: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -211,9 +212,15 @@ impl Spline {
                         ..Default::default()
                     });
                 }
-                "rail_enh" => s.rail_enh.push(RailEnh {
-                    values: r.f32s::<8>(),
-                }),
+                "rail_enh" => {
+                    if let Some(path) = s.paths.len().checked_sub(1) {
+                        let first = r.f32();
+                        let no_fade = if r.bool() { 1.0 } else { 0.0 };
+                        let v = r.f32s::<6>();
+                        let values = [first, no_fade, v[0], v[1], v[2], v[3], v[4], v[5]];
+                        s.rail_enh.push(RailEnh { values, path });
+                    }
+                }
                 "third_rail" => {
                     let values = r.f32s::<6>();
                     if let Some(path) = s.paths.len().checked_sub(1) {
@@ -251,5 +258,19 @@ mod tests {
         assert!(def.textures[0].wet);
         assert!(!def.textures[1].wet);
         assert!(def.unknown_keywords.is_empty());
+    }
+
+    #[test]
+    fn rail_enh_belongs_to_the_path_before_it_and_its_second_value_is_a_flag() {
+        let def = Spline::parse(&omsi_cfg::CfgFile::from_str(
+            "track.sli",
+            "[rail_enh]\n1\n0\n2\n3\n4\n5\n6\n7\n[path]\n2\n0\n0.4\n1\n2\n[path]\n2\n3\n0.4\n1\n2\n[rail_enh]\n200\ntrue\n30\n0.02\n7\n40\n0.01\n5\n",
+        ));
+        assert_eq!(def.rail_enh.len(), 1);
+        assert_eq!(def.rail_enh[0].path, 1);
+        assert_eq!(
+            def.rail_enh[0].values,
+            [200.0, 1.0, 30.0, 0.02, 7.0, 40.0, 0.01, 5.0]
+        );
     }
 }
