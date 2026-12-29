@@ -2895,6 +2895,8 @@ vehicle (0x61f2e8), with `d` the distance from the train's leading vehicle to th
 A second pass per vehicle (0x61f64c) writes the distances the bus AI uses (§5.6) and sets
 `all_get_off` when the vehicle is within 30 m of the stop it is heading for and that stop's
 name is its `target_int_string_passOff`.
+`target_int_string_passOff` is `target_int_string` up to its first `#`, written whenever
+`target_int_string` changes (0x7d71e1..0x7d7287).
 
 **The bus's destination.** `TRoadVehicleInst.Calculate` (0x7d704c..0x7d7289) each frame:
 `target_index_int` = Trunc of the bound script variable (+0x7b4); `betriebsfahrt` = true and
