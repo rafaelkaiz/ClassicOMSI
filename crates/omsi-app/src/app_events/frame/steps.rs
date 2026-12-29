@@ -766,13 +766,10 @@ pub(crate) fn picture_lighting(
             settings.shadows,
             settings.brightness,
             sky,
+            driven.map_or([0.0; 3], |v| v.position.to_array()),
         ),
         None => lights::lighting_from(daylight, 50000.0),
     };
-    // Cloud rendering follows the live menu option; the weather/precipitation remains.
-    if !settings.clouds {
-        lighting.cloud_density = 0.0;
-    }
     lighting.wetness = omsi_cfg::flags::OMSI_WETNESS.parse().unwrap_or(wetness);
     dress_lighting(&mut lighting, world, inside, settings);
     // (the air the glass meets: the bus's own speed against the weather's wind)

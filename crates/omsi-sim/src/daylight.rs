@@ -30,6 +30,7 @@ pub struct Daylight {
     /// Omsi.exe's daylight sum with the sun's own share (0..1, weather +0xac): the day's
     /// part of the `Envir_Brightness` vehicle variable, see [`Daylight::envir_brightness`].
     pub sky_light: f32,
+    pub envir_lights: [Vec3; 3],
     /// Sun azimuth in radians, clockwise from north.
     pub azimuth_rad: f32,
     /// Blend of the envir sky textures: day, twilight (peaks at sunrise), night.
@@ -317,6 +318,7 @@ impl Daylight {
             brightness,
             daylight_sum,
             sky_light,
+            envir_lights: [a, b, c],
             azimuth_rad: az.to_radians() as f32,
             sky_weights,
             moon_dir,
@@ -392,6 +394,65 @@ pub fn omsi_sun_share(alt: f32) -> f32 {
     ((alt.to_radians() + 0.02) / 0.04).clamp(0.0, 1.0)
 }
 
+/// The cover of a cloud type's texture (its alpha), as the classic sky draws it.
+pub struct CloudCover {
+    width: usize,
+    height: usize,
+    alpha: Vec<u8>,
+}
+
+impl CloudCover {
+    pub fn of(width: u32, height: u32, has_alpha: bool, rgba: &[u8]) -> Self {
+        let alpha = rgba
+            .chunks_exact(4)
+            .map(|p| if has_alpha { p[3] } else { 255 })
+            .collect();
+        Self {
+            width: width as usize,
+            height: height as usize,
+            alpha,
+        }
+    }
+
+    pub fn at(&self, u: f64, v: f64) -> f32 {
+        if self.width == 0 || self.height == 0 || self.alpha.len() < self.width * self.height {
+            return 0.0;
+        }
+        let x = u.rem_euclid(1.0) * self.width as f64 - 0.5;
+        let y = v.rem_euclid(1.0) * self.height as f64 - 0.5;
+        let (fx, fy) = (x - x.floor(), y - y.floor());
+        let px = |i: f64, n: usize| (i.rem_euclid(n as f64)) as usize % n;
+        let get = |dx: f64, dy: f64| {
+            self.alpha
+                [px(y.floor() + dy, self.height) * self.width + px(x.floor() + dx, self.width)]
+                as f64
+        };
+        let top = get(0.0, 0.0) * (1.0 - fx) + get(1.0, 0.0) * fx;
+        let bottom = get(0.0, 1.0) * (1.0 - fx) + get(1.0, 1.0) * fx;
+        ((top * (1.0 - fy) + bottom * fy) / 255.0) as f32
+    }
+
+    pub fn towards(
+        &self,
+        dir: [f64; 3],
+        eye: [f64; 3],
+        height: f64,
+        size: f64,
+        drift: [f64; 2],
+    ) -> f32 {
+        const EARTH: f64 = 60000.0;
+        if size <= 0.0 || height <= 0.0 || dir[2] <= 0.0 {
+            return 0.0;
+        }
+        let h = (height - eye[2]).max(1.0);
+        let b = dir[2] * EARTH;
+        let t = -b + (b * b + (EARTH + h) * (EARTH + h) - EARTH * EARTH).sqrt();
+        let u = (eye[0] + dir[0] * t + drift[0]) / size + 0.5 * height / size;
+        let v = (eye[1] + dir[1] * t + drift[1]) / size - 0.5 * height / size;
+        self.at(u, v)
+    }
+}
+
 impl SkyWeather {
     /// The visibility and the fog density Omsi.exe lights by (0x753120): rain shortens the
     /// visibility to 100 km / strength, snow to 20 km / strength; snow makes the fog at
@@ -428,6 +489,12 @@ impl SkyWeather {
     /// the sun all of it is dimmed to 0.9 x the fog density. The mean over red, green and
     /// blue of (A / 2 + B / 2 + C), each at most 1.
     pub fn daylight_sum(&self, a: Vec3, b: Vec3, c: Vec3, k: f32) -> f32 {
+        let sum = self.lights(a, b, c, k)[3];
+        (sum.x + sum.y + sum.z) / 3.0
+    }
+
+    /// Omsi.exe's three lights under the weather and its fog colour (0x752d38).
+    pub fn lights(&self, a: Vec3, b: Vec3, c: Vec3, k: f32) -> [Vec3; 4] {
         let k = k.clamp(0.0, 1.0);
         let (visibility, density) = self.effective_fog();
         let clear = (-1000.0 * std::f32::consts::LN_2 / visibility.max(1.0)).exp();
@@ -437,8 +504,8 @@ impl SkyWeather {
         let wa = ((1.0 - s) * through).min(1.0);
         let wb = (s * through).min(1.0);
         let wc = (1.0 - 0.45 * wa).clamp(0.0, 1.0);
-        let sum = (a * wa * dim / 2.0 + b * wb * dim / 2.0 + c * wc * dim).min(Vec3::ONE);
-        (sum.x + sum.y + sum.z) / 3.0
+        let (la, lb, lc) = (a * wa * dim, b * wb * dim, c * wc * dim);
+        [la, lb, lc, (la / 2.0 + lb / 2.0 + lc).min(Vec3::ONE)]
     }
 }
 
@@ -472,6 +539,31 @@ fn default_envir_values() -> Envir {
 
 #[cfg(test)]
 mod tests {
+    /// Omsi.exe's lights under the weather (0x752d38): a clear noon's fog is the sum of
+    /// the three lights, a closed deck leaves the sun's light out and the ambient whole.
+    #[test]
+    fn the_weather_shares_out_the_three_lights() {
+        use super::SkyWeather;
+        use glam::Vec3;
+        let (a, b, c) = (Vec3::ONE, Vec3::splat(0.4), Vec3::splat(0.5));
+        let clear = SkyWeather {
+            visibility: 1.0e9,
+            ..Default::default()
+        };
+        let [la, lb, lc, fog] = clear.lights(a, b, c, 1.0);
+        assert!((la.x - 0.8).abs() < 1e-3 && (lb.x - 0.08).abs() < 1e-3);
+        assert!((lc.x - 0.32).abs() < 1e-3 && (fog.x - 0.76).abs() < 1e-3);
+        let deck = SkyWeather {
+            visibility: 1.0e9,
+            fog_density: 1.0,
+            clouds: Some(true),
+            ..Default::default()
+        };
+        let [la, lb, lc, fog] = deck.lights(a, b, c, 0.0);
+        assert_eq!(la, Vec3::ZERO);
+        assert!((lb.x - 0.4 * 0.3 * 0.63).abs() < 1e-3 && (lc.x - 0.5 * 0.63).abs() < 1e-3);
+        assert!((fog.x - (lb.x / 2.0 + lc.x)).abs() < 1e-6);
+    }
 
     #[test]
     fn the_sky_pictures_blend_as_omsi_blends_them() {
@@ -778,5 +870,38 @@ mod tests {
         let mut spandau = SunPlace::default();
         spandau.locate(1.0, None);
         assert_eq!(spandau.lon_deg, SunPlace::default().lon_deg);
+    }
+}
+
+#[cfg(test)]
+mod cloud_cover_tests {
+    use super::CloudCover;
+
+    #[test]
+    fn the_sun_meets_the_cloud_picture_over_it() {
+        let mut rgba = vec![255u8; 4 * 4 * 4];
+        for (i, p) in rgba.chunks_exact_mut(4).enumerate() {
+            p[3] = if i % 4 < 2 { 255 } else { 0 };
+        }
+        let c = CloudCover::of(4, 4, true, &rgba);
+        assert!((c.at(0.25, 0.5) - 1.0).abs() < 1e-6);
+        assert!(c.at(0.75, 0.5).abs() < 1e-6);
+        let up = c.towards(
+            [0.0, 0.0, 1.0],
+            [1000.0, 0.0, 0.0],
+            1000.0,
+            2000.0,
+            [0.0, 0.0],
+        );
+        assert!(up.abs() < 1e-6);
+        let drifted = c.towards(
+            [0.0, 0.0, 1.0],
+            [1000.0, 0.0, 0.0],
+            1000.0,
+            2000.0,
+            [-1000.0, 0.0],
+        );
+        assert!((drifted - 1.0).abs() < 1e-6);
+        assert_eq!(CloudCover::of(2, 2, false, &[0; 16]).at(0.3, 0.3), 1.0);
     }
 }

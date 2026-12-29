@@ -314,7 +314,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
             if (material.bump.y > 0.5) {
                 env_uv = env_uv + bump_offset(duv);
             }
-            env = textureSample(t_env, s_ao, env_uv);
+            env = textureSampleGrad(t_env, s_ao, fract(env_uv), dpdx(env_uv), dpdy(env_uv));
         }
         let diffuse_a = diffuse_border(textureSampleBias(t_diffuse, s_diffuse, duv, camera.lod.x), duv).a;
         if (material.params.x < 1.5) {
@@ -349,13 +349,14 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // `g` (0x861ca0, set per vehicle at 0x7d8735): the mean of the light the tile's
         // light map throws on it plus the day's light A (weather +0xac = the mean of
         // lightcolor A, 0x75333f - by it the stars fade), at most 1
-        let g = clamp(dot(lamps_light, vec3<f32>(1.0 / 3.0)) + dot(camera.sun_color.rgb, vec3<f32>(1.0 / 3.0)), 0.0, 1.0);
+        let day_light = select(camera.sun_color.rgb, camera.fog.xyz, camera.sky_color.w > 0.5);
+        let g = clamp(dot(lamps_light, vec3<f32>(1.0 / 3.0)) + dot(day_light, vec3<f32>(1.0 / 3.0)), 0.0, 1.0);
         var kk = vec3<f32>(0.0);
         if (has_transmap_declared() || has_env_mask()) {
             let a = select(diffuse_a, textureSampleBias(t_envmask, s_diffuse, duv, camera.lod.x).a, has_env_mask());
             kk = vec3<f32>(a * g);
         } else {
-            kk = omsi_texture_factor(material.params2.y, camera.ambient.rgb + vec3<f32>(g));
+            kk = omsi_texture_factor(material.params2.y, select(camera.ambient.rgb, vec3<f32>(0.0), camera.sky_color.w > 0.5) + vec3<f32>(g));
         }
         // The lerp is made on the encoded values, as the stage makes it, like the texture x
         // light product above: made on linear ones it showed the reflection about twice as
@@ -416,7 +417,8 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         lit = mix(lit, white, cover * (0.55 + 0.35 * tex.a));
     }
     let dist = distance(in.world, camera.cam_pos.xyz);
-    let f = 1.0 - exp(-fog_distance(in.world) * camera.fog.w);
+    let fd = fog_distance(in.world) * camera.fog.w;
+    let f = select(1.0 - exp(-fd), fd, camera.sky_color.w > 0.5);
     *puddle_weight *= 1.0 - clamp(f, 0.0, 1.0);
     // D3D's fixed-function fog blends the encoded vertex fog colour too. Treating that colour
     // as linear raised a mid-grey fog from 128 to 188.
@@ -443,6 +445,8 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     }
     if (mode > 1.5 && min(material.emissive.r, min(material.emissive.g, material.emissive.b)) > 0.99 && material.emissive.w < 1.5) {
         a = encoded_blend_alpha(rgb, a, light);
+    } else if (mode > 1.5 && material.params2.y > 0.0 && !is_water() && inside_vehicle(eye) < 0.5) {
+        a = encoded_pane_alpha(rgb, a, light);
     }
     if (RICH && material.emissive.w > 0.5 && material.emissive.w < 1.5 && a > 0.5 / 255.0) {
         // a pane in the rain without a film of its own (`pane_rain`): the traffic's windows
@@ -517,6 +521,24 @@ fn encoded_blend_alpha(rgb: vec3<f32>, a: f32, light: vec3<f32>) -> f32 {
         return a;
     }
     return clamp((over - d) / span, 0.0, a);
+}
+
+// What lies behind a mirroring pane, for `encoded_pane_alpha`: a vehicle's inside.
+const BLEND_CABIN_ENCODED: f32 = 0.25;
+
+// A `[matl_envmap]` pane, mixed as above over the inside of a vehicle. By brightness alone:
+// a tinted reflection as bright as the inside has no step in it.
+fn encoded_pane_alpha(rgb: vec3<f32>, a: f32, light: vec3<f32>) -> f32 {
+    let w = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let s = dot(max(rgb, vec3<f32>(0.0)), w);
+    let d_enc = dot(clamp(light, vec3<f32>(0.0), vec3<f32>(1.0)), w) * BLEND_CABIN_ENCODED;
+    let s_enc = srgb_encode(vec3<f32>(s)).x;
+    let d = srgb_decode(vec3<f32>(d_enc)).x;
+    if (a <= 0.0 || abs(s_enc - d_enc) < 0.004) {
+        return a;
+    }
+    let over = srgb_decode(vec3<f32>(mix(d_enc, s_enc, a))).x;
+    return clamp((over - d) / (s - d), 0.0, 1.0);
 }
 
 // The rain film on a pane in the classic pictures: the drops, the runners and the blur of the
@@ -704,7 +726,7 @@ fn plain_pbr_specular(in: FsIn, n: vec3<f32>, geo_n: vec3<f32>, v: vec3<f32>, f0
         // sampler for a texture in a shader; and scaled by the [matl_envmap] strength.)
         // (decoded, as every light here: OMSI's numbers multiply the encoded texture)
         let day = clamp(camera.sun_color.rgb * camera.sun_dir.w / PI + camera.sky_color.rgb * 0.75 + camera.ambient.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-        let sphere = textureSampleBias(t_env, s_ao, in.env_uv, rough * 6.0).rgb * srgb_decode(day);
+        let sphere = textureSampleGrad(t_env, s_ao, fract(in.env_uv), dpdx(in.env_uv) * exp2(rough * 6.0), dpdy(in.env_uv) * exp2(rough * 6.0)).rgb * srgb_decode(day);
         env = mix(env, sphere, clamp(camera.cam_pos.w, 0.0, 1.0)) * min(material.params2.y, 1.0);
     }
     s = s + env * ms.rgb * ao * horizon_occlusion(r, geo_n);

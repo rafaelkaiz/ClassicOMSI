@@ -320,6 +320,13 @@ fn vanilla_clouds_3d(d: vec3<f32>, fog: vec3<f32>, uv: vec2<f32>, t: f32, gx: ve
     let vis = max(vsky.haze.y, 1.0);
     let k = clamp(1.0 - depth / vis, 0.0, 1.0);
     rgb = mix(fog, rgb, k);
+    if (camera.sky_color.w > 0.5) {
+        let across = normalize(d.xy + vec2<f32>(1e-5, 0.0));
+        let f_top = clamp(max(h_abs - h0, 1.0) * fwd.z / vis, 0.0, 1.0);
+        let f_rim = clamp((rim * dot(across, fwd.xy) - h0 * fwd.z) / vis, 0.0, 1.0);
+        let along = 1.0 / (9.363 * max(d.z, 0.0) / max(length(d.xy), 1e-4) + 1.0);
+        rgb = mix(rgb0, fog, mix(f_top, f_rim, along));
+    }
     let horizon = 1.0 - smoothstep(rim * 0.8, rim * 1.3, t);
     return vec4<f32>(rgb, a * select(horizon, 1.0, ovc));
 }
