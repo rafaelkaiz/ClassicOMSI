@@ -736,6 +736,33 @@ fn skew_runs_along_the_spline() {
     assert!((hp.positions[5].y - 22.0).abs() < 1e-4);
 }
 
+/// Neunkirch V2, spline 90280: 2 m long, 4 m wide, its left end lies behind its left start.
+/// The face that looks up starts at the whole joint, as Omsi.exe splits the quad (0x5b0940).
+#[test]
+fn a_crossed_quad_keeps_its_joint() {
+    let mut def = strip(2.0, 0.0);
+    def.height_profiles.push(omsi_scenery::sli::HeightProfile {
+        x0: -2.0,
+        x1: 2.0,
+        z0: 0.0,
+        z1: 0.0,
+    });
+    let c = SplineCurve {
+        skew_start: -0.4015,
+        skew_end: 1.5,
+        ..plain_curve(2.0, 0.0)
+    };
+    let hp = build_height_profile_mesh(&def, &c, false, DVec3::ZERO);
+    assert_eq!(hp.indices, [0, 1, 3, 0, 3, 2]);
+    let area = |t: &[u32]| {
+        let p = |k: usize| hp.positions[t[k] as usize];
+        (p(1) - p(0)).cross(p(2) - p(0)).z / 2.0
+    };
+    assert!(area(&hp.indices[..3]) > 11.0 && area(&hp.indices[3..]) < 0.0);
+    let m = build_spline_mesh(&def, &c, false, DVec3::ZERO);
+    assert_eq!(m.indices, [0, 3, 1, 0, 2, 3]);
+}
+
 /// A chain's textures run on across its joints: the next spline starts where the
 /// last one's v ended (the map's texture offset); a mirrored spline turns v round.
 #[test]
