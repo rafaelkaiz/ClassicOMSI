@@ -413,6 +413,9 @@ impl Renderer {
                     .normalize_or_zero()
                     .extend(crate::sky::MOON_RADIUS)
                     .to_array(),
+                star_x: lighting.stars.x_axis.extend(lighting.star_light).to_array(),
+                star_y: lighting.stars.y_axis.extend(0.0).to_array(),
+                star_z: lighting.stars.z_axis.extend(0.0).to_array(),
             };
             self.queue
                 .write_buffer(&self.sky.vanilla_sky_buf, 0, bytemuck::bytes_of(&u));

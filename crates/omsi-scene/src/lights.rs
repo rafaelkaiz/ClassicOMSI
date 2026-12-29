@@ -80,6 +80,8 @@ pub fn lighting_from(d: &Daylight, fog_range: f32) -> Lighting {
         sun_azimuth: d.azimuth_rad,
         sky_weights: d.sky_weights,
         moon_dir: d.moon_dir,
+        stars: d.stars,
+        star_light: omsi_sim::stars::star_light(d.sky_light),
         day_seed: d.day_seed,
         ..Default::default()
     }

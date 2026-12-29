@@ -36,6 +36,7 @@ impl SkyBase {
                 uniform_entry(10, wgpu::ShaderStages::FRAGMENT),
                 float_texture_entry(11),
                 float_texture_entry(13),
+                float_texture_entry(14),
             ],
         });
         log::info!("renderer: compiling the sky and clouds shaders");

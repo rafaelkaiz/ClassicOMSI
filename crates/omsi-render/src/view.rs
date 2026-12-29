@@ -175,6 +175,8 @@ pub struct Lighting {
 
     /// Towards the moon (world space) and how much of its disc is lit (0 new .. 1 full).
     pub moon_dir: Vec3,
+    pub stars: glam::Mat3,
+    pub star_light: f32,
 
     /// One number per calendar day, which seeds the storm's lightning.
     pub day_seed: u32,
@@ -240,6 +242,8 @@ impl Default for Lighting {
             windy_trees: false,
 
             moon_dir: Vec3::new(0.0, -0.5, -0.866),
+            stars: glam::Mat3::IDENTITY,
+            star_light: 0.0,
 
             day_seed: 0,
 

@@ -77,6 +77,9 @@ struct VanillaSkyUniform {
     haze: vec4<f32>,
     // xyz towards the moon, w its angular radius
     moon: vec4<f32>,
+    star_x: vec4<f32>,
+    star_y: vec4<f32>,
+    star_z: vec4<f32>,
 };
 @group(1) @binding(9) var t_vclouds: texture_2d<f32>;
 @group(1) @binding(10) var<uniform> vsky: VanillaSkyUniform;
@@ -84,6 +87,39 @@ struct VanillaSkyUniform {
 // The moon's near side as seen from the Earth, north up (grey, `moon_map`; made from
 // NASA's Scientific Visualization Studio's CGI Moon Kit, LRO's LROC colour map).
 @group(1) @binding(13) var t_moon: texture_2d<f32>;
+@group(1) @binding(14) var t_stars: texture_2d<f32>;
+
+fn vanilla_stars(d: vec3<f32>, pix: f32) -> vec3<f32> {
+    let k = vsky.star_x.w;
+    if (k <= 0.0 || d.z < -0.05) {
+        return vec3<f32>(0.0);
+    }
+    let c = vec3<f32>(dot(d, vsky.star_x.xyz), dot(d, vsky.star_y.xyz), dot(d, vsky.star_z.xyz));
+    let south = c.y < 0.0;
+    let n = f32(textureDimensions(t_stars).y);
+    let f = sqrt(2.0 / (1.0 + abs(c.y)));
+    let at = (vec2<f32>(0.5) + c.xz * f / 3.0) * n - vec2<f32>(0.5);
+    let base = vec2<i32>(floor(at));
+    let side = i32(n);
+    var best = vec3<f32>(0.0);
+    for (var j = 0; j < 2; j++) {
+        for (var i = 0; i < 2; i++) {
+            let cell = clamp(base + vec2<i32>(i, j), vec2<i32>(0), vec2<i32>(side - 1));
+            let t = textureLoad(t_stars, cell + vec2<i32>(select(0, side, south), 0), 0);
+            let a = u32(round(t.a * 255.0));
+            let off = vec2<f32>(f32(a & 7u), f32((a >> 3u) & 7u));
+            let p = ((vec2<f32>(cell) + (off + vec2<f32>(0.5)) / 8.0) / n - vec2<f32>(0.5)) * 3.0;
+            let r2 = dot(p, p);
+            let s = sqrt(max(1.0 - r2 / 4.0, 0.0));
+            let y = 1.0 - r2 / 2.0;
+            let star = vec3<f32>(p.x * s, select(y, -y, south), p.y * s);
+            let size = 1.0 + f32(a >> 6u) / 3.0;
+            let w = clamp(size * 0.5 + 0.5 - length(star - c) / max(pix, 1e-6), 0.0, 1.0);
+            best = max(best, t.rgb * w);
+        }
+    }
+    return best * k;
+}
 
 // The moon of both skies towards d: a sphere of angular radius r towards m with the real
 // face on it, lit from the sun's side - its phase is what the sun's direction makes of it.
@@ -301,7 +337,7 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let uv = vec2<f32>(u, v);
     // (Omsi.exe blends two of its pictures by the sun's height, see `Daylight::sky_weights`;
     // the sky textures have no mip levels, so the seam of u behind the sun is not seen)
-    let sky = srgb_encode(textureSample(t_day, s_sky, uv).rgb) * camera.sky.y + srgb_encode(textureSample(t_twilight, s_sky, uv).rgb) * camera.sky.z + srgb_encode(textureSample(t_night, s_sky, uv).rgb) * camera.sky.w;
+    let sky = textureSample(t_day, s_sky, uv).rgb * camera.sky.y + textureSample(t_twilight, s_sky, uv).rgb * camera.sky.z + textureSample(t_night, s_sky, uv).rgb * camera.sky.w;
     // the cloud texture on the ground plan where the ray meets the cone, sampled outside
     // any branch (its mip levels by the screen's derivatives)
     let reach = vanilla_cloud_reach(d);
@@ -311,8 +347,9 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let cuv = (ground + vsky.cloud.zw) / size + vec2<f32>(0.5, -0.5) * (vsky.cloud.x / size);
     // (blended in the 8-bit sRGB terms of Omsi.exe's fixed-function stages)
     let fog = camera.fog.xyz;
-    let sunlit = min(sky + vanilla_sun(d), vec3<f32>(1.0));
-    var col = vanilla_moon(sunlit, d, length(fwidth(d)));
+    let pix = length(fwidth(d));
+    let sunlit = min(sky + vanilla_stars(d, pix) + vanilla_sun(d), vec3<f32>(1.0));
+    var col = vanilla_moon(sunlit, d, pix);
     col = mix(col, fog, vanilla_haze(v));
     // (where the ray meets the layer's shell and the texture's footprint there, taken here in
     // uniform control flow; the footprint held to a sane size where the shell runs off
