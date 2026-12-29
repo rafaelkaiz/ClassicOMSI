@@ -326,38 +326,61 @@ fn an_ai_bus_is_ridden_from_its_inside_only_in_the_walkers_own_eyes() {
 }
 
 #[test]
-fn the_walker_gets_up_to_pace_and_stops_over_steps_not_at_once() {
-    let mut v = DVec2::ZERO;
-    let want = DVec2::new(0.0, 1.4);
-    // not at pace after a tenth of a second, at pace within half a second
-    v = approach_velocity(v, want, 0.1, true);
-    assert!(v.y > 0.2 && v.y < 0.5, "{v:?}");
-    for _ in 0..40 {
-        v = approach_velocity(v, want, 0.01, true);
-    }
-    assert!((v - want).length() < 1e-9);
-    // stopping from a run takes more than a frame and less than a second
-    let mut v = DVec2::new(0.0, 3.8);
-    v = approach_velocity(v, DVec2::ZERO, 0.016, true);
-    assert!(v.y > 3.5);
-    for _ in 0..60 {
-        v = approach_velocity(v, DVec2::ZERO, 1.0 / 60.0, true);
-    }
-    assert_eq!(v, DVec2::ZERO);
+fn the_walker_goes_and_stops_at_once() {
+    let north = DVec2::new(0.0, 1.4);
+    let east = DVec2::new(1.4, 0.0);
+    assert_eq!(walk_velocity(DVec2::ZERO, north, 0.01, true), north);
+    assert_eq!(walk_velocity(north, east, 0.01, true), east);
+    assert_eq!(walk_velocity(north, DVec2::ZERO, 0.01, true), DVec2::ZERO);
+    // in the air a jump keeps most of its way
+    let v = walk_velocity(north, DVec2::ZERO, 0.1, false);
+    assert!(v.y > 1.2 && v.y < 1.4, "{v:?}");
 }
 
 #[test]
-fn a_turn_is_a_curve_with_no_speed_lost_to_a_snap() {
-    // from walking north to walking east: the speed dips but never jumps
-    let mut v = DVec2::new(0.0, 1.4);
-    let want = DVec2::new(1.4, 0.0);
-    let mut last = v;
-    for _ in 0..200 {
-        v = approach_velocity(v, want, 1.0 / 120.0, true);
-        assert!((v - last).length() <= 6.5 / 120.0 + 1e-9);
-        last = v;
+fn an_open_doorway_is_walked_through_both_ways_at_the_walkers_pace() {
+    use glam::Vec2;
+    let (inside, outside) = (Vec2::new(0.7, 4.0), Vec2::new(1.75, 4.0));
+    let step = Vec2::new(0.02, 0.0);
+    let mut at = Vec2::new(0.4, 4.1);
+    let mut steps = 0;
+    let out = loop {
+        match doorway_step(at, step, inside, outside, true).expect("in the doorway") {
+            Doorway::Within(to, _) => {
+                assert!((to - at - step).length() < 1e-5, "no jump: {at} {to}");
+                at = to;
+            }
+            Doorway::Out(to) => break to,
+        }
+        steps += 1;
+        assert!(steps < 200);
+    };
+    assert!(steps > 60 && (out.x - 1.75).abs() < 0.03 && (out.y - 4.1).abs() < 1e-4);
+    // and back in, until the cabin takes the walker over
+    at = out;
+    while let Some(to) = doorway_step(at, -step, inside, outside, true) {
+        let Doorway::Within(to, _) = to else {
+            panic!("walking in ends outside")
+        };
+        at = to;
     }
-    assert!((v - want).length() < 1e-9);
+    assert!((at.x - 0.7).abs() < 0.03, "{at}");
+}
+
+#[test]
+fn a_shut_door_or_a_walk_past_it_is_no_way_out() {
+    use glam::Vec2;
+    let (inside, outside) = (Vec2::new(0.7, 4.0), Vec2::new(1.75, 4.0));
+    let at = Vec2::new(0.6, 4.0);
+    let out = Vec2::new(0.02, 0.0);
+    assert_eq!(doorway_step(at, out, inside, outside, false), None);
+    let past = Vec2::new(0.005, 0.02);
+    assert_eq!(doorway_step(at, past, inside, outside, true), None);
+    let far = Vec2::new(0.6, 6.0);
+    assert_eq!(doorway_step(far, out, inside, outside, true), None);
+    // a door that shuts on somebody in it lets them go on
+    let within = Vec2::new(1.3, 4.0);
+    assert!(doorway_step(within, out, inside, outside, false).is_some());
 }
 
 #[test]

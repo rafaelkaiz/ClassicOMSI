@@ -214,7 +214,7 @@ Switch on **Settings → Gameplay → Ability to get up** first.
 | Key | What it does |
 | --- | --- |
 | `Ctrl+Shift+G` | get up from the driver's seat and out of the front door |
-| `W` `A` `S` `D` | walk, relative to where you look |
+| `W` `A` `S` `D` | walk, relative to where you look; in and out of a bus through its open doors |
 | `Shift` | run |
 | `Space` | jump |
 | `C` | kneel / stand up |

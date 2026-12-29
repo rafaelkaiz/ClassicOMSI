@@ -30,14 +30,10 @@ use winit::keyboard::KeyCode;
 pub(crate) const AVATAR_KEY: u32 = 0;
 pub(crate) const REMOTE_KEY: u32 = 1_000_000;
 
-/// Walking and sprinting pace (m/s: a walk is 1.4, a hurried walk 1.8, a jog 3 and a sprint
-/// 4 or more), how quickly the walker gets up to it and how quickly it stops (m/s^2: a
-/// person needs a second to reach a run and a few steps to stop, they do not start and stop
-/// at once), steering in the air (1/s). `OMSI_FOOT_WALK` and `OMSI_FOOT_RUN` set the paces.
+/// Walking and sprinting pace (m/s), steering in the air (1/s). `OMSI_FOOT_WALK` and
+/// `OMSI_FOOT_RUN` set the paces.
 const WALK: f64 = 1.4;
 const RUN: f64 = 3.8;
-const ACCEL: f64 = 3.6;
-const BRAKE: f64 = 6.5;
 const AIR_STEER: f64 = 1.0;
 const JUMP: f64 = 4.0;
 /// How far the eyes go down kneeling (m: from a standing person's 1.6 to about a metre), and
@@ -46,6 +42,10 @@ const KNEEL_DROP: f64 = 0.6;
 const KNEEL_WALK: f64 = 0.5;
 /// How near a door (m) G gets in.
 const DOOR_REACH: f64 = 3.2;
+/// Half the width of a doorway one walks through, and how far past its threshold the cabin's
+/// own corridor still reaches (m).
+const DOORWAY: f32 = 0.5;
+const CORRIDOR: f32 = 0.3;
 /// The walker's radius against walls and vehicles (m).
 const RADIUS: f64 = 0.28;
 /// The highest step the feet take (m).
@@ -326,30 +326,62 @@ fn keep_lag(f: &mut OnFoot, settling: bool, behind: DVec3, dt: f64) {
     }
 }
 
-/// The walker's velocity a step nearer `want`: at a limited acceleration (the steps a person
-/// takes to get going and to stop, the same in any direction, so that a turn is a curve
-/// and not a snap), less steering still in the air.
-fn approach_velocity(vel: DVec2, want: DVec2, dt: f64, grounded: bool) -> DVec2 {
-    let dv = want - vel;
-    let len = dv.length();
-    if len < 1e-9 {
-        return want;
-    }
-    if !grounded {
-        return vel + dv * (1.0 - (-dt * AIR_STEER).exp());
-    }
-    // (slowing down, or turning against the way one goes, takes the stronger push)
-    let rate = if want.length() < vel.length() - 1e-6 || want.dot(vel) < 0.0 {
-        BRAKE
-    } else {
-        ACCEL
-    };
-    let step = rate * dt;
-    if len <= step {
+/// The walker's velocity: where the keys go at once, less steering still in the air.
+fn walk_velocity(vel: DVec2, want: DVec2, dt: f64, grounded: bool) -> DVec2 {
+    if grounded {
         want
     } else {
-        vel + dv / len * step
+        vel + (want - vel) * (1.0 - (-dt * AIR_STEER).exp())
     }
+}
+
+/// Where a step in or through a doorway ends.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Doorway {
+    /// Still in it: the point in the bus's frame and how far through it is (0 → 1).
+    Within(glam::Vec2, f32),
+    /// Out on the pavement: the point in the bus's frame.
+    Out(glam::Vec2),
+}
+
+/// A walker's `step` from `at` through the doorway from the threshold `inside` to the place
+/// `outside` (all in the bus's frame): at the walker's own pace, both ways. None when the step
+/// is the cabin's, or the door is shut with the walker not in it yet.
+fn doorway_step(
+    at: glam::Vec2,
+    step: glam::Vec2,
+    inside: glam::Vec2,
+    outside: glam::Vec2,
+    open: bool,
+) -> Option<Doorway> {
+    let way = outside - inside;
+    let len = way.length();
+    if len < 0.05 || step.length() < 1e-6 {
+        return None;
+    }
+    let axis = way / len;
+    let across = glam::Vec2::new(-axis.y, axis.x);
+    let from = at - inside;
+    let (along, aside) = (from.dot(axis), from.dot(across));
+    if aside.abs() > DOORWAY + 0.1 || along < -0.6 || along > len + 0.2 {
+        return None;
+    }
+    let heading = step.normalize().dot(axis);
+    let deep = along > CORRIDOR + 0.01;
+    if !deep && !(open && (heading > 0.5 || along > 0.0 && heading < -0.5)) {
+        return None;
+    }
+    let along = along + step.dot(axis);
+    if along <= 0.0 && heading < 0.0 {
+        return None;
+    }
+    let aside = (aside + step.dot(across)).clamp(-DOORWAY, DOORWAY);
+    let to = inside + axis * along + across * aside;
+    Some(if along >= len && heading > 0.0 {
+        Doorway::Out(to)
+    } else {
+        Doorway::Within(to, (along / len).clamp(0.0, 1.0))
+    })
 }
 
 fn wrap(a: f64) -> f64 {
@@ -1605,7 +1637,7 @@ pub(crate) fn tick(cx: &mut OnFootCx, dt: f32) {
         }
         let run = key(KeyCode::ShiftLeft) || key(KeyCode::ShiftRight);
         let want = dir.normalize_or_zero() * f.pace(run);
-        f.vel = approach_velocity(f.vel, want, dt64, f.grounded());
+        f.vel = walk_velocity(f.vel, want, dt64, f.grounded());
         if f.vel.length() < 0.02 && want == DVec2::ZERO {
             f.vel = DVec2::ZERO;
         }
@@ -1617,7 +1649,7 @@ pub(crate) fn tick(cx: &mut OnFootCx, dt: f32) {
             let step = if f.vel.length() < 0.3 { 110.0 } else { 220.0 } * dt64;
             f.heading = wrap(f.heading + d.clamp(-step, step));
         }
-        // inside a bus: along its cabin, with it as it drives, out through an open door
+        // inside a bus: along its cabin, with it as it drives, and through its open doors
         let mut stepped_in = false;
         if let (Some((bus, local)), Some(h)) = (f.inside, cx.people.humans.as_ref()) {
             let hd = h
@@ -1631,55 +1663,93 @@ pub(crate) fn tick(cx: &mut OnFootCx, dt: f32) {
             );
             let step =
                 glam::Vec2::new((f.vel.dot(br) * dt64) as f32, (f.vel.dot(bf) * dt64) as f32);
-            if let Some((l, w)) = h.cabin_walk(bus, local, step) {
+            let origin = h.cabin_world(bus, local).map(|x| x.0).unwrap_or(f.pos);
+            let to_cabin = |w: DVec3| {
+                let d = w.truncate() - origin.truncate();
+                local.truncate() + glam::Vec2::new(d.dot(br) as f32, d.dot(bf) as f32)
+            };
+            let through = h
+                .cabin_doors(bus)
+                .into_iter()
+                .filter(|(inside, ..)| (inside.z - local.z).abs() < 1.2)
+                .find_map(|(inside, outside, _, open)| {
+                    doorway_step(
+                        local.truncate(),
+                        step,
+                        inside.truncate(),
+                        to_cabin(outside),
+                        open,
+                    )
+                    .map(|to| (inside, outside, to))
+                });
+            if let Some((inside, outside, to)) = through {
+                let ground = cx
+                    .world
+                    .world
+                    .as_ref()
+                    .and_then(|w| w.walk_height_near(outside.x, outside.y, outside.z))
+                    .unwrap_or(outside.z);
+                let floor = h.cabin_world(bus, inside).map_or(ground, |x| x.0.z);
+                match to {
+                    Doorway::Within(to, part) => {
+                        let l = to.extend(inside.z + part * (ground - floor) as f32);
+                        f.pos = h.cabin_world(bus, l).map_or(f.pos, |x| x.0);
+                        f.inside = Some((bus, l));
+                    }
+                    Doorway::Out(to) => {
+                        let w = h
+                            .cabin_world(bus, to.extend(inside.z))
+                            .map_or(outside, |x| x.0);
+                        f.pos = DVec3::new(w.x, w.y, ground);
+                        f.inside = None;
+                        f.footing = None;
+                    }
+                }
+                f.lift = 0.0;
+                f.vz = 0.0;
+            } else if let Some((l, w)) = h.cabin_walk(bus, local, step) {
                 f.pos = w;
                 f.inside = Some((bus, l));
                 f.lift = 0.0;
                 f.vz = 0.0;
-                // at an open door, heading out of it: down onto the pavement
-                let out = h
-                    .cabin_doors(bus)
-                    .into_iter()
-                    .find(|(inside, _, side, open)| {
-                        *open
-                            && (inside.truncate() - l.truncate()).length() < 1.0
-                            && step.x * side > 0.0005
-                    });
-                if let Some((_, outside, _, _)) = out {
-                    let z = cx
-                        .world
-                        .world
-                        .as_ref()
-                        .and_then(|w| w.walk_height_near(outside.x, outside.y, outside.z))
-                        .unwrap_or(outside.z);
-                    // down the step onto the pavement, walked (it was a jump of a metre)
-                    f.transit = Some(Transit::walk(w, DVec3::new(outside.x, outside.y, z), None));
-                }
             }
             stepped_in = true;
-        } else if let Some(h) = cx.people.humans.as_ref() {
-            // on the pavement at an open door of the own bus, walking towards it: in
-            let moving = f.vel.length() > 0.3;
-            if moving {
-                'buses: for bus in h.bus_ids_near(f.pos, 25.0) {
-                    for (inside, outside, _, open) in h.cabin_doors(bus) {
-                        // (only through a door that is open, whoever's bus it is)
-                        if !open || (outside.truncate() - f.pos.truncate()).length() > 0.9 {
-                            continue;
-                        }
-                        let Some((wi, _)) = h.cabin_world(bus, inside) else {
-                            continue;
+        } else if let Some(h) = cx.people.humans.as_ref().filter(|_| f.grounded()) {
+            // on the pavement at an open door, walking into it: up through the doorway
+            let entered = h.bus_ids_near(f.pos, 25.0).into_iter().find_map(|bus| {
+                h.cabin_doors(bus)
+                    .into_iter()
+                    .find_map(|(inside, outside, _, open)| {
+                        let (wi, hd) = h.cabin_world(bus, inside)?;
+                        let hd = hd.to_radians();
+                        let to_bus = |d: DVec2| {
+                            glam::Vec2::new(
+                                d.dot(DVec2::new(hd.cos(), -hd.sin())) as f32,
+                                d.dot(DVec2::new(hd.sin(), hd.cos())) as f32,
+                            )
                         };
-                        if (wi.truncate() - outside.truncate()).dot(f.vel) > 0.0 {
-                            // up the step into the bus, walked
-                            f.transit = Some(Transit::walk(f.pos, wi, Some((bus, inside))));
-                            f.lift = 0.0;
-                            f.vz = 0.0;
-                            stepped_in = true;
-                            break 'buses;
+                        if !open || (outside.z - f.pos.z).abs() > 1.2 {
+                            return None;
                         }
-                    }
-                }
+                        let step = to_bus(f.vel * dt64);
+                        let way = to_bus(outside.truncate() - wi.truncate());
+                        let at = to_bus(f.pos.truncate() - wi.truncate());
+                        if step.dot(way) >= 0.0 {
+                            return None;
+                        }
+                        match doorway_step(at, step, glam::Vec2::ZERO, way, open)? {
+                            Doorway::Within(to, part) => {
+                                let rise = part * (f.pos.z - wi.z) as f32;
+                                Some((bus, inside + to.extend(rise)))
+                            }
+                            Doorway::Out(_) => None,
+                        }
+                    })
+            });
+            if let Some((bus, l)) = entered {
+                f.pos = h.cabin_world(bus, l).map_or(f.pos, |x| x.0);
+                f.inside = Some((bus, l));
+                stepped_in = true;
             }
         }
         // on: the ground where the feet come, a step up to 45 cm, never through walls
@@ -1828,15 +1898,17 @@ pub(crate) fn tick(cx: &mut OnFootCx, dt: f32) {
             f.yaw,
             f.pitch,
         );
-        // just got up: 4 per second at first (a glide out of the cab's camera), then up to
-        // the walk's 18 over the second
+        // just got up: a short glide out of the cab's camera, then the eyes are on the head
         let settling = f.settle > 0.0;
-        f.settle = (f.settle - dt).max(0.0);
+        f.settle = (f.settle - dt * 2.5).max(0.0);
         let u = (1.0 - f.settle as f64).clamp(0.0, 1.0);
         let ease = u * u * (3.0 - 2.0 * u);
-        let rate = 4.0 + 14.0 * ease;
-        let k = 1.0 - (-dt64 * rate).exp();
-        // across the ground the eyes follow the head closely; up and down a kerb, a step
+        let k = if settling {
+            1.0 - (-dt64 * (10.0 + 20.0 * ease)).exp()
+        } else {
+            1.0
+        };
+        // across the ground the eyes are on the head at once; up and down a kerb, a step
         // or a bus's stair they glide (a third of a second), as eyes do on a person's
         // stride, so that the picture does not jump with each step the legs take
         let k_up = 1.0 - (-dt64 * (4.0 + 6.0 * ease)).exp();
@@ -1861,11 +1933,10 @@ pub(crate) fn tick(cx: &mut OnFootCx, dt: f32) {
         // `foot_after_humans` puts the eyes on the head from then on, and without this
         // the last bit of the way was one jump)
         keep_lag(&mut f, settling, at - want, dt64);
-        let dy = ((want_yaw - f.eye_yaw + 540.0).rem_euclid(360.0)) - 180.0;
-        f.eye_yaw = (f.eye_yaw + dy * k as f32).rem_euclid(360.0);
+        f.eye_yaw = want_yaw.rem_euclid(360.0);
         cam.position = at;
         cam.yaw = f.eye_yaw;
-        cam.pitch += (want_pitch - cam.pitch) * k as f32;
+        cam.pitch = want_pitch;
         // (the cab's camera leans with the bus: the lean goes out of the picture with the
         // rest of the glide)
         cam.roll += (0.0 - cam.roll) * k as f32;

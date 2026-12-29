@@ -8,6 +8,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Changes
 
 - **The Medium graphics preset and a new installation use the rain quality Medium and the mirror refresh Economical**: they were High and Full. The drops on the glass are painted half as often and a mirror is redrawn at most 15 times a second instead of 30. Settings already saved are kept.
+- **On foot (Ctrl+Shift+G) you move and look at once**: the walker took a moment to get going and to stop, and the view trailed behind the mouse. An open door no longer takes you out of the bus, or into it, as you come near: you walk through it yourself, both ways.
 
 ### Fixes
 
