@@ -7,6 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The clouds are always drawn**: OMSI 2 has no switch for them, so the option Clouds is gone from the graphics settings of the game and of the launcher. A saved "off" is ignored.
 - **The wipers of the AI's buses clear the rain off their windscreens**: ClassicOMSI lays drops on the windows of the traffic, which OMSI 2 keeps dry, and the blades passed over them without wiping them. Now the glass they sweep is clear, and the drops come back until the next stroke, sooner in heavy rain.
 - **The Medium graphics preset and a new installation use the rain quality Medium and the mirror refresh Economical**: they were High and Full. The drops on the glass are painted half as often and a mirror is redrawn at most 15 times a second instead of 30. Settings already saved are kept.
 
@@ -26,6 +27,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The night sky is as dark as in OMSI 2**: between dusk and dawn OMSI 2 shows its twilight sky picture blended with its night one, and blends them as the screen shows them. ClassicOMSI blended them as light, which made the sky far too bright while one picture was bright and the other nearly black: a short summer night looked like an evening when you looked up.
 - **New Year fireworks**: the fireworks OMSI 2 sets off on New Year's Eve and on its other dates did not show at all, because objects that are hidden outside the editor never started their particles. They now go off as in OMSI 2: each box fires one kind of rocket, picked by the weights the object gives, each rocket bursts in a single colour, the boxes do not fire in step, and an object beyond the object distance sends nothing new.
 - **Smoke, spray and fireworks keep the pace of OMSI 2**: an emitter draws its rate anew every frame and starts its clock again each time it sends particles off, so a rate with a spread fires near its fastest (a box of small rockets every 1.3 s instead of every 2 s). The rate stops at 100 particles over their lifetime.
+- **Paint and glass mirror their surroundings as in OMSI 2, at full strength by default**: OMSI 2 slides the picture of a `[matl_envmap]` with the direction the camera looks, and it stood still here. A pane is also mixed with what lies behind it as the screen shows the colours, where ClassicOMSI mixed light, so the windows of a MAN DN95 turned nearly white and hid its inside. Seen from inside a vehicle the panes stay as they were. "Reflective objects reflect" now starts at 100 %, which is OMSI 2's own strength (it was 55 %); a value already saved is kept, and 0 % turns the reflections off.
 - **Trucks and buses of the random traffic keep off the paths a map closes to traffic**: on a map with its own `unsched_vehgroups.txt` OMSI 2 does not ask whether a vehicle's type fits a path. ClassicOMSI still asked, so a truck or a bus fitted no path at all and took a random exit at every junction, also into a bus station whose paths have the traffic density 0.
 
 ## 1.0.8 (1.0 beta 9)
