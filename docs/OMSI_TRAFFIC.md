@@ -2452,6 +2452,9 @@ after it leaves its last stop.
   Otherwise (`WN_ReallyGiveAwayServiceTrip`) it shows the depot destination and drives as
   `veh_type` 2. Taking it back (the same command with `PAI` on) clears `PAI`, `AI_Engine` and
   `_AtStation` on every part of the train (0x70d8c8).
+  The depot destination is the `[servicetrip]` of the vehicle's present hof file (the entry
+  +0x7c8 of the vehicle file's list +0x5e4, its text +0x0c; empty without one,
+  0x7da5a8..0x7da5d5).
 - The player's own bus counts for `hasNormalVeh` when it has a timetable (`veh_type` ≤ 1, same
   line and tour), so no AI bus is made for the player's tour.
 - **`[AIPriorityScheduled]`** is read in one place: the thread skips every line whose
