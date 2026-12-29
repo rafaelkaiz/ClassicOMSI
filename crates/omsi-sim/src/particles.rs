@@ -17,10 +17,12 @@
 
 use glam::{DVec3, Mat4, Vec3};
 use omsi_model::{ParticleSystemDef, PsRange, PsValue};
+use std::collections::HashMap;
 use std::sync::RwLock;
 
 /// Particles an emitter keeps at most (OMSI's 100).
 pub const MAX_PER_EMITTER: usize = 100;
+const MAX_PER_FRAME: usize = 100;
 /// How many times a second a particle's brake factor slows it (Omsi.exe 0x5a145c keeps
 /// 20 ln(brake), of a brake no lower than 0.1).
 const BRAKE_RATE: f32 = 20.0;
@@ -102,6 +104,8 @@ pub struct Emitter {
     pub particles: Vec<Particle>,
     /// Particles owed from fractions of frames.
     carry: f32,
+    since: f32,
+    owed: HashMap<u32, f32>,
     /// The burst of a free emitter has gone off.
     burst_done: bool,
     /// Where and how fast its particles were going when they ended this frame, and the
@@ -142,6 +146,8 @@ impl ParticleSet {
                     def,
                     particles: Vec::new(),
                     carry: 0.0,
+                    since: 0.0,
+                    owed: HashMap::new(),
                     burst_done: false,
                     ended: Vec::new(),
                 })
@@ -178,6 +184,8 @@ impl ParticleSet {
             },
             particles: Vec::new(),
             carry: 0.0,
+            since: 0.0,
+            owed: HashMap::new(),
             burst_done: false,
             ended: Vec::new(),
         });
@@ -198,6 +206,18 @@ impl ParticleSet {
         self.rng ^= self.rng >> 7;
         self.rng ^= self.rng << 17;
         ((self.rng >> 40) as f32 / (1u64 << 24) as f32) * 2.0 - 1.0
+    }
+
+    fn rate(&mut self, freq: f32, spread: f32, cap: f32) -> f32 {
+        if freq <= 0.0 {
+            return 0.0;
+        }
+        let f = if spread != 0.0 {
+            freq + spread * self.rand()
+        } else {
+            freq
+        };
+        f.clamp(0.0, cap)
     }
 
     fn draw(&mut self, r: &PsRange, value: &dyn Fn(&str) -> f32) -> f32 {
@@ -280,6 +300,7 @@ impl ParticleSet {
             let mut sources: Vec<(DVec3, Vec3, f64)> = Vec::new();
             let mut burst_sources: Vec<(DVec3, Vec3, f64)> = Vec::new();
             let mut source_ages: Vec<f32> = Vec::new();
+            let mut source_picks: Vec<u32> = Vec::new();
             match def.attach {
                 Some((parent, mode)) if parent < i => {
                     let weight = |e: &Emitter| e.def.attach_weight.max(1);
@@ -306,6 +327,7 @@ impl ParticleSet {
                         _ => {
                             let chosen = || pe.particles.iter().filter(|p| mine(p.pick));
                             source_ages = chosen().map(|p| p.age).collect();
+                            source_picks = chosen().map(|p| p.pick).collect();
                             sources = chosen()
                                 .map(|p| (p.pos, if mode == 2 { -p.vel } else { dir }, p.ground))
                                 .collect()
@@ -339,18 +361,34 @@ impl ParticleSet {
                 sources.clear();
                 burst_sources.clear();
                 source_ages.clear();
+                source_picks.clear();
             }
             let mut spawn: Vec<(DVec3, Vec3, f64)> = Vec::new();
-            if freq > 0.0 && !source_ages.is_empty() {
-                for (s, age) in sources.iter().zip(&source_ages) {
-                    let n = (age * freq).floor() - ((age - dt).max(0.0) * freq).floor();
-                    spawn.extend(std::iter::repeat(*s).take(n.max(0.0) as usize));
+            let spread = eval(&def.freq.1, value);
+            let cap = MAX_PER_EMITTER as f32 / eval(&def.life.0, value).max(0.1);
+            if !source_ages.is_empty() {
+                let owed = std::mem::take(&mut self.emitters[i].owed);
+                let mut next = HashMap::with_capacity(sources.len());
+                for ((s, age), pick) in sources.iter().zip(&source_ages).zip(&source_picks) {
+                    let rate = self.rate(freq, spread, cap);
+                    let last = owed.get(pick).copied().unwrap_or(0.0);
+                    let n = (((age - last) * rate) as usize).min(MAX_PER_FRAME);
+                    next.insert(*pick, if n > 0 || rate <= 0.0 { *age } else { last });
+                    spawn.extend(std::iter::repeat(*s).take(n));
                 }
-            } else if freq > 0.0 && !sources.is_empty() {
+                self.emitters[i].owed = next;
+            } else if !sources.is_empty() {
+                let rate = self.rate(freq, spread, cap);
                 let e = &mut self.emitters[i];
-                e.carry += freq * dt;
-                let n = e.carry.floor() as usize;
-                e.carry -= n as f32;
+                if e.carry > 0.0 && rate > 0.0 {
+                    e.since = e.carry / rate;
+                    e.carry = 0.0;
+                }
+                e.since += dt;
+                let n = ((e.since * rate) as usize).min(MAX_PER_FRAME);
+                if n > 0 || rate <= 0.0 {
+                    e.since = 0.0;
+                }
                 for _ in 0..n {
                     spawn.extend(sources.iter().copied());
                 }
@@ -459,7 +497,7 @@ mod tests {
         }
         let ps: Vec<&Particle> = s.particles().map(|(p, _)| p).collect();
         assert!(
-            ps.len() >= 18 && ps.len() <= 21,
+            ps.len() >= 14 && ps.len() <= 16,
             "{} particles after a second at 20/s",
             ps.len()
         );
@@ -552,6 +590,21 @@ mod tests {
         assert_eq!(o.particles().next().unwrap().0.ground, 33.0);
     }
 
+    /// The clock of an emitter starts again each time it sends particles off, and its rate
+    /// is drawn anew every frame (Omsi.exe 0x5a243c).
+    #[test]
+    fn a_rate_with_a_spread_fires_near_its_fastest() {
+        let mut d = smoke(0.5);
+        d.freq.1 = PsValue::Const(0.3);
+        d.life = (PsValue::Const(100.0), PsValue::Const(0.0));
+        let mut s = ParticleSet::new(vec![d], 3);
+        for _ in 0..(60 * 20) {
+            s.update(1.0 / 60.0, DVec3::ZERO, Mat4::IDENTITY, &|_| 0.0);
+        }
+        let n = s.particles().count();
+        assert!((13..=16).contains(&n), "{n} in 20 s at 0.5 +- 0.3 a second");
+    }
+
     /// Every puff's picture is turned its own way (Omsi.exe 0x5a1d54: a random angle).
     #[test]
     fn every_puff_is_turned_its_own_way() {
@@ -560,7 +613,7 @@ mod tests {
             s.update(1.0 / 30.0, DVec3::ZERO, Mat4::IDENTITY, &|_| 0.0);
         }
         let spins: Vec<f32> = s.particles().map(|(p, _)| p.spin).collect();
-        assert!(spins.len() > 40);
+        assert!(spins.len() > 10);
         assert!(
             spins
                 .iter()
@@ -615,8 +668,8 @@ mod tests {
         set_road_water(Some(std::sync::Arc::new(|_, _, _| 0.0)));
         let (dry, exhaust) = (count(wheel("tire_wet_freq")), count(wheel("auspuff_freq")));
         set_road_water(None);
-        assert!(puddle >= 18, "{puddle} puffs in a puddle");
+        assert!(puddle >= 14, "{puddle} puffs in a puddle");
         assert_eq!(dry, 0, "a wet road without a puddle sprays nothing");
-        assert!(exhaust >= 18, "an exhaust is not a tyre: {exhaust}");
+        assert!(exhaust >= 14, "an exhaust is not a tyre: {exhaust}");
     }
 }
