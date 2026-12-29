@@ -11,7 +11,8 @@
 
 <p align="center">
   <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases"><img alt="Latest version" src="https://img.shields.io/github/v/release/rafaelkaiz/ClassicOMSI?include_prereleases&style=for-the-badge&label=version&color=35b960"></a>
-  <a href="docs"><img alt="Docs" src="https://img.shields.io/badge/docs-in%20this%20repository-2d3138?style=for-the-badge"></a>
+  <a href="https://rafaelkaiz.github.io/ClassicOMSI/"><img alt="Website" src="https://img.shields.io/badge/website-open-2d3138?style=for-the-badge"></a>
+  <a href="https://rafaelkaiz.github.io/ClassicOMSI/docs/"><img alt="Docs" src="https://img.shields.io/badge/docs-read-2d3138?style=for-the-badge"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-2d3138?style=for-the-badge"></a>
 </p>
 
@@ -112,6 +113,7 @@ ClassicOMSI/
 ├── assets/        fonts, icons, logos
 ├── docker/        container images of the dedicated server
 ├── docs/          documentation
+├── site/          the website, built from these files and docs/ (site/build.sh)
 ├── release/       health.json: released versions known to be broken
 └── VERSION        MAJOR.MINOR of the next release
 ```
