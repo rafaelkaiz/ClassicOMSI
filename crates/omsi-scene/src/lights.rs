@@ -93,6 +93,20 @@ pub fn gloom_darkness(overcast: f32, rain: f32) -> f32 {
     0.45 * (overcast * 0.5 + rain * 0.5).clamp(0.0, 1.0)
 }
 
+/// The classic picture's light under the weather: Omsi.exe's three lights and fog colour
+/// (0x752d38), against a clear day's shares of 0.8, 0.2 and 0.64.
+pub fn omsi_weather_light(l: &mut Lighting, d: &Daylight, cover: f32) {
+    let k = omsi_sim::daylight::omsi_sun_share(d.altitude_deg) * (1.0 - cover.clamp(0.0, 1.0));
+    let [a, b, c] = d.envir_lights;
+    let [la, lb, lc, fog] = omsi_sim::daylight::sky_weather().lights(a, b, c, k);
+    l.sun_intensity = 1.0;
+    l.sun_color = la * (0.7 / 0.8);
+    l.secondary = lb * (0.5 / 0.2);
+    l.ambient = (lc * (0.45 / 0.64)).max(Vec3::splat(0.05));
+    l.fog_color = fog;
+    l.fog_density = 1.0 / omsi_sim::daylight::sky_weather().effective_fog().0.max(1.0);
+}
+
 /// What the weather does to the light: an overcast sky takes the sun away and turns
 /// everything grey and flat, rain darkens it further, fog and snow take their colour
 /// from the sky. `cloud_density` 0..1 (1 = closed cover), `precip` 0..1, `snow` 0..1.

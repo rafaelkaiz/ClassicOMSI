@@ -349,13 +349,14 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // `g` (0x861ca0, set per vehicle at 0x7d8735): the mean of the light the tile's
         // light map throws on it plus the day's light A (weather +0xac = the mean of
         // lightcolor A, 0x75333f - by it the stars fade), at most 1
-        let g = clamp(dot(lamps_light, vec3<f32>(1.0 / 3.0)) + dot(camera.sun_color.rgb, vec3<f32>(1.0 / 3.0)), 0.0, 1.0);
+        let day_light = select(camera.sun_color.rgb, camera.fog.xyz, camera.sky_color.w > 0.5);
+        let g = clamp(dot(lamps_light, vec3<f32>(1.0 / 3.0)) + dot(day_light, vec3<f32>(1.0 / 3.0)), 0.0, 1.0);
         var kk = vec3<f32>(0.0);
         if (has_transmap_declared() || has_env_mask()) {
             let a = select(diffuse_a, textureSampleBias(t_envmask, s_diffuse, duv, camera.lod.x).a, has_env_mask());
             kk = vec3<f32>(a * g);
         } else {
-            kk = omsi_texture_factor(material.params2.y, camera.ambient.rgb + vec3<f32>(g));
+            kk = omsi_texture_factor(material.params2.y, select(camera.ambient.rgb, vec3<f32>(0.0), camera.sky_color.w > 0.5) + vec3<f32>(g));
         }
         // The lerp is made on the encoded values, as the stage makes it, like the texture x
         // light product above: made on linear ones it showed the reflection about twice as
@@ -416,7 +417,8 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         lit = mix(lit, white, cover * (0.55 + 0.35 * tex.a));
     }
     let dist = distance(in.world, camera.cam_pos.xyz);
-    let f = 1.0 - exp(-fog_distance(in.world) * camera.fog.w);
+    let fd = fog_distance(in.world) * camera.fog.w;
+    let f = select(1.0 - exp(-fd), fd, camera.sky_color.w > 0.5);
     *puddle_weight *= 1.0 - clamp(f, 0.0, 1.0);
     // D3D's fixed-function fog blends the encoded vertex fog colour too. Treating that colour
     // as linear raised a mid-grey fog from 128 to 188.

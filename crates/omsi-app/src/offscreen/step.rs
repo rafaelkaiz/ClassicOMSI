@@ -386,6 +386,9 @@ impl Offscreen<'_> {
                         settings.shadows,
                         settings.brightness,
                         sky,
+                        player
+                            .as_ref()
+                            .map_or([0.0; 3], |p| p.vehicle.position.to_array()),
                     );
                     let pixels = renderer.render_to_image(scene, w, h, &view_cam, &lighting)?;
                     let path = out.with_file_name(format!(

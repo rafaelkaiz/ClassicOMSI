@@ -176,7 +176,11 @@ pub(crate) fn setup_sky(
         .map_err(|e| log::warn!("cloud texture {}: {e}", t.texture))
         .ok()
     });
-    *sky_clouds = ty.filter(|_| vanilla.is_some()).map(|t| (kind.clone(), t));
+    *sky_clouds = ty.zip(vanilla.as_ref()).map(|(t, img)| {
+        let cover =
+            omsi_sim::daylight::CloudCover::of(img.width, img.height, img.has_alpha, &img.rgba);
+        (kind.clone(), t, std::sync::Arc::new(cover))
+    });
     let vanilla = vanilla.map(|img| renderer.add_texture(scene, &img, true));
     let sun = omsi_texture::decode_file(&omsi_cfg::resolve_path(&args.root, "Texture\\sonne.bmp"))
         .map_err(|e| log::warn!("sun texture: {e}"))
@@ -205,7 +209,11 @@ pub(crate) use omsi_weather::conditions::{CloudType, cloud_type};
 
 /// The cloud type the sky was last set up with (its name and entry): the classic sky's
 /// cloud layer is drawn by it while the weather names it.
-pub(crate) type SkyClouds = Option<(String, CloudType)>;
+pub(crate) type SkyClouds = Option<(
+    String,
+    CloudType,
+    std::sync::Arc<omsi_sim::daylight::CloudCover>,
+)>;
 
 pub(crate) mod metar_sun;
 
@@ -489,8 +497,8 @@ pub(crate) fn vanilla_sky(
     let kind = w.clouds.0.trim();
     let ty = sky_clouds
         .as_ref()
-        .filter(|(k, _)| k.eq_ignore_ascii_case(kind) && clouds)
-        .map(|(_, t)| t.clone());
+        .filter(|(k, ..)| k.eq_ignore_ascii_case(kind) && clouds)
+        .map(|(_, t, _)| t.clone());
     omsi_render::VanillaSky {
         cloud_height: w.clouds.1,
         fog_range: w.fog.0,
@@ -498,6 +506,30 @@ pub(crate) fn vanilla_sky(
         cloud_size: ty.as_ref().map_or(0.0, |t| t.size),
         overcast: ty.as_ref().is_some_and(|t| t.overcast),
         cloud_offset: [drift[2] as f32, drift[3] as f32],
+    }
+}
+
+fn sun_cover(
+    w: &omsi_content::weather::Weather,
+    sky: &SkyState,
+    drift: [f64; 4],
+    daylight: &omsi_sim::Daylight,
+    eye: [f64; 3],
+) -> f32 {
+    let kind = w.clouds.0.trim();
+    if kind.is_empty() || kind.starts_with("-1") {
+        return 0.0;
+    }
+    match sky.clouds.as_ref() {
+        Some((k, t, _)) if k.eq_ignore_ascii_case(kind) && t.overcast => 1.0,
+        Some((k, t, cover)) if k.eq_ignore_ascii_case(kind) => cover.towards(
+            daylight.sun_dir.as_dvec3().to_array(),
+            eye,
+            w.clouds.1 as f64,
+            t.size as f64,
+            [drift[2], drift[3]],
+        ),
+        _ => cover_of(w),
     }
 }
 
@@ -512,6 +544,7 @@ pub(crate) fn weather_lighting(
     shadows: bool,
     brightness: f32,
     sky: &SkyState,
+    eye: [f64; 3],
 ) -> omsi_render::Lighting {
     let mut lighting = lights::lighting_from(daylight, w.fog.0);
     lighting.classic = sky.look.classic;
@@ -528,6 +561,13 @@ pub(crate) fn weather_lighting(
         // (the weather's own snow cover, or what the snowfalls have laid so far)
         if w.snow { 1.0 } else { snow_cover },
     );
+    if lighting.classic {
+        lights::omsi_weather_light(
+            &mut lighting,
+            daylight,
+            sun_cover(w, sky, cloud_drift, daylight, eye),
+        );
+    }
     // (the roads are kept clear unless the weather says the snow lies on them: the traffic
     // and the gritters keep them black while the roofs and the verges turn white)
     lighting.roads_clear = !w.snow_on_road;
