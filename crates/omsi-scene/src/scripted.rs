@@ -627,6 +627,7 @@ impl World {
         &self,
         dt: f32,
         center: DVec3,
+        reach: f32,
         scripts: &omsi_sim::scenery::SceneryOutputs,
     ) {
         let mut objs = self.particle_objects.lock();
@@ -660,6 +661,10 @@ impl World {
                 if (po.pos - center).length() > 1500.0 {
                     continue;
                 }
+                let drawn = reach <= 0.0
+                    || omsi_sim::particles::eye()
+                        .map_or(true, |e| (po.pos - e).length() <= reach as f64);
+                po.set.set_emitting(drawn);
                 let value = |n: &str| scripts.watched_var(po.map_id, n).unwrap_or(0.0);
                 po.set.update(dt, po.pos, po.rot, &value);
             }
@@ -801,7 +806,7 @@ impl World {
     ) -> usize {
         let t = std::time::Instant::now();
         // (the emitters read the variables as they were before the scripts ran)
-        self.update_particles(dt, center, out);
+        self.update_particles(dt, center, renderer.options.max_obj_dist, out);
         let (updated, texture_updates) = self.apply_scripted(renderer, scene, out, audio, muffled);
         {
             // (the boards keep this frame's lists; the old ones are the next step's buffers)

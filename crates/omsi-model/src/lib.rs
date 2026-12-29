@@ -492,6 +492,7 @@ pub struct ParticleSystemDef {
     /// model - mode 0 all along their way (a trail), 1 when one ends (a burst), 2 against
     /// its motion (a rocket's jet).
     pub attach: Option<(usize, u8)>,
+    pub attach_weight: u32,
 }
 
 impl ParticleSystemDef {
@@ -619,6 +620,7 @@ impl ParticleSystemDef {
         }
         if let Some(a) = e.attach_to {
             d.attach = Some((a[0].max(0.0) as usize, a[1].clamp(0.0, 2.0) as u8));
+            d.attach_weight = a[2].max(1.0) as u32;
         }
         d
     }
