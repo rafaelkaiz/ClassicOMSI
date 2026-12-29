@@ -56,6 +56,7 @@ pub struct SplineInput {
     pub curve: SplineCurve,
     pub mirror: bool,
     pub paths: Vec<SplinePathSpec>,
+    pub rail_enh: Vec<(usize, super::bogie::RailEnh)>,
     pub rules: Vec<MapRule>,
 }
 
@@ -67,6 +68,11 @@ impl SplineInput {
             curve: SplineCurve::from_map(s, origin).with_sli(def),
             mirror: s.mirror,
             paths: spline_specs(def),
+            rail_enh: def
+                .rail_enh
+                .iter()
+                .map(|e| (e.path, super::bogie::RailEnh::from_values(&e.values)))
+                .collect(),
             rules: s.rules.clone(),
         }
     }
@@ -402,8 +408,14 @@ impl Game {
         self.origins.insert(input.coord, input.origin);
         self.lights.clear_tile(tile);
         for s in input.splines {
-            self.net
+            let ids = self
+                .net
                 .add_spline(tile, s.id, s.curve, s.mirror, &s.paths, &s.rules);
+            for (path, enh) in s.rail_enh {
+                if let Some(p) = ids.get(path).and_then(|id| self.net.path_mut(*id)) {
+                    p.rail_enh = Some(enh);
+                }
+            }
         }
         let mut lamps = Vec::new();
         for o in input.objects {
