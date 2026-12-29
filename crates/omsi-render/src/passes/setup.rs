@@ -577,8 +577,8 @@ impl Renderer {
             inside3_c: parts[1][2],
             lod: [
                 self.fsr_mip_bias(f),
-                0.0,
-                0.0,
+                scene.pane_wipes_at[0],
+                scene.pane_wipes_at[1],
                 lighting.air_temp.clamp(-40.0, 45.0),
             ],
             spot: classic_spot(&scene.lights, ro),

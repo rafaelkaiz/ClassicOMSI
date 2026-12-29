@@ -83,7 +83,7 @@ fn the_nearest_buses_before_the_camera_mirror_measured_to_their_sides() {
         at(12.0, 18.0),
         at(11.0, 8.0),
         at(-8.0, 12.0),
-        at(120.0, 12.0),
+        at(60.0, 12.0),
     );
     let found = mirroring_buses(&eye, [short, behind.clone(), long, beyond.clone()]);
     assert_eq!(
@@ -91,9 +91,6 @@ fn the_nearest_buses_before_the_camera_mirror_measured_to_their_sides() {
         [18.0, 8.0]
     );
     assert!(mirroring_buses(&eye, [behind, beyond]).is_empty());
-    let traffic = |y: f64| (0.6, at(y, 12.0).1);
-    assert!(mirroring_buses(&eye, [traffic(60.0)]).is_empty());
-    assert_eq!(mirroring_buses(&eye, [at(60.0, 12.0)]).len(), 1);
 }
 
 #[test]
@@ -128,7 +125,7 @@ fn the_mirroring_and_the_own_buses_go_without_the_fixed_picture() {
     let at = |y: f64| (DVec3::new(0.0, y, 0.0), 90.0, BUS.2);
     let lighting = Lighting {
         own_buses: vec![at(100.0)],
-        mirroring_buses: vec![(0.6, vec![at(10.0)]), (1.0, vec![at(91.25)])],
+        mirroring_buses: vec![(0.6, vec![at(10.0)]), (1.0, vec![at(37.25)])],
         ..Default::default()
     };
     let (bodies, n) = bare_bodies(&lighting, DVec3::ZERO, DVec3::new(0.0, 5.0, 0.0));
@@ -174,4 +171,59 @@ fn a_coupled_bus_mirrors_in_the_section_looked_at() {
     let away = DVec3::new(20.0, 0.0, 1.7);
     assert_eq!(shown(12.0, away, -90.0).len(), 2);
     assert_eq!(shown(0.0, away, -90.0).len(), 1);
+}
+
+#[test]
+fn the_pictures_are_drawn_by_turns() {
+    let side = |x: f64| Plane {
+        point: DVec3::new(x, 0.0, 1.5),
+        normal: Vec3::X,
+        half: [6.0, 1.5],
+        depth: 0.5,
+    };
+    let eye = camera(DVec3::new(8.0, 0.0, 1.7), -90.0, 0.0);
+    let keep = |plane: Plane, drawn: u64| {
+        Some(Kept {
+            plane,
+            camera: eye,
+            drawn,
+            view_proj: Mat4::IDENTITY,
+            origin: DVec3::ZERO,
+        })
+    };
+    let kept = [keep(side(0.0), 9), keep(side(-20.0), 8), None, None];
+    // (a bus that has moved on keeps its picture, a new one takes a free one)
+    let places = places(&kept, &[side(-19.5), side(40.0), side(0.2)]);
+    assert_eq!(places, [1, 2, 0]);
+    let used = [(0, side(0.0)), (1, side(-20.0))];
+    assert_eq!(due(&kept, &used, &eye, 3, 10), [1]);
+    assert_eq!(due(&kept, &used, &eye, 1, 10), [0usize; 0]);
+    assert_eq!(due(&kept, &used, &eye, 1, 11), [1]);
+    let with_new = [(0, side(0.0)), (2, side(40.0))];
+    assert_eq!(due(&kept, &with_new, &eye, 3, 10), [2]);
+    let turned = camera(eye.position, -80.0, 0.0);
+    assert_eq!(due(&kept, &used, &turned, 1, 10), [0, 1]);
+}
+
+#[test]
+fn a_kept_picture_follows_the_render_origin() {
+    let eye = camera(DVec3::new(1000.0, 500.0, 2.0), 30.0, 0.0);
+    let old = DVec3::new(900.0, 400.0, 0.0);
+    let kept = Kept {
+        plane: Plane {
+            point: DVec3::ZERO,
+            normal: Vec3::X,
+            half: [1.0, 1.0],
+            depth: 0.5,
+        },
+        camera: eye,
+        drawn: 1,
+        view_proj: eye.view_proj(1.6, old),
+        origin: old,
+    };
+    let new = DVec3::new(1100.0, 600.0, 0.0);
+    let p = DVec3::new(1010.0, 520.0, 3.0);
+    let at = |m: Mat4, o: DVec3| m.project_point3((p - o).as_vec3());
+    let (a, b) = (at(kept.view_proj, old), at(kept.view_proj_from(new), new));
+    assert!(a.abs_diff_eq(b, 1e-3), "{a} {b}");
 }

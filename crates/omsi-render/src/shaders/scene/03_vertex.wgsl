@@ -84,7 +84,10 @@ fn sphere_map_uv(world: vec3<f32>, n: vec3<f32>, eye: vec3<f32>) -> vec2<f32> {
     }
     let rc = vec3<f32>(dot(r, right), dot(r, up), dot(r, cross(up, right)));
     let m = 2.0 * length(rc - vec3<f32>(0.0, 0.0, 1.0));
-    return rc.xy / max(m, 1e-6) + 0.5;
+    let ahead = cross(up, right);
+    let heading = atan2(ahead.x, ahead.y);
+    let pitch = atan2(ahead.z, length(ahead.xy));
+    return rc.xy / max(m, 1e-6) + 0.5 - vec2<f32>(heading / PI, pitch / (2.0 * PI));
 }
 
 // Where the water reads its reflection: the reflected ray in the camera's axes, twice over

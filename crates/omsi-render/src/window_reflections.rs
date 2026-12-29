@@ -8,7 +8,6 @@ use glam::{DVec3, Mat4, Vec3, Vec4};
 /// The sides that mirror at once, of the two buses nearest to the camera.
 pub(crate) const PLANES: usize = 4;
 const REACH: f64 = 40.0;
-const OWN_REACH: f64 = 100.0;
 /// How far the panes of a bus's ends lie behind what sticks out farthest there, its mirrors and
 /// bumpers (m).
 const PANE_BEHIND: f32 = 0.5;
@@ -16,6 +15,10 @@ const PANE_BEHIND: f32 = 0.5;
 const WIDEST: f32 = 2.6;
 /// The sections that go without the fixed picture.
 const BODIES: usize = 8;
+/// How far the camera may turn (degrees) and move (m) before a kept picture is drawn again out
+/// of its turn.
+const KEPT_TURN: f32 = 3.0;
+const KEPT_MOVE: f64 = 1.5;
 
 /// Whether this device's scene shader has the code (`//WR ` lines): not on OpenGL, on phones
 /// or on Apple's GPUs, whose compilers and texture units the scene module already fills.
@@ -55,6 +58,89 @@ pub(crate) struct WindowReflections {
     pub clip: Option<Vec4>,
     /// The bus whose panes mirror, left out of its own picture.
     pub skip: Vec<DVec3>,
+    /// What each picture shows; the shader puts it where the camera and the bus are now.
+    kept: [Option<Kept>; PLANES],
+    frame: u64,
+}
+
+#[derive(Clone, Copy)]
+struct Kept {
+    plane: Plane,
+    camera: Camera,
+    drawn: u64,
+    /// Of the mirrored camera, from `origin`.
+    view_proj: Mat4,
+    origin: DVec3,
+}
+
+impl Kept {
+    /// Whether the picture is of the side `plane`, which has moved little since.
+    fn shows(&self, plane: &Plane) -> bool {
+        self.plane.normal.dot(plane.normal) > 0.98
+            && self.plane.point.distance(plane.point) < KEPT_MOVE
+    }
+
+    /// Whether the camera has left what the picture can stand for.
+    fn stale(&self, camera: &Camera) -> bool {
+        let turned = self.camera.forward().dot(camera.forward());
+        turned < KEPT_TURN.to_radians().cos()
+            || self.camera.position.distance(camera.position) > KEPT_MOVE
+            || (self.camera.fov_deg - camera.fov_deg).abs() > 0.01
+    }
+
+    fn view_proj_from(&self, origin: DVec3) -> Mat4 {
+        self.view_proj * Mat4::from_translation((origin - self.origin).as_vec3())
+    }
+}
+
+/// The picture each side goes into: the one that shows it already, else one that is free.
+fn places(kept: &[Option<Kept>; PLANES], sides: &[Plane]) -> Vec<usize> {
+    let mut taken = [false; PLANES];
+    let mut out: Vec<Option<usize>> = Vec::new();
+    for side in sides.iter().take(PLANES) {
+        let k = (0..PLANES).find(|k| !taken[*k] && kept[*k].is_some_and(|p| p.shows(side)));
+        if let Some(k) = k {
+            taken[k] = true;
+        }
+        out.push(k);
+    }
+    out.into_iter()
+        .map(|k| {
+            k.unwrap_or_else(|| {
+                let free = taken.iter().position(|t| !t).unwrap_or(0);
+                taken[free] = true;
+                free
+            })
+        })
+        .collect()
+}
+
+/// The pictures to draw in this frame, of those in use: the new and the stale ones, and by turns
+/// the oldest of the others, on the low level in every other frame.
+fn due(
+    kept: &[Option<Kept>; PLANES],
+    used: &[(usize, Plane)],
+    camera: &Camera,
+    level: u8,
+    frame: u64,
+) -> Vec<usize> {
+    let mut out: Vec<usize> = used
+        .iter()
+        .filter(|(k, side)| kept[*k].is_none_or(|p| !p.shows(side) || p.stale(camera)))
+        .map(|(k, _)| *k)
+        .collect();
+    if out.is_empty() {
+        let oldest = used
+            .iter()
+            .filter_map(|(k, _)| kept[*k].map(|p| (p.drawn, *k)))
+            .min();
+        let rest = if level == 1 { 2 } else { 1 };
+        let last = used.iter().filter_map(|(k, _)| kept[*k]).map(|p| p.drawn);
+        if last.max().is_none_or(|l| frame >= l + rest) {
+            out.extend(oldest.map(|(_, k)| k));
+        }
+    }
+    out
 }
 
 impl WindowReflections {
@@ -75,6 +161,8 @@ impl WindowReflections {
             lit: false,
             clip: None,
             skip: Vec::new(),
+            kept: [None; PLANES],
+            frame: 0,
         }
     }
 }
@@ -233,13 +321,8 @@ fn sides_shown(eye: DVec3, view_proj: Mat4, sections: &[PartBox]) -> Vec<Plane> 
     out
 }
 
-/// How far a bus mirrors from (m): the players' (a share of 1) farther than the traffic's.
-fn reach_of(share: f32) -> f64 {
-    if share < 1.0 { REACH } else { OWN_REACH }
-}
-
 /// The buses that mirror, of `buses` (how strongly, and the sections): the two nearest to the
-/// camera for their reach, of those with a side in the picture and within reach (measured to their
+/// camera of those with a side in the picture and within reach (measured to their
 /// sides), but not the one it is in.
 pub fn mirroring_buses(
     camera: &Camera,
@@ -253,8 +336,8 @@ pub fn mirroring_buses(
                 .iter()
                 .any(|p| p.in_view(view_proj, camera.position))
         })
-        .map(|b| (distance_to_bus(camera.position, &b.1) / reach_of(b.0), b))
-        .filter(|(away, _)| *away < 1.0)
+        .map(|b| (distance_to_bus(camera.position, &b.1), b))
+        .filter(|(away, _)| *away < REACH)
         .collect();
     near.sort_by(|a, b| a.0.total_cmp(&b.0));
     near.into_iter().take(2).map(|(_, b)| b).collect()
@@ -292,20 +375,18 @@ fn reach(sections: &[PartBox], origin: DVec3) -> Vec4 {
     (middle - origin).as_vec3().extend(radius)
 }
 
-/// How much a bus `away` from the camera, as a share of its reach, shows of what it mirrors instead of the fixed picture.
+/// How much a bus `away` from the camera (m) shows of what it mirrors instead of the fixed
+/// picture.
 fn nearness(away: f64) -> f32 {
-    (((1.0 - away) / 0.2) as f32).clamp(0.0, 1.0)
+    (((REACH - away) / 8.0) as f32).clamp(0.0, 1.0)
 }
 
 /// The bodies without the fixed picture: the players' bus the camera is in, then the mirroring ones.
 fn bare_bodies(lighting: &Lighting, eye: DVec3, origin: DVec3) -> ([[f32; 4]; 2 * BODIES], usize) {
-    let mirroring = lighting
-        .mirroring_buses
-        .iter()
-        .flat_map(|(share, sections)| {
-            let bare = nearness(distance_to_bus(eye, sections) / reach_of(*share));
-            sections.iter().map(move |s| (s, bare))
-        });
+    let mirroring = lighting.mirroring_buses.iter().flat_map(|(_, sections)| {
+        let bare = nearness(distance_to_bus(eye, sections));
+        sections.iter().map(move |s| (s, bare))
+    });
     let own = lighting.own_buses.iter().map(|s| (s, 1.0));
     let mut out = [[0.0; 4]; 2 * BODIES];
     let mut n = 0;
@@ -400,6 +481,7 @@ impl Renderer {
                 shown.bodies = bodies;
                 shown.info[1] = n as f32;
             }
+            self.window_reflections.kept = [None; PLANES];
             self.show_window_reflections(shown);
             return;
         }
@@ -409,6 +491,7 @@ impl Renderer {
             self.window_reflections.texture = texture;
             self.window_reflections.view = view;
             self.window_reflections.size = size;
+            self.window_reflections.kept = [None; PLANES];
             if let Some(old) = self.window_reflections.target.take() {
                 self.free_texture(scene, old);
             }
@@ -418,7 +501,6 @@ impl Renderer {
         let Some(target) = self.window_reflections.target else {
             return;
         };
-        self.show_window_reflections(Uniform::default());
         if (camera.position - scene.render_origin).abs().max_element() > 200.0 {
             self.set_render_origin(scene, (camera.position / 100.0).floor() * 100.0);
         }
@@ -426,33 +508,59 @@ impl Renderer {
         light.shadows = self.options.mirror_shadows && lighting.shadows;
         light.window_reflections = 0;
         let aspect = width as f32 / height.max(1) as f32;
+        let planes: Vec<Plane> = sides.iter().map(|(p, _)| *p).collect();
+        let kept = &self.window_reflections.kept;
+        let used: Vec<(usize, Plane)> = places(kept, &planes).into_iter().zip(planes).collect();
+        let frame = self.window_reflections.frame + 1;
+        let due = due(kept, &used, camera, level, frame);
+        self.window_reflections.frame = frame;
+        if !due.is_empty() {
+            self.show_window_reflections(Uniform::default());
+        }
         let mut shown = Uniform::default();
-        for (k, (plane, bus)) in sides.iter().enumerate().take(PLANES) {
+        for ((k, plane), (_, bus)) in used.iter().zip(&sides) {
+            let k = *k;
             let (share, sections) = &lighting.mirroring_buses[*bus];
             let (min_size, far) = detail(if *bus == 0 { level } else { 1 });
-            light.min_obj_size = lighting.min_obj_size.max(min_size);
-            self.window_reflections.skip = sections.iter().map(|s| s.0).collect();
-            let mut eye = mirrored(camera, plane);
-            eye.far = camera.far.min(far);
-            eye.fov_deg = widened(camera.fov_deg);
             let origin = scene.render_origin;
             let d = plane.normal.dot((plane.point - origin).as_vec3());
             let cut = plane.normal.extend(-d);
+            if due.contains(&k) {
+                light.min_obj_size = lighting.min_obj_size.max(min_size);
+                self.window_reflections.skip = sections.iter().map(|s| s.0).collect();
+                let mut eye = mirrored(camera, plane);
+                eye.far = camera.far.min(far);
+                eye.fov_deg = widened(camera.fov_deg);
+                self.window_reflections.clip = Some(cut);
+                self.render_to_texture(scene, target, &eye, &light, aspect);
+                self.window_reflections.clip = None;
+                self.keep_window_reflection(scene, target, k as u32);
+                self.window_reflections.kept[k] = Some(Kept {
+                    plane: *plane,
+                    camera: *camera,
+                    drawn: frame,
+                    view_proj: eye.view_proj(aspect, origin),
+                    origin,
+                });
+            }
+            let Some(picture) = self.window_reflections.kept[k] else {
+                continue;
+            };
             shown.planes[k] = cut.to_array();
-            shown.view_proj[k] = eye.view_proj(aspect, origin).to_cols_array_2d();
-            let away = distance_to_bus(camera.position, sections) / reach_of(*share);
-            let share = share * nearness(away);
+            shown.view_proj[k] = picture.view_proj_from(origin).to_cols_array_2d();
+            let share = share * nearness(distance_to_bus(camera.position, sections));
             let road = (plane.point.z - origin.z) as f32 - plane.half[1] - 0.3;
             let come = (plane.ahead(camera.position) / 0.8).clamp(0.0, 1.0) as f32;
             shown.shares[k] = [share, plane.depth, come, road];
             shown.buses[k] = reach(sections, origin).to_array();
-            self.window_reflections.clip = Some(cut);
-            self.render_to_texture(scene, target, &eye, &light, aspect);
-            self.window_reflections.clip = None;
-            self.keep_window_reflection(scene, target, k as u32);
         }
         self.window_reflections.skip.clear();
-        shown.info[0] = sides.len().min(PLANES) as f32;
+        for k in 0..PLANES {
+            if !used.iter().any(|(u, _)| *u == k) {
+                self.window_reflections.kept[k] = None;
+            }
+        }
+        shown.info[0] = used.iter().map(|(k, _)| k + 1).max().unwrap_or(0) as f32;
         let (bodies, n) = bare_bodies(lighting, camera.position, scene.render_origin);
         shown.bodies = bodies;
         shown.info[1] = n as f32;

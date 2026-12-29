@@ -818,7 +818,7 @@ impl SessionSettings {
     pub(crate) fn for_session(settings: &crate::settings::Settings) -> SessionSettings {
         SessionSettings {
             classic: settings.classic(),
-            clouds: SessionSettings::clouds_of(settings),
+            clouds: SessionSettings::clouds_drawn(),
             sound_scenery: settings.vol_scenery,
             mirror_size: settings.mirror_size,
             rain_quality: crate::rain::quality_of(&settings.rain_quality),
@@ -830,14 +830,14 @@ impl SessionSettings {
     pub(crate) fn for_showroom(settings: &crate::settings::Settings) -> SessionSettings {
         SessionSettings {
             classic: settings.classic(),
-            clouds: SessionSettings::clouds_of(settings),
+            clouds: SessionSettings::clouds_drawn(),
             // (the world's: as a world opens without the game)
             ..SessionSettings::default()
         }
     }
 
-    fn clouds_of(settings: &crate::settings::Settings) -> bool {
-        settings.clouds && !omsi_cfg::flags::OMSI_NO_CLOUDS.is_set()
+    fn clouds_drawn() -> bool {
+        !omsi_cfg::flags::OMSI_NO_CLOUDS.is_set()
     }
 
     /// The renderer's options: the settings', in this session's graphics mode.

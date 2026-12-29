@@ -783,3 +783,36 @@ fn a_rear_cabs_switch_is_saved_and_taken_back() {
         );
     }
 }
+
+#[test]
+fn an_ai_vehicle_is_told_how_hard_it_rains() {
+    let dir = std::env::temp_dir().join(format!("omsi-ai-rain-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (script, list) = (dir.join("wiper.osc"), dir.join("wiper_varlist.txt"));
+    std::fs::write(
+        &script,
+        "{frame}\n(L.L.AI) (L.L.PrecipRate) 0 > && (S.L.wiper_on)\n{end}\n",
+    )
+    .unwrap();
+    std::fs::write(&list, "AI\nPrecipRate\nwiper_on").unwrap();
+    let program = omsi_script::compile(&CompileInput {
+        varlists: vec![list],
+        scripts: vec![script],
+        ..Default::default()
+    });
+    std::fs::remove_dir_all(&dir).ok();
+    assert!(program.errors.is_empty(), "{:?}", program.errors);
+    let mut ty = super::super::tests::coupling_test_type(None);
+    Arc::get_mut(&mut ty).unwrap().program = Arc::new(program);
+    let mut bus = VehicleInstance::new(ty, crate::host::VehicleHost::new(Default::default()));
+    let frame = AiFrame::default();
+    bus.host.precip_type = 1.0;
+    bus.host.precip_rate = 0.5;
+    bus.update_ai(0.05, &frame);
+    assert!(bus.var("PrecipRate").unwrap() > 0.0);
+    assert_eq!(bus.var("wiper_on"), Some(1.0));
+    bus.host.precip_type = 0.0;
+    bus.update_ai(0.05, &frame);
+    assert_eq!(bus.var("PrecipRate"), Some(-0.05));
+    assert_eq!(bus.var("wiper_on"), Some(0.0));
+}

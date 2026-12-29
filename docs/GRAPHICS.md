@@ -100,7 +100,7 @@ Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sk
 
 ## Dynamic reflections
 
-In Modern the windows of the two buses nearest to the camera (within 100 m for yours and 40 m for those of the AI, seen from outside) mirror what stands
+In Modern the windows of the two buses nearest to the camera (within 40 m, seen from outside) mirror what stands
 round them: the scene is drawn again from the camera mirrored in the flank and in the end you look at. Paint that
 has a reflection map mirrors it too, blurred and faint, and a bus of the AI mirrors less than yours
 (**Dynamic reflections**, `window_reflections`):
@@ -109,7 +109,8 @@ has a reflection map mirrors it too, blurred and faint, and a bus of the AI mirr
 - **Medium**: up to 720p, without the smallest objects, 600 m far.
 - **Low**: 360p, the larger objects only, 250 m far.
 
-The second bus always takes Low. Each side in view costs one more picture of the scene. They need DirectX 12
+The second bus always takes Low. One side in view is drawn anew each frame (on Low every other frame), by turns,
+and the others are moved along with the camera and the bus until their turn comes. They need DirectX 12
 or Vulkan on a computer: with OpenGL and on Apple's systems Modern is not offered, and a settings file that asks
 for it gets Classic Plus.
 

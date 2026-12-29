@@ -126,13 +126,12 @@ const graphics = {
         { type: 'slider', key: 'brightness', label: 'Brightness', help: 'All graphics modes: how bright the world\'s light is, whatever the map and the weather; 100 % keeps the original look', min: 0, max: 2, step: 0.05, def: 1, format: pct, store: snap(0.05) },
         // (the `[isshadow]` blob under a vehicle is drawn in every mode, Classic included)
         { type: 'toggle', key: 'shadow_blobs', label: "OMSI's shadow meshes (under vehicles)" },
-        { type: 'slider', key: 'reflections', label: 'Reflective objects reflect', min: 0, max: 1, step: 0.05, def: 0.55, format: (v) => (v < 0.005 ? t('Off') : pct(v)), store: snap(0.05), when: (s, p) => !mirrorsStreet(s, p) },
+        { type: 'slider', key: 'reflections', label: 'Reflective objects reflect', min: 0, max: 1, step: 0.05, def: 1, format: (v) => (v < 0.005 ? t('Off') : pct(v)), store: snap(0.05), when: (s, p) => !mirrorsStreet(s, p) },
         { type: 'slider', key: 'traffic_headlights', label: 'Traffic headlight brightness', help: 'All graphics modes: other vehicles\' white headlamp glow and beam illumination on the road; does not change the player bus or street lamps.', min: 0, max: 2, step: 0.05, def: 1, format: pct, store: snap(0.05) },
-        { type: 'toggle', key: 'clouds', label: 'Clouds' },
         { type: 'select', key: 'rain_quality', label: 'Rain quality', options: [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']] },
         { type: 'select', key: 'vehicle_smoke', label: 'Vehicle smoke', options: [['all', 'All vehicles'], ['player', 'Player only'], ['off', 'Off']], help: 'Controls the vehicles\' smoke particles, not scenery effects or glowing particles.' },
         // (the wet roads' reflections need these on, but in Modern)
-        { type: 'select', key: 'puddles', label: 'Puddles', options: [['high', 'High'], ['low', 'Low'], ['off', 'Off']], when: (s, p) => mirrorsStreet(s, p) || Number(s.reflections ?? 0.55) > 0.005 },
+        { type: 'select', key: 'puddles', label: 'Puddles', options: [['high', 'High'], ['low', 'Low'], ['off', 'Off']], when: (s, p) => mirrorsStreet(s, p) || Number(s.reflections ?? 1) > 0.005 },
         { type: 'select', key: 'window_reflections', label: 'Dynamic reflections', options: [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], heavy: (v) => v === 'high', help: 'Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.', when: mirrorsStreet },
         { type: 'toggle', key: 'windy_trees', label: 'Windy trees' },
       ],
