@@ -3,6 +3,14 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.10 (1.0 beta 11)
+
+### Fixes
+
+- **A wet road keeps its texture and its markings**: in the rain the sky and the sun laid an even veil over the whole road, pale by day and
+  orange at dusk, which hid the asphalt and the lines. The film now shines strongly only towards the reflection of the sun, and the
+  puddles lose the orange of a low sun.
+
 ## 1.0.9 (1.0 beta 10)
 
 ### Changes

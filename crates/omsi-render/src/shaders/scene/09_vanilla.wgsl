@@ -381,11 +381,12 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     if (wet > 0.0) {
         let vdir = normalize(in.world - eye);
         let facing = clamp(-dot(vdir, n), 0.0, 1.0);
-        let fresnel = pow(1.0 - facing, 4.0);
+        let fresnel = pow(1.0 - facing, 5.0);
         let puddle = road_puddle_coverage(in.world, n, wet);
         let water = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
-        let weight = clamp(mix(fresnel * wet * 0.85, water * wet, puddle), 0.0, 0.9);
-        let sheen = camera.sky_color.rgb * 0.5 + camera.sun_color.rgb * camera.sun_dir.w * 0.35;
+        let weight = clamp(mix(fresnel * wet * 0.35, water * wet, puddle), 0.0, 0.9);
+        let glare = pow(clamp(dot(reflect(vdir, n), camera.sun_dir.xyz), 0.0, 1.0), 8.0);
+        let sheen = camera.sky_color.rgb * 0.5 + camera.sun_color.rgb * camera.sun_dir.w * 0.35 * mix(glare, clamp(camera.sun_dir.z * 4.0, 0.0, 1.0), puddle);
         if (classic) {
             // Classic blends encoded weather colours, but asphalt darkening
             // must stay in linear light to avoid turning the road black.
