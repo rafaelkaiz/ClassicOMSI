@@ -141,7 +141,7 @@ pub struct Streamer {
     /// OMSI 2 loads the tiles up to max(2, neighbour tiles) from the centre and draws those
     /// up to the neighbour tiles (Omsi.exe 0x77bb38, 0x7a0860): the reach up to which a tile
     /// that is not drawn is loaded for the traffic alone, and beyond which it goes. None
-    /// where every loaded tile is drawn.
+    /// without neighbour tiles.
     traffic_reach: Option<(f64, f64)>,
     /// The tiles loaded for the traffic alone, and those on their way.
     traffic: hashbrown::HashSet<(i32, i32)>,
@@ -183,9 +183,7 @@ impl Streamer {
         }
         let (tx, rx) = std::sync::mpsc::channel();
         let (traffic_tx, traffic_rx) = std::sync::mpsc::channel();
-        let traffic_reach = neighbours
-            .filter(|n| *n < 2)
-            .map(|_| (2.0 * tile_size() - 0.01, 3.0 * tile_size() - 0.01));
+        let traffic_reach = neighbours.map(traffic_reach);
         let mut s = Streamer {
             world,
             tiles,
@@ -770,7 +768,7 @@ impl Streamer {
     /// Start loading, for the traffic alone, the tiles in its reach that are not drawn:
     /// once the drawn ones are all there.
     fn request_traffic_tiles(&mut self, centers: &[DVec3]) {
-        let Some((reach, _)) = self.traffic_reach else {
+        let Some((reach, _)) = self.traffic_reach.filter(|(r, _)| *r > self.load_radius) else {
             return;
         };
         if self.inflight || self.initial.is_some() || !self.requested.is_empty() {
@@ -823,6 +821,13 @@ impl Streamer {
     }
 }
 
+/// How far a tile is loaded for the traffic alone, and how far it stays: Omsi.exe loads up to
+/// R = max(2, neighbour tiles) from the centre tile and unloads beyond R + 1 (0x77d1d4).
+fn traffic_reach(neighbours: u32) -> (f64, f64) {
+    let r = neighbours.max(2) as f64;
+    (r * tile_size() - 0.01, (r + 1.0) * tile_size() - 0.01)
+}
+
 /// The larger of the distances along the two axes from the nearest of `centers` to tile
 /// (tx, ty): under one tile for the 8 around the tile a centre is on, under two for the next
 /// ring.
@@ -864,11 +869,23 @@ mod tests {
     fn the_traffic_ring_is_loaded_two_tiles_out_and_let_go_beyond_three() {
         let ts = tile_size();
         let eye = [DVec3::new(2.5 * ts, 5.5 * ts, 0.0)];
-        let (load, out) = (2.0 * ts - 0.01, 3.0 * ts - 0.01);
+        let (load, out) = traffic_reach(1);
         let at = |dx: i32| ring_reach(&eye, 2 + dx, 5);
         assert!(at(2) <= load && at(-2) <= load);
         assert!(at(3) > load && at(3) <= out);
         assert!(at(4) > out);
+    }
+
+    #[test]
+    fn the_traffic_keeps_one_ring_more_than_is_loaded() {
+        let ts = tile_size();
+        let eye = [DVec3::new(2.5 * ts, 5.5 * ts, 0.0)];
+        for (neighbours, r) in [(1, 2), (2, 2), (3, 3), (20, 20)] {
+            let (load, out) = traffic_reach(neighbours);
+            let at = |d: i32| ring_reach(&eye, 2, 5 - d);
+            assert!(at(r) <= load && at(r + 1) > load, "{neighbours}");
+            assert!(at(r + 1) <= out && at(r + 2) > out, "{neighbours}");
+        }
     }
 
     #[test]
