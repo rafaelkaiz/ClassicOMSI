@@ -1278,8 +1278,7 @@ fn vanilla_sphere_map_is_read_where_direct3d_generates_it() {
     );
     // a pane 5 m ahead, its normal turned 30 degrees from the view: about z (a side
     // to the right) or about x (the pane tipped back, mirroring the sky)
-    let pane = |renderer: &Renderer, scene: &mut Scene, n: Vec3, along: Vec3| {
-        let c = Vec3::new(0.0, 5.0, 0.0);
+    let pane = |renderer: &Renderer, scene: &mut Scene, c: Vec3, n: Vec3, along: Vec3| {
         let across = n.cross(along);
         let mesh = renderer.add_mesh(
             scene,
@@ -1306,24 +1305,45 @@ fn vanilla_sphere_map_is_read_where_direct3d_generates_it() {
         classic: true,
         ..Default::default()
     };
-    let mut read = |n: Vec3, along: Vec3| {
-        let id = pane(&renderer, &mut scene, n, along);
+    let mut read = |camera: &Camera, n: Vec3, along: Vec3| {
+        let id = pane(&renderer, &mut scene, camera.forward() * 5.0, n, along);
         let rgba = renderer
-            .render_to_image(&mut scene, 64, 64, &camera, &lighting)
+            .render_to_image(&mut scene, 64, 64, camera, &lighting)
             .unwrap();
         scene.instances[id].visible = false;
         let p = &rgba[(32 * 64 + 32) * 4..(32 * 64 + 32) * 4 + 3];
         (p[0] as f32 / 255.0, p[1] as f32 / 255.0)
     };
-    let (u, v) = read(Vec3::new(s, -c, 0.0), Vec3::Z);
+    let (u, v) = read(&camera, Vec3::new(s, -c, 0.0), Vec3::Z);
     assert!(
         (u - 0.75).abs() < 0.03 && (v - 0.5).abs() < 0.03,
         "turned to the side: ({u}, {v})"
     );
-    let (u, v) = read(Vec3::new(0.0, -c, s), Vec3::X);
+    let (u, v) = read(&camera, Vec3::new(0.0, -c, s), Vec3::X);
     assert!(
         (u - 0.5).abs() < 0.03 && (v - 0.75).abs() < 0.03,
         "tipped back: ({u}, {v})"
+    );
+    // the picture slides by the camera's heading over pi and its pitch over two pi
+    let turned = Camera {
+        yaw: 36.0,
+        ..camera
+    };
+    let turn = glam::Quat::from_rotation_z(-36f32.to_radians());
+    let (u, v) = read(&turned, turn * Vec3::new(s, -c, 0.0), Vec3::Z);
+    assert!(
+        (u - 0.55).abs() < 0.03 && (v - 0.5).abs() < 0.03,
+        "the camera turned: ({u}, {v})"
+    );
+    let raised = Camera {
+        pitch: 36.0,
+        ..camera
+    };
+    let raise = glam::Quat::from_rotation_x(36f32.to_radians());
+    let (u, v) = read(&raised, raise * Vec3::new(0.0, -c, s), Vec3::X);
+    assert!(
+        (u - 0.5).abs() < 0.03 && (v - 0.65).abs() < 0.03,
+        "the camera raised: ({u}, {v})"
     );
 }
 
