@@ -438,10 +438,11 @@ pub(crate) fn humans_after_step(
         for id in h.sim.take_claims() {
             let given = t.sim.omsi_hand_over(id);
             log::info!(
-                "omsi traffic: the player's bus asks for person {id} waiting at its stop: given {given}"
+                "omsi traffic: the player's bus asks for person {id} waiting at its stop: given {}",
+                given.is_some()
             );
-            if given {
-                h.sim.grant(id);
+            if let Some(target) = given {
+                h.sim.grant_with(id, Some(target));
             }
         }
         for id in h.sim.take_omsi_knocked() {

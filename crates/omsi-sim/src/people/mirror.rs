@@ -402,6 +402,12 @@ impl PeopleSim {
     /// The host handed this waiting person over to our bus (client). (The people of a LAN
     /// game stay the host's: nothing is taken over.)
     pub fn grant(&mut self, id: u32) -> bool {
+        self.grant_with(id, None)
+    }
+
+    /// [`Self::grant`] for a person who comes with the destination drawn at the stop (None
+    /// inside: they have none).
+    pub fn grant_with(&mut self, id: u32, target: Option<Option<String>>) -> bool {
         self.claimed.remove(&id);
         let Some((stop, spot)) = self.mirror_wait.remove(&id) else {
             return false;
@@ -423,7 +429,16 @@ impl PeopleSim {
         // what a waiting person of ours has (sub_626044 and task 6): a destination drawn
         // from the stop (both sides load the same map) and a distance to ride without one;
         // with neither they would get off again at once (#813)
-        let (dest, line) = self.draw_dest(stop);
+        let (dest, line) = match target {
+            Some(t) => {
+                let line = t.as_ref().and_then(|d| {
+                    let lines = &self.stops[&stop].lines;
+                    lines.iter().position(|(n, _)| n.trim() == d.trim())
+                });
+                (t, line)
+            }
+            None => self.draw_dest(stop),
+        };
         pax.dest = dest;
         pax.line = line;
         pax.ride_km = self.rand_f() as f32 * 19.0 + 1.0;
