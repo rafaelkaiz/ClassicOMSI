@@ -3208,7 +3208,17 @@ fn setting_key(k: &str) -> String {
 // (the language table lives in omsi-cfg, below the input crate that needs it too)
 pub use omsi_cfg::lang::{LANGUAGES, language_code, language_iso};
 
-/// `classic` (as OMSI 2) or `classic_plus`, from the ways a file may spell them
+/// Whether the Modern graphics can run: only with the dynamic reflections, which need DirectX 12
+/// or Vulkan on a computer.
+pub fn modern_available(graphics_api: &str) -> bool {
+    !cfg!(any(
+        target_os = "macos",
+        target_os = "ios",
+        target_os = "android"
+    )) && !matches!(graphics_api, "gl" | "angle")
+}
+
+/// `classic` (as OMSI 2), `classic_plus` or `modern`, from the ways a file may spell them
 /// (as the game's `settings::graphics_mode`).
 pub fn graphics_mode(v: &str) -> &'static str {
     match v
@@ -3218,6 +3228,7 @@ pub fn graphics_mode(v: &str) -> &'static str {
         .as_str()
     {
         "classic" | "vanilla" | "original" | "omsi" | "omsi2" | "omsi_2" => "classic",
+        "modern" => "modern",
         _ => "classic_plus",
     }
 }
@@ -3233,7 +3244,8 @@ pub fn effective_mode(v: &Value) -> &'static str {
 
 /// The Graphics settings' quality presets: Low, Medium, High, Extra, Max and Ultra, shared by the
 /// launcher and the game's options. A preset sets the graphics mode as well - Low is Classic (as
-/// OMSI 2 draws), the others Classic Plus, Medium with its graphics defaults. Each is a step up in cost.
+/// OMSI 2 draws), Ultra Modern where it can run, the others Classic Plus, Medium with its graphics
+/// defaults. Each is a step up in cost.
 /// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`),
 /// with the amounts of OMSI 2's own option presets: Low is its "PC 2006", Medium "PC 2008", High "PC 2010",
 /// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013". Their neighbour tiles come from the same presets.
@@ -3256,8 +3268,14 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let priority = [1, 2, 3, 4, 4, 4];
     std::array::from_fn(|i| {
         let low = i == 0;
+        let modern = i == 5 && modern_available("auto");
+        let mode = match i {
+            0 => "classic",
+            _ if modern => "modern",
+            _ => "classic_plus",
+        };
         let mut preset = json!({
-            "graphics": if low { "classic" } else { "classic_plus" }, "msaa": msaa[i], "anisotropy": anisotropy[i],
+            "graphics": mode, "msaa": msaa[i], "anisotropy": anisotropy[i],
             "shadow_size": shadow[i], "shadow_distance": shadow_distance[i], "clouds": true, "rain_quality": rain[i], "windy_trees": !low,
             "neighbour_tiles": tiles[i], "min_obj_size": obj_size[i], "max_obj_dist": obj_dist[i],
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
@@ -3267,6 +3285,9 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "ai_priority_scheduled": priority[i], "ai_parked_percent": 50, "ai_max_humans": people[i],
             "ai_reduced_list": i < 2,
         });
+        if modern {
+            preset["window_reflections"] = json!("high");
+        }
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
         if low {
@@ -3295,6 +3316,15 @@ pub fn puddles(x: &str) -> &'static str {
     match x.trim().to_ascii_lowercase().as_str() {
         "off" | "0" | "none" => "off",
         "low" => "low",
+        _ => "high",
+    }
+}
+
+/// Modern graphics' dynamic reflections: `low` or `medium`, else `high`.
+pub fn window_reflections(x: &str) -> &'static str {
+    match x.trim().to_ascii_lowercase().as_str() {
+        "low" => "low",
+        "medium" => "medium",
         _ => "high",
     }
 }
@@ -3478,6 +3508,7 @@ fn graphics_and_interface_defaults(v: &mut Value) {
     v["ui_theme"] = json!("dark");
     v["traffic_headlights"] = json!(1.0);
     v["puddles"] = json!("high"); // (apart: the literal above is at the json! macro's recursion limit)
+    v["window_reflections"] = json!("high");
     v["shadow_distance"] = json!("normal");
     v["vehicle_smoke"] = json!("all");
 }
@@ -3878,6 +3909,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "rain_quality" => v[&k] = json!(rain_quality(val)),
             "vehicle_smoke" => v[&k] = json!(vehicle_smoke(val)),
             "puddles" => v[&k] = json!(puddles(val)),
+            "window_reflections" => v[&k] = json!(window_reflections(val)),
             "shadow_distance" => v[&k] = json!(shadow_distance(val)),
             "upscaler" => v[&k] = json!(upscaler_word(val)),
             "upscale_quality" => v[&k] = json!(omsi_cfg::upscaler_files::quality_word(val)),
@@ -4518,6 +4550,10 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
     if version < 6 {
         v["passenger_mass"] = json!(true);
     }
+    let api = v["graphics_api"].as_str().unwrap_or("auto");
+    if v["graphics"] == "modern" && !modern_available(api) {
+        v["graphics"] = json!("classic_plus");
+    }
     v
 }
 
@@ -4710,10 +4746,11 @@ fn weather_effects_text(v: &Value) -> String {
             .to_string()
     };
     format!(
-        "rain_quality={}\nvehicle_smoke={}\npuddles={}\nshadow_distance={}\n",
+        "rain_quality={}\nvehicle_smoke={}\npuddles={}\nwindow_reflections={}\nshadow_distance={}\n",
         rain_quality(&s("rain_quality", "medium")),
         vehicle_smoke(&s("vehicle_smoke", "all")),
         puddles(&s("puddles", "high")),
+        window_reflections(&s("window_reflections", "high")),
         shadow_distance(&s("shadow_distance", "normal"))
     )
 }

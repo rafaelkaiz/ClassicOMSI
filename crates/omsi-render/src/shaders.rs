@@ -26,9 +26,10 @@ pub(crate) const SCENE: &str = concat!(
     include_str!("shaders/scene/09_vanilla.wgsl"),
     include_str!("shaders/scene/10_pbr.wgsl"),
     include_str!("shaders/scene/12_puddle_vehicle.wgsl"),
+    include_str!("shaders/scene/13_window_reflections.wgsl"),
 );
 
-const SCENE_PARTS: [&str; 11] = [
+const SCENE_PARTS: [&str; 12] = [
     "shaders/scene/01_camera.wgsl",
     "shaders/scene/02_bindings.wgsl",
     "shaders/scene/03_vertex.wgsl",
@@ -40,6 +41,7 @@ const SCENE_PARTS: [&str; 11] = [
     "shaders/scene/09_vanilla.wgsl",
     "shaders/scene/10_pbr.wgsl",
     "shaders/scene/12_puddle_vehicle.wgsl",
+    "shaders/scene/13_window_reflections.wgsl",
 ];
 
 /// A WGSL file as the renderer takes it: the copy compiled in, or with `OMSI_SHADER_HOT`
@@ -228,6 +230,6 @@ mod tests {
     #[test]
     fn the_assembled_scene_shader_is_the_recorded_one() {
         let scene = super::SCENE.replace("\r\n", "\n");
-        assert_eq!((scene.len(), fnv1a(&scene)), (176006, 5235320830598265821));
+        assert_eq!((scene.len(), fnv1a(&scene)), (182506, 9378555255263397893));
     }
 }

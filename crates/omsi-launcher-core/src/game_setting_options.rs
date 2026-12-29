@@ -7,6 +7,7 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("off", "Off"),
         ],
         "puddles" => vec![("high", "High"), ("low", "Low"), ("off", "Off")],
+        "window_reflections" => vec![("high", "High"), ("medium", "Medium"), ("low", "Low")],
         "shadow_distance" => vec![
             ("normal", "Normal"),
             ("far", "Far"),
@@ -15,6 +16,7 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
         "graphics" => vec![
             ("classic", "Classic (as OMSI 2)"),
             ("classic_plus", "Classic Plus"),
+            ("modern", "Modern"),
         ],
         "msaa" => vec![
             ("1", "Off"),
@@ -172,7 +174,10 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("3840x2160", "3840 x 2160"),
             ("5120x1440", "5120 x 1440 (32:9)"),
         ],
-        "info_bar_style" => vec![("classic", "Classic (OMSI 2)"), ("modern", "Modern")],
+        "info_bar_style" => vec![
+            ("classic", "Classic (OMSI 2)"),
+            ("modern", "Modern (cards)"),
+        ],
         "navigator_corner" => vec![
             ("top-left", "Top left"),
             ("top-right", "Top right"),

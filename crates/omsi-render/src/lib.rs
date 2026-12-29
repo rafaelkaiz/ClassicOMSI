@@ -45,6 +45,7 @@ pub mod temporal;
 mod triple;
 mod uniforms;
 mod view;
+mod window_reflections;
 pub(crate) use frame_plan::*;
 pub use gpu::*;
 pub use lighting::*;
@@ -64,6 +65,9 @@ pub(crate) use temporal::{
 pub use triple::{ScreenView, TripleScreen, panel_width};
 pub use uniforms::*;
 pub use view::*;
+pub use window_reflections::{
+    mirroring_buses, supported as window_reflections_supported, within_walls,
+};
 
 use anyhow::{Context, Result, anyhow};
 use glam::{DVec3, Mat4, Vec3, Vec4};
@@ -166,6 +170,7 @@ pub struct Renderer {
     /// The settings this renderer was built with.
     pub options: RenderOptions,
     puddles: Option<puddles::Pipelines>,
+    window_reflections: window_reflections::WindowReflections,
     /// The projection's width over height while a picture is drawn into a texture (see
     /// `render_to_texture`), whatever the texture's own shape.
     texture_aspect: Option<f32>,

@@ -784,6 +784,54 @@ pub(crate) fn picture_lighting(
     lighting
 }
 
+/// The buses nearest to the camera, whose sides mirror the street in Modern graphics: the
+/// traffic's more faintly than the players'.
+pub(crate) fn set_mirroring_buses<'a>(
+    lighting: &mut omsi_render::Lighting,
+    camera: &omsi_render::Camera,
+    player: Option<&'a Player>,
+    placed: &'a [Player],
+    traffic: Option<&'a traffic::Traffic>,
+    remotes: &'a lan::LanGame,
+) {
+    const SHORTEST: f32 = 6.5;
+    const TRAFFIC_SHARE: f32 = 0.6;
+    if lighting.window_reflections == 0 {
+        return;
+    }
+    let sections = |v: &omsi_sim::VehicleInstance| {
+        let parts = v.trailers.iter().filter_map(|t| {
+            let turn = if t.reversed { 180.0 } else { 0.0 };
+            t.ty.body_box().map(|bb| (t.position, t.heading + turn, bb))
+        });
+        v.ty.body_box()
+            .map(|bb| (v.position, v.body_heading(), bb))
+            .into_iter()
+            .chain(parts)
+            .collect::<Vec<_>>()
+    };
+    let driven = player.into_iter().chain(placed).map(|p| &p.vehicle);
+    lighting.own_buses = driven
+        .clone()
+        .map(sections)
+        .filter(|parts| {
+            parts
+                .iter()
+                .any(|s| omsi_render::within_walls(camera.position, s))
+        })
+        .flatten()
+        .collect();
+    let others = remotes.remotes.values().map(|r| r.vehicle());
+    let ours = driven.chain(others).map(|v| (1.0, v));
+    let cars = traffic.into_iter().flat_map(|t| t.cars.iter());
+    let buses = ours
+        .chain(cars.map(|c| (TRAFFIC_SHARE, &c.vehicle)))
+        .filter(|(_, v)| v.position.distance(camera.position) < 130.0)
+        .filter(|(_, v)| v.ty.body_box().is_some_and(|bb| bb[1] > SHORTEST))
+        .map(|(share, v)| (share, sections(v)));
+    lighting.mirroring_buses = omsi_render::mirroring_buses(camera, buses);
+}
+
 /// What the lighting needs of the bus the camera may be in (`inside`: its box keeps the
 /// weather out, its floor and its rear sections' hold no puddles) and of the settings.
 pub(crate) fn dress_lighting(
@@ -820,7 +868,8 @@ pub(crate) fn dress_lighting(
     omsi_render::reach_joints(&mut lighting.inside, &mut lighting.puddle_parts);
     lighting.detail = settings.detail_textures;
     lighting.windy_trees = settings.windy_trees();
-    lighting.reflection_strength = settings.reflections;
+    lighting.reflection_strength = settings.reflections_shown();
+    lighting.window_reflections = settings.window_reflections_level();
     lighting.puddles = match settings.puddles.as_str() {
         "off" => 0,
         "low" => 1,

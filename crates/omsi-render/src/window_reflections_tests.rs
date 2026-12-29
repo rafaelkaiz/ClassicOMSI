@@ -1,0 +1,177 @@
+use super::*;
+
+const BUS: PartBox = (DVec3::ZERO, 0.0, [2.5, 12.0, 3.0, 0.0, 0.0, 1.5]);
+
+fn camera(position: DVec3, yaw: f32, pitch: f32) -> Camera {
+    Camera {
+        position,
+        yaw,
+        pitch,
+        roll: 0.0,
+        fov_deg: 50.0,
+        near: 0.1,
+        far: 1000.0,
+    }
+}
+
+#[test]
+fn a_flank_and_an_end_are_seen_from_a_corner_and_none_from_within() {
+    let seen = planes_seen(DVec3::new(6.0, 10.0, 1.7), &[BUS]);
+    assert_eq!(seen.len(), 2);
+    assert!(seen[0].normal.abs_diff_eq(Vec3::X, 1e-5));
+    assert!(seen[1].normal.abs_diff_eq(Vec3::Y, 1e-5));
+    assert_eq!(planes_seen(DVec3::new(-6.0, 0.0, 1.7), &[BUS]).len(), 1);
+    assert!(planes_seen(DVec3::new(0.0, 2.0, 1.7), &[BUS]).is_empty());
+}
+
+#[test]
+fn a_turned_bus_turns_its_planes() {
+    let bus = (DVec3::ZERO, 90.0, BUS.2);
+    let seen = planes_seen(DVec3::new(10.0, 0.0, 1.7), &[bus]);
+    assert_eq!(seen.len(), 1);
+    assert!(seen[0].normal.abs_diff_eq(Vec3::X, 1e-5));
+    assert!((seen[0].point.x - 5.5).abs() < 1e-5);
+}
+
+#[test]
+fn the_mirrored_camera_sees_a_mirrored_point_where_the_camera_sees_the_pane() {
+    let plane = Plane {
+        point: DVec3::new(1.25, 0.0, 0.0),
+        normal: Vec3::X,
+        half: [6.0, 1.5],
+        depth: 0.5,
+    };
+    let eye = camera(DVec3::new(6.0, -3.0, 1.7), -70.0, 4.0);
+    let there = mirrored(&eye, &plane);
+    assert!((there.position.x + 3.5).abs() < 1e-6);
+    let pane = Vec3::new(1.25, 0.0, 2.0);
+    let a = eye.view_proj(1.6, DVec3::ZERO).project_point3(pane);
+    let b = there.view_proj(1.6, DVec3::ZERO).project_point3(pane);
+    assert!(
+        (a.x + b.x).abs() < 1e-4 && (a.y - b.y).abs() < 1e-4,
+        "{a} {b}"
+    );
+}
+
+#[test]
+fn what_lies_behind_the_pane_is_cut_off() {
+    let plane = Vec4::new(1.0, 0.0, 0.0, -1.25);
+    let eye = camera(DVec3::new(-3.5, 0.0, 1.7), 90.0, 0.0);
+    let m = clipped(eye.view_proj(1.6, DVec3::ZERO), plane);
+    let z = |x: f32| m.project_point3(Vec3::new(x, 0.3, 1.5)).z;
+    assert!(z(0.0) > 1.0);
+    assert!(z(1.3) <= 1.0 && z(1.3) > z(20.0) && z(20.0) > z(900.0));
+    assert!(z(900.0) >= 0.0);
+}
+
+#[test]
+fn the_levels_differ_in_size_and_never_exceed_the_window() {
+    assert_eq!(picture_size(1, 2560, 1440), (640, 360));
+    assert_eq!(picture_size(2, 2560, 1440), (1280, 720));
+    assert_eq!(picture_size(3, 3840, 2160), (2560, 1440));
+    assert_eq!(picture_size(3, 1920, 1080), (1920, 1080));
+}
+
+#[test]
+fn the_nearest_buses_before_the_camera_mirror_measured_to_their_sides() {
+    let eye = camera(DVec3::new(0.0, 0.0, 1.7), 0.0, 0.0);
+    let at = |y: f64, length: f32| {
+        let bb = [2.5, length, 3.0, 0.0, 0.0, 1.5];
+        (1.0, vec![(DVec3::new(0.0, y, 0.0), 0.0, bb)])
+    };
+    let (long, short, behind, beyond) = (
+        at(12.0, 18.0),
+        at(11.0, 8.0),
+        at(-8.0, 12.0),
+        at(120.0, 12.0),
+    );
+    let found = mirroring_buses(&eye, [short, behind.clone(), long, beyond.clone()]);
+    assert_eq!(
+        found.iter().map(|b| b.1[0].2[1]).collect::<Vec<_>>(),
+        [18.0, 8.0]
+    );
+    assert!(mirroring_buses(&eye, [behind, beyond]).is_empty());
+    let traffic = |y: f64| (0.6, at(y, 12.0).1);
+    assert!(mirroring_buses(&eye, [traffic(60.0)]).is_empty());
+    assert_eq!(mirroring_buses(&eye, [at(60.0, 12.0)]).len(), 1);
+}
+
+#[test]
+fn a_mirrored_picture_is_wider_than_the_window() {
+    let wide = widened(60.0);
+    assert!(wide > 64.0 && wide < 68.0, "{wide}");
+}
+
+#[test]
+fn the_bus_the_camera_is_in_leaves_its_place_to_the_others() {
+    let eye = camera(DVec3::new(0.0, 5.0, 2.0), 0.0, 0.0);
+    let other = vec![(DVec3::new(0.0, 14.0, 0.0), 180.0, BUS.2)];
+    let found = mirroring_buses(&eye, [(1.0, vec![BUS]), (0.6, other)]);
+    assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0, 0.6);
+    let seen = planes_seen(eye.position, &found[0].1);
+    assert_eq!(seen.len(), 1);
+    assert!(seen[0].normal.abs_diff_eq(-Vec3::Y, 1e-5));
+}
+
+#[test]
+fn a_side_out_of_the_picture_is_not_drawn() {
+    let at = DVec3::new(6.0, 10.0, 1.7);
+    let seen = planes_seen(at, &[BUS]);
+    let look = |yaw: f32| camera(at, yaw, 0.0).view_proj(1.6, at);
+    assert!(seen.iter().all(|p| p.in_view(look(-135.0), at)));
+    assert!(!seen[0].in_view(look(45.0), at) && !seen[1].in_view(look(45.0), at));
+}
+
+#[test]
+fn the_mirroring_and_the_own_buses_go_without_the_fixed_picture() {
+    let at = |y: f64| (DVec3::new(0.0, y, 0.0), 90.0, BUS.2);
+    let lighting = Lighting {
+        own_buses: vec![at(100.0)],
+        mirroring_buses: vec![(0.6, vec![at(10.0)]), (1.0, vec![at(91.25)])],
+        ..Default::default()
+    };
+    let (bodies, n) = bare_bodies(&lighting, DVec3::ZERO, DVec3::new(0.0, 5.0, 0.0));
+    assert_eq!(n, 3);
+    assert_eq!([bodies[1][3], bodies[3][3]], [1.0, 1.0]);
+    assert!((bodies[5][3] - 0.5).abs() < 1e-3, "{}", bodies[5][3]);
+    assert_eq!(bodies[2][..3], [0.0, 5.0, 1.5]);
+    assert_eq!(bodies[3][..3], [1.5, 6.25, 1.75]);
+}
+
+#[test]
+fn a_bus_seen_from_between_its_wall_and_its_mirrors_still_mirrors() {
+    let wide = |x: f64, y: f64| -> PartBox {
+        (DVec3::new(x, y, 0.0), 0.0, [3.3, 13.0, 3.0, 0.0, 0.0, 1.5])
+    };
+    let eye = camera(DVec3::new(1.5, -3.0, 1.7), 350.0, 0.0);
+    assert!(point_in_vehicle_box(eye.position, &wide(0.0, 0.0)));
+    let behind = |x: f64| (0.6, vec![wide(x, -11.0)]);
+    let found = mirroring_buses(
+        &eye,
+        [behind(1.0), behind(5.0), (1.0, vec![wide(0.0, 0.0)])],
+    );
+    assert_eq!(found.iter().map(|b| b.0).collect::<Vec<_>>(), [1.0]);
+}
+
+#[test]
+fn a_coupled_bus_mirrors_in_the_section_looked_at() {
+    let bb = [2.5, 9.0, 3.0, 0.0, 0.0, 1.5];
+    let bus = |turn: f64| -> [PartBox; 2] {
+        [
+            (DVec3::new(0.0, 5.0, 0.0), 0.0, bb),
+            (DVec3::new(0.0, -5.0, 0.0), turn, bb),
+        ]
+    };
+    let shown = |turn: f64, at: DVec3, yaw: f32| {
+        let view = camera(at, yaw, 0.0).view_proj(1.6, at);
+        sides_shown(at, view, &bus(turn))
+    };
+    let beside = DVec3::new(2.4, 0.5, 1.7);
+    let ahead = shown(12.0, beside, 0.0);
+    assert_eq!(ahead.len(), 1);
+    assert!(ahead[0].normal.abs_diff_eq(Vec3::X, 1e-5));
+    let away = DVec3::new(20.0, 0.0, 1.7);
+    assert_eq!(shown(12.0, away, -90.0).len(), 2);
+    assert_eq!(shown(0.0, away, -90.0).len(), 1);
+}

@@ -793,6 +793,36 @@ fn the_wheels_tremble_and_its_fade_out_survive_a_save() {
     assert_eq!((bad.ff_road_vib, bad.ff_fade), (1.0, 0.28));
 }
 
+/// Modern's dynamic reflections and its own switch of the reflection maps, which the other
+/// modes never read.
+#[test]
+fn modern_graphics_mirror_the_street_and_need_no_reflections_setting() {
+    let text = "graphics=modern\nreflections=0\n";
+    let s = Settings::from_text(text);
+    assert!(!s.classic());
+    assert_eq!(Settings::default().window_reflections_level(), 0);
+    for api in ["gl", "angle"] {
+        let s = Settings::from_text(&format!("{text}graphics_api={api}\n"));
+        assert_eq!(s.graphics, "classic_plus");
+    }
+    if !omsi_launcher_lib::modern_available("auto") {
+        assert_eq!(s.graphics, "classic_plus");
+        return;
+    }
+    assert_eq!(
+        (s.graphics.as_str(), s.window_reflections_level()),
+        ("modern", 3)
+    );
+    if s.mirrors_street() {
+        assert!(s.reflections_shown() > 0.0 && s.render_options().reflections);
+    }
+    for (word, level) in [("off", 3), ("low", 1), ("medium", 2), ("high", 3)] {
+        let s = Settings::from_text(&format!("graphics=modern\nwindow_reflections={word}\n"));
+        let s = Settings::from_text(&s.to_text());
+        assert_eq!(s.window_reflections_level(), level);
+    }
+}
+
 /// The wet roads' reflections: high in a file that has none (as they were), the three
 /// qualities kept through a save, a word it does not know read as high.
 #[test]

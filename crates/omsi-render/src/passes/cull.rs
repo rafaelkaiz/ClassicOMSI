@@ -89,6 +89,7 @@ impl Renderer {
         let min_obj_size = lighting.min_obj_size.max(self.options.min_obj_size);
         // (a copy: the culling closures run on the worker pool, the renderer is not shared)
         let shadow_blobs = self.shadow_blobs;
+        let mirroring = &self.window_reflections.skip;
         // (instance, distance along the view direction, the camera is inside its bounds)
         // One thread: a few nanoseconds an instance. Spread over the worker pool the
         // hand-over cost more than the work (5 ms a frame for 8 500 instances while the
@@ -120,6 +121,12 @@ impl Renderer {
             let inst = &scene.instances[i];
             let m = &scene.meshes[inst.mesh];
             if m.ranges.is_empty() || !inst.visible || (inst.mirror_only && main_view) {
+                return None;
+            }
+            if mirroring
+                .iter()
+                .any(|o| inst.origin.distance_squared(*o) < 0.01)
+            {
                 return None;
             }
             if let Some([x0, y0, x1, y1]) = inst.near_only {

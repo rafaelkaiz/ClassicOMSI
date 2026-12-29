@@ -47,7 +47,7 @@ The list is kept in `crates/omsi-cfg/src/flags.rs`. A test there fails when the 
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
-| `OMSI_GRAPHICS` | `classic` or `classic_plus`; default: the setting | Use another graphics mode for this run. |
+| `OMSI_GRAPHICS` | `classic`, `classic_plus` or `modern`; default: the setting | Use another graphics mode for this run. |
 | `OMSI_BACKEND` | `vulkan`, `dx12`, `metal`, `gl`, `angle` (Windows: also `dx11`, `d3d11`); default: the setting | The graphics API tried first. The launcher sets it at runtime. |
 | `OMSI_PRESENT_MODE` | `fifo`, `fifo_relaxed`, `mailbox`, `immediate` or `auto`; default `auto` | How frames reach the screen. `fifo` is vsync. A mode the screen does not support falls back to `auto`. |
 | `OMSI_FSR1` | `1`, `true` or `on`; unset: off | Experimental FSR 1 spatial upscaling (EASU + RCAS) for scaled window views. Needs a restart. |

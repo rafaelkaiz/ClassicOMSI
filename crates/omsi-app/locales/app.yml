@@ -459,8 +459,8 @@ _version: 2
   en: "Tiles loaded"
 "Information bar style":
   en: "Information bar style"
-"Modern":
-  en: "Modern"
+"Modern (cards)":
+  en: "Modern (cards)"
 "Classic (OMSI 2)":
   en: "Classic (OMSI 2)"
 "Modern: cards at the top. Classic: red lines at the top left, as in OMSI 2":
@@ -2713,6 +2713,12 @@ _version: 2
   en: "Export diagnostics"
 "8x MSAA":
   en: "8x MSAA"
+"Dynamic reflections":
+  en: "Dynamic reflections"
+"Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.":
+  en: "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more."
+"Modern":
+  en: "Modern"
 "Windy trees":
   en: "Windy trees"
 "Automated manual gearbox (shifts a manual gearbox for you by the engine speed)":
