@@ -11,6 +11,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Buses of the AI run their wipers in the rain**: in OMSI 2 the scripts of a bus switch the wipers on when the AI drives it and it rains, by the rate the game gives every road vehicle. ClassicOMSI gave that rate to your own bus only, so the buses of the AI drove through the rain with their wipers still.
 - **Fountains, smoke and wheel spray open as wide as in OMSI 2**: the random push a particle gets when it leaves its emitter was drawn for each axis on its own, up to the spread in each, so a jet opened a little wider than in OMSI 2. It is now one random direction with a strength between nothing and the spread, worked out as Omsi.exe does.
 - **Trains and trams of the AI ride the unevenness of their track**: a track's `[rail_enh]` gives its rails small waves sideways and in height, which OMSI 2 has the bogies follow. ClassicOMSI read it and never gave it to the traffic, so every track was perfectly even.
 - **The drops of OMSI 2's own rain are as small as in OMSI 2**: with the rain quality Low a bus shows the rain texture of its model on the glass, but it was laid out one picture to a metre of pane instead of as the model lays it out, so the drops came out many times too large. The texture keeps the model's own layout now, and it stays on the glass while it snows, as in OMSI 2. It applies to buses loaded after the setting is changed.
