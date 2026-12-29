@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta property="og:title" content="ClassicOMSI">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://rafaelkaiz.github.io/ClassicOMSI/img/hour-1300.jpg">
+<link rel="alternate" hreflang="en" href="https://rafaelkaiz.github.io/ClassicOMSI/">
+<link rel="alternate" hreflang="es" href="https://rafaelkaiz.github.io/ClassicOMSI/es/">
+<link rel="icon" href="{{$ROOT}}/img/classicomsi.svg">
+<link rel="stylesheet" href="{{$ROOT}}/style.css">
+</head>
+<body class="home">
+<header class="bar">
+<a class="mark" href="./"><img src="{{$ROOT}}/img/classicomsi-wordmark-light.svg" alt="ClassicOMSI" width="165" height="32"></a>
+<nav><a href="#download">{{nav_download}}</a><a href="{{$ROOT}}/docs/">{{nav_docs}}</a><a href="https://github.com/rafaelkaiz/ClassicOMSI">GitHub</a><a href="https://discord.gg/e45bqfCNen">Discord</a><a href="{{$ROOT}}/{{other_path}}" lang="{{other_lang}}" hreflang="{{other_lang}}">{{other_name}}</a></nav>
+</header>
+<main>
+<section class="day" id="day" data-img="{{$ROOT}}/img/hour-">
+<div class="hours"><img class="on" src="{{$ROOT}}/img/hour-1300.jpg" width="1920" height="1080" alt="{{alt_street}}"></div>
+<div class="front">
+<div class="say">
+<canvas class="sign" id="sign" width="960" height="144" aria-hidden="true"></canvas>
+<h1>{{headline}}</h1>
+<p>{{lead}}</p>
+<p class="actions"><a class="button" id="get" href="#download" data-label="{{get_for}}">{{get}}</a><a href="{{$ROOT}}/docs/getting_started.html">{{first_steps}}</a></p>
+</div>
+<label class="clock"><output id="time">13:00</output><span>{{clock}}</span><input id="hour" type="range" min="0" max="5" step="0.01" value="2"></label>
+</div>
+</section>
+
+<div class="line">
+<i class="bus" id="bus" aria-hidden="true"></i>
+<section class="stop">
+<div class="text"><h2>{{same_title}}</h2><p>{{same_text}}</p></div>
+<img src="{{$ROOT}}/img/cab.jpg" width="1520" height="1014" loading="lazy" alt="{{alt_cab}}">
+</section>
+
+<section class="stop wide">
+<div class="text"><h2>{{year_title}}</h2><p>{{year_text}}</p></div>
+<div class="compare" style="--cut:50%">
+<img src="{{$ROOT}}/img/summer.jpg" width="1600" height="900" loading="lazy" alt="{{alt_summer}}">
+<img class="over" src="{{$ROOT}}/img/winter.jpg" width="1600" height="900" loading="lazy" alt="{{alt_winter}}">
+<input type="range" min="0" max="100" value="50" aria-label="{{compare}}">
+</div>
+</section>
+
+<section class="stop swap">
+<div class="text"><h2>{{launcher_title}}</h2><p>{{launcher_text}}</p><p><a href="{{$ROOT}}/docs/launcher.html">{{read}}</a></p></div>
+<img src="{{$ROOT}}/img/launcher.png" width="1282" height="832" loading="lazy" alt="{{alt_launcher}}">
+</section>
+
+<section class="stop wide">
+<div class="text"><h2>{{more_title}}</h2></div>
+<dl class="facts">
+<div><dt>{{f1}}</dt><dd>{{f1_text}}</dd></div>
+<div><dt>{{f2}}</dt><dd>{{f2_text}}</dd></div>
+<div><dt><a href="{{$ROOT}}/docs/multiplayer.html">{{f3}}</a></dt><dd>{{f3_text}}</dd></div>
+<div><dt><a href="{{$ROOT}}/docs/rail.html">{{f4}}</a></dt><dd>{{f4_text}}</dd></div>
+<div><dt><a href="{{$ROOT}}/docs/vr.html">{{f5}}</a></dt><dd>{{f5_text}}</dd></div>
+<div><dt><a href="{{$ROOT}}/docs/modding.html">{{f6}}</a></dt><dd>{{f6_text}}</dd></div>
+</dl>
+</section>
+
+<section class="stop wide last" id="download">
+<div class="text"><h2>{{download_title}}</h2><p>{{download_text}} {{version}} {{$VERSION}} ({{$VERSION_NAME}}).</p><p class="need">{{needs}}</p></div>
+<table>
+<tbody>
+<tr data-os="windows"><th scope="row">Windows<span>x64, ARM64</span></th><td><a href="{{$FILES}}-windows-x64-setup.exe" data-main>{{installer}} x64</a><a href="{{$FILES}}-windows-arm64-setup.exe">{{installer}} ARM64</a><a href="{{$FILES}}-windows-x64.zip">Zip x64</a><a href="{{$FILES}}-windows-arm64.zip">Zip ARM64</a></td></tr>
+<tr data-os="macos"><th scope="row">macOS<span>{{macos_from}}</span></th><td><a href="{{$FILES}}-macos-arm64.dmg" data-main>Apple silicon</a><a href="{{$FILES}}-macos-x64.dmg">Intel</a></td></tr>
+<tr data-os="linux"><th scope="row">Linux<span>x64, ARM64</span></th><td><a href="{{$FILES}}-linux-x64.zip" data-main>Zip x64</a><a href="{{$FILES}}-linux-arm64.zip">Zip ARM64</a></td></tr>
+<tr><th scope="row">{{server}}<span>Linux, Windows</span></th><td><a href="{{$FILES}}-server-linux-x64.zip">Linux x64</a><a href="{{$FILES}}-server-linux-arm64.zip">Linux ARM64</a><a href="{{$FILES}}-server-windows-x64.zip">Windows x64</a><a href="{{$FILES}}-server-windows-arm64.zip">Windows ARM64</a></td></tr>
+</tbody>
+</table>
+<p class="small"><a href="https://github.com/rafaelkaiz/ClassicOMSI/releases/tag/v{{$VERSION}}">{{notes}}</a> · <a href="https://github.com/rafaelkaiz/ClassicOMSI/releases">{{betas}}</a></p>
+</section>
+</div>
+
+<section class="together">
+<img src="{{$ROOT}}/img/fog.jpg" width="1600" height="900" loading="lazy" alt="{{alt_fog}}">
+<div><h2>{{discord_title}}</h2><p>{{discord_text}}</p><p><a class="button" href="https://discord.gg/e45bqfCNen">{{discord}}</a></p></div>
+</section>
+</main>
+<footer>
+<p>{{credits}} {{license}}</p>
+<p>{{marks}}</p>
+</footer>
+<script src="{{$ROOT}}/site.js"></script>
+</body>
+</html>
