@@ -352,7 +352,10 @@ impl Stop {
                 let (Some(name), Some(t)) = (station_of(names, station), times.get(k)) else {
                     continue;
                 };
-                let preset = station_of(aussteiger, station).copied().unwrap_or(0.0);
+                let preset = trip.busstops[k]
+                    .aussteiger
+                    .or_else(|| station_of(aussteiger, station).copied())
+                    .unwrap_or(0.0);
                 let ride = line_at(100.0, 0.0, 1000.0, 1.0, t.arr_time - from.dep_time);
                 self.alighting.push(Alighting {
                     target: name.clone(),

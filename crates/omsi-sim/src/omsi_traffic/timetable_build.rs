@@ -138,8 +138,8 @@ fn build_trip(
     let mut stn_links: Vec<Vec<usize>> = Vec::new();
     let end_dist;
     if let Some(tr) = track {
-        // (legacy `[station]`: object, track entry, name, tile, x on the path, distance, ..;
-        // the order of the last four was not read in Omsi.exe)
+        // (legacy `[station]`, 0x7294d4..0x729980: object, track entry, name, tile, then
+        // +0x34, +0x3c, +0x38 and +0x20)
         for s in &t.stations_legacy {
             let num = |i: usize| s.get(i).map_or(0.0, |v| omsi_cfg::parse_f64(v));
             let id = num(0) as i64;
@@ -151,6 +151,7 @@ fn build_trip(
                 trackentry: num(1).max(0.0) as usize,
                 x_path: num(4) as f32,
                 name: s.get(2).map_or(String::new(), |n| n.trim().to_string()),
+                aussteiger: s.get(7).map(|v| omsi_cfg::parse_f64(v) as f32),
             });
         }
         end_dist = tracks[tr].laenge;
@@ -187,6 +188,7 @@ fn build_trip(
                     .iter()
                     .find(|b| b.object_id == *id)
                     .map_or(String::new(), |b| b.name.clone()),
+                aussteiger: None,
             });
             stn_links.push(leaving);
         }
