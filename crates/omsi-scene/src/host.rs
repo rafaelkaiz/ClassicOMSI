@@ -84,6 +84,7 @@ impl SceneSettings {
     }
 
     pub fn set_rain_quality(&self, v: u8) {
+        crate::pane_uv::keep_model_layout(v == 0);
         self.rain_quality.store(v, Relaxed);
     }
 

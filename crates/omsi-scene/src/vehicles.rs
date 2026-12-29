@@ -1211,7 +1211,11 @@ impl World {
                 self.note_mirror_aspect(mi, &vm.data, slot);
             }
             Some(self.mirror_texture(renderer, scene, own(mi)))
-        } else if rain_layer && self.settings.snow() && !seasonal_texture(&tex_name, dirs_ref) {
+        } else if rain_layer
+            && self.settings.snow()
+            && self.settings.rain_quality() > 0
+            && !seasonal_texture(&tex_name, dirs_ref)
+        {
             tex!("", &dirs_ref, snow_glass_texture)
         } else {
             tex!(&tex_name, &dirs_ref)
