@@ -7,6 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The wipers of the AI's buses clear the rain off their windscreens**: ClassicOMSI lays drops on the windows of the traffic, which OMSI 2 keeps dry, and the blades passed over them without wiping them. Now the glass they sweep is clear, and the drops come back until the next stroke, sooner in heavy rain.
 - **The Medium graphics preset and a new installation use the rain quality Medium and the mirror refresh Economical**: they were High and Full. The drops on the glass are painted half as often and a mirror is redrawn at most 15 times a second instead of 30. Settings already saved are kept.
 
 ### Fixes
