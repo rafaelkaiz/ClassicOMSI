@@ -11,8 +11,6 @@ The project is distributed under AGPL-3.0-only, subject to separately licensed m
 
 ## Community acknowledgements
 
-Some ideas and fixes date back to public [neoOMSI](https://github.com/neoOMSI/neoOMSI) reports and pull requests that informed implementations in openOMSI. See the README acknowledgements and the rear-door boarding reference in [pax.rs](crates/omsi-sim/src/people/pax.rs). This acknowledgement does not establish direct copying or a license grant for any particular external code.
-
 See [CONTRIBUTORS.md](CONTRIBUTORS.md) for community recognition and [dependency review](docs/DEPENDENCY_LICENSE_REVIEW.md) for outstanding release checks.
 
 ## Known third-party material

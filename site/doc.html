@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · ClassicOMSI</title>
+<link rel="icon" href="../img/classicomsi.svg">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="bar">
+<a class="mark" href="../"><picture><source media="(prefers-color-scheme: dark)" srcset="../img/classicomsi-wordmark-light.svg"><img src="../img/classicomsi-wordmark-dark.svg" alt="ClassicOMSI" width="165" height="32"></picture></a>
+<nav><a href="../#download">Download</a><a href="./" aria-current="true">Docs</a><a href="https://github.com/rafaelkaiz/ClassicOMSI">GitHub</a><a href="https://discord.gg/e45bqfCNen">Discord</a></nav>
+</header>
+<div class="manual">
+<details class="contents" open><summary>All pages</summary><nav aria-label="Documentation">{{menu}}</nav></details>
+<main class="prose">
+{{body}}
+<p class="source"><a href="{{source}}">See this page on GitHub</a></p>
+</main>
+</div>
+<script>if (innerWidth < 900) document.querySelector('.contents').open = false</script>
+</body>
+</html>

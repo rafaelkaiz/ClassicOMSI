@@ -305,7 +305,7 @@ flags! {
     OMSI_GPU_TIMERS: Bool, Debug, Use, "off", "Measure GPU time per pass with timestamp queries.";
     OMSI_GPU_TIMERS_RAW: Bool, Debug, Use, "off", "With OMSI_GPU_TIMERS: the passes in the order the GPU finished them.";
     OMSI_GPU_TIMERS_SECTIONS: Bool, Debug, Use, "off", "With OMSI_GPU_TIMERS: time Main Pass sections (may perturb GPU scheduling).";
-    OMSI_GRAPHICS: Text, Tuning, Use, "settings", "classic or classic_plus: another graphics mode for one run.";
+    OMSI_GRAPHICS: Text, Tuning, Use, "settings", "classic, classic_plus or modern: another graphics mode for one run.";
     OMSI_GROUND_GAP: Text, Debug, Use, "-", "Offscreen CSV (or -): how far every drawn tyre stands over or sinks into the ground.";
     OMSI_GROUND_GAP_RADIUS: Num, Debug, Use, "150", "With OMSI_GROUND_GAP: the radius in metres.";
     OMSI_GROUND_LANES: Bool, Debug, Use, "off", "Along every street lane, every metre, how far the ground lies over or under the lane.";

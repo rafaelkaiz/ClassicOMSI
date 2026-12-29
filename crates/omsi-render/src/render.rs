@@ -424,6 +424,7 @@ impl Renderer {
         camera: &Camera,
         lighting: &Lighting,
     ) {
+        self.draw_window_reflections(scene, width, height, camera, lighting);
         self.temporal_window = true;
         self.render_view(scene, target, width, height, camera, lighting);
         self.temporal_window = false;
@@ -1085,6 +1086,7 @@ impl Renderer {
             .context("offscreen image target could not be allocated on the GPU")?;
         let view = tex.create_view(&Default::default());
         let max_scene = self.options.max_scene.take();
+        self.draw_window_reflections(scene, width, height, camera, lighting);
         if let Some(rig) = rig {
             self.render_triple_view(scene, &view, width, height, camera, lighting, rig);
         } else {

@@ -374,6 +374,10 @@ impl Renderer {
                 )
             })
             .unwrap_or_else(|| camera.view_proj(aspect, ro));
+        let vp_mat = match self.window_reflections.clip {
+            Some(plane) => crate::window_reflections::clipped(vp_mat, plane),
+            None => vp_mat,
+        };
         // (temporal upscaling: the projection moved by this frame's sub-pixel offset)
         self.temporal_pending = None;
         let vp_mat = if f.temporal_frame {

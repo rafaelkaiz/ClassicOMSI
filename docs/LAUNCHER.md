@@ -286,7 +286,7 @@ The tables below give each setting's name in the file in brackets.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
-| Graphics (`graphics`) | Classic (as OMSI 2), Classic Plus | Classic Plus |
+| Graphics (`graphics`) | Classic (as OMSI 2), Classic Plus, Modern | Classic Plus |
 | Quality preset | Low, Medium, High, Extra, Max, Ultra, or Custom | Medium |
 | Optimise for my PC | measures your next drive and adjusts the graphics | |
 | Anti-aliasing (`msaa`) | Off, 2x, 4x, 8x MSAA | 2x |
@@ -306,12 +306,13 @@ The tables below give each setting's name in the file in brackets.
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
 | Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
-| Reflective objects reflect (`reflections`) | strength of the reflection maps, Off to 100 % | 55 % |
+| Reflective objects reflect (`reflections`; not in Modern) | strength of the reflection maps, Off to 100 % | 100 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
 | Clouds (`clouds`) | | on |
 | Rain quality (`rain_quality`) | High, Medium, Low | High |
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
+| Dynamic reflections (`window_reflections`) | Modern only: High, Medium, Low | High |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
 
 ### Display

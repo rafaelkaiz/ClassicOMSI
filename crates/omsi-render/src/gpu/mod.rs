@@ -405,6 +405,28 @@ pub(crate) fn camera_layout_entries(path: ArrayPath) -> Vec<wgpu::BindGroupLayou
             false,
         ));
     }
+    if path == ArrayPath::Storage && crate::window_reflections::supported() {
+        camera_entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 20,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: wgpu::BindingType::Texture {
+                sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                view_dimension: wgpu::TextureViewDimension::D2Array,
+                multisampled: false,
+            },
+            count: None,
+        });
+        camera_entries.push(wgpu::BindGroupLayoutEntry {
+            binding: 21,
+            visibility: wgpu::ShaderStages::FRAGMENT,
+            ty: wgpu::BindingType::Buffer {
+                ty: wgpu::BufferBindingType::Uniform,
+                has_dynamic_offset: false,
+                min_binding_size: None,
+            },
+            count: None,
+        });
+    }
     camera_entries
 }
 

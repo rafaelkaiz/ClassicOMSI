@@ -346,6 +346,11 @@ fn scene_shader_forms_with_scene(
         src
     };
     let src = backend_forms(src, gl, amd_vulkan, multisampled_shading);
+    let src = if !gl && crate::window_reflections::supported() {
+        src.replace("//WR ", "")
+    } else {
+        src
+    };
     if !gl {
         return src;
     }

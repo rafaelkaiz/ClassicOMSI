@@ -436,6 +436,10 @@ pub(super) fn select_options(key: &str) -> Vec<(&'static str, &'static str)> {
                 )
             })
             .collect(),
+        "graphics" => omsi_launcher_lib::game_setting_options(key)
+            .into_iter()
+            .filter(|(id, _)| *id != "modern" || omsi_render::window_reflections_supported())
+            .collect(),
         _ => omsi_launcher_lib::game_setting_options(key),
     }
 }
@@ -577,9 +581,14 @@ pub(super) fn presets(_file: &serde_json::Value) -> [(&'static str, serde_json::
 }
 
 pub(super) fn preset_now(file: &serde_json::Value) -> Option<usize> {
+    let api = file["graphics_api"].as_str().unwrap_or("auto");
+    let without_modern = !omsi_launcher_lib::modern_available(api);
     presets(file).iter().position(|p| {
         p.1.as_object().is_some_and(|o| {
             o.iter().all(|(k, v)| {
+                if without_modern && v == "modern" {
+                    return file["graphics"] == "classic_plus";
+                }
                 same_value(
                     &value_text(v),
                     &value_text(file.get(k).unwrap_or(&serde_json::Value::Null)),
@@ -694,6 +703,13 @@ fn settings_in_mode(mode: &str) -> crate::settings::Settings {
 }
 
 pub(super) fn text_in_mode(text: &str, mode: &str) -> crate::settings::Settings {
+    // (Modern and Classic Plus change into each other while the game runs)
+    let mode =
+        if mode != "classic" && crate::settings::Settings::from_text(text).graphics == "modern" {
+            "modern"
+        } else {
+            mode
+        };
     crate::settings::Settings::from_text(&format!("{text}\ngraphics={mode}\n"))
 }
 

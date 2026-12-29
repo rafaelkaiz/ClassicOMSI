@@ -2117,6 +2117,11 @@ mod tests {
                     &omsi_launcher_lib::settings_to_text(&file, None),
                 ));
                 assert_eq!(super::preset_now(&file), Some(i), "{mode}: {i}");
+                file["graphics_api"] = serde_json::json!("gl");
+                let mut file = omsi_launcher_lib::settings_from_text(Some(
+                    &omsi_launcher_lib::settings_to_text(&file, None),
+                ));
+                assert_eq!(super::preset_now(&file), Some(i), "{mode}, OpenGL: {i}");
                 file["mirror_size"] = serde_json::json!(64);
                 assert_eq!(super::preset_now(&file), None);
             }

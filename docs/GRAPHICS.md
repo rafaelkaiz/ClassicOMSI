@@ -12,6 +12,7 @@ Choose the mode in **Settings → Graphics → Graphics** (`graphics` in `settin
 | --- | --- |
 | **Classic** (`classic`) | as OMSI 2 draws it by default: sun shadows off, no ambient occlusion, detail grain, snow cover or rain drops of ClassicOMSI's own |
 | **Classic Plus** (`classic_plus`, default) | the same renderer with those extras |
+| **Modern** (`modern`) | Classic Plus with [dynamic reflections](#dynamic-reflections) |
 
 A settings file or a graphics profile of openOMSI is read too: its Vanilla is Classic, and every other
 mode of it is Classic Plus. The options ClassicOMSI does not have are left out.
@@ -36,7 +37,7 @@ is shown; anything else reads *Custom*.
 | **High** | Classic Plus | 4x MSAA, 16x anisotropic, 512 mirrors |
 | **Extra** | Classic Plus | 4096 shadows, far shadow distance, smaller objects |
 | **Max** | Classic Plus | 1024 mirrors, all small objects, 2000 m view and 1500 m objects |
-| **Ultra** | Classic Plus | 8x MSAA, farthest shadow distance, mirrors redrawn every frame |
+| **Ultra** | Modern (Classic Plus where Modern cannot run) | dynamic reflections on High, 8x MSAA, farthest shadow distance, mirrors redrawn every frame |
 
 The video memory is left as it is. **Sun shadows** can be changed after any preset: Low starts
 with them off, the others with them on.
@@ -86,7 +87,7 @@ their own `[smoke]` on a road wet through.
 
 ### Puddles
 
-Wet roads mirror what stands round them when **Reflective objects reflect** is above 0
+Wet roads mirror what stands round them when **Reflective objects reflect** is above 0, and always in Modern
 (**Puddles**, `puddles`):
 
 - **High** (default): traced up to 100 m at half the picture's size; your own bus (up to three
@@ -96,6 +97,26 @@ Wet roads mirror what stands round them when **Reflective objects reflect** is a
 
 From inside the bus they are seen through the windows, dimmed by the glass and the rain on it.
 Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sky only.
+
+## Dynamic reflections
+
+In Modern the windows of the two buses nearest to the camera (within 40 m, seen from outside) mirror what stands
+round them: the scene is drawn again from the camera mirrored in the flank and in the end you look at. Paint that
+has a reflection map mirrors it too, blurred and faint, and a bus of the AI mirrors less than yours
+(**Dynamic reflections**, `window_reflections`):
+
+- **High** (default): at the window's size up to 1440p, with everything the picture shows, 1500 m far.
+- **Medium**: up to 720p, without the smallest objects, 600 m far.
+- **Low**: 360p, the larger objects only, 250 m far.
+
+The second bus always takes Low. One side in view is drawn anew each frame (on Low every other frame), by turns,
+and the others are moved along with the camera and the bus until their turn comes. They need DirectX 12
+or Vulkan on a computer: with OpenGL and on Apple's systems Modern is not offered, and a settings file that asks
+for it gets Classic Plus.
+
+The two buses that mirror the street, and yours seen from inside, do not show the fixed picture OMSI 2 mirrors in
+paint, chrome and glass (`[matl_envmap]`); tinted glass that OMSI 2 covers with it is shown grey and clearer. The
+cars and the other buses do show it, so **Reflective objects reflect** (`reflections`) is not offered in Modern.
 
 ### Vehicle smoke
 
