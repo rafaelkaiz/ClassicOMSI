@@ -122,8 +122,7 @@ pub(super) fn camera_in_body(
         .transform_vector3(r_local.cross(f_local))
         .normalize_or(Vec3::Z);
     let local = Vec3::new(cam.pos[0], cam.pos[1], cam.pos[2]);
-    let eye =
-        position + rot.transform_point3(local).as_dvec3() - (f * cam.dist.max(0.0)).as_dvec3();
+    let eye = position + rot.transform_point3(local).as_dvec3() - (f * cam.dist).as_dvec3();
     let yaw = f.x.atan2(f.y).to_degrees();
     let pitch = f.z.clamp(-1.0, 1.0).asin().to_degrees();
     // (the roll the renderer's `Camera::up` turns back into this up)
