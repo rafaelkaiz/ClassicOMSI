@@ -26,6 +26,9 @@ pub const MAX_PER_EMITTER: usize = 100;
 const BRAKE_RATE: f32 = 20.0;
 /// The lowest brake factor Omsi.exe takes (0x5a145c).
 const BRAKE_MIN: f32 = 0.1;
+/// What Omsi.exe multiplies a random -0.5..0.5 by before taking its tangent as the spread's
+/// elevation (0x5a1f43).
+const SPREAD_TAN: f32 = 2.525_255;
 
 /// Where the camera is: emitters farther than their `calc_dist` send no new particles.
 static EYE: RwLock<Option<DVec3>> = RwLock::new(None);
@@ -339,7 +342,10 @@ impl ParticleSet {
             let v = Vec3::new(self.rand(), self.rand(), self.rand()).normalize_or(Vec3::Z);
             v * (speed + spread * self.rand())
         } else {
-            dir * speed + Vec3::new(self.rand(), self.rand(), self.rand()) * spread
+            let az = (self.rand() + 1.0) * std::f32::consts::PI;
+            let el = (self.rand() * 0.5 * SPREAD_TAN).tan();
+            let mag = (self.rand() + 1.0) * 0.5 * spread;
+            dir * speed + Vec3::new(az.sin() * el.cos(), az.cos() * el.cos(), el.sin()) * mag
         };
         let color = [
             self.draw(&def.rgb[0], value).clamp(0.0, 1.0),
