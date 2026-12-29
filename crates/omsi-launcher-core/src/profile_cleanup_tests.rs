@@ -48,7 +48,7 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
     for (k, a, b) in [
         ("ai_unsched_factor", json!(100), json!(100)),
         ("ai_max_random", json!(40), json!(1000)),
-        ("ai_max_scheduled", json!(1000), json!(1000)),
+        ("ai_max_scheduled", json!(30), json!(1000)),
         ("ai_priority_scheduled", json!(1), json!(4)),
         ("ai_parked_percent", json!(50), json!(50)),
         ("ai_max_humans", json!(100), json!(350)),
@@ -65,6 +65,7 @@ fn quality_presets_set_the_mode_and_keep_the_rest() {
         ),
         (&json!("1"), &json!("2"), &json!("3"))
     );
+    assert_eq!(medium["ai_max_scheduled"], json!(100));
     assert_eq!(defaults["neighbour_tiles"], "2");
     assert_eq!(
         (&medium["rain_quality"], &medium["mirror_refresh"]),

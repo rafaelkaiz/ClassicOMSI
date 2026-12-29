@@ -3236,7 +3236,8 @@ pub fn effective_mode(v: &Value) -> &'static str {
 /// OMSI 2 draws), the others Classic Plus, Medium with its graphics defaults. Each is a step up in cost.
 /// The texture memory is left as it is. A preset also sets how much AI traffic there is (`TRAFFIC_PRESET_KEYS`),
 /// with the amounts of OMSI 2's own option presets: Low is its "PC 2006", Medium "PC 2008", High "PC 2010",
-/// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013". Their neighbour tiles come from the same presets.
+/// Extra "PC 2011", Max "PC 2012" and Ultra "PC 2013". Low and Medium cap the timetable
+/// vehicles at 30 and 100 instead of 1000. Their neighbour tiles come from the same presets.
 pub fn graphics_presets() -> [(&'static str, Value); 6] {
     // per level: Low, Medium, High, Extra, Max, Ultra
     let msaa = [1, 2, 4, 4, 4, 8];
@@ -3253,6 +3254,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let puddles = ["off", "high", "high", "high", "high", "high"];
     let cars = [40, 75, 150, 200, 500, 1000];
     let people = [100, 200, 250, 300, 300, 350];
+    let scheduled = [30, 100, 1000, 1000, 1000, 1000];
     let priority = [1, 2, 3, 4, 4, 4];
     std::array::from_fn(|i| {
         let low = i == 0;
@@ -3263,7 +3265,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "mirror_size": mirror[i], "mirror_refresh": refresh[i], "render_scale": scale[i],
             "detail_textures": !low, "ssao": !low, "shadows": !low, "reflections": 1.0, "traffic_headlights": 1.0,
             "puddles": puddles[i],
-            "ai_unsched_factor": 100, "ai_max_random": cars[i], "ai_max_scheduled": 1000,
+            "ai_unsched_factor": 100, "ai_max_random": cars[i], "ai_max_scheduled": scheduled[i],
             "ai_priority_scheduled": priority[i], "ai_parked_percent": 50, "ai_max_humans": people[i],
             "ai_reduced_list": i < 2,
         });
