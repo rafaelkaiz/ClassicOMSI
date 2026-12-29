@@ -32,9 +32,9 @@ is shown; anything else reads *Custom*.
 
 | Preset | Mode | Main changes |
 | --- | --- | --- |
-| **Low** | Classic | no MSAA, 75 % render scale, 512 shadows, sun shadows off, 128 mirrors (economical), 300 m view, few small objects, low rain, no puddles |
-| **Medium** | Classic Plus | the defaults: 2x MSAA, 8x anisotropic, 2048 shadows, 256 mirrors |
-| **High** | Classic Plus | 4x MSAA, 16x anisotropic, 512 mirrors |
+| **Low** | Classic | no MSAA, 75 % render scale, 512 shadows, sun shadows off, 128 mirrors (economical), 300 m view, few small objects, low rain, no puddles, at most 30 timetable vehicles |
+| **Medium** | Classic Plus | the defaults: 2x MSAA, 8x anisotropic, 2048 shadows, 256 mirrors, at most 100 timetable vehicles |
+| **High** | Classic Plus | 4x MSAA, 16x anisotropic, 512 mirrors, up to 1000 timetable vehicles |
 | **Extra** | Classic Plus | 4096 shadows, far shadow distance, smaller objects |
 | **Max** | Classic Plus | 1024 mirrors, all small objects, 2000 m view and 1500 m objects |
 | **Ultra** | Modern (Classic Plus where Modern cannot run) | dynamic reflections on High, 8x MSAA, farthest shadow distance, mirrors redrawn every frame |
