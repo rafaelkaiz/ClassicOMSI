@@ -833,7 +833,11 @@ impl TrafficSim {
                 ai_drives: true,
                 rail: veh.info.railroad,
                 target: (!terminus.is_empty()).then(|| terminus.to_string()),
-                pass_off: None,
+                pass_off: terminus
+                    .split('#')
+                    .next()
+                    .filter(|t| !t.is_empty())
+                    .map(str::to_string),
                 kmcounter: run.odometer.get(&c.id).copied().unwrap_or(0.0) as f64 / 1000.0,
                 cabin: own.clone(),
                 entries_open: open(&entry),
