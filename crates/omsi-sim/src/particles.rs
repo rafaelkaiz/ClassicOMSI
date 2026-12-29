@@ -208,6 +208,16 @@ impl ParticleSet {
         ((self.rng >> 40) as f32 / (1u64 << 24) as f32) * 2.0 - 1.0
     }
 
+    fn has_no_source(&self, i: usize) -> bool {
+        let e = &self.emitters[i];
+        match e.def.attach {
+            Some((parent, _)) if parent >= i => true,
+            Some((parent, 1)) => self.emitters[parent].ended.is_empty(),
+            Some((parent, _)) => self.emitters[parent].particles.is_empty(),
+            None => self.idle && (e.def.burst.is_none() || e.burst_done),
+        }
+    }
+
     fn rate(&mut self, freq: f32, spread: f32, cap: f32) -> f32 {
         if freq <= 0.0 {
             return 0.0;
@@ -272,13 +282,22 @@ impl ParticleSet {
                 });
                 e.ended = ended;
             }
-            let def = self.emitters[i].def.clone();
+            if self.has_no_source(i) {
+                continue;
+            }
+            let def = &self.emitters[i].def;
             let own = origin + rot.transform_vector3(Vec3::from(def.pos)).as_dvec3();
             if let Some(eye) = eye {
                 if (own - eye).length() > def.calc_dist.max(50.0) as f64 {
                     continue;
                 }
             }
+            let bursts = def.burst.is_some() && !self.emitters[i].burst_done;
+            if def.attach.is_none() && !bursts && eval(&def.freq.0, value) <= 0.0 {
+                self.emitters[i].since = 0.0;
+                continue;
+            }
+            let def = def.clone();
             let dir = rot
                 .transform_vector3(Vec3::from(def.dir))
                 .normalize_or_zero();
