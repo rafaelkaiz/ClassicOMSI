@@ -320,6 +320,7 @@ impl TrafficSim {
             realrail: start.realrail,
             routes: start.routes,
         });
+        game.net.ignore_truckflags = !self.uvg_defaults.is_empty();
         game.net.reserve(&start.tile_order);
         self.omsi = Some(Box::new(OmsiRun::new(game, start.inbox)));
     }
