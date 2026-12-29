@@ -533,23 +533,17 @@ impl TrafficSim {
 
     /// The player's bus takes a person waiting at a stop of Omsi.exe's people: they are back
     /// in its pool. False when they no longer wait there.
-    pub fn omsi_hand_over(&mut self, id: u32) -> bool {
+    pub fn omsi_hand_over(&mut self, id: u32) -> Option<Option<String>> {
         use crate::omsi_traffic::ModeEx;
-        let Some(run) = self.omsi.as_mut() else {
-            return false;
-        };
-        let game = &mut run.game;
-        let Some(people) = game.people.as_mut() else {
-            return false;
-        };
-        let at = people.persons.iter().position(|p| p.id().0 == id);
-        match at.filter(|i| people.persons[*i].mode_ex == ModeEx::WaitingForBus) {
-            Some(i) => {
-                people.run_over(&mut game.net, i);
-                true
-            }
-            None => false,
+        let game = &mut self.omsi.as_mut()?.game;
+        let people = game.people.as_mut()?;
+        let i = people.persons.iter().position(|p| p.id().0 == id)?;
+        if people.persons[i].mode_ex != ModeEx::WaitingForBus {
+            return None;
         }
+        let target = people.persons[i].target_station.clone();
+        people.run_over(&mut game.net, i);
+        Some(target)
     }
 
     /// `AI_Scheduled_AtStation` and the side of the stop of timetable vehicle `id` (1 open
