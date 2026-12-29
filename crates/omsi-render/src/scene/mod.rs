@@ -279,6 +279,7 @@ pub struct Scene {
     /// also binds the renderer's own sky buffers and cloud noise, so a rebuilt renderer
     /// makes it again from these (`Renderer::rebuild_in_place`).
     pub(crate) sky_textures: Option<SkyTextures>,
+    pub(crate) star_map: Option<TextureId>,
     /// HUD images drawn after the scene: (texture, rect in pixels x0,y0,x1,y1).
     pub overlays: Vec<(TextureId, [f32; 4])>,
     /// Overlay textures that hold premultiplied alpha (drawn by `omsi-ui`, e.g. the

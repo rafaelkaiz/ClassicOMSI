@@ -142,7 +142,7 @@ pub(crate) fn setup_sky(
             omsi_texture::decode_file(&omsi_cfg::resolve_path(&args.root, stock))
         });
         match img {
-            Ok(img) => ids.push(renderer.add_texture(scene, &img, false)),
+            Ok(img) => ids.push(renderer.add_data_texture(scene, &img)),
             Err(e) => {
                 log::warn!("sky texture {stock}: {e}");
                 return;
@@ -182,6 +182,21 @@ pub(crate) fn setup_sky(
         .map_err(|e| log::warn!("sun texture: {e}"))
         .ok()
         .map(|img| renderer.add_texture(scene, &img, false));
+    let stars = std::fs::read(omsi_cfg::resolve_path(&args.root, "helper\\stars.dat"))
+        .map_err(|e| log::warn!("star catalogue: {e}"))
+        .ok()
+        .map(|b| {
+            let stars = omsi_sim::stars::parse_stars(&String::from_utf8_lossy(&b));
+            let n = omsi_sim::stars::STAR_MAP_SIZE;
+            let map = omsi_texture::Image {
+                width: 2 * n,
+                height: n,
+                rgba: omsi_sim::stars::star_map(&stars),
+                has_alpha: true,
+            };
+            renderer.add_data_texture(scene, &map)
+        });
+    renderer.set_star_map(scene, stars);
     renderer.set_sky_textures_vanilla(scene, [ids[0], ids[1], ids[2]], clouds, vanilla, sun);
 }
 

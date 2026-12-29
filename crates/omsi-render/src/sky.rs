@@ -38,6 +38,9 @@ pub(crate) struct VanillaSkyUniform {
     pub(crate) haze: [f32; 4],
     /// towards the moon (world space), w its angular radius
     pub(crate) moon: [f32; 4],
+    pub(crate) star_x: [f32; 4],
+    pub(crate) star_y: [f32; 4],
+    pub(crate) star_z: [f32; 4],
 }
 
 /// The moon's angular radius as drawn (the real one is 0.0045; a little more, as the eye
@@ -129,6 +132,10 @@ impl Renderer {
         self.set_sky_textures_vanilla(scene, textures, clouds, None, None)
     }
 
+    pub fn set_star_map(&self, scene: &mut Scene, stars: Option<TextureId>) {
+        scene.star_map = stars;
+    }
+
     /// Sky gradients, the cloud field (`clouds`) and the weather's cloud type texture as it is (`vanilla_clouds`: the
     /// classic sky's cloud layer, see `VanillaSky`).
     pub fn set_sky_textures_vanilla(
@@ -194,6 +201,13 @@ impl Renderer {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&self.sky.moon_view),
                 },
+                wgpu::BindGroupEntry {
+                    binding: 14,
+                    resource: wgpu::BindingResource::TextureView(match scene.star_map {
+                        Some(s) => &scene.textures[s].view,
+                        None => &self.black_texture.view,
+                    }),
+                },
             ],
         });
         scene.sky_bind_group = Some(bg);
@@ -213,6 +227,9 @@ impl Renderer {
             return;
         };
         let known = |t: TextureId| t < scene.textures.len();
+        if scene.star_map.is_some_and(|t| !known(t)) {
+            scene.star_map = None;
+        }
         if !s.gradients.iter().copied().all(known)
             || ![s.clouds, s.vanilla_clouds, s.sun]
                 .into_iter()

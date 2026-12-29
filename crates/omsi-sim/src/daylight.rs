@@ -2,7 +2,7 @@
 //! interpolated over the sun altitude (unit `mc_himmel`).
 
 use crate::clock::SimClock;
-use glam::Vec3;
+use glam::{Mat3, Vec3};
 use omsi_content::Envir;
 
 #[derive(Debug, Clone, Copy)]
@@ -36,6 +36,7 @@ pub struct Daylight {
     pub sky_weights: [f32; 3],
     /// Unit vector towards the moon (x east, y north, z up).
     pub moon_dir: Vec3,
+    pub stars: Mat3,
     /// One number per calendar day.
     pub day_seed: u32,
 }
@@ -300,6 +301,8 @@ impl Daylight {
             ma.sin() as f32,
         )
         .normalize_or_zero();
+        let mut here = (*map).clone();
+        (here.lat_deg, here.lon_deg) = (lat_deg, lon_deg);
         let day_seed =
             (clock.year.rem_euclid(10_000) as u32) * 400 + clock.day_of_year.max(0) as u32;
         Daylight {
@@ -317,6 +320,7 @@ impl Daylight {
             azimuth_rad: az.to_radians() as f32,
             sky_weights,
             moon_dir,
+            stars: crate::stars::star_frame(clock, &here),
             day_seed,
         }
     }

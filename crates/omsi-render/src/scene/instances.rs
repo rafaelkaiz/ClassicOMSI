@@ -43,6 +43,7 @@ impl Renderer {
             precip_bind_group: None,
             sky_bind_group: None,
             sky_textures: None,
+            star_map: None,
             overlays: Vec::new(),
             premultiplied: Default::default(),
             transposed: Default::default(),

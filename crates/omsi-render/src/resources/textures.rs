@@ -645,6 +645,8 @@ impl Renderer {
 
     /// Unconverted RGBA channels for dynamic masks and other data rather than colour.
     pub fn add_data_texture(&self, scene: &mut Scene, img: &omsi_texture::Image) -> TextureId {
+        let fitted = fit_image(img, self.device.limits().max_texture_dimension_2d);
+        let img = fitted.as_ref().unwrap_or(img);
         let texture = upload_texture_format(
             &self.device,
             &self.queue,
