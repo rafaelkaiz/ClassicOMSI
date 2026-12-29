@@ -7,6 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The clouds are always drawn**: OMSI 2 has no switch for them, so the option Clouds is gone from the graphics settings of the game and of the launcher. A saved "off" is ignored.
 - **The Medium graphics preset and a new installation use the rain quality Medium and the mirror refresh Economical**: they were High and Full. The drops on the glass are painted half as often and a mirror is redrawn at most 15 times a second instead of 30. Settings already saved are kept.
 
 ### Fixes
