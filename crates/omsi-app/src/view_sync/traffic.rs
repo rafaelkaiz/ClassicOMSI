@@ -53,6 +53,8 @@ pub(crate) struct TrafficView {
     drivers: HashMap<u64, crate::driver::DriverFigure>,
     /// Figures let go by their bus, hidden, for the next one (their GPU meshes stay).
     driver_pool: Vec<crate::driver::DriverFigure>,
+    /// What their wipers clear of the rain on their windscreens.
+    wipers: omsi_scene::pane_wipes::PaneWipers,
     /// What the traffic did and the picture has not followed yet, in its order.
     pending: std::collections::VecDeque<TrafficEvent>,
     /// Vehicle sets being read on a worker for a car that waits in `pending`.
@@ -455,7 +457,35 @@ impl Traffic {
         self.sync_drivers(view, world, renderer, scene);
         self.sync_lamps(world, scenery, renderer, scene);
         self.sync_cars(view, world, renderer, scene);
+        self.sync_wipers(view, scene);
         self.sim.show_actual();
+    }
+
+    /// The rain the wipers of the buses near the camera clear off their windscreens.
+    fn sync_wipers(&self, view: &mut TrafficView, scene: &mut Scene) {
+        let snap = &self.snapshot;
+        let rain = self
+            .sim
+            .cars
+            .first()
+            .map_or(0.0, |c| c.vehicle.host.falling_precip());
+        view.wipers.begin(snap.sim_time, rain.clamp(0.0, 1.0));
+        if let Some(eye) = self.sim.viewer.map(|v| v.pos) {
+            for frame in snap.cars.iter().filter(|f| f.shown) {
+                let Some(body) = snap.parts(frame).first() else {
+                    continue;
+                };
+                let meshes = snap.meshes(body);
+                view.wipers.follow(
+                    frame.id,
+                    &body.ty,
+                    (body.position - eye).length(),
+                    (body.position, body.rotation),
+                    |m| meshes.get(m).map(|f| f.local),
+                );
+            }
+        }
+        view.wipers.finish(scene);
     }
 
     pub(crate) fn follow_drawn(&self, view: &TrafficView, renderer: &Renderer, scene: &mut Scene) {
@@ -529,6 +559,9 @@ impl Traffic {
                         renderer, scene, render, position, local,
                     );
                 }
+            }
+            if let Some(w) = scene.pane_wipes.iter_mut().find(|w| w.id == frame.id) {
+                (w.position, w.rotation) = (v.position, v.body_rotation());
             }
             if let Some(d) = view.drivers.get(&frame.id) {
                 d.follow(renderer, scene, v.position, v.body_rotation());
