@@ -237,6 +237,10 @@ pub struct Scene {
     pub render_origin: DVec3,
     /// Point lights and coronas for the next frame (set by the app every frame).
     pub lights: Vec<PointLight>,
+    /// Where the wipers of the traffic's buses have cleared the rain (set every frame).
+    pub pane_wipes: Vec<crate::PaneWipes>,
+    /// Where `pane_wipes` starts in the light buffer, and how many vehicles it holds.
+    pub(crate) pane_wipes_at: [f32; 2],
     /// The vehicles' `[interiorlight]` lamps, in slots each vehicle keeps
     /// (`Renderer::alloc_interior_lights`): they light only the meshes that name them.
     pub interior_lights: Vec<PointLight>,
