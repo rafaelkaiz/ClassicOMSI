@@ -64,7 +64,8 @@ pub(crate) struct CameraUniform {
     /// x: the textures' mip bias - negative (log2 of the scale) while FSR 1 scales the picture
     /// up, as AMD advises for it: its textures as detailed as the window's size wants, not
     /// the smaller picture's (letters, gauges and signs came out soft); 0 otherwise.
-    /// y, z: free.
+    /// y, z: where the wiped panes start in the light buffer and how many vehicles have them
+    /// (`pane_wipes`).
     /// w: the air's temperature (degC, `Lighting::air_temp`): the wet panes' film.
     pub(crate) lod: [f32; 4],
     /// The classic picture's headlight, Omsi.exe's one Direct3D spot light (the player's

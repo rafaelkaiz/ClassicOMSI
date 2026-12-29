@@ -465,6 +465,8 @@ impl Renderer {
                 extra: [0.0; 4],
             });
         }
+        scene.pane_wipes_at =
+            crate::pane_wipes::append(&scene.pane_wipes, scene.render_origin, &mut gpu_lights);
         let lbytes: &[u8] = bytemuck::cast_slice(&gpu_lights);
         let cells = LIGHT_GRID_SIDE * LIGHT_GRID_SIDE;
         let mut rebuilt = false;
