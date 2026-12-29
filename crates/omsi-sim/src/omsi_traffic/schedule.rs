@@ -55,6 +55,7 @@ pub struct Schedule {
     /// The trains of the AI list's vehicles (§8.5), by the vehicle the fleet draws: every
     /// car front to rear. A lone rail car with bogies is a train of one.
     pub consists: HashMap<usize, Vec<TrainCar>>,
+    pub depot_termini: HashMap<usize, String>,
     sleep_until: f64,
 }
 
@@ -273,6 +274,7 @@ impl Schedule {
                     }));
                 }
                 bus.number = number;
+                bus.depot_terminus = self.depot_termini.get(&model).cloned().unwrap_or_default();
                 let mut bodies = others.to_vec();
                 bodies.extend(self.main_bodies());
                 let ctx = Ctx {

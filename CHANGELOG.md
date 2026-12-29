@@ -12,6 +12,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Fixes
 
 - **The drops of OMSI 2's own rain are as small as in OMSI 2**: with the rain quality Low a bus shows the rain texture of its model on the glass, but it was laid out one picture to a metre of pane instead of as the model lays it out, so the drops came out many times too large. The texture keeps the model's own layout now, and it stays on the glass while it snows, as in OMSI 2. It applies to buses loaded after the setting is changed.
+- **A bus of the AI that leaves service shows the service-trip sign of its depot file**: when you take the timetable an AI bus is driving, OMSI 2 has that bus show the `[servicetrip]` of its hof file until it is gone. ClassicOMSI left its sign empty.
 - **The driver's and the passengers' views and the mirrors' cameras stand where the bus puts them, as in OMSI 2**: a view's distance to its turning point was taken as zero when the bus gives it below zero, as nearly every bus does (the standard buses give -0.06). The eye stood 6 cm behind its place, so the dashboard and the wheel looked about 8 % smaller than in OMSI 2, and the view turned on the spot instead of round the neck.
 - **Zooming with the mouse shows the up-down arrows, as in OMSI 2**: the right button (Shift+right when the right button turns the view) or both buttons held asked for the closed hand, which Windows draws as the four arrows of turning the view.
 

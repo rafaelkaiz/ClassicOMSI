@@ -158,9 +158,13 @@ impl TrafficSim {
             ..Fleet::default()
         };
         let mut consists = HashMap::new();
+        let mut depot_termini = HashMap::new();
         for (name, vehicles) in start.depots {
             let (mut types, mut numbers) = (Vec::new(), Vec::new());
             for (ty, entries, hof) in vehicles {
+                if let Some(h) = &hof {
+                    depot_termini.insert(ailist.all_veh.len(), h.service_trip.clone());
+                }
                 types.push(AiType {
                     vehicle: ailist.all_veh.len(),
                     nonused_count: entries.len().max(1) as u32,
@@ -199,6 +203,9 @@ impl TrafficSim {
                     continue;
                 };
                 let model = ailist.all_veh.len();
+                if let Some(h) = &hof {
+                    depot_termini.insert(model, h.service_trip.clone());
+                }
                 types.push(AiType {
                     vehicle: model,
                     nonused_count: 1,
@@ -293,6 +300,7 @@ impl TrafficSim {
         let mut sched = Schedule::new(tt, stations, fleet, start.priority, max);
         let trains = consists.len();
         sched.consists = consists;
+        sched.depot_termini = depot_termini;
         sched.network_changed(&run.game.net);
         log::info!(
             "omsi traffic: timetable of {lines} lines and {tours} tours ({with_group} with a vehicle group), {} vehicle files in the depots ({trains} of them rail), at most {max} vehicles, priority {}",

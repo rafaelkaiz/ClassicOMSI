@@ -1085,9 +1085,9 @@ fn a_station_link_tour_ends_once_all_its_stops_are_done() {
 #[test]
 fn a_bus_whose_tour_the_player_takes_leaves_service_at_its_next_stop_and_is_removed() {
     let mut sim = Sim::new(8, middle_stop(1), FAR_AWAY, 1000.5);
+    sim.sched.depot_termini.insert(0, "Depot".into());
     sim.make();
     let id = sim.bus().id();
-    sim.sched.buses[0].depot_terminus = "Depot".into();
     sim.run(2.0, |_| false);
     sim.sched.player_takes_tour(0, 0, 0);
     sim.step();
