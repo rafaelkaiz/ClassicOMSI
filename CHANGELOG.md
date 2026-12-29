@@ -13,6 +13,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **AI buses no longer stand in the road after waiting at a stop you drove away from**: with two or more neighbour tiles the game let the area go one tile earlier than Omsi.exe. A bus about to leave its stop came back further along its next trip, still waiting for its departure.
 - **A wet road keeps its texture and its markings**: in the rain the sky and the sun laid an even veil over the whole road, pale by day and
   orange at dusk, which hid the asphalt and the lines. The film now shines strongly only towards the reflection of the sun, and the
   puddles lose the orange of a low sun.
