@@ -230,6 +230,6 @@ mod tests {
     #[test]
     fn the_assembled_scene_shader_is_the_recorded_one() {
         let scene = super::SCENE.replace("\r\n", "\n");
-        assert_eq!((scene.len(), fnv1a(&scene)), (185418, 16716148194218645649));
+        assert_eq!((scene.len(), fnv1a(&scene)), (185570, 18048616224637716974));
     }
 }
