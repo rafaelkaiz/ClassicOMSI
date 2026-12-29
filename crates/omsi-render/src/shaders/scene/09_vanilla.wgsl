@@ -254,13 +254,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // texture as D3D's specular is; the sun's not in its shadow
     // (a PBR surface has its own highlights, below, in place of the vertex specular)
     let specular = select(in.spec_sun * shadow + in.spec_sky, vec3<f32>(0.0), pbr_lit);
-    if (classic) {
-        // D3D adds its vertex specular after the encoded texture stages. Adding
-        // it in linear light encoded it again at the target and washed out dusk.
-        lit = srgb_decode(min(srgb_encode(lit) + specular, vec3<f32>(1.0)));
-    } else {
-        lit = lit + specular;
-    }
+    // D3D adds its vertex specular after the encoded texture stages. Adding
+    // it in linear light encoded it again at the target and washed out dusk.
+    lit = srgb_decode(min(srgb_encode(lit) + specular, vec3<f32>(1.0)));
     if (material.params.y > 0.5) {
         lit = tex.rgb * material.color.rgb;
     }
