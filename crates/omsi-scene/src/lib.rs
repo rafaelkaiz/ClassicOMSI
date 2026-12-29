@@ -35,6 +35,7 @@ pub mod lights;
 pub mod mapgen;
 pub mod memory_recovery;
 pub mod money;
+pub mod pane_wipes;
 pub mod plugin_cables;
 pub mod plugin_meshes;
 pub mod puddles;

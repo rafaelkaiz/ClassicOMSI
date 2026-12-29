@@ -720,6 +720,44 @@ fn glass_snow_with(in: FsIn, cover: f32, defrost: f32, fz: f32) -> vec4<f32> {
     return vec4<f32>(col, alpha);
 }
 
+// How wet the glass at `world` is again since a wiper of the traffic passed it: 0 just wiped,
+// 1 where none reaches (`pane_wipes.rs`: a header for each vehicle, then its strips).
+fn pane_wiped(world: vec3<f32>) -> f32 {
+    var wet = 1.0;
+    let base = u32(camera.lod.y);
+    for (var v = 0u; v < u32(camera.lod.z); v++) {
+        let head = lights[base + v];
+        if (distance(world, head.pos.xyz) > head.pos.w) {
+            continue;
+        }
+        let first = u32(head.color.x);
+        for (var k = 0u; k < u32(head.color.y); k++) {
+            let s = lights[first + k];
+            let a = s.pos.xyz;
+            let b = s.dir.xyz;
+            let up_a = s.color.xyz - a;
+            let up_b = s.extra.xyz - b;
+            let over = (b + up_b * 0.5) - (a + up_a * 0.5);
+            let n = normalize(cross(up_a, over));
+            if (abs(dot(world - a, n)) > 0.2) {
+                continue;
+            }
+            let da = dot(world - a, normalize(cross(n, up_a)));
+            let db = -dot(world - b, normalize(cross(n, up_b)));
+            if (da < 0.0 || db < 0.0) {
+                continue;
+            }
+            let t = da / max(da + db, 1e-4);
+            let foot = mix(a, b, t);
+            let up = mix(up_a, up_b, t);
+            let along = dot(world - foot, up) / dot(up, up);
+            let rim = smoothstep(0.0, 0.03, min(along, 1.0 - along));
+            wet = min(wet, mix(1.0, mix(s.pos.w, s.color.w, t), rim));
+        }
+    }
+    return wet;
+}
+
 // The rain on a pane that has no film of its own to carry it (`glass_film`): the windows of
 // the traffic's cars and buses, seen from the street. OMSI gives only some buses a rain film,
 // and only the player's own wets it, so every other window stayed dry and clear in a downpour.
@@ -744,7 +782,10 @@ fn pane_rain(world: vec3<f32>, local: vec3<f32>, n: vec3<f32>) -> GlassWater {
     }
     let own = near_player_vehicle(world) > 0.5 || near_player_rear(world);
     let far = distance(world, camera.cam_pos.xyz) > 80.0;
-    let w = select(wet, 0.0, own || far);
+    var w = select(wet, 0.0, own || far);
+    if (w > 0.0) {
+        w *= pane_wiped(world);
+    }
     return glass_water(world, local, n, w, camera.post.y, false, false, vec4<f32>(0.0));
 }
 

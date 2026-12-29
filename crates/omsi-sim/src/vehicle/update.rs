@@ -52,6 +52,31 @@ impl VehicleInstance {
         self.seat.0
     }
 
+    /// `PrecipRate`: how fast what falls (`rain`, 0..1) wets the glass, or how it dries.
+    fn set_precip_rate(&mut self, rain: f32) {
+        self.set_engine_ev(Ev::PrecipRate, glass_precip_rate(rain));
+        // While it rains or snows, the glass wets as Omsi.exe has it (0x7d22d8): by how hard
+        // the fall, carried by the wind, meets the windscreen of the moving body; the
+        // flat rate stays the dry one.
+        if rain > 0.0 {
+            let velocity = self.rigid.as_ref().map_or_else(
+                || {
+                    let h = self.heading.to_radians();
+                    Vec3::new(h.sin() as f32, h.cos() as f32, 0.0) * self.physics.speed
+                },
+                |rb| rb.velocity,
+            );
+            let wetting = glass_wetting(
+                self.host.precip_type as i32,
+                rain,
+                self.host.wind,
+                velocity,
+                self.body_rotation(),
+            );
+            self.set_engine_ev(Ev::PrecipRate, wetting);
+        }
+    }
+
     /// Dirt and spray. OMSI writes three engine variables every frame and the bus scripts
     /// turn them into what you see: `Dirt_Norm` is how dirty the body is (the `[alphascale]`
     /// of the dirt overlay), `DirtRate` how fast the windscreen is soiling right now
@@ -78,29 +103,9 @@ impl VehicleInstance {
         // film wears snow crystals then, see `rain::snow_on_glass`.) Held to a fifth for a
         // "haze", the panes stayed clear in the thickest snowfall and the wipers had
         // nothing to do (#883).
-        self.set_engine_ev(Ev::PrecipRate, glass_precip_rate(rain));
+        self.set_precip_rate(rain);
         // the state of the road, for the tyre sounds and the wheel spray
         self.set_engine_ev(Ev::StreetCond, self.host.street_cond);
-        // While it rains or snows, the glass wets as Omsi.exe has it (0x7d22d8): by how hard
-        // the fall, carried by the wind, meets the windscreen of the moving body - this takes
-        // over from the flat rate above, which stays the dry one.
-        if rain > 0.0 {
-            let velocity = self.rigid.as_ref().map_or_else(
-                || {
-                    let h = self.heading.to_radians();
-                    Vec3::new(h.sin() as f32, h.cos() as f32, 0.0) * self.physics.speed
-                },
-                |rb| rb.velocity,
-            );
-            let wetting = glass_wetting(
-                self.host.precip_type as i32,
-                rain,
-                self.host.wind,
-                velocity,
-                self.body_rotation(),
-            );
-            self.set_engine_ev(Ev::PrecipRate, wetting);
-        }
         // what is coupled to this vehicle (the train scripts light their ends by it: a head
         // lamp only where nothing is coupled, the tail lamps at the last car)
         self.set_coupling_evs();
@@ -424,6 +429,7 @@ impl VehicleInstance {
         self.set_engine_ev(Ev::ScheduleActive, self.host.schedule_active);
         self.physics.speed = ai.speed;
         self.physics.steer_deg = ai.steer_deg;
+        self.set_precip_rate(self.host.falling_precip().clamp(0.0, 1.0));
         let v_kmh = ai.speed * 3.6;
         self.put(self.v_velocity, v_kmh);
         self.put(self.v_velocity_ground, v_kmh);
