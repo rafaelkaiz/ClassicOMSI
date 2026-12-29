@@ -10,6 +10,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The quality preset Ultra uses the Modern graphics**: with the dynamic reflections on High. Where Modern cannot run (a Mac, or OpenGL), Ultra stays on Classic Plus. The other presets keep their mode.
 - **A graphics mode above Classic Plus: Modern, with dynamic reflections**: the windows of the two buses nearest to you, yours or the AI's, mirror the houses, the vehicles and the people round them instead of a fixed picture, and their paint softly too; the buses of the AI mirror more faintly. **Dynamic reflections** has the levels Low, Medium and High (the default), each sharper and showing more. These two and your own buses no longer show the fixed picture OMSI 2 mirrors in paint, chrome and glass; the cars and the other buses keep it, so Modern has no **Reflective objects reflect** to set. Modern needs DirectX 12 or Vulkan on a computer, and is not offered without them.
 
+- **Clearer names and help for the graphics options**: the upscaler "Standard (Catmull-Rom)" is called Off, the automatic render scale
+  says that it lowers the picture when the game is slow, and the shadow casters and the texture compression are named in plain words.
+  They and the frame limit have a help text in the launcher, in every language.
+
 ### Fixes
 
 - **A wet road keeps its texture and its markings**: in the rain the sky and the sun laid an even veil over the whole road, pale by day and
