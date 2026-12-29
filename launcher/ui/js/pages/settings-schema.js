@@ -105,6 +105,7 @@ const graphics = {
         // the mode first, then the quality presets for it: they set most of what follows
         { type: 'select', key: 'graphics', label: 'Graphics', options: (s, b) => [['classic', 'Classic (as OMSI 2)'], ['classic_plus', 'Classic Plus'], ...(modernOffered(s, b?.platform) ? [['modern', 'Modern']] : [])] },
         { type: 'custom', id: 'preset' },
+        { type: 'custom', id: 'questions' },
         { type: 'custom', id: 'optimise' },
         { type: 'select', key: 'msaa', label: 'Anti-aliasing', options: [['1', 'Off'], ['2', '2x MSAA'], ['4', '4x MSAA'], ['8', '8x MSAA']], heavy: (v) => v === '8', when: (s, p) => !temporalOn(s, p) },
         { type: 'select', key: 'upscaler', label: 'Upscaling', unknown: 'default', options: (s, b) => [['default', 'Standard (Catmull-Rom)'], ['fsr1', 'AMD FSR 1'], ...(s.temporal_upscalers || []).filter((u) => TEMPORAL_LABELS[u]).map((u) => (u === 'fsr' ? [u, fsrName(s, 'upscaling'), fsrOff(s, b, 'upscaling')] : [u, TEMPORAL_LABELS[u]])), ...dlssUnavailable(s, b)], help: (s) => (!(s.temporal_upscalers || []).length ? 'Standard Catmull-Rom or AMD FSR 1; changes show at once' : (s.temporal_upscalers || []).includes('metalfx') ? 'Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start' : 'Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start') },

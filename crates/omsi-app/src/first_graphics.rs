@@ -1,25 +1,9 @@
-use std::path::Path;
-
 pub(crate) fn choose(app: &mut crate::App) -> Option<&'static str> {
     let path = crate::settings::Settings::path()?;
-    if !first_start(path.parent()?) || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
+    if !omsi_launcher_lib::first_start(path.parent()?) || omsi_cfg::flags::OMSI_GRAPHICS.is_set() {
         return None;
     }
-    let adapters = pollster::block_on(
-        app.gfx
-            .instance
-            .as_ref()?
-            .enumerate_adapters(wgpu::Backends::all()),
-    );
-    let best = adapters
-        .iter()
-        .min_by_key(|a| rank(a.get_info().device_type))?;
-    let info = best.get_info();
-    let preset = pick(
-        info.device_type,
-        omsi_render::card_vram_mb(best),
-        &info.name,
-    );
+    let (preset, info) = recommended(app.gfx.instance.as_ref()?)?;
     let (_, values) = omsi_launcher_lib::graphics_presets()
         .into_iter()
         .find(|(n, _)| *n == preset)?;
@@ -35,10 +19,27 @@ pub(crate) fn choose(app: &mut crate::App) -> Option<&'static str> {
     Some(preset)
 }
 
-fn first_start(dir: &Path) -> bool {
-    ["settings.cfg", "sessions", "cache/load-times.json"]
+pub(crate) fn print_recommended() {
+    let found = recommended(&crate::startup::graphics_instance());
+    let (preset, adapter) = found.map_or(("Medium", String::new()), |(p, i)| (p, i.name));
+    println!(
+        "{}",
+        serde_json::json!({ "preset": preset, "adapter": adapter })
+    );
+}
+
+fn recommended(instance: &wgpu::Instance) -> Option<(&'static str, wgpu::AdapterInfo)> {
+    let adapters = pollster::block_on(instance.enumerate_adapters(wgpu::Backends::all()));
+    let best = adapters
         .iter()
-        .all(|f| !dir.join(f).exists())
+        .min_by_key(|a| rank(a.get_info().device_type))?;
+    let info = best.get_info();
+    let preset = pick(
+        info.device_type,
+        omsi_render::card_vram_mb(best),
+        &info.name,
+    );
+    Some((preset, info))
 }
 
 fn merge(v: &mut serde_json::Value, preset: &serde_json::Value) {

@@ -150,6 +150,7 @@ function ButtonRow({ row }) {
 const CUSTOM = {
   preset: () => html`<${PresetRow} />`,
   optimise: () => html`<${OptimiseBlock} />`,
+  questions: () => html`<div class="setting-row"><${Name} label="First questions" /><${Button} label="Answer them again" onClick=${() => set({ firstQuestions: true })} /></div>`,
   nvidia_dlss_install: () => html`<${NvidiaDlssInstall} />`,
   profiles: () => html`<${ProfilesBlock} />`,
   theme: () => html`<${ThemeRow} />`,
