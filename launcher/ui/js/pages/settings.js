@@ -5,7 +5,7 @@ import { call, inTauri } from '../api.js';
 import { Button, Select, Input, Toggle, Slider } from '../ui.js';
 import { saveSettings, applyTheme, fitWindow, launcherSize, LAUNCHER_SIZES, launcherLayout, LAUNCHER_LAYOUTS } from '../data.js';
 import { UpdateRow, checkUpdates } from '../updates.js';
-import { SETTINGS_TABS, GRAPHICS_PROFILE_KEYS, TRAFFIC_PRESET_KEYS } from './settings-schema.js';
+import { modernOffered, SETTINGS_TABS, GRAPHICS_PROFILE_KEYS, TRAFFIC_PRESET_KEYS } from './settings-schema.js';
 import { VersionsDialog } from './versions.js';
 import { RadioStations } from './radio-stations.js';
 import { SettingsNavigation } from './settings-navigation.js';
@@ -89,7 +89,7 @@ function SelectRow({ row, compact }) {
   const off = row.off?.(s, S.boot?.platform);
   return html`<div class="setting-row">
     <${Name} label=${row.label} help=${!compact && (typeof row.help === 'function' ? row.help(s) : row.help)} warn=${off || (row.heavy?.(value, s) && 'Heavy: can cost many frames per second on most graphics cards')} />
-    <${Select} value=${value} options=${options} disabled=${!!off} raw=${row.raw} always=${!match && row.unknown != null} onChange=${async (v) => (await saveSettings({ [row.key]: asStored(cur, v) })) && row.recheckUpdates && checkUpdates()} />
+    <${Select} value=${value} options=${options} disabled=${!!off} raw=${row.raw} always=${!match && row.unknown != null} onChange=${async (v) => (await saveSettings({ [row.key]: asStored(cur, v), ...(row.with?.(v, s) || {}) })) && row.recheckUpdates && checkUpdates()} />
   </div>`;
 }
 
@@ -229,7 +229,7 @@ function NvidiaDlssInstall() {
 }
 
 /** The quality presets, Low to Ultra: the one the settings match, else "Custom". A preset sets
- * the graphics mode too (Low is Classic, the others Classic Plus). */
+ * the graphics mode too (Low is Classic, Ultra Modern where it can run, the others Classic Plus). */
 function PresetRow() {
   const [presets, setPresets] = useState([]);
   useEffect(() => {
@@ -240,7 +240,8 @@ function PresetRow() {
     return () => (gone = true);
   }, []);
   const s = S.settings;
-  const matched = presets.find((p) => Object.entries(p.settings).every(([k, v]) => same(s[k], v)));
+  const meant = (v) => (v === 'modern' && !modernOffered(s) ? 'classic_plus' : v);
+  const matched = presets.find((p) => Object.entries(p.settings).every(([k, v]) => same(s[k], meant(v))));
   const options = [...presets.map((p) => [p.name, p.name]), ['', 'Custom']];
   return html`<div class="setting-row">
     <${Name} label="Quality preset" />

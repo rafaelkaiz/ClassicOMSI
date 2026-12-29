@@ -702,6 +702,16 @@ impl Offscreen<'_> {
             steps::push_mirror_hud(&panels, scene, world, viewport, (0.0, 0.0));
         }
         crate::view_sync::digest::log_scene_digest(scene, Some(sim_view), "picture");
+        let mut lighting = lighting.clone();
+        steps::set_mirroring_buses(
+            &mut lighting,
+            camera,
+            player_ref.as_ref(),
+            &[],
+            self.traffic.as_ref(),
+            &self.remotes_off,
+        );
+        let lighting = &lighting;
         let pixels = if settings.triple.enabled && !settings.vr_requested() {
             renderer.render_triple_to_image(scene, w, h, camera, lighting, &settings.triple)?
         } else {

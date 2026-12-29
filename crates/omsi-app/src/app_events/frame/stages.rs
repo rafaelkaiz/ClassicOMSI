@@ -383,7 +383,7 @@ impl frame_stages::Host<WindowStage> for WindowFrame<'_> {
             }
             TraceLook => super::trace_look(super::TraceLookCx::of(&mut app.parts())),
             Render => {
-                let lighting = self
+                let mut lighting = self
                     .lighting
                     .take()
                     .expect("the lighting stage comes first");
@@ -391,6 +391,16 @@ impl frame_stages::Host<WindowStage> for WindowFrame<'_> {
                 // before the frame is counted - see `sim_thread`)
                 app.start_sim_thread();
                 let sim = app.player_to_drawn_pose();
+                if let Some(cam) = app.camera.as_ref() {
+                    super::steps::set_mirroring_buses(
+                        &mut lighting,
+                        cam,
+                        app.player.as_ref(),
+                        &app.session.placed,
+                        app.session.traffic.as_ref(),
+                        &app.net.remotes,
+                    );
+                }
                 app.frame_render(
                     el,
                     self.time.as_ref().expect(NO_TIME),

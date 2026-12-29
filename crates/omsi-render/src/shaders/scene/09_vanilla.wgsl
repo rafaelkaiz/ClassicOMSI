@@ -365,7 +365,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // more by that light, as a photograph lit by the night, the reflection went twice
         // and the paint and the windows lost their shine at dusk and by night, which they
         // keep in OMSI (#2284).
-        lit = srgb_decode(mix(srgb_encode(lit), srgb_encode(env.rgb), kk * camera.cam_pos.w));
+        var fixed = camera.cam_pos.w;
+        //WR fixed = fixed * fixed_picture(in.world);
+        lit = srgb_decode(mix(srgb_encode(lit), srgb_encode(env.rgb), kk * fixed));
     }
     // wet road: a surface whose texture carries [moisture] darkens under rain and starts
     // to mirror the sky, strongest where you look along it (the Fresnel sheen that makes a
@@ -444,6 +446,24 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     } else if (mode > 1.5 && material.params2.y > 0.0 && !is_water() && inside_vehicle(eye) < 0.5) {
         a = encoded_pane_alpha(rgb, a, light);
     }
+    //WR if (mode > 1.5 && material.params2.y > 0.0 && material.params.y < 0.5 && material.extra.x < 0.5 && material.bump.w < 0.5 && material.emissive.w < 1.5) {
+    //WR     let bare = 1.0 - min(camera.cam_pos.w * 1000.0, 1.0) * fixed_picture(in.world);
+    //WR     let high = max(tex.r, max(tex.g, tex.b));
+    //WR     let tint = (high - min(tex.r, min(tex.g, tex.b))) / max(high, 0.02) * min(material.params2.y, 1.0) * (1.0 - smoothstep(0.85, 0.98, tex.a * material.color.a)) * bare;
+    //WR     rgb = mix(rgb, vec3<f32>(dot(rgb, vec3<f32>(0.2126, 0.7152, 0.0722))), 0.85 * tint);
+    //WR     a = a * (1.0 - 0.5 * tint);
+    //WR }
+    //WR if (window_refl.info.x > 0.5 && mode > 1.5 && material.params.y < 0.5 && material.extra.x < 0.5 && material.bump.w < 0.5 && material.emissive.w < 1.5 && (material.params2.y > 0.0 || material.emissive.w > 0.5) && a > 0.5 / 255.0) {
+    //WR     let mirrored = window_reflection(in.world, geo_n, eye, 0.05, 0.55, 0.0);
+    //WR     let share = mirrored.a * (1.0 - clamp(f, 0.0, 1.0));
+    //WR     let whole = 1.0 - (1.0 - a) * (1.0 - share);
+    //WR     rgb = (rgb * a * (1.0 - share) + mirrored.rgb * share) / max(whole, 1e-4);
+    //WR     a = whole;
+    //WR }
+    //WR if (window_refl.info.x > 0.5 && mode < 1.5 && material.params2.y > 0.0 && material.extra.x < 0.5) {
+    //WR     let mirrored = window_reflection(in.world, geo_n, eye, 0.02, 0.25, 0.012);
+    //WR     rgb = mix(rgb, mirrored.rgb, mirrored.a * (1.0 - clamp(f, 0.0, 1.0)));
+    //WR }
     if (RICH && material.emissive.w > 0.5 && material.emissive.w < 1.5 && a > 0.5 / 255.0) {
         // a pane in the rain without a film of its own (`pane_rain`): the traffic's windows
         let g = pane_rain(in.world, in.local, in.normal);
@@ -723,7 +743,9 @@ fn plain_pbr_specular(in: FsIn, n: vec3<f32>, geo_n: vec3<f32>, v: vec3<f32>, f0
         // (decoded, as every light here: OMSI's numbers multiply the encoded texture)
         let day = clamp(camera.sun_color.rgb * camera.sun_dir.w / PI + camera.sky_color.rgb * 0.75 + camera.ambient.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
         let sphere = textureSampleGrad(t_env, s_ao, fract(in.env_uv), dpdx(in.env_uv) * exp2(rough * 6.0), dpdy(in.env_uv) * exp2(rough * 6.0)).rgb * srgb_decode(day);
-        env = mix(env, sphere, clamp(camera.cam_pos.w, 0.0, 1.0)) * min(material.params2.y, 1.0);
+        var fixed = clamp(camera.cam_pos.w, 0.0, 1.0);
+        //WR fixed = fixed * fixed_picture(in.world);
+        env = mix(env, sphere, fixed) * min(material.params2.y, 1.0);
     }
     s = s + env * ms.rgb * ao * horizon_occlusion(r, geo_n);
     // the sun, in its shadow

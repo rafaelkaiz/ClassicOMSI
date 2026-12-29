@@ -426,6 +426,16 @@ impl Renderer {
                 resource: grid_buf.binding(),
             });
         }
+        if crate::window_reflections::supported() {
+            entries.push(wgpu::BindGroupEntry {
+                binding: 20,
+                resource: wgpu::BindingResource::TextureView(&self.window_reflections.view),
+            });
+            entries.push(wgpu::BindGroupEntry {
+                binding: 21,
+                resource: self.window_reflections.uniform.as_entire_binding(),
+            });
+        }
         let bg = self.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("camera"),
             layout: &self.camera_layout,
