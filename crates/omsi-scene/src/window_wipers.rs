@@ -438,7 +438,7 @@ impl WindowWipers {
                 renderer.set_material(scene, inst, pane.slot, material);
             }
             // (the snow lies once, on the outer layer: see `under_layers`)
-            if (!liquid || one_layer) && pane.under {
+            if !liquid && pane.under {
                 let mut alpha = scene.instances[inst].slot_alpha.clone();
                 if alpha.get(pane.slot).is_some_and(|a| *a != 0.0) {
                     alpha[pane.slot] = 0.0;

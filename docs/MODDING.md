@@ -271,6 +271,9 @@ or lower case does not matter):
 | any other name | the bus's texture and scripts | the bus's texture and scripts |
 
 - Keep `Wetness` in the name of every rain layer the wipers sweep.
+- The blades are the meshes with `wiper` or `wisch` in their file name. Where there are none, they are
+  the long, narrow meshes that turn with a variable such as `wiperpos`, without the arms, which
+  turn on one of their ends.
 - Several layers may lie on the same glass, for example one texture for each strength of the
   rain, or one part of the windscreen for each stretch of the wiper's way. In Medium and High one
   layer of each stack is shown, so the drops are not drawn several times over each other.
