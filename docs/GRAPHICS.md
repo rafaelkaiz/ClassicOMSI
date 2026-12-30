@@ -135,7 +135,7 @@ Upscaling** (`upscaler`):
 
 | Upscaler | Where | When it applies |
 | --- | --- | --- |
-| **Standard (Catmull-Rom)** (`default`) | everywhere | at once, with the render scale |
+| **Off** (`default`: a Catmull-Rom filter) | everywhere | at once, with the render scale |
 | **AMD FSR 1** (`fsr1`) | everywhere | at once; *FSR quality* and *FSR sharpness* |
 | **NVIDIA DLSS** (`dlss`) | Windows, NVIDIA RTX, DirectX 12 or Vulkan | next start |
 | **AMD FSR** (`fsr`) | Windows, any card, DirectX 12 or Vulkan | next start |
@@ -231,7 +231,7 @@ build). With ANGLE the log names the adapter `ANGLE (…Direct3D11…)`.
   driver's budget. Big maps stay within it through compressed textures and tiles that free
   everything when they unload. OMSI's `texmemlimit` is not read.
 - **Compress textures on loading**: loose pictures compressed to BC1–BC3.
-- **DXT/BC textures stay compressed on the GPU**: off decodes them to RGBA, for a driver that
+- **Keep already compressed textures compressed**: off decodes them to RGBA, for a driver that
   mishandles block formats, at four to eight times the memory.
 - **Neighbour tiles**: how many tiles round the one you are on stay loaded, as in OMSI 2 (2 by default, 1 to 20).
 - **Object distance** and **Small objects**: how far and how small objects are still drawn.
