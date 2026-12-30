@@ -1160,6 +1160,7 @@ mod tests {
         let mut scene = renderer.new_scene();
         let pane = renderer.add_material(&mut scene, None, AlphaMode::Blend, [1.0; 4], true);
         let body = renderer.add_material(&mut scene, None, AlphaMode::Opaque, [1.0; 4], true);
+        let panel = renderer.add_material(&mut scene, None, AlphaMode::Test, [1.0; 4], true);
         let data = MeshData {
             positions: vec![Vec3::ZERO, Vec3::X, Vec3::Y],
             normals: vec![Vec3::Z; 3],
@@ -1169,22 +1170,20 @@ mod tests {
             ..Default::default()
         };
         let mesh = renderer.add_mesh(&mut scene, &data);
-        let first =
-            renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![pane]);
-        let later =
-            renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![body]);
-        let visible = [(first, 1.0, false), (later, 1.0, false)];
+        let [first, later, hatch] = [pane, body, panel]
+            .map(|m| renderer.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![m]));
+        let visible = [first, later, hatch].map(|i| (i, 1.0, false));
         let bands = super::order::DepthBands::new(&scene, &visible);
         let (_, _, _, cut) = prepass_items(None, &scene, &visible, 1e9, &bands);
         assert!(cut.is_none());
-        for i in [first, later] {
+        for i in [first, later, hatch] {
             renderer.set_ordered(&mut scene, i, true);
         }
         let bands = super::order::DepthBands::new(&scene, &visible);
         let (_, all, prefill, cut) = prepass_items(None, &scene, &visible, 1e9, &bands);
         assert_eq!(
             (all.len(), prefill.map(|p| p.len()), cut.map(|c| c.len())),
-            (1, Some(0), Some(1))
+            (2, Some(0), Some(2))
         );
     }
 

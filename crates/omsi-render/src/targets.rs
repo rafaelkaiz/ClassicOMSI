@@ -30,6 +30,15 @@ pub(crate) struct AoTargets {
 
     pub(crate) ssao_bg: wgpu::BindGroup,
     pub(crate) blur_bg: wgpu::BindGroup,
+    pub(crate) whole: Option<WholeDepth>,
+}
+
+/// The prepass depth with the parts the shared prefill leaves out, for the ambient occlusion.
+pub(crate) struct WholeDepth {
+    pub(crate) depth: wgpu::Texture,
+    pub(crate) view: wgpu::TextureView,
+    pub(crate) ssao_bg: wgpu::BindGroup,
+    pub(crate) blur_bg: wgpu::BindGroup,
 }
 
 impl Renderer {
@@ -207,29 +216,9 @@ impl Renderer {
         let ao_view = ao.create_view(&Default::default());
         let blur_view = blur.create_view(&Default::default());
 
-        let bg = |label: &str, tex: &wgpu::TextureView| {
-            self.device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: Some(label),
-                layout: &self.ao_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: self.ao_buf.as_entire_binding(),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::TextureView(&depth_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(tex),
-                    },
-                ],
-            })
-        };
         // the SSAO pass reads no AO texture, but the layout wants one: bind the blur target
-        let ssao_bg = bg("ssao", &blur_view);
-        let blur_bg = bg("ssao blur", &ao_view);
+        let ssao_bg = self.ao_bind_group("ssao", &depth_view, &blur_view);
+        let blur_bg = self.ao_bind_group("ssao blur", &depth_view, &ao_view);
         self.targets.ao = Some(AoTargets {
             size: (w, h),
             depth_view,
@@ -239,8 +228,63 @@ impl Renderer {
 
             ssao_bg,
             blur_bg,
+            whole: None,
         });
         true
+    }
+
+    fn ao_bind_group(
+        &self,
+        label: &str,
+        depth: &wgpu::TextureView,
+        ao: &wgpu::TextureView,
+    ) -> wgpu::BindGroup {
+        self.device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some(label),
+            layout: &self.ao_layout,
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: self.ao_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(depth),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::TextureView(ao),
+                },
+            ],
+        })
+    }
+
+    pub(crate) fn ensure_whole_depth(&mut self) {
+        let Some(ao) = self.targets.ao.as_ref().filter(|a| a.whole.is_none()) else {
+            return;
+        };
+        let depth = self.device.tracked_texture(&wgpu::TextureDescriptor {
+            label: Some("ssao depth"),
+            size: ao.depth_tex.size(),
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: DEPTH_FORMAT,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+                | wgpu::TextureUsages::TEXTURE_BINDING
+                | wgpu::TextureUsages::COPY_DST,
+            view_formats: &[],
+        });
+        let view = depth.create_view(&Default::default());
+        let whole = WholeDepth {
+            ssao_bg: self.ao_bind_group("ssao", &view, &ao.blur_view),
+            blur_bg: self.ao_bind_group("ssao blur", &view, &ao.ao_view),
+            depth,
+            view,
+        };
+        if let Some(ao) = &mut self.targets.ao {
+            ao.whole = Some(whole);
+        }
     }
 
     /// Before a new size's targets are made: let go of the sizes nobody asked for lately
