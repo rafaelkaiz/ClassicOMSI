@@ -3,6 +3,14 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.11 (1.0 beta 12)
+
+### Changes
+
+- **The windows mirror the inside of your bus in Modern**: softly, and most of all at night with the lights on, the panes show the seats,
+  the poles, the lamps and you at the wheel, in the windscreen fainter than in the side and rear windows. **Interior reflections**, under
+  the dynamic reflections in the graphics settings, turns it off; it is on by default.
+
 ## 1.0.10 (1.0 beta 11)
 
 ### Changes

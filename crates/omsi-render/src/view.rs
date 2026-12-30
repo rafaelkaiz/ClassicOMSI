@@ -166,12 +166,16 @@ pub struct Lighting {
 
     /// The street mirrored in the sides of `mirroring_buses`: 0 off, 1 low, 2 medium, 3 high.
     pub window_reflections: u8,
+    /// The inside of the bus the camera is in mirrored in its panes, with `window_reflections`.
+    pub interior_reflections: bool,
     /// The buses nearest to the camera (`mirroring_buses`): how strongly each mirrors, and its
     /// sections front to rear (same layout as `inside`).
     pub mirroring_buses: Vec<(f32, Vec<PartBox>)>,
     /// The sections of the players' bus the camera is in: seen from within, it goes without the
     /// fixed picture of the materials' reflection maps.
     pub own_buses: Vec<PartBox>,
+    /// The instances of their driver: in what their panes mirror towards the inside.
+    pub own_driver: Vec<usize>,
 
     /// The wet roads' reflections (`puddles`): 0 none, 1 low (a quarter of the rays, within
     /// 40 m, no capture of the player's vehicle), 2 high (as they were). Read every frame.
@@ -246,8 +250,10 @@ impl Default for Lighting {
 
             reflection_strength: 1.0,
             window_reflections: 0,
+            interior_reflections: true,
             mirroring_buses: Vec::new(),
             own_buses: Vec::new(),
+            own_driver: Vec::new(),
 
             puddles: 2,
 

@@ -818,6 +818,10 @@ pub(crate) fn set_mirroring_buses<'a>(
         })
         .flatten()
         .collect();
+    lighting.own_driver = player
+        .and_then(|p| p.driver.as_ref())
+        .map(|d| d.instances().collect())
+        .unwrap_or_default();
     let others = remotes.remotes.values().map(|r| r.vehicle());
     let ours = driven.chain(others).map(|v| (1.0, v));
     let cars = traffic.into_iter().flat_map(|t| t.cars.iter());
@@ -867,6 +871,7 @@ pub(crate) fn dress_lighting(
     lighting.windy_trees = settings.windy_trees();
     lighting.reflection_strength = settings.reflections_shown();
     lighting.window_reflections = settings.window_reflections_level();
+    lighting.interior_reflections = settings.interior_reflections;
     lighting.puddles = match settings.puddles.as_str() {
         "off" => 0,
         "low" => 1,
