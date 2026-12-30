@@ -99,7 +99,7 @@ pub struct Traffic {
     /// Whether the table is written: only a LAN host reads it (set each frame by the caller).
     pub(crate) table_on: bool,
     /// The traffic time the buses' line and destination were last written to the table.
-    pub(crate) table_meta_t: f32,
+    pub(crate) table_meta_t: f64,
 }
 
 impl std::ops::Deref for Traffic {
@@ -138,7 +138,7 @@ impl Traffic {
             table: Default::default(),
             table_root: root.to_path_buf(),
             table_on: false,
-            table_meta_t: f32::NEG_INFINITY,
+            table_meta_t: f64::NEG_INFINITY,
         }
     }
 

@@ -23,7 +23,7 @@ impl Traffic {
         if refresh {
             self.table_meta_t = self.sim.time;
         }
-        self.table.begin(self.sim.time as f64);
+        self.table.begin(self.sim.time);
         for c in &self.sim.cars {
             let v = &c.vehicle;
             let kind = if c.is_bus() {
