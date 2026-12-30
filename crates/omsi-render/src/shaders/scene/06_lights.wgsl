@@ -103,6 +103,38 @@ fn interior_lamps(p: vec3<f32>, n: vec3<f32>, code: f32) -> vec3<f32> {
     return min(sum, vec3<f32>(1.0));
 }
 
+fn in_section(p: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> bool {
+    if (c.w < 0.5) {
+        return false;
+    }
+    let d = p - a.xyz;
+    let q = vec3<f32>(d.x * b.x - d.y * a.w, d.x * a.w + d.y * b.x, d.z) - c.xyz;
+    let h = b.yzw - vec3<f32>(0.03);
+    return abs(q.x) < h.x && abs(q.y) < h.y + 0.5 && q.z > -h.z - 0.6 && q.z < h.z;
+}
+
+// Modern: what the ceiling and the walls of the saloon the eye is in throw back of its lamps'
+// light (cabin_light.rs), softly and from above, on every mesh in it.
+fn cabin_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let c = u32(camera.flags.y + 0.5);
+    let count = c & 63u;
+    if (count == 0u) {
+        return vec3<f32>(0.0);
+    }
+    if (!(in_section(p, camera.inside_a, camera.inside_b, camera.inside_c)
+        || in_section(p, camera.inside2_a, camera.inside2_b, camera.inside2_c)
+        || in_section(p, camera.inside3_a, camera.inside3_b, camera.inside3_c))) {
+        return vec3<f32>(0.0);
+    }
+    let first = c >> 6u;
+    var sum = vec3<f32>(0.0);
+    for (var i = 0u; i < count; i = i + 1u) {
+        let l = lights[first + i];
+        let d = l.pos.xyz - p;
+        sum = sum + l.color.rgb * (l.color.w * l.extra.y * l.extra.y / (dot(d, d) + 1.5));
+    }
+    return min(sum * (0.65 + 0.35 * n.z), vec3<f32>(0.4));
+}
 
 // A Direct3D spot light of the classic picture at `p` (normal `n`), as Omsi.exe sets its
 // up for a vehicle's [spotlight] (0x708acc, see lights.rs `push_classic_spot`): `source`

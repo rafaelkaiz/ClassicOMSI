@@ -20,6 +20,8 @@ impl Renderer {
             lights: Vec::new(),
             pane_wipes: Vec::new(),
             pane_wipes_at: [0.0; 2],
+            cabin: Vec::new(),
+            cabin_lamps: 0.0,
             interior_lights: Vec::new(),
             interior_free: Vec::new(),
             coronas: Vec::new(),

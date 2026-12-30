@@ -465,6 +465,12 @@ impl Renderer {
                 extra: [0.0; 4],
             });
         }
+        scene.cabin_lamps = crate::cabin_light::append(
+            &scene.interior_lights,
+            &scene.cabin,
+            scene.render_origin,
+            &mut gpu_lights,
+        );
         scene.pane_wipes_at =
             crate::pane_wipes::append(&scene.pane_wipes, scene.render_origin, &mut gpu_lights);
         let lbytes: &[u8] = bytemuck::cast_slice(&gpu_lights);

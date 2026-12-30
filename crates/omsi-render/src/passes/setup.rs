@@ -241,8 +241,17 @@ impl Renderer {
             .texture_aspect
             .unwrap_or(width as f32 / height.max(1) as f32);
         let cam_rel = (camera.position - ro).as_vec3();
-        let grid = self.prepare_lights(scene, cam_rel);
         let sections = sections_from(camera.position, lighting.inside, &lighting.puddle_parts);
+        scene.cabin.clear();
+        if lighting.window_reflections > 0
+            && sections
+                .iter()
+                .any(|s| point_in_vehicle_box(camera.position, s))
+            || self.window_reflections.only.is_some()
+        {
+            scene.cabin.extend_from_slice(&sections);
+        }
+        let grid = self.prepare_lights(scene, cam_rel);
         self.prepare_coronas(
             scene,
             lighting.night,
@@ -540,7 +549,7 @@ impl Renderer {
             },
             flags: [
                 if lighting.detail { 1.0 } else { 0.0 },
-                0.0,
+                scene.cabin_lamps,
                 // (below zero: the rain films have the clean current picture to look through,
                 // see `glass_film`; above zero is an old branch never taken)
                 if glass_on { -1.0 } else { 0.0 },

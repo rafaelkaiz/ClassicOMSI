@@ -19,7 +19,7 @@ struct Camera {
     inside_a: vec4<f32>,     // player vehicle box: origin xyz, sin(heading)
     inside_b: vec4<f32>,     // cos(heading), half extents xyz
     inside_c: vec4<f32>,     // box centre offset xyz, w = 1 when there is a box, 2 with the eye in it
-    flags: vec4<f32>,        // x detail texturing, z never set (see fs_main's end), w close cascade half range
+    flags: vec4<f32>,        // x detail texturing, y the cabin's lamps (`cabin_light`), z never set (see fs_main's end), w close cascade half range
     light_view_proj_close: mat4x4<f32>,
     wind: vec4<f32>,         // the player's vehicle's velocity (m/s, world): the airstream on its glass
     // Windy trees: xy the weather's wind (m/s, world; 0 with the setting off), zw how far
