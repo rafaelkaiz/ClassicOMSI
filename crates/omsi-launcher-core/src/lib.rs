@@ -4712,6 +4712,13 @@ pub fn save_settings(v: &Value) -> Result<()> {
     Ok(())
 }
 
+/// Whether nothing was played or set in this data folder yet.
+pub fn first_start(dir: &Path) -> bool {
+    ["settings.cfg", "sessions", "cache/load-times.json"]
+        .iter()
+        .all(|f| !dir.join(f).exists())
+}
+
 /// Persist the unit and clock preferences alongside the other interface settings.
 fn write_display_settings(text: &mut String, v: &Value) {
     text.push_str(&format!(

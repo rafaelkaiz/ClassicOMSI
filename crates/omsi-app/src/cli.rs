@@ -12,6 +12,9 @@ pub(crate) struct Args {
     /// settings, no paths, names or log text) to this file and end, without starting the game.
     #[arg(long)]
     pub(crate) export_diagnostics: Option<PathBuf>,
+    /// Print the quality preset that fits this computer as JSON and end (the launcher's first questions).
+    #[arg(long)]
+    pub(crate) recommend_graphics: bool,
     /// Write what the mods in the content folder's `Mods/` override - the files a pack
     /// replaces and the ones two packs both ship, with which of them is used - as a text
     /// report, and end (#3606: what a mod changes before it is switched off again).
