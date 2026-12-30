@@ -288,6 +288,11 @@ impl Plane {
         (p - self.point).dot(self.normal.as_dvec3())
     }
 
+    /// Whether both lie in one plane, as the flanks of a coupled bus that stands straight.
+    fn level_with(&self, other: &Plane) -> bool {
+        self.normal.dot(other.normal) > 0.9998 && self.ahead(other.point).abs() < 0.1
+    }
+
     /// Whether the face can be in the picture of `view_proj` (made at `origin`).
     fn in_view(&self, view_proj: Mat4, origin: DVec3) -> bool {
         let across = Vec3::Z.cross(self.normal) * (self.half[0] + 0.5);
@@ -369,7 +374,8 @@ pub(crate) fn planes_seen(eye: DVec3, sections: &[PartBox]) -> Vec<Plane> {
 }
 
 /// The walls round `eye` in the bus it is in, seen from within: the flanks of its section, the
-/// front of the first and the rear of the last.
+/// front of the first and the rear of the last, then the flanks of the other sections that do
+/// not lie in one plane with those.
 fn walls_round(eye: DVec3, view_proj: Mat4, sections: &[PartBox]) -> Vec<Plane> {
     let Some(i) = sections.iter().position(|s| within_walls(eye, s)) else {
         return Vec::new();
@@ -392,13 +398,22 @@ fn walls_round(eye: DVec3, view_proj: Mat4, sections: &[PartBox]) -> Vec<Plane> 
             inside: Some((i, side)),
         }
     };
-    let mut out = vec![
+    let mut faces = vec![
         face(i, 0),
         face(i, 1),
         face(0, 2),
         face(sections.len() - 1, 3),
     ];
-    out.retain(|p| p.ahead(eye) > 0.05 && p.in_view(view_proj, eye));
+    for other in (0..sections.len()).filter(|k| *k != i) {
+        faces.extend([face(other, 0), face(other, 1)]);
+    }
+    faces.retain(|p| p.ahead(eye) > 0.05 && p.in_view(view_proj, eye));
+    let mut out: Vec<Plane> = Vec::new();
+    for p in faces {
+        if !out.iter().any(|q| q.level_with(&p)) {
+            out.push(p);
+        }
+    }
     out
 }
 
@@ -407,8 +422,7 @@ fn walls_round(eye: DVec3, view_proj: Mat4, sections: &[PartBox]) -> Vec<Plane> 
 fn sides_shown(eye: DVec3, view_proj: Mat4, sections: &[PartBox]) -> Vec<Plane> {
     let mut out: Vec<Plane> = Vec::new();
     for p in planes_seen(eye, sections) {
-        let same = |q: &Plane| p.normal.dot(q.normal) > 0.9998 && q.ahead(p.point).abs() < 0.1;
-        if p.in_view(view_proj, eye) && !out.iter().any(same) {
+        if p.in_view(view_proj, eye) && !out.iter().any(|q| q.level_with(&p)) {
             out.push(p);
         }
     }

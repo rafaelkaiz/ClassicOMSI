@@ -287,3 +287,24 @@ fn only_the_bus_its_driver_and_those_in_it_are_in_its_panes() {
     assert!(inside.holds(2, DVec3::new(0.5, -3.0, 0.9), false));
     assert!(!inside.holds(2, DVec3::new(4.0, -3.0, 0.9), false));
 }
+
+#[test]
+fn beside_the_joint_the_flanks_of_the_other_section_mirror_too() {
+    let sections: [PartBox; 2] = [
+        (DVec3::ZERO, 0.0, [2.5, 11.08, 2.6, 0.0, 0.0, 1.8]),
+        (
+            DVec3::new(0.0, -8.67, 0.0),
+            0.0,
+            [2.472, 6.4, 2.6, 0.0, 0.074, 1.8],
+        ),
+    ];
+    let faces = |y: f64, yaw: f32| -> Vec<_> {
+        let eye = camera(DVec3::new(0.0, y, 2.1), yaw, -8.0);
+        let view_proj = eye.view_proj(1.6, eye.position);
+        let seen = walls_round(eye.position, view_proj, &sections);
+        seen.iter().filter_map(|p| p.inside).collect()
+    };
+    assert_eq!(faces(-5.4, 185.0), [(1, 3), (1, 0), (1, 1)]);
+    assert_eq!(faces(-7.0, 185.0), [(1, 0), (1, 1), (1, 3)]);
+    assert_eq!(faces(4.0, 0.0), [(0, 0), (0, 1), (0, 2)]);
+}
