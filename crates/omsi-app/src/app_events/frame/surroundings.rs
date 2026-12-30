@@ -155,8 +155,7 @@ pub(super) fn lights(mut cx: LightsCx, dt: f32, daylight: omsi_sim::Daylight, be
         omsi_sim::particles::set_road_water(None);
         if let Some(wt) = &cx.weather.weather {
             let (kind, rate) = precip_of(wt);
-            let rain_quality = crate::rain::quality_of(&cx.common.settings.rain_quality);
-            w.settings.set_rain_quality(rain_quality);
+            let rain_quality = w.settings.rain_quality();
             cx.weather.rain.set(kind, rate, rain_quality);
             cx.weather.rain.set_temperature(wt.temp.0);
             // [wind] direction (deg) speed (m/s)

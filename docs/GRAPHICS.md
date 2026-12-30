@@ -72,7 +72,9 @@ settings are saved first; **Restore my previous settings** brings them back.
 | --- | --- | --- | --- |
 | **High** (default) | painted 30 times a second | every vehicle | full |
 | **Medium** | 15 times a second | your bus only | half |
-| **Low** | OMSI 2's texture rain (from the next bus loaded) | none | a quarter |
+| **Low** | OMSI 2's texture rain | none | a quarter |
+
+A change takes effect the next time the game starts.
 
 Rain and snow stay outside your bus's bounding box. Heavy rain darkens the day enough for the
 saloon lights to matter.

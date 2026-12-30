@@ -256,6 +256,30 @@ LED panel.
 
 Both keywords are described in full in [File formats](FORMATS.md).
 
+### Rain on the glass
+
+A bus shows rain on its glass with layers whose `[alphascale]` is a wetness variable filled by
+`rain.osc`. OMSI 2 draws the layer's texture at that opacity and leaves the wiping to `wiper.osc`.
+What ClassicOMSI does depends on the player's **Rain quality** and on the variable's name (upper
+or lower case does not matter):
+
+| `[alphascale]` variable | Low | Medium and High |
+| --- | --- | --- |
+| `Rain_Window_…Wetness…`, such as `Rain_Window_Wiped_Wetness` or `Rain_Window_Wiped_Wetness34` | the bus's texture and scripts, as in OMSI 2 | simulated drops; on the glass round the wipers the blades clear them where they pass |
+| `Rain_Window_…` without `Wetness` | the bus's texture and scripts | simulated drops that only the script clears, never the blade |
+| `Rain_Roofhatch_Norm_Wetness` | the bus's texture and scripts | simulated drops on a roof hatch, moved by the airstream |
+| any other name | the bus's texture and scripts | the bus's texture and scripts |
+
+- Keep `Wetness` in the name of every rain layer the wipers sweep.
+- The blades are the meshes with `wiper` or `wisch` in their file name. Where there are none, they are
+  the long, narrow meshes that turn with a variable such as `wiperpos`, without the arms, which
+  turn on one of their ends.
+- Several layers may lie on the same glass, for example one texture for each strength of the
+  rain, or one part of the windscreen for each stretch of the wiper's way. In Medium and High one
+  layer of each stack is shown, so the drops are not drawn several times over each other.
+- The three stock names are `Rain_Window_Front_Wetness`, `Rain_Window_Wiped_Wetness` and
+  `Rain_Window_Norm_Wetness`. A bus that uses only these needs nothing else.
+
 ## Damage
 
 With **Realistic damage** on (the default; Options, Simulation), a vehicle that runs into

@@ -359,6 +359,7 @@ fn manual_snow_removal_clears_snow_pane_cover() {
         blades: Vec::new(),
         films: Vec::new(),
         snow_panes: Vec::new(),
+        stacked: false,
         time: 0.0,
         runoff: Vec::new(),
         snow_pane_cover: 1.0,
@@ -397,4 +398,64 @@ fn glass_seen_from_one_side_is_under_only_a_layer_seen_from_that_side() {
     let (a, b) = (one.clone(), one.clone());
     assert_eq!(under([pane(a, true), pane(b, true)]), [false, true]);
     assert_eq!(under([pane(one, false), pane(other, false)]), [false, true]);
+}
+
+#[test]
+fn a_bus_with_its_own_numbered_rain_layers_shows_one_film_of_each_stack() {
+    assert_eq!(own_rain_film("Rain_Window_Wiped_Wetness"), Some(false));
+    assert_eq!(own_rain_film(" Rain_Window_Wiped_Wetness54 "), Some(true));
+    assert_eq!(own_rain_film("Rain_Window_Front_Wetnessdrip"), Some(true));
+    assert_eq!(own_rain_film("Rain_Window_WipedFr_Wetness"), Some(true));
+    assert_eq!(own_rain_film("Rain_Window_Mirror"), None);
+    assert_eq!(own_rain_film("Rain_Roofhatch_Norm_Wetness"), None);
+    assert_eq!(own_rain_film("Dirt_Wiped"), None);
+    let films: Vec<_> = [0.0f32, 1.0, 2.0, 0.0, 1.0, 2.0]
+        .iter()
+        .enumerate()
+        .map(|(i, layer)| {
+            let part = if i < 3 { 0.0 } else { 1.0 };
+            let at = Vec3::new(part, 5.0 + layer * 0.001, 0.0);
+            let data = MeshData {
+                positions: [Vec3::ZERO, Vec3::X, Vec3::Z, Vec3::X + Vec3::Z]
+                    .map(|p| p + at)
+                    .to_vec(),
+                indices: vec![0, 1, 2, 1, 3, 2],
+                ranges: vec![(0, 6, 0)],
+                ..Default::default()
+            };
+            film_points(&data, 0).unwrap()
+        })
+        .collect();
+    let layers: Vec<Layer> = films
+        .iter()
+        .enumerate()
+        .map(|(i, (p, b))| (i, p.as_slice(), *b, None))
+        .collect();
+    let under = under_layers(&layers, &[glam::Mat4::IDENTITY; 6]);
+    assert_eq!(under, [false, true, true, false, true, true]);
+}
+
+#[test]
+fn a_blade_off_a_curved_pane_leaves_no_water_behind_it_in_either_direction() {
+    let bounds = [0.0, 0.0, 1.0, 1.0];
+    let points: Vec<Vec3> = (0..SIZE * SIZE)
+        .map(|i| {
+            let x = ((i % SIZE) as f32 + 0.5) / SIZE as f32;
+            let z = ((i / SIZE) as f32 + 0.5) / SIZE as f32;
+            Vec3::new(x, 5.0 - 0.4 * x, z)
+        })
+        .collect();
+    let blade = |x: f32| [0.0, 1.0].map(|z| Vec3::new(x, 5.08 - 0.4 * x, z));
+    for (from, to) in [(0.2f32, 0.8f32), (0.8, 0.2)] {
+        let mut wet = vec![0.8; SIZE * SIZE];
+        for k in 0..60 {
+            let at = |k: usize| blade(from + (to - from) * k as f32 / 60.0);
+            wipe(&mut wet, &points, bounds, at(k), at(k + 1));
+        }
+        for (p, w) in points.iter().zip(&wet) {
+            if p.x > 0.22 && p.x < 0.78 && p.z > 0.05 && p.z < 0.95 {
+                assert!(*w <= 0.02, "{from} -> {to}: {w} at {p}");
+            }
+        }
+    }
 }

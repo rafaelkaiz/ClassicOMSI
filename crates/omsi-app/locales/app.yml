@@ -4859,8 +4859,8 @@ _version: 2
   en: "The mirror panels in the cab (Ctrl+M) are drawn every frame, as in ETS2, instead of taking turns with the other mirrors"
 "Plain":
   en: "Plain"
-"Lower is faster: the drops on the glass painted less often, less spray and fewer streaks; Low shows OMSI 2's own rain on the glass (from the next bus loaded)":
-  en: "Lower is faster: the drops on the glass painted less often, less spray and fewer streaks; Low shows OMSI 2's own rain on the glass (from the next bus loaded)"
+"Lower is faster: the drops on the glass painted less often, less spray and fewer streaks; Low shows OMSI 2's own rain on the glass (from the next start)":
+  en: "Lower is faster: the drops on the glass painted less often, less spray and fewer streaks; Low shows OMSI 2's own rain on the glass (from the next start)"
 "Switch off to keep the camera still while you steer":
   en: "Switch off to keep the camera still while you steer"
 "TrackIR yaw sensitivity":

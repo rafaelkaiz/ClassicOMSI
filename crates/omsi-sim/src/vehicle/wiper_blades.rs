@@ -30,6 +30,65 @@ pub fn blades(ty: &VehicleType) -> Arc<Vec<Blade>> {
 }
 
 fn find_blades(ty: &VehicleType) -> Vec<Blade> {
+    let named = named_blades(ty);
+    if named.is_empty() {
+        turned_blades(ty)
+    } else {
+        named
+    }
+}
+
+/// The blades of a bus whose files name no wiper in English or German (the Ikarus 260 and 280
+/// of Bustrainz call them `Dvorn_schet_L`): the long, narrow meshes a wiper variable turns.
+fn turned_blades(ty: &VehicleType) -> Vec<Blade> {
+    let mut found = Vec::new();
+    for (mesh, vm) in ty.meshes.iter().enumerate() {
+        let Some(def) = ty.model.meshes.get(vm.def_index) else {
+            continue;
+        };
+        if !def.animations.iter().any(|a| moves_blade(&a.variable)) {
+            continue;
+        }
+        let Some(ends) = ty.mesh_data(mesh).and_then(|data| {
+            combined_blade_ends(&data.positions).or_else(|| blade_ends(&data.positions))
+        }) else {
+            continue;
+        };
+        let pivots = def
+            .animations
+            .iter()
+            .filter(|a| moves_blade(&a.variable))
+            .flat_map(|a| &a.origins)
+            .filter_map(|o| match o {
+                omsi_model::AnimOrigin::Trans(p) => Some(Vec3::from(*p)),
+                _ => None,
+            });
+        let arm = turns_on_its_end(ends, pivots);
+        found.push((arm, Blade { mesh, ends }));
+    }
+    // (a blade and its arm in one mesh turns on its end too: then there is no other)
+    let all_arms = found.iter().all(|(arm, _)| *arm);
+    found.retain(|(arm, b)| (all_arms || !arm) && b.ends[0].distance(b.ends[1]) > 0.4);
+    found.into_iter().map(|(_, b)| b).collect()
+}
+
+/// Whether an animation's variable is a wiper's place, not its switch's.
+fn moves_blade(variable: &str) -> bool {
+    let v = variable.to_ascii_lowercase();
+    (v.contains("wiper") || v.contains("wisch"))
+        && !["_sw", "schalter", "hebel", "knob", "cp_"]
+            .iter()
+            .any(|s| v.contains(s))
+}
+
+/// An arm turns on one of its ends; the blade it carries turns further away, or on its middle.
+fn turns_on_its_end(ends: [Vec3; 2], pivots: impl Iterator<Item = Vec3>) -> bool {
+    pivots
+        .into_iter()
+        .any(|p| ends.iter().any(|e| e.distance(p) < 0.1))
+}
+
+fn named_blades(ty: &VehicleType) -> Vec<Blade> {
     let mut blades = Vec::new();
     for (mesh, vm) in ty.meshes.iter().enumerate() {
         let Some(def) = ty.model.meshes.get(vm.def_index) else {
@@ -146,4 +205,32 @@ pub fn blade_ends(points: &[Vec3]) -> Option<[Vec3; 2]> {
         hi = hi.max(t);
     }
     (hi - lo > 0.15 && hi - lo < 2.0).then_some([centre + axis * lo, centre + axis * hi])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wiper_is_known_by_what_turns_it_and_its_arm_by_its_pivot() {
+        assert!(moves_blade("wiperpos_R"));
+        assert!(!moves_blade("cp_wischer_einaus_sw"));
+        assert!(!moves_blade("Velocity"));
+        // (the left wiper of an Ikarus 260)
+        let pivots = [
+            Vec3::new(-0.637, 5.479, 1.759),
+            Vec3::new(-0.667, 5.479, 1.729),
+            Vec3::new(-0.187, 5.373, 2.227),
+        ];
+        let blade = [
+            Vec3::new(-0.187, 5.318, 2.475),
+            Vec3::new(-0.187, 5.403, 1.951),
+        ];
+        let arm = [
+            Vec3::new(-0.181, 5.384, 2.235),
+            Vec3::new(-0.642, 5.478, 1.752),
+        ];
+        assert!(!turns_on_its_end(blade, pivots.into_iter()));
+        assert!(turns_on_its_end(arm, pivots[..2].iter().copied()));
+    }
 }

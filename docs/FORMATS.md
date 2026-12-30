@@ -611,7 +611,8 @@ Built-in variables are listed in `program\varlist_roadvehicle.txt`, callbacks in
   start from it.
 - `PrecipRate` is signed. `rain.osc` adds `Timegap * PrecipRate` to the window wetness
   variables, so a positive rate soaks the glass and a negative one dries it. `wiper.osc` clears
-  the wiped area as the blade sweeps.
+  the wiped area as the blade sweeps. See
+  [Rain on the glass](MODDING.md#rain-on-the-glass) for how the wetness layers are drawn.
 - `DirtRate` is how fast the windscreen soils now (`dirt.osc` adds it into `Dirt_Wiped`);
   `Dirt_Norm` is how dirty the body is. Both are the `[alphascale]` of a dirt overlay.
   `veh_wash` clears them.

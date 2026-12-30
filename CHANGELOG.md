@@ -22,6 +22,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The wipers clear the drops on buses with rain of their own**: the S41x, the O405 and other buses lay several rain layers of their own names over the windscreen, and with Rain quality Medium and High the blades left the drops on them. The Ikarus 260 and 280 of Bustrainz, whose wipers have Russian file names, had no blades at all. On a curved windscreen a blade also left water behind it in one direction.
+- **A changed Rain quality takes effect at the next start**: changed during a drive, the bus kept the glass of the old one under the rain of the new one.
 - **No more engine parts showing through closed body panels**: in Classic Plus and Modern with ambient occlusion, a bus
   such as the O405 showed the outline of its fan and beams on the closed engine hatch, and of the parts behind the
   front panels, when an upscaler was on or MSAA was off.
