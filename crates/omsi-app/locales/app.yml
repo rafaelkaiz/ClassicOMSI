@@ -473,6 +473,8 @@ _version: 2
   en: "Heavy: can cost many frames per second on most graphics cards"
 "Compress textures on loading":
   en: "Compress textures on loading"
+"Textures an add-on brings uncompressed are compressed while loading, where the picture stays close to the original. They take less video memory. Best left on.":
+  en: "Textures an add-on brings uncompressed are compressed while loading, where the picture stays close to the original. They take less video memory. Best left on."
 "Simulation":
   en: "Simulation"
 "Maintenance":
@@ -1215,8 +1217,8 @@ _version: 2
   en: "Escape"
 "Every setting is back to how it came.":
   en: "Every setting is back to how it came."
-"Every solid mesh":
-  en: "Every solid mesh"
+"Everything solid":
+  en: "Everything solid"
 "Everybody: refuel":
   en: "Everybody: refuel"
 "Everybody: repair":
@@ -1639,8 +1641,10 @@ _version: 2
   en: "Z rotation"
 "[object]":
   en: "[object]"
-"[shadow] meshes, as OMSI":
-  en: "[shadow] meshes, as OMSI"
+"Only what casts one in OMSI 2":
+  en: "Only what casts one in OMSI 2"
+"Everything solid gives the fullest shadows. Only what casts one in OMSI 2 leaves the shadows to the parts the maker of a bus or an object chose for them.":
+  en: "Everything solid gives the fullest shadows. Only what casts one in OMSI 2 leaves the shadows to the parts the maker of a bus or an object chose for them."
 "a way back":
   en: "a way back"
 "auth?":
@@ -2493,8 +2497,8 @@ _version: 2
   en: "Few clouds"
 "Frame width at each join":
   en: "Frame width at each join"
-"Frames a second at most":
-  en: "Frames a second at most"
+"Screen refresh rate draws as many frames as your screen can show, 144 on a 144 Hz screen; more would only heat the graphics card. Unlimited is for measuring.":
+  en: "Screen refresh rate draws as many frames as your screen can show, 144 on a 144 Hz screen; more would only heat the graphics card. Unlimited is for measuring."
 "Freeze the weather currently in force and edit it as a custom weather.":
   en: "Freeze the weather currently in force and edit it as a custom weather."
 "Gear down (manual gearbox)":
@@ -2759,8 +2763,10 @@ _version: 2
   en: "Vehicle loading stopped unexpectedly"
 "Vehicle loaded":
   en: "Vehicle loaded"
-"DXT/BC textures stay compressed on the GPU":
-  en: "DXT/BC textures stay compressed on the GPU"
+"Keep already compressed textures compressed":
+  en: "Keep already compressed textures compressed"
+"Most textures of OMSI 2 come compressed (DXT) and the graphics card reads them as they are. Turn it off only if textures look broken: they then take 4 to 8 times the video memory.":
+  en: "Most textures of OMSI 2 come compressed (DXT) and the graphics card reads them as they are. Turn it off only if textures look broken: they then take 4 to 8 times the video memory."
 "CAVOK":
   en: "CAVOK"
 "Eiseskälte":
@@ -6697,8 +6703,10 @@ _version: 2
   en: "AMD FSR 1 (experimental)"
 "Apple MetalFX (experimental)":
   en: "Apple MetalFX (experimental)"
-"Standard (Catmull-Rom)":
-  en: "Standard (Catmull-Rom)"
+"Automatic (lower when slow)":
+  en: "Automatic (lower when slow)"
+"The size the 3D picture is drawn at before it fills the window. Automatic draws it smaller, and so blurrier, while the graphics card cannot hold 40 frames a second; with a frame limit under 50 it stays at full size. 100% is always sharp.":
+  en: "The size the 3D picture is drawn at before it fills the window. Automatic draws it smaller, and so blurrier, while the graphics card cannot hold 40 frames a second; with a frame limit under 50 it stays at full size. 100% is always sharp."
 "Standard Catmull-Rom or experimental FSR 1; changes show at once":
   en: "Standard Catmull-Rom or experimental FSR 1; changes show at once"
 "FSR quality":
@@ -8463,10 +8471,10 @@ _version: 2
   en: "Frame generation"
 "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate":
   en: "Shows a generated frame between every two drawn ones: smoother motion for a little more input lag. Needs Apple MetalFX upscaling and works best from 30 drawn frames a second; with V-sync the game draws half the display's rate"
-"Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start":
-  en: "Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
-"Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start":
-  en: "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start"
+"Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start":
+  en: "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
+"Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start":
+  en: "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start"
 "Putting the poles on the wire":
   en: "Putting the poles on the wire"
 "Taking the poles down":
@@ -8625,8 +8633,8 @@ _version: 2
   en: "NVIDIA DLSS installed. Restarting the launcher to refresh available upscalers."
 "The NVIDIA runtime was not found after installation":
   en: "The NVIDIA runtime was not found after installation"
-"Standard Catmull-Rom or AMD FSR 1; changes show at once":
-  en: "Standard Catmull-Rom or AMD FSR 1; changes show at once"
+"Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once.":
+  en: "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once."
 "Discord: the map":
   en: "Discord: the map"
 "Discord: the bus":

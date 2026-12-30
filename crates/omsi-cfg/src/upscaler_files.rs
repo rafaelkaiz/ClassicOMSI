@@ -284,11 +284,11 @@ pub fn first_api(chosen: &str, upscaler: &str, dir: &Path) -> &'static str {
 /// machine has do. A Mac's only one is Apple's own, and Metal its only graphics interface.
 pub fn menu_help(offered: bool) -> &'static str {
     if !offered {
-        "Standard Catmull-Rom or AMD FSR 1; changes show at once"
+        "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once."
     } else if cfg!(target_os = "macos") {
-        "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start"
+        "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start"
     } else {
-        "Standard Catmull-Rom or AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
+        "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; NVIDIA DLSS or AMD FSR take the place of the anti-aliasing and the render scale, on DirectX 12 or Vulkan, from the next start"
     }
 }
 

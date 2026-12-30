@@ -25,14 +25,14 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("8", "8x MSAA"),
         ],
         "render_scale" => vec![
-            ("auto", "Auto"),
+            ("auto", "Automatic (lower when slow)"),
             ("1", "100%"),
             ("0.85", "85%"),
             ("0.75", "75%"),
             ("0.67", "67%"),
             ("0.5", "50%"),
         ],
-        "upscaler" => [("default", "Standard (Catmull-Rom)"), ("fsr1", "AMD FSR 1")]
+        "upscaler" => [("default", "Off"), ("fsr1", "AMD FSR 1")]
             .into_iter()
             .chain(omsi_cfg::upscaler_files::menu_choices())
             .collect(),
@@ -69,8 +69,8 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("4096", "4096"),
         ],
         "shadow_casters" => vec![
-            ("all", "Every solid mesh"),
-            ("omsi", "[shadow] meshes, as OMSI"),
+            ("all", "Everything solid"),
+            ("omsi", "Only what casts one in OMSI 2"),
         ],
         "max_fps" => vec![
             ("0", "Screen refresh rate"),
@@ -108,7 +108,6 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("20", "20"),
         ],
         "max_obj_dist" => vec![
-            ("auto", "Automatic"),
             ("300", "300 m"),
             ("500", "500 m"),
             ("750", "750 m"),
