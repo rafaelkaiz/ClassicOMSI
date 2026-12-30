@@ -969,3 +969,17 @@ fn pause_unheaded_long_page_uses_right_column_with_original_action_index() {
     );
     assert_eq!(sh.actions, [Action::Choose(4)]);
 }
+
+#[test]
+fn the_lines_of_an_unsaved_graphics_change_leave_the_sections_in_their_columns() {
+    let mut items = vec![("windy_trees", "Windy trees"); 12];
+    let mut groups: Vec<Vec<usize>> = vec![(0..5).collect(), (5..8).collect(), (8..12).collect()];
+    let before = settings_columns(groups.clone(), true, &items);
+    items.push(("graphics_apply", "Apply"));
+    items.push(("graphics_discard", "Discard"));
+    groups[2].extend([12, 13]);
+    let after = settings_columns(groups, true, &items);
+    assert_eq!(before.len(), 2);
+    let sections = |cols: &[Vec<Vec<usize>>]| cols.iter().map(Vec::len).collect::<Vec<_>>();
+    assert_eq!(sections(&before), sections(&after));
+}
