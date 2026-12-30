@@ -828,7 +828,7 @@ impl TrafficSim {
                 x_l: bb[3] - bb[0] * 0.5,
                 x_r: bb[3] + bb[0] * 0.5,
                 veloc: veh.info.veloc,
-                pathfixed: b.path_fixed,
+                pathfixed: b.path_fixed && !b.veh.crashed,
                 player: false,
                 ai_drives: true,
                 rail: veh.info.railroad,

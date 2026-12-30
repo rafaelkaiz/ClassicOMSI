@@ -1063,6 +1063,7 @@ fn only_the_last_entry_of_a_tour_ends_it() {
     let mut b = sim.bus().clone();
     b.info_valid = false;
     b.veh.lost = Some(Lost::EndOfNetwork);
+    b.path_fixed = false;
     assert!(!sim.sched.not_needed(&b));
     b.path_fixed = true;
     assert!(sim.sched.not_needed(&b));
@@ -1331,4 +1332,33 @@ fn after_the_clock_is_set_a_bus_is_where_its_tour_is_then_or_gone() {
     sim.step();
     assert!(sim.sched.buses.is_empty());
     assert!(sim.gone.contains(&id));
+}
+
+/// §8.6: the same while the map loads, whichever of the two is made first.
+#[test]
+fn two_buses_made_on_one_path_for_one_stop_queue_in_the_order_they_leave() {
+    for (starts, ahead) in [([1000.0, 1020.0], 0), ([1020.0, 1000.0], 1)] {
+        let mut tt = two_tours();
+        for (tour, start) in tt.lines[0].tours.iter_mut().zip(starts) {
+            tour.entries[0].start_time = start;
+        }
+        tt.refresh_all_lines();
+        let mut sim = Sim::new(8, tt, FAR_AWAY, 1130.0);
+        sim.sched.initializing = true;
+        assert_eq!(sim.make(), 2);
+        sim.sched.initializing = false;
+        let z = |s: &Sim, i: usize| {
+            let info = &s.sched.buses[i].veh.info;
+            300.0 * info.path.tile as f32 + info.path_pos.z
+        };
+        let behind = 1 - ahead;
+        assert_eq!(z(&sim, ahead) - z(&sim, behind), STOP_ORDER_GAP);
+        let mut nearest = f32::INFINITY;
+        assert!(sim.run(120.0, |s| {
+            nearest = nearest.min(z(s, ahead) - z(s, behind));
+            s.sched.buses[behind].next_busstop > 0
+        }));
+        let length = sim.bus().veh.info.radius;
+        assert!(nearest > length, "{starts:?}: {nearest} m apart");
+    }
 }

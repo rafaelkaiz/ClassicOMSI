@@ -301,7 +301,7 @@ impl Bus {
             stnlink: None,
             set_pos_on_near_tile: false,
             prev_visible: false,
-            path_fixed: false,
+            path_fixed: true,
             pai_timer: 0.0,
             engine: 0,
             station_side: 0,
