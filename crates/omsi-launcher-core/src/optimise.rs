@@ -275,7 +275,7 @@ pub fn heavier_steps(s: &Value, start: &Value, m: &Machine) -> Vec<Step> {
         distance(s, "max_obj_dist", 900.0) < distance(start, "max_obj_dist", 900.0),
         step(
             "max_obj_dist",
-            start.get("max_obj_dist").cloned().unwrap_or(json!("auto")),
+            start.get("max_obj_dist").cloned().unwrap_or(json!("900")),
             Apply::Now,
         ),
     );
