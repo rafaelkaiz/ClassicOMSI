@@ -291,18 +291,18 @@ The tables below give each setting's name in the file in brackets.
 | First questions | asks again the three questions of the first start: the picture, the traffic and Discord | |
 | Optimise for my PC | measures your next drive and adjusts the graphics | |
 | Anti-aliasing (`msaa`) | Off, 2x, 4x, 8x MSAA | 2x |
-| Upscaling (`upscaler`) | Standard (Catmull-Rom), AMD FSR 1, and DLSS / FSR 3 / MetalFX where available | Standard |
+| Upscaling (`upscaler`) | Off, AMD FSR 1, and DLSS / FSR 3 / MetalFX where available | Off |
 | NVIDIA DLSS runtime | Windows with RTX: installs NVIDIA's DLLs after you accept their terms | |
 | Upscaling quality (`upscale_quality`) | DLSS / FSR 3 / MetalFX: Native to Ultra performance | Quality |
 | Frame generation (`frame_generation`) | MetalFX: a generated frame between two drawn ones | Off |
 | FSR quality (`fsr_quality`) | FSR 1: Ultra Quality (77 %) to Performance (50 %), Automatic, or the render scale | Quality (67 %) |
 | FSR sharpness (`fsr_sharpness`) | FSR 1's sharpening | 80 % |
-| Render scale (`render_scale`) | draw smaller and upscale: Auto, 100 % to 50 % | Auto |
+| Render scale (`render_scale`) | draw smaller and upscale: Automatic (lower when slow), 100 % to 50 % | Automatic |
 | Anisotropic (`anisotropy`) | texture filtering, Off to 16x | 8x |
 | Shadow map (`shadow_size`) | 256 to 4096 | 2048 |
 | Ambient occlusion (`ssao`) | not in Classic | on |
 | Sun shadows (`shadows`) | both graphics modes: the sun's shadows | on |
-| Shadows cast by (`shadow_casters`) | every solid mesh, or only `[shadow]` meshes as OMSI | every solid mesh |
+| Shadows cast by (`shadow_casters`) | everything solid, or only what casts one in OMSI 2 (the `[shadow]` meshes) | everything solid |
 | Shadow distance (`shadow_distance`) | how far smaller things cast shadows: normal (140 m), far or farthest (up to 700 m) | normal |
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
 | Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
@@ -343,7 +343,7 @@ The tables below give each setting's name in the file in brackets.
 | Video memory (`video_memory`) | Automatic (nine tenths of the card), or 1 to 16 GB | Automatic |
 | Lower texture quality to save video memory (`texture_vram_saver`) | on: textures turn blurry when the card runs short of memory, which can spare a small card from running out; off: they always keep their full quality | off |
 | Compress textures on loading (`texture_compression`) | | on |
-| DXT/BC textures stay compressed on the GPU (`gpu_texture_compression`) | off: for a driver that mishandles them, at 4–8 times the memory | on |
+| Keep already compressed textures compressed (`gpu_texture_compression`) | off: for a driver that mishandles them, at 4–8 times the memory | on |
 
 ### Graphics profiles
 

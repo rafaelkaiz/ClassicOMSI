@@ -106,7 +106,7 @@ struct SettingsPage: View {
             if !temporalOn {
                 SettingSelect(label: "Anti-aliasing", key: "msaa", options: Choices.msaa, heavy: { $0 == "8" })
             }
-            SettingSelect(label: "Upscaling", key: "upscaler", options: [("default", "Standard (Catmull-Rom)"), ("fsr1", "AMD FSR 1 (experimental)")] + temporal, help: temporal.isEmpty ? nil : "Standard Catmull-Rom or AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start")
+            SettingSelect(label: "Upscaling", key: "upscaler", options: [("default", "Off"), ("fsr1", "AMD FSR 1 (experimental)")] + temporal, help: temporal.isEmpty ? nil : "Off: the picture is only enlarged when Render scale is below 100%. Off and AMD FSR 1 change at once; Apple MetalFX takes the place of the anti-aliasing and the render scale, from the next start")
             if temporalOn {
                 SettingSelect(label: "Upscaling quality", key: "upscale_quality", options: Choices.upscaleQuality, help: "Native keeps the window's resolution and only smooths the edges; the lower the quality, the smaller the picture is drawn and the higher the frame rate", fallback: "quality")
             }
@@ -118,14 +118,14 @@ struct SettingsPage: View {
                 SettingSlider(label: "FSR sharpness", key: "fsr_sharpness", range: 0 ... 1, step: 0.05, fallback: 0.8) { "\(Int($0 * 100))%" }
             }
             if !temporalOn {
-                SettingSelect(label: "Render scale", key: "render_scale", options: Choices.renderScale)
+                SettingSelect(label: "Render scale", key: "render_scale", options: Choices.renderScale, help: "The size the 3D picture is drawn at before it fills the window. Automatic draws it smaller, and so blurrier, while the graphics card cannot hold 40 frames a second; with a frame limit under 50 it stays at full size. 100% is always sharp.")
             }
             SettingSelect(label: "Anisotropic", key: "anisotropy", options: [("1", "Off"), ("2", "2x"), ("4", "4x"), ("8", "8x"), ("16", "16x")])
             SettingToggle(label: "Sun shadows", key: "shadows", fallback: true, help: "All graphics modes: the sun's shadows; independent of the quality preset")
             if !classic {
                 SettingSelect(label: "Shadow map", key: "shadow_size", options: Choices.shadowSize)
                 SettingToggle(label: "Ambient occlusion", key: "ssao", fallback: true)
-                SettingSelect(label: "Shadows cast by", key: "shadow_casters", options: [("all", "Every solid mesh"), ("omsi", "[shadow] meshes, as OMSI")])
+                SettingSelect(label: "Shadows cast by", key: "shadow_casters", options: [("all", "Everything solid"), ("omsi", "Only what casts one in OMSI 2")], help: "Everything solid gives the fullest shadows. Only what casts one in OMSI 2 leaves the shadows to the parts the maker of a bus or an object chose for them.")
                 SettingToggle(label: "Detail texturing up close", key: "detail_textures", fallback: true)
             }
             SettingSlider(label: "Brightness", key: "brightness", range: 0 ... 2, step: 0.05, fallback: 1) { String(format: "%.0f %%", $0 * 100) }
@@ -151,7 +151,7 @@ struct SettingsPage: View {
             SettingToggle(label: "16:9 HUD safe area", key: "hud_safe_area", help: "Centre the interface in a 16:9 area in very wide windows; off: OMSI 2's interface, anchored to the window edges")
             SettingToggle(label: "V-sync", key: "vsync", fallback: true)
             SettingToggle(label: "Simulation on its own thread", key: "sim_thread")
-            SettingSelect(label: "Frame limit", key: "max_fps", options: Choices.maxFps)
+            SettingSelect(label: "Frame limit", key: "max_fps", options: Choices.maxFps, help: "Screen refresh rate draws as many frames as your screen can show, 144 on a 144 Hz screen; more would only heat the graphics card. Unlimited is for measuring.")
             SectionTitle("World & memory").padding(.top, 8)
             SettingSelect(label: "Object distance", key: "max_obj_dist", options: Choices.objectDistance, heavy: { (Double($0) ?? 0) >= 1500 })
             SettingSelect(label: "Small objects", key: "min_obj_size", options: Choices.smallObjects)
@@ -160,8 +160,8 @@ struct SettingsPage: View {
             SettingToggle(label: "Mirror panels every frame", key: "mirror_hud_every_frame")
             SettingSelect(label: "Video memory", key: "video_memory", options: [("0", "Automatic"), ("1000", "1 GB"), ("1500", "1.5 GB"), ("2000", "2 GB"), ("3000", "3 GB"), ("4000", "4 GB"), ("6000", "6 GB"), ("8000", "8 GB"), ("12000", "12 GB"), ("16000", "16 GB")], help: "Everything the game keeps on the graphics card: textures, models and the picture itself. Automatic is nine tenths of the card.")
             SettingToggle(label: "Lower texture quality to save video memory", key: "texture_vram_saver", fallback: false, help: "On: when the graphics card runs short of memory, textures are made blurrier to make room. Turning it on can avoid running out of video memory on small graphics cards, at the cost of blurry textures. Off: textures always keep their full quality.")
-            SettingToggle(label: "Compress textures on loading", key: "texture_compression", fallback: true)
-            SettingToggle(label: "DXT/BC textures stay compressed on the GPU", key: "gpu_texture_compression", fallback: true)
+            SettingToggle(label: "Compress textures on loading", key: "texture_compression", fallback: true, help: "Textures an add-on brings uncompressed are compressed while loading, where the picture stays close to the original. They take less video memory. Best left on.")
+            SettingToggle(label: "Keep already compressed textures compressed", key: "gpu_texture_compression", fallback: true, help: "Most textures of OMSI 2 come compressed (DXT) and the graphics card reads them as they are. Turn it off only if textures look broken: they then take 4 to 8 times the video memory.")
             SectionTitle("Profiles").padding(.top, 8)
             GraphicsProfiles()
         }
@@ -496,7 +496,7 @@ private func vibration(_ v: Double) -> String { v < 0.01 ? off : abs(v - 1) < 0.
 enum Choices {
     static let maxFps = [("0", "Screen refresh rate"), ("30", "30 fps"), ("45", "45 fps"), ("60", "60 fps"), ("120", "120 fps"), ("144", "144 fps"), ("165", "165 fps"), ("180", "180 fps"), ("240", "240 fps"), ("360", "360 fps"), ("1000", "Unlimited")]
     static let msaa = [("1", "Off"), ("2", "2x MSAA"), ("4", "4x MSAA"), ("8", "8x MSAA")]
-    static let renderScale = [("auto", "Auto"), ("1", "100%"), ("0.85", "85%"), ("0.75", "75%"), ("0.67", "67%"), ("0.5", "50%")]
+    static let renderScale = [("auto", "Automatic (lower when slow)"), ("1", "100%"), ("0.85", "85%"), ("0.75", "75%"), ("0.67", "67%"), ("0.5", "50%")]
     static let upscaleQuality = [("native", "Native"), ("quality", "Quality"), ("balanced", "Balanced"), ("performance", "Performance"), ("ultra_performance", "Ultra performance")]
 
     /// The temporal upscalers the launcher's core found (`temporal_upscalers`), as the menu names them.

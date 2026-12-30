@@ -13,6 +13,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The launcher welcomes you on the first start and asks three questions**: how the game should look (Classic, Classic Plus or Modern, with the one that suits the graphics card marked), how busy the streets are, and whether Discord shows what you drive. The welcome picks the language and links to the Discord server and GitHub. "First questions" under Settings → Graphics asks them again.
 - **A graphics mode above Classic Plus: Modern, with dynamic reflections**: the windows of the two buses nearest to you, yours or the AI's, mirror the houses, the vehicles and the people round them instead of a fixed picture, and their paint softly too; the buses of the AI mirror more faintly. **Dynamic reflections** has the levels Low, Medium and High (the default), each sharper and showing more. These two and your own buses no longer show the fixed picture OMSI 2 mirrors in paint, chrome and glass; the cars and the other buses keep it, so Modern has no **Reflective objects reflect** to set. Modern needs DirectX 12 or Vulkan on a computer, and is not offered without them.
 
+- **Clearer names and help for the graphics options**: the upscaler "Standard (Catmull-Rom)" is called Off, the automatic render scale
+  says that it lowers the picture when the game is slow, and the shadow casters and the texture compression are named in plain words.
+  They and the frame limit have a help text in the launcher, in every language.
+
 ### Fixes
 
 - **No more engine parts showing through closed body panels**: in Classic Plus and Modern with ambient occlusion, a bus
