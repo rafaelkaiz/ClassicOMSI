@@ -9,12 +9,14 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The presets Low and Medium allow fewer timetable vehicles**: at most 30 and 100 at once, where every preset allowed 1000. High and above keep 1000.
 - **The quality preset Ultra uses the Modern graphics**: with the dynamic reflections on High. Where Modern cannot run (a Mac, or OpenGL), Ultra stays on Classic Plus. The other presets keep their mode.
+- **The launcher welcomes you on the first start and asks three questions**: how the game should look (Classic, Classic Plus or Modern, with the one that suits the graphics card marked), how busy the streets are, and whether Discord shows what you drive. The welcome picks the language and links to the Discord server and GitHub. "First questions" under Settings → Graphics asks them again.
 - **A graphics mode above Classic Plus: Modern, with dynamic reflections**: the windows of the two buses nearest to you, yours or the AI's, mirror the houses, the vehicles and the people round them instead of a fixed picture, and their paint softly too; the buses of the AI mirror more faintly. **Dynamic reflections** has the levels Low, Medium and High (the default), each sharper and showing more. These two and your own buses no longer show the fixed picture OMSI 2 mirrors in paint, chrome and glass; the cars and the other buses keep it, so Modern has no **Reflective objects reflect** to set. Modern needs DirectX 12 or Vulkan on a computer, and is not offered without them.
 
 ### Fixes
 
 - **The wipers clear the drops on buses with rain of their own**: the S41x, the O405 and other buses lay several rain layers of their own names over the windscreen, and with Rain quality Medium and High the blades left the drops on them. On a curved windscreen a blade also left water behind it in one direction.
 - **A changed Rain quality takes effect at the next start**: changed during a drive, the bus kept the glass of the old one under the rain of the new one.
+- **AI buses no longer stand in the road after waiting at a stop you drove away from**: with two or more neighbour tiles the game let the area go one tile earlier than Omsi.exe. A bus about to leave its stop came back further along its next trip, still waiting for its departure.
 - **No more grass showing through short, slanted pieces of road**: a piece whose ends are cut so steeply that it crosses itself was split into triangles along the other diagonal than in Omsi.exe, so part of its surface faced the ground and was not drawn (the bus bay at "Bibern, Weiher" on Neunkirch V2). What the wheels roll on follows the same split.
 - **A wet road keeps its texture and its markings**: in the rain the sky and the sun laid an even veil over the whole road, pale by day and
   orange at dusk, which hid the asphalt and the lines. The film now shines strongly only towards the reflection of the sun, and the

@@ -8,13 +8,13 @@ import { inTauri } from './api.js';
 const ASKED = 'discord-asked';
 
 export const asksDiscord = (s, asked) =>
-  !asked && !!s.ready && !!s.settings && s.settings.discord_status !== true && s.page !== 'setup' && !s.boot?.selftest && !s.changelog;
+  !asked && !s.boot?.first_start && !s.firstQuestions && !!s.ready && !!s.settings && s.settings.discord_status !== true && s.page !== 'setup' && !s.boot?.selftest && !s.changelog;
 
 /** Asked once, on the first start: whether Discord shows ClassicOMSI as what you play. */
 export function DiscordAsk() {
   const s = useStore();
   const [asked, setAsked] = useState(remembered(ASKED, '') === '1');
-  if (!inTauri || !asksDiscord(s, asked)) return null;
+  if (!inTauri || !asksDiscord(s, asked || remembered(ASKED, '') === '1')) return null;
   const answer = (on) => {
     remember(ASKED, '1');
     setAsked(true);

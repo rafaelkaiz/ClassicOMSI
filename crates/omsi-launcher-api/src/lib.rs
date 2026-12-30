@@ -91,6 +91,7 @@ fn bootstrap(p: &dyn Platform) -> Answer {
         "settings": settings,
         "language": core::language_iso(&lang),
         "languages": languages,
+        "first_start": core::first_start(&core::data_dir()),
         "choice": choice,
         "favourites": favourites,
         "selftest": p.selftest(),
@@ -1113,6 +1114,7 @@ fn answer(cmd: &str, args: &Value, p: &dyn Platform) -> Answer {
         "settings_patch" => settings_patch(arg::<Value>(args, "patch")?),
         "settings_defaults" => settings_defaults(),
         "option_presets" => option_presets(),
+        "graphics_recommended" => graphics_recommended(),
         "graphics_presets" => graphics_presets(arg::<String>(args, "mode").unwrap_or_default()),
         "graphics_profiles" => graphics_profiles(),
         "graphics_profile_save" => graphics_profile_save(
@@ -1455,6 +1457,41 @@ mod custom_weather_tests {
 
 // --- the model test (Troubleshooting) -------------------------------------------------
 
+fn graphics_recommended() -> Answer {
+    let game = core::game_binary()
+        .ok_or_else(|| "the game program was not found: set it under Setup".to_string())?;
+    let mut cmd = std::process::Command::new(&game);
+    cmd.arg("--recommend-graphics");
+    game_answer(cmd)
+}
+
+/// Runs the game program for an answer in JSON: the last line it prints that is an object.
+fn game_answer(mut cmd: std::process::Command) -> Answer {
+    cmd.env("OMSI_NO_GUARD", "1");
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let out = cmd.output().map_err(|e| {
+        let game = cmd.get_program().to_string_lossy();
+        format!("the game {game} cannot start: {e}")
+    })?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let line = text
+        .lines()
+        .rev()
+        .find(|l| l.trim_start().starts_with('{'))
+        .ok_or_else(|| {
+            let last = String::from_utf8_lossy(&out.stderr);
+            format!(
+                "the game gave no answer ({})",
+                last.lines().last().unwrap_or("").trim()
+            )
+        })?;
+    serde_json::from_str(line).map_err(err)
+}
+
 /// The game program loads `path` - a vehicle, a scenery object, a spline, a human, a map, a
 /// mod's folder or zip - as it would for a drive (`classicomsi --check`) and answers its
 /// loaders' warnings and errors and whatever it names that is not there as JSON. `deep`: a
@@ -1468,32 +1505,11 @@ fn content_check(path: String, deep: bool) -> Answer {
     cmd.arg("--check")
         .args(path.lines().map(str::trim).filter(|l| !l.is_empty()))
         .arg("--root")
-        .arg(&root)
-        .env("OMSI_NO_GUARD", "1");
+        .arg(&root);
     if deep {
         cmd.arg("--deep");
     }
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
-    let out = cmd
-        .output()
-        .map_err(|e| format!("the game {} cannot start: {e}", game.display()))?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    let line = text
-        .lines()
-        .rev()
-        .find(|l| l.trim_start().starts_with('{'))
-        .ok_or_else(|| {
-            let last = String::from_utf8_lossy(&out.stderr);
-            format!(
-                "the game gave no answer ({})",
-                last.lines().last().unwrap_or("").trim()
-            )
-        })?;
-    let mut v: Value = serde_json::from_str(line).map_err(err)?;
+    let mut v = game_answer(cmd)?;
     for f in v
         .get_mut("findings")
         .and_then(Value::as_array_mut)

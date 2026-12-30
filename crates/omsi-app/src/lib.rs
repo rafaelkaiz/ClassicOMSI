@@ -337,6 +337,10 @@ pub fn run() -> Result<()> {
         println!("Support package written to {} - look inside before you attach it to an issue", out.display());
         return Ok(());
     }
+    if args.recommend_graphics {
+        first_graphics::print_recommended();
+        return Ok(());
+    }
     // (a report of the mods, without a window: the content folder's `Mods/`, read against
     // the content folder and the installation, in the order the game searches them - #3606)
     if let Some(out) = args.export_mod_report.clone() {

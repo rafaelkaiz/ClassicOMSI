@@ -1,5 +1,6 @@
-use super::{first_start, merge, pick, take};
+use super::{merge, pick, take};
 use clap::Parser;
+use omsi_launcher_lib::first_start;
 use serde_json::json;
 use wgpu::DeviceType as D;
 
