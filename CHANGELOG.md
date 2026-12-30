@@ -5,6 +5,11 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.11 (1.0 beta 12)
 
+### Changes
+
+- **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
+  and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
+
 ### Fixes
 
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
