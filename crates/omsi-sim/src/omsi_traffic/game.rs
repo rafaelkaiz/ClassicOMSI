@@ -264,6 +264,7 @@ pub struct Tick {
     /// The time of day (hours) and the kind of day (§2.1).
     pub hour: f32,
     pub day: DayKind,
+    pub holiday: bool,
     /// `PAI_MaxMue`.
     pub mue: f32,
 }
@@ -718,7 +719,7 @@ impl Game {
             &self.traffic.settings,
             &self.road_curve,
             &self.passenger_curve,
-            tick.day,
+            (tick.day, tick.holiday),
             tick.hour,
         );
         let users: Vec<UserVehicle> = player.map(user_vehicle).into_iter().collect();

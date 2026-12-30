@@ -543,7 +543,7 @@ from the map's global file (`TMap.loadGlobalFile` 0x7860b0, `[group]` at 0x78631
 | +0x00 | `ailist` | name of the vehicle list (a `[aigroup]`/`[aigroup_2]` of `ailists.cfg`) |
 | +0x04 | `ailist_index` | its index in `TMap.AIList.groups` |
 | +0x08 | `defaultdensity` | a group (1-based) whose density this one copies when it has no curve of its own |
-| +0x0c | `densityfactor` | 1.0 when loaded; set from the in-game menu "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
+| +0x0c | `densityfactor` | the second value of the group's `[group]` entry in `unsched_trafficdens.txt` (0x7869e2); 1.0 without one; also set from the in-game menu "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
 | +0x10 | `act_trafficdensity` | the density factor now (below) |
 | +0x14 / +0x18 / +0x1c | `func_trafficdensity_weekday/saturday/sunday` | curves of the factor over the time of day, from `[set_day_of_week]` (0x7869f7) and `[trafficdensity]` (0x786aef) entries |
 

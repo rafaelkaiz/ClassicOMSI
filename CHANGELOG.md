@@ -3,6 +3,12 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.11 (1.0 beta 12)
+
+### Fixes
+
+- **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.
+
 ## 1.0.10 (1.0 beta 11)
 
 ### Changes

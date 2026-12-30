@@ -36,7 +36,6 @@ pub struct Settings {
 pub enum DayKind {
     Weekday,
     Saturday,
-    /// A Sunday or a holiday.
     Sunday,
 }
 
@@ -48,7 +47,7 @@ pub struct VehGroup {
     pub ailist_index: usize,
     /// The group (1-based) whose density this one copies without a curve of its own; 0 none.
     pub default_density: u32,
-    /// The factor of the game's traffic density menu; 1 when loaded.
+    /// The second value of the group's `[group]` entry (0x7869e2); 1 without one.
     pub density_factor: f32,
     pub act_trafficdensity: f32,
     pub weekday: Vec<(f32, f32)>,
@@ -124,7 +123,7 @@ impl TrafficDensities {
         settings: &Settings,
         road: &[(f32, f32)],
         passenger: &[(f32, f32)],
-        day: DayKind,
+        (day, holiday): (DayKind, bool),
         hour: f32,
     ) {
         let factor = settings.unsched_factor / 100.0;
@@ -132,11 +131,15 @@ impl TrafficDensities {
         self.act_passenger = curve_at(passenger, hour);
         for i in 0..self.groups.len() {
             let g = &self.groups[i];
-            let own = match day {
-                DayKind::Sunday if !g.sunday.is_empty() => Some(&g.sunday),
-                DayKind::Saturday if !g.saturday.is_empty() => Some(&g.saturday),
-                DayKind::Weekday if !g.weekday.is_empty() => Some(&g.weekday),
-                _ => None,
+            let of_the_day = match day {
+                DayKind::Sunday => &g.sunday,
+                DayKind::Saturday => &g.saturday,
+                DayKind::Weekday => &g.weekday,
+            };
+            let own = if holiday && !g.sunday.is_empty() {
+                Some(&g.sunday)
+            } else {
+                Some(of_the_day).filter(|c| !c.is_empty())
             };
             let act = match own {
                 Some(curve) => curve_at(curve, hour) * factor,

@@ -227,9 +227,8 @@ impl OmsiRun {
 }
 
 /// §2.1: the day the group curves go by.
-pub fn day_kind(weekday: i32, holiday: bool) -> DayKind {
+pub fn day_kind(weekday: i32) -> DayKind {
     match weekday {
-        _ if holiday => DayKind::Sunday,
         6 => DayKind::Sunday,
         5 => DayKind::Saturday,
         _ => DayKind::Weekday,
@@ -365,7 +364,8 @@ impl TrafficSim {
             now: self.time as f64,
             dt: dt.min(0.2),
             hour: (self.day_time / 3600.0).rem_euclid(24.0) as f32,
-            day: day_kind(self.weekday, self.holidays.0),
+            day: day_kind(self.weekday),
+            holiday: self.holidays.0,
             mue: path_grip(self.ground_weather),
         };
         run.timetable_clock(self.time, self.day_time, self.weekday, self.holidays);
@@ -1184,12 +1184,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_holiday_counts_as_a_sunday() {
-        assert_eq!(day_kind(0, false), DayKind::Weekday);
-        assert_eq!(day_kind(4, false), DayKind::Weekday);
-        assert_eq!(day_kind(5, false), DayKind::Saturday);
-        assert_eq!(day_kind(6, false), DayKind::Sunday);
-        assert_eq!(day_kind(2, true), DayKind::Sunday);
+    fn the_week_has_three_kinds_of_day() {
+        assert_eq!(day_kind(0), DayKind::Weekday);
+        assert_eq!(day_kind(4), DayKind::Weekday);
+        assert_eq!(day_kind(5), DayKind::Saturday);
+        assert_eq!(day_kind(6), DayKind::Sunday);
     }
 
     #[test]
