@@ -3,6 +3,12 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.11 (1.0 beta 12)
+
+### Fixes
+
+- **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
+
 ## 1.0.10 (1.0 beta 11)
 
 ### Changes

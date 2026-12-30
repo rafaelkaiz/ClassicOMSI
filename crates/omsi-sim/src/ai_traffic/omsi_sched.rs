@@ -11,7 +11,7 @@ use crate::timetable_run::DepotVehicle;
 
 /// Seconds after the timetable was given in which every missing vehicle is made at once
 /// (§5.2, a situation loading), not one a pass.
-const FILL_SECONDS: f32 = 10.0;
+const FILL_SECONDS: f64 = 10.0;
 
 /// One of the people of Omsi.exe's traffic as the game draws them: the place and the heading
 /// (degrees) in the world, or aboard a bus (its id, the place and heading in its frame, the
@@ -618,7 +618,7 @@ impl omsi_run::OmsiRun {
     /// The day and time the timetable goes by this frame, and whether it still fills up.
     pub(super) fn timetable_clock(
         &mut self,
-        sim_time: f32,
+        sim_time: f64,
         day_time: f64,
         weekday: i32,
         holidays: (bool, bool),
