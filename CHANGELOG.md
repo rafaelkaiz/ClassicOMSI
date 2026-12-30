@@ -10,6 +10,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
 - **The windows of an articulated bus keep their reflection of the inside near the joint**: looking back from beside the bellows, the panes of
   the other section showed it broken up and without the seats.
+- **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
 
 ## 1.0.10 (1.0 beta 11)
 
