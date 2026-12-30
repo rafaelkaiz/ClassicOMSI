@@ -3289,6 +3289,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
         });
         if modern {
             preset["window_reflections"] = json!("high");
+            preset["interior_reflections"] = json!(true);
         }
         // (Low is Classic, which draws no ambient occlusion or detail grain: it leaves them as
         // they are. Sun shadows are a separate choice: Low starts them off, the other presets on)
@@ -3511,6 +3512,7 @@ fn graphics_and_interface_defaults(v: &mut Value) {
     v["traffic_headlights"] = json!(1.0);
     v["puddles"] = json!("high"); // (apart: the literal above is at the json! macro's recursion limit)
     v["window_reflections"] = json!("high");
+    v["interior_reflections"] = json!(true);
     v["shadow_distance"] = json!("normal");
     v["vehicle_smoke"] = json!("all");
 }
@@ -4467,6 +4469,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "sim_thread" => v[&k] = json!(b(val)),
             "mirror_hud" => v[&k] = json!(val.trim().parse::<u8>().map(|x| x.min(7)).unwrap_or(0)),
             "windy_trees"
+            | "interior_reflections"
             | "texture_vram_saver"
             | "mirror_hud_every_frame"
             | "mirror_hud_blinkers"
@@ -5240,7 +5243,11 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("timetable_size", 1.0).clamp(0.6, 2.0),
         f("perf_size", 1.0).clamp(0.6, 2.0)
     ));
-    text.push_str(&format!("windy_trees={}\n", b("windy_trees", true)));
+    text.push_str(&format!(
+        "windy_trees={}\ninterior_reflections={}\n",
+        b("windy_trees", true),
+        b("interior_reflections", true)
+    ));
     text.push_str(&format!(
         "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\ntexture_vram_saver={}\n",
         b("realistic_damage", true),

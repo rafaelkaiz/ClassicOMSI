@@ -134,6 +134,7 @@ const graphics = {
         // (the wet roads' reflections need these on, but in Modern)
         { type: 'select', key: 'puddles', label: 'Puddles', options: [['high', 'High'], ['low', 'Low'], ['off', 'Off']], when: (s, p) => mirrorsStreet(s, p) || Number(s.reflections ?? 1) > 0.005 },
         { type: 'select', key: 'window_reflections', label: 'Dynamic reflections', options: [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], heavy: (v) => v === 'high', help: 'Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.', when: mirrorsStreet },
+        { type: 'toggle', key: 'interior_reflections', label: 'Interior reflections', help: 'Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.', when: mirrorsStreet },
         { type: 'toggle', key: 'windy_trees', label: 'Windy trees' },
       ],
     },
@@ -521,7 +522,7 @@ export const SETTINGS_TABS = [graphics, driving, camera, sound, gameplay, genera
 
 /** The settings a saved graphics profile holds (`GRAPHICS_PROFILE_KEYS`). */
 export const GRAPHICS_PROFILE_KEYS = [
-  'graphics', 'msaa', 'render_scale', 'upscaler', 'upscale_quality', 'frame_generation', 'fsr_quality', 'fsr_sharpness', 'dlss_sharpness', 'anisotropy', 'shadow_size', 'ssao', 'shadows', 'shadow_casters', 'shadow_distance', 'detail_textures', 'brightness', 'shadow_blobs', 'reflections', 'traffic_headlights', 'clouds', 'rain_quality', 'vehicle_smoke', 'puddles', 'window_reflections', 'windy_trees',
+  'graphics', 'msaa', 'render_scale', 'upscaler', 'upscale_quality', 'frame_generation', 'fsr_quality', 'fsr_sharpness', 'dlss_sharpness', 'anisotropy', 'shadow_size', 'ssao', 'shadows', 'shadow_casters', 'shadow_distance', 'detail_textures', 'brightness', 'shadow_blobs', 'reflections', 'traffic_headlights', 'clouds', 'rain_quality', 'vehicle_smoke', 'puddles', 'window_reflections', 'interior_reflections', 'windy_trees',
   'vsync', 'max_fps', 'neighbour_tiles', 'max_obj_dist', 'min_obj_size', 'mirror_size', 'mirror_refresh', 'mirror_hud_every_frame', 'mirror_hud_blinkers', 'video_memory', 'texture_compression', 'gpu_texture_compression',
 ];
 

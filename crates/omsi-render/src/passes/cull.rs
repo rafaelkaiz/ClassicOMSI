@@ -90,6 +90,7 @@ impl Renderer {
         // (a copy: the culling closures run on the worker pool, the renderer is not shared)
         let shadow_blobs = self.shadow_blobs;
         let mirroring = &self.window_reflections.skip;
+        let only = self.window_reflections.only.as_ref();
         // (instance, distance along the view direction, the camera is inside its bounds)
         // One thread: a few nanoseconds an instance. Spread over the worker pool the
         // hand-over cost more than the work (5 ms a frame for 8 500 instances while the
@@ -127,6 +128,9 @@ impl Renderer {
                 .iter()
                 .any(|o| inst.origin.distance_squared(*o) < 0.01)
             {
+                return None;
+            }
+            if only.is_some_and(|o| !o.holds(i, inst.origin, inst.mirror_only)) {
                 return None;
             }
             if let Some([x0, y0, x1, y1]) = inst.near_only {

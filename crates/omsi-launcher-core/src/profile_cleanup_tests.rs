@@ -405,7 +405,7 @@ fn a_graphics_profile_copied_under_another_file_name_is_one_profile() {
 fn modern_graphics_are_saved_and_kept_in_graphics_profiles() {
     let v = settings_from_text(None);
     assert_eq!(v["window_reflections"], "high");
-    let text = "graphics=modern\nwindow_reflections=low\n";
+    let text = "graphics=modern\nwindow_reflections=low\ninterior_reflections=0\n";
     let v = settings_from_text(Some(&settings_to_text(
         &settings_from_text(Some(text)),
         None,
@@ -413,7 +413,9 @@ fn modern_graphics_are_saved_and_kept_in_graphics_profiles() {
     let mode = |available| if available { "modern" } else { "classic_plus" };
     assert_eq!(v["graphics"], mode(modern_available("auto")));
     assert_eq!(v["window_reflections"], "low");
+    assert_eq!(v["interior_reflections"], false);
     assert!(GRAPHICS_PROFILE_KEYS.contains(&"window_reflections"));
+    assert!(GRAPHICS_PROFILE_KEYS.contains(&"interior_reflections"));
     for api in ["gl", "angle"] {
         let v = settings_from_text(Some(&format!("{text}graphics_api={api}\n")));
         assert_eq!(v["graphics"], "classic_plus");
