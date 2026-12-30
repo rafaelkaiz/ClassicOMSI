@@ -66,7 +66,7 @@ The **Field of view** slider (launcher: **Settings → Camera**; game: **Esc →
 Three views cost more to draw than one.
 
 - Render scale and the other graphics settings apply to each panel.
-- AMD FSR 1 works on each panel. NVIDIA DLSS, AMD FSR 3 and Apple MetalFX are not used with triple screen. See [Graphics](GRAPHICS.md).
+- AMD FSR 1 works on each panel. NVIDIA DLSS, AMD FSR and Apple MetalFX are not used with triple screen. See [Graphics](GRAPHICS.md).
 - Exposure and the sun's shadow map are shared between the panels.
 
 ## Saved settings

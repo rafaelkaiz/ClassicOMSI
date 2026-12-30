@@ -281,7 +281,7 @@ The tables below give each setting's name in the file in brackets.
 
 ## Graphics settings
 
-**Settings → Graphics**, first column. What each mode and option looks like is explained in
+**Settings → Graphics**. What each mode and option looks like is explained in
 [Graphics](GRAPHICS.md).
 
 | Setting | What it does | Default |
@@ -291,12 +291,13 @@ The tables below give each setting's name in the file in brackets.
 | First questions | asks again the three questions of the first start: the picture, the traffic and Discord | |
 | Optimise for my PC | measures your next drive and adjusts the graphics | |
 | Anti-aliasing (`msaa`) | Off, 2x, 4x, 8x MSAA | 2x |
-| Upscaling (`upscaler`) | Off, AMD FSR 1, and DLSS / FSR 3 / MetalFX where available | Off |
+| Upscaling (`upscaler`) | Off, AMD FSR 1, and NVIDIA DLSS, AMD FSR or Apple MetalFX where available | Off |
 | NVIDIA DLSS runtime | Windows with RTX: installs NVIDIA's DLLs after you accept their terms | |
-| Upscaling quality (`upscale_quality`) | DLSS / FSR 3 / MetalFX: Native to Ultra performance | Quality |
-| Frame generation (`frame_generation`) | MetalFX: a generated frame between two drawn ones | Off |
+| Upscaling quality (`upscale_quality`) | DLSS, AMD FSR and MetalFX: Native to Ultra performance | Quality |
+| Frame generation (`frame_generation`) | with one of those three on: generated frames between the drawn ones. AMD FSR or NVIDIA DLSS (2x; 3x and 4x on an RTX 50) with DirectX 12, or MetalFX | Off |
 | FSR quality (`fsr_quality`) | FSR 1: Ultra Quality (77 %) to Performance (50 %), Automatic, or the render scale | Quality (67 %) |
 | FSR sharpness (`fsr_sharpness`) | FSR 1's sharpening | 80 % |
+| DLSS sharpness (`dlss_sharpness`) | how much the picture is sharpened after DLSS | 25 % |
 | Render scale (`render_scale`) | draw smaller and upscale: Automatic (lower when slow), 100 % to 50 % | Automatic |
 | Anisotropic (`anisotropy`) | texture filtering, Off to 16x | 8x |
 | Shadow map (`shadow_size`) | 256 to 4096 | 2048 |
@@ -305,12 +306,11 @@ The tables below give each setting's name in the file in brackets.
 | Shadows cast by (`shadow_casters`) | everything solid, or only what casts one in OMSI 2 (the `[shadow]` meshes) | everything solid |
 | Shadow distance (`shadow_distance`) | how far smaller things cast shadows: normal (140 m), far or farthest (up to 700 m) | normal |
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |
-| Brightness (`brightness`) | every map and weather: the world's light, 0–150 % | 100 % |
+| Brightness (`brightness`) | every map and weather: the world's light, 0–200 % | 100 % |
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
 | Reflective objects reflect (`reflections`; not in Modern) | strength of the reflection maps, Off to 100 % | 100 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
-| Clouds (`clouds`) | | on |
-| Rain quality (`rain_quality`) | High, Medium, Low | High |
+| Rain quality (`rain_quality`) | High, Medium, Low | Medium |
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Dynamic reflections (`window_reflections`) | Modern only: High, Medium, Low | High |
@@ -322,11 +322,12 @@ The tables below give each setting's name in the file in brackets.
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Fullscreen (`fullscreen`) | | off |
+| Fullscreen resolution (`fullscreen_resolution`) | Mac only: the size the 3D view is drawn at in full screen | Automatic |
 | Window size (`resolution`) | Automatic, or 1280 x 720 to 5120 x 1440 (including 3440 x 1440) | Automatic |
 | 16:9 HUD safe area (`hud_safe_area`) | desktop only: centre the interface in a 16:9 area in very wide windows; off: OMSI 2's edge-to-edge layout | off |
 | V-sync (`vsync`) | | on |
 | Simulation on its own thread (`sim_thread`) | | off |
-| Frame limit (`max_fps`) | screen refresh rate, 30 to 144 fps, Unlimited | screen refresh rate |
+| Frame limit (`max_fps`) | screen refresh rate, 30 to 360 fps, Unlimited | screen refresh rate |
 | Graphics API (`graphics_api`) | Windows: Automatic, Vulkan, DirectX 12, DirectX 11 (older graphics cards; OpenGL ES through ANGLE), OpenGL; Linux: Automatic, Vulkan, OpenGL; not on a Mac | Automatic |
 
 ### World and memory
@@ -337,8 +338,9 @@ The tables below give each setting's name in the file in brackets.
 | Object distance (`max_obj_dist`) | 300 to 3000 m | 900 m |
 | Small objects (`min_obj_size`) | All, Normal, Fewer, Few | Normal |
 | Mirrors (`mirror_size`) | Off, 128, 256, 512, 1024 | 256 |
-| Bus mirror refresh (`mirror_refresh`) | None (frozen), Economical, Full, Every frame | Full |
+| Bus mirror refresh (`mirror_refresh`) | None (frozen), Economical, Full, Every frame | Economical |
 | Mirror panels every frame (`mirror_hud_every_frame`) | the panels' mirrors drawn every frame | off |
+| Mirror panels with the indicators (`mirror_hud_blinkers`) | the panels appear only while an indicator flashes, each on its side | off |
 | Shadows in the mirrors (`mirror_shadows`) | | off |
 | Smoke and spray in the mirrors (`mirror_particles`) | | off |
 | Video memory (`video_memory`) | Automatic (nine tenths of the card), or 1 to 16 GB | Automatic |
@@ -354,7 +356,7 @@ graphics settings and the amounts of AI traffic, not the full screen choice or t
 
 ## Driving settings
 
-**Settings → Driving**, column *Keyboard & mouse*.
+**Settings → Driving**, sections *Keyboard & mouse* and *Mouse*.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -378,7 +380,7 @@ graphics settings and the amounts of AI traffic, not the full screen choice or t
 
 ### Wheel, pedals and gamepad
 
-Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game controllers.
+Sections *Wheel and pedals* and *Gamepad*. **Set up a wheel or pedals** opens Controls → Game controllers.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -389,6 +391,7 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 | Brake pedal strength (`pedal_brake`) | 50–200 % | Normal |
 | H-pattern shifter: return to neutral (`momentary_gears`) | for a shifter with no neutral button | off |
 | Arrow keys switch the cameras with a wheel too (`arrows_switch_cams`) | off: with a wheel the arrows glance | on |
+| The arrows' view stays (`arrow_look_stays`) | with the row above off: the view stays where the arrows leave it instead of coming back to the road | off |
 | Keep driving in the background (`ctrl_background`) | controllers work while the window is not in front | off |
 | Gamepad type (`pad_type`) | Automatic, Xbox, PlayStation 4, PlayStation 5 | Automatic |
 | Default gamepad buttons (`pad_buttons`) | indicators, doors, views, gears, menu, pause | on |
@@ -412,7 +415,7 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 
 ## Camera settings
 
-**Settings → Camera**, column *Driver's view*.
+**Settings → Camera**, sections *Driver's view*, *Seat position* and *Head movement*.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
@@ -433,6 +436,7 @@ Column *Game controllers*. **Set up a wheel or pedals** opens Controls → Game 
 | Zoom on a key (`zoom_hold_amount`) | how far *Zoom while held* zooms | 2x |
 | Zoom key stays (`zoom_hold_latch`) | one press in, the next out | off |
 | Flashlight follows the cursor (`flashlight_cursor`) | with the cursor free | off |
+| Draw other players' buses in less detail when far away (`others_detail`) | multiplayer: beyond 120 m, and whenever the frame rate is under 20, they lose the driver figures and destination displays | off |
 
 **Reset the seat position** puts the seat and pitch back. The seat set in the game menu is kept
 per bus in `~/.classicomsi/seats.cfg`; a bus never fitted uses the seat of these settings. The
@@ -472,8 +476,12 @@ automatic steering turn is suppressed while VR or head tracking controls the vie
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Volume (`volume`) | master volume | 60 % |
+| Announcements (`vol_announce`) | | 100 % |
+| Own bus (`vol_own_bus`) | | 100 % |
+| Radio (`vol_radio`) | | 100 % |
 | Traffic (`vol_ai`) | AI vehicles | 100 % |
 | Surroundings (`vol_scenery`) | scenery sounds | 100 % |
+| Sounds at once (`sound_maxcount`) | 100 to 2000, counted from the nearest outwards as OMSI 2's sound count; never under what your own vehicle needs | 200 |
 | Doppler effect (`doppler`) | | on |
 | Ambience (`ambient`) | places, weather, nature, town | on |
 | Ambience volume (`vol_ambient`) | | 80 % |
@@ -488,27 +496,32 @@ automatic steering turn is suppressed while VR or head tracking controls the vie
 | Show who is talking (`voice_talker_list`) | | on |
 | Everybody else's voice chat off (`voice_all_off`) | | off |
 
-The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md)). Voice chat:
+The section **Radio stations** edits your stations (see [Radio](RADIO.md)). Voice chat:
 [Voice chat](VOICE.md).
 
 ## Gameplay settings
 
-**Settings → Gameplay**, column *Passengers*.
+**Settings → Gameplay**, section *Passengers*.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Boarding (`boarding`) | Pay and take the ticket, The driver sells the ticket, Just walk in | Pay and take the ticket |
+| Rear door boarding (`rear_door_boarding`) | passengers get in at the middle and rear doors too, each at the nearest | off |
+| Entry doors (`pax_entry_doors`) | As the bus says, Front door only, First two doors, Rear door only | As the bus says |
+| Passengers wait for open doors (`pax_board_when_stopped`) | people walk to the bus only once it stands with a door open | off |
+| Passengers set off once the bus stands still (`pax_board_at_standstill`) | with the row above on: they walk up as soon as the bus has stopped | off |
+| Pay without a ticket (`pax_no_ticket`) | the fare is paid without a ticket | off |
+| Accepted lateness (`pax_late_tolerance_min`) | minutes late before boarders complain, 0–30; a map's `[pax_late_tolerance_min]` overrides it | 5 min |
+| Stops fill up in free drive (`pax_free_drive`) | Auto, Always, Only for due trips | Auto |
 | Standing passengers (`standing_chance`) | 0–100 % | 5 % |
-| Passenger animations (`passenger_animation`) | Original OMSI, or Natural (procedural, with IK) | Original OMSI |
 | Passengers pay the exact fare (`exact_fare`) | off: they overpay and need change | on |
 | Passengers react to bad driving (`pax_bad_driving`) | complaints, getting off early | on |
 | Passenger connections between lines (`passenger_connections`) | onward trips, single player only | off |
 | Connection chance (`passenger_transfer_percent`) | 0–100 % | 20 % |
-| Passengers signal approaching buses (`passenger_hailing`) | with natural animations | off |
-| Passengers react to full buses (`passenger_full_bus_reaction`) | | off |
 | Passengers add weight to the bus (`passenger_mass`) | each rider's weight on the bus's physics, as in OMSI 2, see below | on |
 | Passenger weight (`passenger_weight_kg`) | for passengers whose `.hum` gives no `[mass]`, 40–120 kg | 75 kg |
 | Short rides stand by a door (`pax_short_rides_stand`) | | off |
+| IBIS stop follows the duty (`ibis_auto_stop`) | | off |
 | Arrival announcements at the stop (`auto_announce`) | depot files with two recordings per stop | off |
 | How many passengers (`pax_density`) | 0–200 % | 100 % |
 | Ability to get up (`get_up`) | `Ctrl+Shift+G` gets up and walks | off |
@@ -521,15 +534,12 @@ The second column, **Radio stations**, edits your stations (see [Radio](RADIO.md
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Amount of traffic (`ai_unsched_factor`) | 0–300 % of what the map asks for | 100 % |
-| Maximum cars (`ai_max_random`) | 0 to 999 random cars around you at once, the far end is no limit | 500 |
-| Timetable vehicles (`ai_max_scheduled`) | 1 to 999 at once, the far end is no limit | 500 |
+| Maximum cars (`ai_max_random`) | 0 to 1000 random cars around you at once; 1000 is no limit | 500 |
+| Timetable vehicles (`ai_max_scheduled`) | 1 to 1000 at once; 1000 is no limit | 500 |
 | Schedule priority (`ai_priority_scheduled`) | 1 (main lines only) to 4 (all lines): the AI drives the timetable lines whose `[priority]` is not above it | 4 |
 | Parked cars (`ai_parked_percent`) | 0–100 % of the parking spaces get a car, as OMSI 2's option | 50 % |
 | People at once (`ai_max_humans`) | 1 to 1000 | 250 |
 | Reduced AI list (`ai_reduced_list`) | OMSI 2's option: the shorter list of AI vehicles of the maps that have one (`ailists_#low.cfg`) | off |
-
-With this setting on, an early timetable bus waits only at its first and last stop, railway
-stations and stops with a time of their own.
 
 ### Simulation
 
@@ -553,13 +563,15 @@ OMSI's own options.
 
 ## General settings
 
-**Settings → General**, column *Interface & online*.
+**Settings → General**, sections *Interface*, *Information on screen* and *Online*.
 
 | Setting | What it does | Default |
 | --- | --- | --- |
 | Launcher theme | Dark, Light, System; the game follows it | Dark |
 | Launcher layout | Big Map, Control Room, Classic+, Classic | Big Map |
 | Launcher size | Smallest to Largest | Normal |
+| Units (`units`) | Metric, British (mph, miles, yards, °C), American (mph, miles, feet, °F) | Metric |
+| Time format (`time_format`) | 24-hour, 12-hour (AM/PM) | 24-hour |
 | Language (`language`) | the interface's language | English |
 | Translate the remaining texts automatically (`machine_translation`) | offline, downloads 620 MB once | off |
 | The launcher rests while a game runs (`launcher_rest`) | gives the graphics card to the game | on |
@@ -573,6 +585,7 @@ OMSI's own options.
 | Name of the button under the mouse (`tooltips`) | | on |
 | Frame rate in the corner (`show_fps`) | | off |
 | Performance details (`perf_overlay`) | Off, Compact, Detailed | Off |
+| Information bar style (`info_bar_style`) | the bar of `Shift+Y`: Classic (OMSI 2) or Modern (cards) | Classic |
 | Notes in the top-left corner (`notes`) | and each kind of note | on |
 | Chat in online games (`chat`) | | on |
 | Chat size (`chat_size`) | 50–300 %; `Ctrl+wheel` over the chat too | 100 % |
@@ -655,14 +668,9 @@ menus.
 | Key | What it does | Default |
 | --- | --- | --- |
 | `post_aa` | edge smoothing where MSAA is off: `fxaa` or `off` | `fxaa` |
-| `units` | units of the game's texts: `metric`, `uk`, `us` | `metric` |
 | `info_bar` | OMSI's information bar (`Shift+Y`), as last left | off |
 | `mouse_steering` | mouse steering as last left (`O`) | off |
 | `milezero` | the MileZero radio card over the navigator | off |
-| `pax_no_ticket` | the fare is paid without a ticket | off |
-| `pax_late_tolerance_min` | minutes late before boarders complain; 0 off; a map's `[pax_late_tolerance_min]` overrides it | 5 |
-| `pax_free_drive` | stops fill in free drive: `auto`, `on`, `off` | `auto` |
-| `pax_board_when_stopped` | people walk to the bus only once it stands with a door open | off |
 | `pax_stop_numbers_exact` | a stop's passenger numbers as the map writes them | off |
 | `passenger_weight_fixed` | with `passenger_mass`: everybody weighs `passenger_weight_kg`, whatever their `.hum` says | off |
 | `passenger_weight_spread` | with `passenger_mass`: how much one person's weight varies either way, 0–50 % | 0 |
@@ -673,7 +681,7 @@ menus.
 | `head_tracking_smoothing`, `head_tracking_dead_zone` | Tobii tracker smoothing (0–1) and dead zone (degrees) | 0.5, 0.1 |
 | `metar_station` | ICAO code for the METAR sync; empty: nearest | empty |
 | `pause_quick_actions` | the quick menu's actions | `default` |
-| `ui_theme_pack` | interface theme, see [Interface themes](THEMES.md) | `openomsi` |
+| `ui_theme_pack` | interface theme, see [Interface themes](THEMES.md) | empty (ClassicOMSI's own) |
 | `remote_cockpit`, `remote_cockpit_port` | the remote cockpit on a phone or tablet | off, 8642 |
 | `version` | the file's version | |
 

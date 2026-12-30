@@ -148,7 +148,7 @@ Upscaling** (`upscaler`):
 | **AMD FSR** (`fsr`) | Windows, any card, DirectX 12 or Vulkan | next start |
 | **Apple MetalFX** (`metalfx`) | Mac with Apple silicon, macOS 13+ | next start |
 
-The temporal upscalers (DLSS, FSR 3, MetalFX) use the last frames and take the place of the
+The temporal upscalers (DLSS, AMD FSR, MetalFX) use the last frames and take the place of the
 anti-aliasing and the render scale. Set them with **Upscaling quality** (`upscale_quality`):
 *Native* (only smooths edges), *Quality*, *Balanced*, *Performance*, *Ultra performance*. They are
 not used with a headset or a triple screen. Where one cannot start, `game.log` says why and the
@@ -184,7 +184,7 @@ chosen it does the same.
 ClassicOMSI's own source, DLSS and FSR integration included, is AGPLv3. NVIDIA's and AMD's
 binaries keep their own licences; installing NVIDIA's DLLs yourself gives you only the rights
 NVIDIA grants. Details: [Upscaler licensing](UPSCALER_THIRD_PARTY_LICENSING.md)
-and [NVIDIA DLL license scope](NVIDIA_DLL_LICENSE_SCOPE.md). DLSS and FSR 3 still need testing
+and [NVIDIA DLL license scope](NVIDIA_DLL_LICENSE_SCOPE.md). DLSS and AMD FSR still need testing
 on more graphics cards; see [Testing DLSS and FSR 3](UPSCALING_TESTS.md).
 
 ### Apple MetalFX
@@ -196,8 +196,17 @@ Mac or on macOS 11 and 12.
 
 ### Frame generation
 
-**Frame generation** (`frame_generation=metalfx`; macOS 26 or newer, with MetalFX upscaling on)
-shows a generated frame between every two drawn ones, so 45 drawn frames a second show as 90.
+**Frame generation** (`frame_generation`) shows generated frames between the drawn ones: smoother
+motion for a little more input lag. It needs one of the temporal upscalers on.
+
+| Choice | Where |
+| --- | --- |
+| **AMD FSR** (`fsr`) | Windows with DirectX 12, any card FSR runs on |
+| **NVIDIA DLSS 2x** (`dlss2x`), **3x**, **4x** (`dlss3x`, `dlss4x`) | Windows with DirectX 12 and DLSS upscaling; 3x and 4x on an RTX 50 |
+| **Apple MetalFX** (`metalfx`) | macOS 26 or newer with MetalFX upscaling |
+
+With MetalFX there is one generated frame between every two drawn ones, so 45 drawn frames a second
+show as 90:
 
 - Motion looks smoother. The controls answer a little later (half a frame) and no faster than
   the drawn frames.

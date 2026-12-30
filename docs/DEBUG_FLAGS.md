@@ -55,7 +55,6 @@ The list is kept in `crates/omsi-cfg/src/flags.rs`. A test there fails when the 
 | `OMSI_OPENXR_SCALE` | number; default: the setting | VR: render scale of the eyes. |
 | `OMSI_OPENXR_MIRROR_RATE` | number; default: the setting | VR: how often the mirrors are redrawn. Negative: every mirror every frame. |
 | `OMSI_MIRROR_HUD` | number; default: the setting | Mirror HUD mode. |
-| `OMSI_PAX_ANIMATION` | `original` or `enhanced`; default: the setting | Passenger animation for this session: OMSI's, or procedural IK. |
 | `OMSI_HTML_ENGINE` | `modern`; default `classic` | Run every `[htmltexture]` page on the modern engine (flexbox, modern JavaScript), not only pages that ask for it with `<meta name="omsi-engine" content="modern">`. For comparing the two. |
 | `OMSI_HTML_FALLBACK_FONT` | font file | Font for HTML page characters that Inter lacks (Hangul, CJK). Without it: Malgun Gothic (Windows) or AppleGothic (macOS). |
 | `OMSI_HTML_FALLBACK_FONT_BOLD` | font file | The bold face for `OMSI_HTML_FALLBACK_FONT`. |
@@ -355,7 +354,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_PAX_CROSS` | text | x,y: send pedestrians across the signalised crossing nearest that point. |
 | `OMSI_FLEET_AHEAD` | number; default: built-in | Minutes ahead the timetable fleet is planned (for tests). |
 | `OMSI_CABIN_LOG` | flag | Offscreen `--drive`: print the cabin air and the film on the windscreen, sides and rear every 20 s. |
-| `OMSI_CONDENSATION` | text | Offscreen: minutes,people[,engine] - the cabin air and condensation on the glass after that long. |
 | `OMSI_GLASS_WIND` | number | Offscreen: the rain on the glass as met at this speed in m/s. |
 | `OMSI_WETNESS` | number; default: weather | Ground wetness the picture is drawn with. |
 
