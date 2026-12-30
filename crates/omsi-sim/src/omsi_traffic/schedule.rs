@@ -287,6 +287,10 @@ impl Schedule {
                 };
                 bus.initialize(net, &ctx);
                 self.buses.push(bus);
+                let last = self.buses.len() - 1;
+                if self.buses[last].has_path() {
+                    keep_stop_order(&mut self.buses, last);
+                }
                 self.refresh_tours();
                 made += 1;
                 if !self.initializing {
@@ -437,17 +441,7 @@ impl Schedule {
             }
             script.run(bus.script_vars(), f.dt);
             if !placed && bus.has_path() {
-                for j in (0..buses.len()).filter(|j| *j != i) {
-                    let (a, b) = buses.split_at_mut(i.max(j));
-                    let (me, other) = if i < j {
-                        (&mut a[i], &mut b[0])
-                    } else {
-                        (&mut b[0], &mut a[j])
-                    };
-                    let z = me.veh.info.path_pos.z;
-                    me.keep_stop_order(other);
-                    me.lay_out |= me.veh.info.path_pos.z != z;
-                }
+                keep_stop_order(buses, i);
             }
             let bus = &mut buses[i];
             let id = bus.id();
@@ -535,7 +529,23 @@ impl Bus {
     pub fn take_back(&mut self) {
         self.veh.info.veh_type = Driver::Player;
         self.veh.mode = PaiMode::Off;
+        self.path_fixed = self.veh.info.railroad;
         self.engine = 0;
         self.at_station = 0;
+    }
+}
+
+/// §8.6 for vehicle `i`, which was just given a path, against every other.
+fn keep_stop_order(buses: &mut [Bus], i: usize) {
+    for j in (0..buses.len()).filter(|j| *j != i) {
+        let (a, b) = buses.split_at_mut(i.max(j));
+        let (me, other) = if i < j {
+            (&mut a[i], &mut b[0])
+        } else {
+            (&mut b[0], &mut a[j])
+        };
+        let z = me.veh.info.path_pos.z;
+        me.keep_stop_order(other);
+        me.lay_out |= me.veh.info.path_pos.z != z;
     }
 }
