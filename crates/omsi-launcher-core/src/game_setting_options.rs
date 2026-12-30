@@ -108,7 +108,6 @@ pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
             ("20", "20"),
         ],
         "max_obj_dist" => vec![
-            ("auto", "Automatic"),
             ("300", "300 m"),
             ("500", "500 m"),
             ("750", "750 m"),

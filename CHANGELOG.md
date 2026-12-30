@@ -7,6 +7,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **Object distance has no Automatic any more**: it was always the 900 m of OMSI 2, whatever the map or the frame rate. 900 m is now the default by its own name, and whoever had Automatic keeps the same distance.
 - **The presets Low and Medium allow fewer timetable vehicles**: at most 30 and 100 at once, where every preset allowed 1000. High and above keep 1000.
 - **The quality preset Ultra uses the Modern graphics**: with the dynamic reflections on High. Where Modern cannot run (a Mac, or OpenGL), Ultra stays on Classic Plus. The other presets keep their mode.
 - **The launcher welcomes you on the first start and asks three questions**: how the game should look (Classic, Classic Plus or Modern, with the one that suits the graphics card marked), how busy the streets are, and whether Discord shows what you drive. The welcome picks the language and links to the Discord server and GitHub. "First questions" under Settings → Graphics asks them again.
