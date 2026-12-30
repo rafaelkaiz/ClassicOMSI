@@ -175,8 +175,8 @@ pub fn object_specs(sco: &SceneryObject) -> Vec<ObjectPathSpec> {
                 crossingproblem: sco.path_crossing_problem.get(i).copied().unwrap_or(false),
                 ampel: sco.path_traffic_light.get(i).copied().unwrap_or(-1),
                 delta_h: None,
-                cant_start: 0.0,
-                cant_end: 0.0,
+                cant_start: v(12),
+                cant_end: v(13),
             }
         })
         .collect()
