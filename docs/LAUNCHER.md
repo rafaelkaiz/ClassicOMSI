@@ -314,6 +314,7 @@ The tables below give each setting's name in the file in brackets.
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Dynamic reflections (`window_reflections`) | Modern only: High, Medium, Low | High |
+| Interior reflections (`interior_reflections`) | Modern only: the panes of your own bus softly mirror its inside | on |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
 
 ### Display

@@ -76,9 +76,7 @@ pub(super) fn prepass_items(
                         kept.extend_from_slice(&items);
                         any_cut = true;
                     }
-                    if pre_kind == 0 {
-                        cut_items.push(item);
-                    }
+                    cut_items.push(item);
                 } else if any_cut {
                     kept.push(item);
                 }

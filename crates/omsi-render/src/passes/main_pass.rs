@@ -81,7 +81,9 @@ impl Renderer {
             // The sky dome is a hemisphere: where the ground does not quite reach (a streamed
             // tile not loaded yet, a gap right at the horizon) the clear colour shows, so it is
             // the sky's.
-            let sky = if lighting.classic {
+            let sky = if self.window_reflections.only.is_some() {
+                glam::Vec3::ZERO
+            } else if lighting.classic {
                 lighting.sky_color.map(|v| {
                     if v <= 0.04045 {
                         v / 12.92
@@ -187,6 +189,9 @@ impl Renderer {
         scene: &'p Scene,
         sky_pipe: &'p wgpu::RenderPipeline,
     ) {
+        if self.window_reflections.only.is_some() {
+            return;
+        }
         if let Some(sky) = &scene.sky_bind_group {
             pass.set_pipeline(sky_pipe);
             pass.set_bind_group(1, sky, &[]);

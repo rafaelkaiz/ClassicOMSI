@@ -11,6 +11,7 @@ impl Renderer {
         scene: &Scene,
         f: &FrameCtx,
         prepass_batches: &[Batch],
+        cut: Option<&[Batch]>,
         timers: &mut PassTimers,
     ) {
         let (camera, aspect, width, height, ao_on) =
@@ -95,11 +96,42 @@ impl Renderer {
                     None => &self.prepass_pipelines[pipe as usize],
                 });
             }
+            let whole = ao.whole.as_ref().zip(cut).filter(|_| ao_on);
+            if let Some((whole, cut)) = whole {
+                prepass_encoder.copy_texture_to_texture(
+                    ao.depth_tex.as_image_copy(),
+                    whole.depth.as_image_copy(),
+                    whole.depth.size(),
+                );
+                let mut pass = prepass_encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("ssao depth"),
+                    color_attachments: &[],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &whole.view,
+                        depth_ops: Some(wgpu::Operations {
+                            load: wgpu::LoadOp::Load,
+                            store: wgpu::StoreOp::Store,
+                        }),
+                        stencil_ops: None,
+                    }),
+                    timestamp_writes: None,
+                    occlusion_query_set: None,
+                    multiview_mask: None,
+                });
+                pass.set_bind_group(0, scene.camera_bind_group.as_ref().unwrap(), &[]);
+                encode_batches(&mut pass, scene, cut, |pipe| {
+                    &self.prepass_pipelines[pipe as usize]
+                });
+            }
+            let (ssao_bg, blur_bg) = match whole {
+                Some((whole, _)) => (&whole.ssao_bg, &whole.blur_bg),
+                None => (&ao.ssao_bg, &ao.blur_bg),
+            };
             for (pipe, bg, target, pass_label) in [
-                (&self.plain_ssao_pipeline, &ao.ssao_bg, &ao.ao_view, "ssao"),
+                (&self.plain_ssao_pipeline, ssao_bg, &ao.ao_view, "ssao"),
                 (
                     &self.plain_blur_pipeline,
-                    &ao.blur_bg,
+                    blur_bg,
                     &ao.blur_view,
                     "ssao blur",
                 ),

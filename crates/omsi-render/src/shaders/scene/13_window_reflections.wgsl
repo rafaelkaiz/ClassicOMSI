@@ -5,6 +5,7 @@
 //WR     planes: array<vec4<f32>, 4>,
 //WR     view_proj: array<mat4x4<f32>, 4>,
 //WR     bodies: array<vec4<f32>, 16>,
+//WR     glass: array<vec4<f32>, 4>,
 //WR };
 //WR @group(0) @binding(20) var t_window_refl: texture_2d_array<f32>;
 //WR @group(0) @binding(21) var<uniform> window_refl: WindowReflections;
@@ -57,7 +58,7 @@
 //WR         let along = dot(plane.xyz, n);
 //WR         let r = reflect(v, normalize(mix(n, plane.xyz, mix(0.7, 0.8, smoothstep(0.75, 0.95, along)))));
 //WR         let down = max(world.z - window_refl.shares[k].w, 0.0) / max(-r.z, 1e-3);
-//WR         let far = world + r * min(down, 20.0);
+//WR         let far = world + r * min(down, window_refl.glass[k].x);
 //WR         let q = window_refl.view_proj[k] * vec4<f32>(far, 1.0);
 //WR         if (along < -0.2 || q.w <= 0.0 || distance(world, window_refl.buses[k].xyz) > window_refl.buses[k].w) {
 //WR             continue;
@@ -92,5 +93,8 @@
 //WR     }
 //WR     let share = max(window_refl.shares[max(i32(own.z), 0)].x * own.w, window_refl.shares[max(i32(bent.z), 0)].x * bent.w) / max(max(own.w, bent.w), 1e-4);
 //WR     let facing = clamp(-dot(v, n), 0.0, 1.0);
-//WR     return vec4<f32>(c / whole, share * whole * (base + rim * pow(1.0 - facing, 5.0)));
+//WR     let glass = window_refl.glass[select(i32(bent.z), i32(own.z), own.w > 0.0)];
+//WR     let seen = c / whole;
+//WR     let lit = mix(1.0, smoothstep(0.0, 0.12, max(seen.r, max(seen.g, seen.b))), glass.w);
+//WR     return vec4<f32>(seen, lit * share * whole * (base * glass.y + rim * glass.z * pow(1.0 - facing, 5.0)));
 //WR }

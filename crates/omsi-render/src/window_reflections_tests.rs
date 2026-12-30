@@ -40,6 +40,7 @@ fn the_mirrored_camera_sees_a_mirrored_point_where_the_camera_sees_the_pane() {
         normal: Vec3::X,
         half: [6.0, 1.5],
         depth: 0.5,
+        inside: None,
     };
     let eye = camera(DVec3::new(6.0, -3.0, 1.7), -70.0, 4.0);
     let there = mirrored(&eye, &plane);
@@ -180,6 +181,7 @@ fn the_pictures_are_drawn_by_turns() {
         normal: Vec3::X,
         half: [6.0, 1.5],
         depth: 0.5,
+        inside: None,
     };
     let eye = camera(DVec3::new(8.0, 0.0, 1.7), -90.0, 0.0);
     let keep = |plane: Plane, drawn: u64| {
@@ -215,6 +217,7 @@ fn a_kept_picture_follows_the_render_origin() {
             normal: Vec3::X,
             half: [1.0, 1.0],
             depth: 0.5,
+            inside: None,
         },
         camera: eye,
         drawn: 1,
@@ -224,6 +227,63 @@ fn a_kept_picture_follows_the_render_origin() {
     let new = DVec3::new(1100.0, 600.0, 0.0);
     let p = DVec3::new(1010.0, 520.0, 3.0);
     let at = |m: Mat4, o: DVec3| m.project_point3((p - o).as_vec3());
-    let (a, b) = (at(kept.view_proj, old), at(kept.view_proj_from(new), new));
+    let (a, b) = (
+        at(kept.view_proj, old),
+        at(kept.view_proj_from(new, &kept.plane), new),
+    );
     assert!(a.abs_diff_eq(b, 1e-3), "{a} {b}");
+}
+
+#[test]
+fn the_inside_of_a_bus_mirrors_in_its_walls_and_goes_along_with_it() {
+    let matrix = |eye: &Camera| eye.view_proj(1.6, eye.position);
+    let eye = camera(DVec3::new(-0.6, 4.0, 1.8), -45.0, 0.0);
+    let seen = walls_round(eye.position, matrix(&eye), &[BUS]);
+    let faces: Vec<_> = seen.iter().map(|p| p.inside).collect();
+    assert_eq!(faces, [Some((0, 1)), Some((0, 2))]);
+    assert!(seen[0].normal.abs_diff_eq(Vec3::X, 1e-5));
+    let back = camera(DVec3::new(-0.6, -4.0, 1.8), 180.0, 0.0);
+    let faces = |buses: &[PartBox]| -> Vec<_> {
+        let seen = walls_round(back.position, matrix(&back), buses);
+        seen.iter().filter_map(|p| p.inside).collect()
+    };
+    let trailer = (DVec3::new(0.0, -14.0, 0.0), 0.0, BUS.2);
+    assert!(faces(&[BUS]).contains(&(0, 3)));
+    let through = faces(&[BUS, trailer]);
+    assert!(through.contains(&(1, 3)) && !through.contains(&(0, 3)));
+    let away = camera(DVec3::new(6.0, 4.0, 1.8), -90.0, 0.0);
+    assert!(walls_round(away.position, matrix(&away), &[BUS]).is_empty());
+
+    let there = mirrored(&eye, &seen[0]);
+    let kept = Kept {
+        plane: seen[0],
+        camera: eye,
+        drawn: 1,
+        view_proj: there.view_proj(1.6, DVec3::ZERO),
+        origin: DVec3::ZERO,
+    };
+    let go = DVec3::new(300.0, 20.0, 1.0);
+    let moved = walls_round(eye.position + go, matrix(&eye), &[(go, 0.0, BUS.2)]);
+    assert!(kept.shows(&moved[0]));
+    let at = |m: Mat4, p: DVec3| m.project_point3(p.as_vec3());
+    let seat = DVec3::new(0.5, 6.0, 1.2);
+    let origin = DVec3::new(300.0, 0.0, 0.0);
+    let (a, b) = (
+        at(kept.view_proj, seat),
+        at(kept.view_proj_from(origin, &moved[0]), seat + go - origin),
+    );
+    assert!(a.abs_diff_eq(b, 1e-3), "{a} {b}");
+}
+
+#[test]
+fn only_the_bus_its_driver_and_those_in_it_are_in_its_panes() {
+    let inside = Inside {
+        sections: vec![BUS],
+        driver: vec![7],
+    };
+    assert!(inside.holds(1, DVec3::ZERO, false));
+    assert!(!inside.holds(1, DVec3::ZERO, true));
+    assert!(inside.holds(7, DVec3::ZERO, true));
+    assert!(inside.holds(2, DVec3::new(0.5, -3.0, 0.9), false));
+    assert!(!inside.holds(2, DVec3::new(4.0, -3.0, 0.9), false));
 }

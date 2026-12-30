@@ -116,6 +116,11 @@ and the others are moved along with the camera and the bus until their turn come
 or Vulkan on a computer: with OpenGL and on Apple's systems Modern is not offered, and a settings file that asks
 for it gets Classic Plus.
 
+From inside your bus its own panes mirror its inside, softly, in the same way (**Interior reflections**,
+`interior_reflections`, on by default): the flanks of the section the camera is in, the windscreen and the rear
+window each have a picture that holds only the bus, its driver and those in it. The windscreen mirrors less than
+the other panes, and what is dark inside leaves the glass almost clear, so that by day little of it shows.
+
 The two buses that mirror the street, and yours seen from inside, do not show the fixed picture OMSI 2 mirrors in
 paint, chrome and glass (`[matl_envmap]`); tinted glass that OMSI 2 covers with it is shown grey and clearer. The
 cars and the other buses do show it, so **Reflective objects reflect** (`reflections`) is not offered in Modern.
