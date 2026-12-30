@@ -24,6 +24,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **A wet road keeps its texture and its markings**: in the rain the sky and the sun laid an even veil over the whole road, pale by day and
   orange at dusk, which hid the asphalt and the lines. The film now shines strongly only towards the reflection of the sun, and the
   puddles lose the orange of a low sun.
+- **The Graphics page of the game menu stays in place at the first change**: the two lines to apply or discard the changes moved whole sections to the other column.
 
 ## 1.0.9 (1.0 beta 10)
 
