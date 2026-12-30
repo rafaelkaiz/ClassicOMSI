@@ -467,6 +467,17 @@ mod headless_tests {
     }
 
     #[test]
+    fn the_clock_of_the_traffic_keeps_its_pace_after_days() {
+        let f = Fixture::new();
+        let mut t = traffic(&f, road(&[100.0]));
+        t.time = 40.0 * 3600.0;
+        for _ in 0..1440 {
+            t.mirror_tick(1.0 / 144.0);
+        }
+        assert!((t.time - 40.0 * 3600.0 - 10.0).abs() < 0.01, "{}", t.time);
+    }
+
+    #[test]
     fn the_same_start_makes_the_same_traffic() {
         let run = || {
             let f = Fixture::new();

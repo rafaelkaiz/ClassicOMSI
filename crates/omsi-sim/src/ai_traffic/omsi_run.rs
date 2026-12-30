@@ -97,7 +97,7 @@ pub struct OmsiRun {
     pub car_types: Vec<(Arc<VehicleType>, usize)>,
     /// The day number the timetable started on and the time of day then; when it was given.
     pub(super) sched_day: Option<(i32, f64)>,
-    pub(super) sched_since: f32,
+    pub(super) sched_since: f64,
     pub(super) sched_places: Option<u64>,
     pub(super) stops_placed: Option<u64>,
     pub(super) station_names: Vec<String>,
@@ -327,7 +327,7 @@ impl TrafficSim {
 
     /// The step of a frame with Omsi.exe's traffic: the frame's own time, not fixed steps.
     pub(super) fn omsi_tick(&mut self, dt: f32, player: Option<PlayerBox>) {
-        self.time += dt;
+        self.time += dt as f64;
         self.day_time += dt as f64 * self.time_scale;
         self.last_dt = dt;
         self.player = player;
@@ -362,7 +362,7 @@ impl TrafficSim {
             run.game.centre = eye.or(run.game.centre);
         }
         let tick = Tick {
-            now: self.time as f64,
+            now: self.time,
             dt: dt.min(0.2),
             hour: (self.day_time / 3600.0).rem_euclid(24.0) as f32,
             day: day_kind(self.weekday, self.holidays.0),
@@ -605,8 +605,7 @@ impl TrafficSim {
         log::debug!(
             "omsi measure t={:.0}: {}; {} left a crossing; mean life {:.0} s",
             self.time,
-            run.game
-                .measure(path_grip(self.ground_weather), self.time as f64),
+            run.game.measure(path_grip(self.ground_weather), self.time),
             run.crossed,
             run.lived / run.gone.max(1) as f64
         );
