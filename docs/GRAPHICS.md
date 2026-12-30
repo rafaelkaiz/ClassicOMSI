@@ -121,6 +121,9 @@ From inside your bus its own panes mirror its inside, softly, in the same way (*
 window each have a picture that holds only the bus, its driver and those in it. The windscreen mirrors less than
 the other panes, and what is dark inside leaves the glass almost clear, so that by day little of it shows.
 
+The lit interior lamps of that bus light its whole inside in Modern. In the other modes, as in OMSI 2, a lamp lights
+only the parts that name it.
+
 The two buses that mirror the street, and yours seen from inside, do not show the fixed picture OMSI 2 mirrors in
 paint, chrome and glass (`[matl_envmap]`); tinted glass that OMSI 2 covers with it is shown grey and clearer. The
 cars and the other buses do show it, so **Reflective objects reflect** (`reflections`) is not offered in Modern.

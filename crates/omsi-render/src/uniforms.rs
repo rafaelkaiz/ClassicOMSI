@@ -39,7 +39,7 @@ pub(crate) struct CameraUniform {
     pub(crate) inside_a: [f32; 4],
     pub(crate) inside_b: [f32; 4],
     pub(crate) inside_c: [f32; 4],
-    /// x procedural detail texturing (0/1), y soft shadow penumbra (0/1), z aerial
+    /// x procedural detail texturing (0/1), y the lamp code of the cabin's light (`cabin_light`), z aerial
     /// perspective strength, w the close shadow cascade's half range
     pub(crate) flags: [f32; 4],
     /// The close shadow cascade (right half of the near map).

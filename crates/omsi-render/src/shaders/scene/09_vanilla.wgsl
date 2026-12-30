@@ -247,7 +247,8 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // material's colour took the map down with it.)
         let lm = srgb_encode(textureSampleBias(t_light, s_diffuse, buv, camera.lod.x).rgb) * clamp(in.params2.x, 0.0, 1.0);
         let v = clamp(material.emissive.rgb + mat_light + material.color.rgb * interior_lamps(in.world, n, in.params2.z), vec3<f32>(0.0), vec3<f32>(1.0));
-        lit = srgb_decode(srgb_encode(albedo) * (v + lm * (vec3<f32>(1.0) - v)));
+        let w = clamp(v + srgb_encode(cabin_light(in.world, n) * ao) * (1.0 - clamp(in.params2.x, 0.0, 1.0)), vec3<f32>(0.0), vec3<f32>(1.0));
+        lit = srgb_decode(srgb_encode(albedo) * (w + lm * (vec3<f32>(1.0) - w)));
     }
     // the D3D material's own highlight (specular colour and power of the o3d file or a
     // [matl_allcolor]), lit at the vertices (see `vertex_specular`) and added after the
@@ -266,7 +267,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // [interiorlight]: the saloon lamps on the meshes and passengers they illuminate (in
     // a light-mapped material's vertex light already, above)
     if (!light_mapped && !classic) {
-        lit = lit + tex.rgb * interior_lamps(in.world, n, in.params2.z);
+        lit = lit + tex.rgb * (interior_lamps(in.world, n, in.params2.z) + cabin_light(in.world, n) * ao);
     }
     // (Classic Plus: the map's lamps light the ground, as they light the roads)
     if (material.extra.w > 0.5 && !terrain_map) {

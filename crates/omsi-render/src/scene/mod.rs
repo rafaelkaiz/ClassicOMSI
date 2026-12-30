@@ -241,6 +241,10 @@ pub struct Scene {
     pub pane_wipes: Vec<crate::PaneWipes>,
     /// Where `pane_wipes` starts in the light buffer, and how many vehicles it holds.
     pub(crate) pane_wipes_at: [f32; 2],
+    /// The player's vehicle while its saloon throws the lamps' light back (`cabin_light`), and
+    /// the code of those lamps.
+    pub(crate) cabin: Vec<crate::cabin_light::Section>,
+    pub(crate) cabin_lamps: f32,
     /// The vehicles' `[interiorlight]` lamps, in slots each vehicle keeps
     /// (`Renderer::alloc_interior_lights`): they light only the meshes that name them.
     pub interior_lights: Vec<PointLight>,

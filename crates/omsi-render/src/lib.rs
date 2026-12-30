@@ -27,6 +27,7 @@ mod device_selection;
 mod passes;
 use gpu_memory::adapter_vram_mb;
 use passes::{Encoders, FrameArgs, FrameEnv, PassTimers, StageClock};
+mod cabin_light;
 mod frame_plan;
 mod gpu;
 mod lighting;
