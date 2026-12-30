@@ -150,6 +150,7 @@ classicomsi --offscreen shot.png --bus Vehicles/MAN_SD200/MAN_SD80.bus --drive 1
 | --- | --- |
 | `classicomsi --check <file or folder> [--root <folder>] [--deep]` | load content as the game does and print every warning as JSON (see below) |
 | `classicomsi --export-diagnostics <file.zip>` | write a support package and end, without starting the game |
+| `classicomsi --recommend-graphics` | print the quality preset that fits this computer as JSON; the launcher asks it for its first questions |
 
 ### Checking content
 

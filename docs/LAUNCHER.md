@@ -288,6 +288,7 @@ The tables below give each setting's name in the file in brackets.
 | --- | --- | --- |
 | Graphics (`graphics`) | Classic (as OMSI 2), Classic Plus, Modern | Classic Plus |
 | Quality preset | Low, Medium, High, Extra, Max, Ultra, or Custom | Medium |
+| First questions | asks again the three questions of the first start: the picture, the traffic and Discord | |
 | Optimise for my PC | measures your next drive and adjusts the graphics | |
 | Anti-aliasing (`msaa`) | Off, 2x, 4x, 8x MSAA | 2x |
 | Upscaling (`upscaler`) | Standard (Catmull-Rom), AMD FSR 1, and DLSS / FSR 3 / MetalFX where available | Standard |

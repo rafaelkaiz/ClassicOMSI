@@ -23,6 +23,7 @@ import { GameEndDialogs, watchGameEnds } from './crash.js';
 import { UpdateDialog, startUpdates } from './updates.js';
 import { ChangelogDialog } from './changelog.js';
 import { DiscordAsk } from './discord-ask.js';
+import { FirstQuestions } from './first-questions.js';
 import { onDrop, inTauri, call } from './api.js';
 
 const GROUPS = [
@@ -98,6 +99,7 @@ function App() {
     <${UpdateDialog} />
     <${ChangelogDialog} />
     <${DiscordAsk} />
+    <${FirstQuestions} />
     <${Toasts} />
   </div>`;
 }

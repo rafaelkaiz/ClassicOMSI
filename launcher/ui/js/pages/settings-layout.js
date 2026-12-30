@@ -1,7 +1,7 @@
 const groups = {
   graphics: [
     ['display', 'Display', 'fullscreen fullscreen_resolution resolution vsync max_fps graphics_api sim_thread'],
-    ['quality', 'Quality', 'graphics @preset msaa upscaler @nvidia_dlss_install upscale_quality fsr_quality fsr_sharpness dlss_sharpness render_scale anisotropy detail_textures'],
+    ['quality', 'Quality', 'graphics @preset @questions msaa upscaler @nvidia_dlss_install upscale_quality fsr_quality fsr_sharpness dlss_sharpness render_scale anisotropy detail_textures'],
     ['lighting', 'Lighting', 'shadow_size ssao shadows shadow_casters shadow_distance brightness shadow_blobs reflections traffic_headlights puddles window_reflections interior_reflections'],
     ['weather', 'Weather & effects', 'clouds rain_quality vehicle_smoke windy_trees'],
     ['mirrors', 'Mirrors', 'mirror_*'],
@@ -46,7 +46,7 @@ const groups = {
 };
 
 const defaults = { graphics: 'quality', driving: 'keyboard', camera: 'view', sound: 'volume', gameplay: 'passengers', general: 'appearance' };
-const customLabels = { profiles: 'Profiles', preset: 'Quality preset', optimise: 'Optimise for my PC', nvidia_dlss_install: 'NVIDIA DLSS runtime (optional)', theme: 'Launcher theme', launcher_layout: 'Launcher layout', launcher_size: 'Launcher size', corner: 'Corner', version: 'Updates', reset: 'Reset', support: 'Support', radio: 'Radio stations' };
+const customLabels = { profiles: 'Profiles', preset: 'Quality preset', questions: 'First questions', optimise: 'Optimise for my PC', nvidia_dlss_install: 'NVIDIA DLSS runtime (optional)', theme: 'Launcher theme', launcher_layout: 'Launcher layout', launcher_size: 'Launcher size', corner: 'Corner', version: 'Updates', reset: 'Reset', support: 'Support', radio: 'Radio stations' };
 
 export const settingToken = (row) => typeof row.key === 'string' ? row.key : row.id ? '@' + row.id : row.type === 'section' ? '#' + row.title.replaceAll(' ', '_') : row.label || row.text;
 export const settingLabel = (row) => row.label || customLabels[row.id] || row.title || '';

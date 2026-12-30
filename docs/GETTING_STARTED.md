@@ -81,7 +81,11 @@ and a page beside it.
    2. Pick the folder with `Omsi.exe`, `maps` and `Vehicles` in it. On Steam this is
       `…\Steam\steamapps\common\OMSI 2`.
    3. Press **Save**. The launcher says *OMSI 2 was found.*, or what the chosen folder lacks.
-3. A new version may be offered in a dialog. **Update now** installs it and restarts the launcher;
+3. On a new installation a welcome window comes first. Pick the language there (it starts in the one of
+   your computer); three short questions then set the picture, how busy the streets are and whether
+   Discord shows what you drive. What fits your PC is already chosen, so pressing **Next** is enough.
+   **Settings → Graphics → First questions** asks them again.
+4. A new version may be offered in a dialog. **Update now** installs it and restarts the launcher;
    your mods, content and settings stay.
 
 > **Tip:** The folder can also be given as a path with quotes, as `Omsi.exe` itself, or as a
