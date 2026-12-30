@@ -3,14 +3,6 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
-## 1.0.11 (1.0 beta 12)
-
-### Changes
-
-- **The windows mirror the inside of your bus in Modern**: softly, and most of all at night with the lights on, the panes show the seats,
-  the poles, the lamps and you at the wheel, in the windscreen fainter than in the side and rear windows. **Interior reflections**, under
-  the dynamic reflections in the graphics settings, turns it off; it is on by default.
-
 ## 1.0.10 (1.0 beta 11)
 
 ### Changes
@@ -19,6 +11,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **The quality preset Ultra uses the Modern graphics**: with the dynamic reflections on High. Where Modern cannot run (a Mac, or OpenGL), Ultra stays on Classic Plus. The other presets keep their mode.
 - **The launcher welcomes you on the first start and asks three questions**: how the game should look (Classic, Classic Plus or Modern, with the one that suits the graphics card marked), how busy the streets are, and whether Discord shows what you drive. The welcome picks the language and links to the Discord server and GitHub. "First questions" under Settings → Graphics asks them again.
 - **A graphics mode above Classic Plus: Modern, with dynamic reflections**: the windows of the two buses nearest to you, yours or the AI's, mirror the houses, the vehicles and the people round them instead of a fixed picture, and their paint softly too; the buses of the AI mirror more faintly. **Dynamic reflections** has the levels Low, Medium and High (the default), each sharper and showing more. These two and your own buses no longer show the fixed picture OMSI 2 mirrors in paint, chrome and glass; the cars and the other buses keep it, so Modern has no **Reflective objects reflect** to set. Modern needs DirectX 12 or Vulkan on a computer, and is not offered without them.
+- **The windows mirror the inside of your bus in Modern**: softly, and most of all at night with the lights on, the panes show the seats,
+  the poles, the lamps and you at the wheel, in the windscreen fainter than in the side and rear windows. **Interior reflections**, under
+  the dynamic reflections in the graphics settings, turns it off; it is on by default.
 
 ### Fixes
 
