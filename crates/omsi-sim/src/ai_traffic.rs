@@ -139,7 +139,7 @@ pub struct TrafficSim {
     /// Made only so that the light programs run (no traffic, no timetable): nobody is put
     /// on the roads - no aircraft, no parked car pulling out - while `target` is 0.
     pub lights_only: bool,
-    pub time: f32,
+    pub time: f64,
     /// Where the camera is (the window sets it before `sync`): far cars show their script
     /// textures as stand-ins.
     pub camera: Option<DVec3>,

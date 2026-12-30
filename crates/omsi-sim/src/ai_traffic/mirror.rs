@@ -7,7 +7,7 @@ impl TrafficSim {
     /// A client's frame: interpolate the host's light clocks, without re-evaluating its
     /// stop and jump points from the client's incomplete traffic requests.
     pub fn mirror_tick(&mut self, dt: f32) {
-        self.time += dt;
+        self.time += dt as f64;
         self.day_time += dt as f64 * self.time_scale;
         self.last_dt = dt;
         let day_time = self.day_time;
