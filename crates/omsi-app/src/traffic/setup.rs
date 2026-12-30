@@ -385,7 +385,7 @@ fn random_types(root: &Path, world: &World) -> RandomTypes {
                     .cloned()
                     .unwrap_or(omsi_map::ailists::UnschedGroup {
                         name: g.name.clone(),
-                        factor: if group_curves { 0.0 } else { 1.0 },
+                        factor: 1.0,
                         densities: Vec::new(),
                     }),
             );

@@ -40,8 +40,15 @@ fn tile(k: i32) -> TileInput {
     }
 }
 
+fn listed_group() -> ListedGroup {
+    ListedGroup {
+        factor: 1.0,
+        ..Default::default()
+    }
+}
+
 fn game(max_random: u32) -> Game {
-    let (ailist, groups) = lists(&[listed(0, 3.0)], &[ListedGroup::default()], &[]);
+    let (ailist, groups) = lists(&[listed(0, 3.0)], &[listed_group()], &[]);
     Game::new(Setup {
         lht: false,
         map_version: 11,
@@ -66,6 +73,7 @@ fn tick(now: f64) -> Tick {
         dt: 0.05,
         hour: 9.0,
         day: DayKind::Weekday,
+        holiday: false,
         mue: 1.0,
     }
 }
@@ -95,7 +103,7 @@ fn the_groups_stand_in_the_order_of_the_groups_file() {
         ListedGroup {
             uvg: Some(1),
             factor: 2.0,
-            curves: vec![(0, vec![(0.0, 0.5)]), (4, vec![(0.0, 0.1)])],
+            curves: vec![(4, vec![(0.0, 0.1)]), (0, vec![(0.0, 0.5)])],
         },
         ListedGroup {
             uvg: Some(0),
@@ -107,9 +115,11 @@ fn the_groups_stand_in_the_order_of_the_groups_file() {
     assert_eq!(vg.len(), 3);
     assert_eq!(vg[0].ailist_index, 1);
     assert_eq!(vg[1].ailist_index, 0);
-    assert_eq!(vg[1].weekday, vec![(0.0, 1.0)]);
-    assert_eq!(vg[1].saturday, vec![(0.0, 1.0)]);
-    assert_eq!(vg[1].sunday, vec![(0.0, 0.2)]);
+    assert_eq!(vg[1].weekday, vec![(0.0, 0.5)]);
+    assert_eq!(vg[1].saturday, vec![(0.0, 0.5)]);
+    assert_eq!(vg[1].sunday, vec![(0.0, 0.1)]);
+    let factors: Vec<f32> = vg.iter().map(|g| g.density_factor).collect();
+    assert_eq!(factors, [1.0, 2.0, 1.0]);
     assert_eq!(vg[0].default_density, 1);
     assert_eq!(vg[2].default_density, 3);
     assert!(ai.groups[vg[2].ailist_index].types.is_empty());

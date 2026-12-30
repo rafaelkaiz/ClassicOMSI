@@ -18,7 +18,7 @@ pub struct ListedVehicle {
 #[derive(Debug, Clone, Default)]
 pub struct ListedGroup {
     pub uvg: Option<usize>,
-    /// The factor the file's curves are multiplied with.
+    /// The factor of the group's density, with or without a curve for the day.
     pub factor: f32,
     /// (`[set_day_of_week]` mask: 0 every day, +1 weekdays, +2 Saturday, +4 Sunday; points).
     pub curves: Vec<(i32, Vec<(f32, f32)>)>,
@@ -48,15 +48,15 @@ pub fn lists(
     let curve = |g: &ListedGroup, bit: i32| {
         g.curves
             .iter()
-            .rev()
-            .find(|(mask, _)| *mask == 0 || mask & bit != 0)
-            .map(|(_, points)| points.iter().map(|(h, v)| (*h, v * g.factor)).collect())
+            .find(|(mask, points)| !points.is_empty() && (*mask == 0 || mask & bit != 0))
+            .map(|(_, points)| points.clone())
             .unwrap_or_default()
     };
     let veh_group = |index: usize, g: Option<&ListedGroup>, default: i32| {
         let mut out = VehGroup::new(index);
         out.default_density = default.max(0) as u32;
         if let Some(g) = g {
+            out.density_factor = g.factor;
             out.weekday = curve(g, 1);
             out.saturday = curve(g, 2);
             out.sunday = curve(g, 4);

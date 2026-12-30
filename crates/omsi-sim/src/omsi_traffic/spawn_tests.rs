@@ -118,7 +118,13 @@ fn the_factor_of_the_time_of_day_is_the_maps_curve_times_the_unsched_setting() {
         max_parked: 0,
     };
     let road = [(0.0, 0.2), (12.0, 1.0)];
-    d.set_time(&settings, &road, &[(0.0, 0.7)], DayKind::Weekday, 6.0);
+    d.set_time(
+        &settings,
+        &road,
+        &[(0.0, 0.7)],
+        (DayKind::Weekday, false),
+        6.0,
+    );
     assert!((d.act_road - 0.3).abs() < 1e-6, "{}", d.act_road);
     assert_eq!(d.act_passenger, 0.7);
     assert_eq!(d.groups[0].act_trafficdensity, d.act_road);
@@ -137,12 +143,47 @@ fn a_group_goes_by_its_curve_of_the_day_else_its_default_group_else_the_road() {
         unsched_factor: 200.0,
         max_parked: 0,
     };
-    d.set_time(&settings, &[(0.0, 1.0)], &[], DayKind::Sunday, 10.0);
+    d.set_time(
+        &settings,
+        &[(0.0, 1.0)],
+        &[],
+        (DayKind::Sunday, false),
+        10.0,
+    );
     let act: Vec<f32> = d.groups.iter().map(|g| g.act_trafficdensity).collect();
     assert_eq!(act, [0.8, 0.8, 2.0]);
-    d.set_time(&settings, &[(0.0, 1.0)], &[], DayKind::Saturday, 10.0);
+    d.set_time(
+        &settings,
+        &[(0.0, 1.0)],
+        &[],
+        (DayKind::Saturday, false),
+        10.0,
+    );
     let act: Vec<f32> = d.groups.iter().map(|g| g.act_trafficdensity).collect();
     assert_eq!(act, [2.0, 2.0, 2.0]);
+}
+
+/// §2.1 (0x7084f3..0x70863d)
+#[test]
+fn a_holiday_goes_by_the_sunday_curve_and_without_one_by_the_day_it_is() {
+    let mut both = VehGroup::new(0);
+    both.weekday = vec![(0.0, 0.3)];
+    both.sunday = vec![(0.0, 0.1)];
+    let mut workdays = VehGroup::new(0);
+    workdays.weekday = vec![(0.0, 0.3)];
+    let mut d = TrafficDensities::new(vec![both, workdays]);
+    let settings = Settings {
+        max_random: 100,
+        unsched_factor: 100.0,
+        max_parked: 0,
+    };
+    let mut on = |day, holiday| {
+        d.set_time(&settings, &[(0.0, 1.0)], &[], (day, holiday), 10.0);
+        [0, 1].map(|g| d.groups[g].act_trafficdensity)
+    };
+    assert_eq!(on(DayKind::Weekday, false), [0.3, 0.3]);
+    assert_eq!(on(DayKind::Weekday, true), [0.1, 0.3]);
+    assert_eq!(on(DayKind::Sunday, false), [0.1, 1.0]);
 }
 
 /// §2.1
