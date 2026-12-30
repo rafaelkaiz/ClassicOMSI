@@ -16,6 +16,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the poles, the lamps and you at the wheel, in the windscreen fainter than in the side and rear windows. **Interior reflections**, under
   the dynamic reflections in the graphics settings, turns it off; it is on by default.
 
+- **Clearer names and help for the graphics options**: the upscaler "Standard (Catmull-Rom)" is called Off, the automatic render scale
+  says that it lowers the picture when the game is slow, and the shadow casters and the texture compression are named in plain words.
+  They and the frame limit have a help text in the launcher, in every language.
+
 ### Fixes
 
 - **AI buses no longer stand in the road after waiting at a stop you drove away from**: with two or more neighbour tiles the game let the area go one tile earlier than Omsi.exe. A bus about to leave its stop came back further along its next trip, still waiting for its departure.

@@ -126,7 +126,7 @@ export async function run(root) {
     const upscaler = root.querySelector('[data-setting-key="upscaler"]');
     assert(upscaler && !upscaler.querySelector('.name span'), 'Do not repeat help below the setting name');
     await click('[data-setting-key="upscaler"] .settings-help');
-    assert(root.querySelector('#settings-description p').textContent.includes('Standard Catmull-Rom'), 'Keep functional help in the description panel');
+    assert(root.querySelector('#settings-description p').textContent.includes('Off: the picture is only enlarged'), 'Keep functional help in the description panel');
     search.value = 'traffic_headlights'; search.dispatchEvent(new Event('input', { bubbles: true }));
     await sleep(80);
     const headlight = root.querySelector('[data-setting-key="traffic_headlights"]');
