@@ -69,6 +69,8 @@ struct Film {
     bounds: [f32; 4],
     /// Another film's glass lies over this one (`under_layers`): it shows no snow.
     under: bool,
+    /// One of the bus's own layers (`own_rain_film`).
+    own: bool,
 }
 
 /// A pane with a rain film and no wetness mask: its layer's material while it rains and the
@@ -82,47 +84,57 @@ struct SnowPane {
     under: bool,
 }
 
-/// A slot of the player's bus whose layer is a rain film its script's wetness drives
-/// (`Rain_Window_*_Wetness`), not taken over by a material variant or a script texture.
+/// Whether an `[alphascale]` drives a rain film, and if so whether the film is the bus's own and
+/// not one of the three stock ones. The S41x numbers its layers, one stack of ever denser drops
+/// for each part of the windscreen (`Rain_Window_Wiped_Wetness11` .. `54`); others name one film
+/// for each blade (`.._Wetness_L`) or each pane (`Rain_Window_WipedFr_Wetness`).
+fn own_rain_film(alphascale: &str) -> Option<bool> {
+    let v = alphascale.trim().to_ascii_lowercase();
+    let stock = ["front", "wiped", "norm"]
+        .iter()
+        .any(|part| v == format!("rain_window_{part}_wetness"));
+    (v.starts_with("rain_window_") && v.contains("wetness")).then_some(!stock)
+}
+
+/// A slot of the player's bus whose layer is a rain film its script's wetness drives, not taken
+/// over by a material variant or a script texture; and whether it is one of the bus's own
+/// layers (`own_rain_film`).
 fn rain_film_slot(
     vehicle: &VehicleInstance,
     render: &crate::VehicleRender,
     mesh: usize,
     slot: usize,
-) -> bool {
+) -> Option<bool> {
     let vm = &vehicle.ty.meshes[mesh];
     // (a mesh only the traffic's copies draw, `[viewpoint]` 4: a far LOD of a door; its glass
     // would lie over the drawn one's in `under_layers`)
     let viewpoint = vehicle.ty.model.meshes[vm.def_index].viewpoint;
     if viewpoint != 0 && viewpoint & 3 == 0 {
-        return false;
+        return None;
     }
-    let controlled = vm.overrides.iter().any(|m| {
-        omsi_sim::vehicle::override_slot(&vm.materials, m) == Some(slot)
-            && m.alphascale.as_deref().is_some_and(|v| {
-                matches!(
-                    v.trim().to_ascii_lowercase().as_str(),
-                    "rain_window_front_wetness"
-                        | "rain_window_wiped_wetness"
-                        | "rain_window_norm_wetness"
-                )
-            })
-    });
-    controlled
-        && !render
-            .variants
-            .iter()
-            .any(|v| v.mesh == mesh && v.slot == slot)
+    let own = vm.overrides.iter().find_map(|m| {
+        (omsi_sim::vehicle::override_slot(&vm.materials, m) == Some(slot))
+            .then(|| own_rain_film(m.alphascale.as_deref()?))
+            .flatten()
+    })?;
+    let free = !render
+        .variants
+        .iter()
+        .any(|v| v.mesh == mesh && v.slot == slot)
         && !vm.overrides.iter().any(|m| {
             omsi_sim::vehicle::override_slot(&vm.materials, m) == Some(slot)
                 && (m.use_script_texture.is_some() || m.use_text_texture.is_some())
-        })
+        });
+    free.then_some(own)
 }
 
 pub struct WindowWipers {
     blades: Vec<Blade>,
     films: Vec<Film>,
     snow_panes: Vec<SnowPane>,
+    /// The bus stacks layers of its own on the same glass (`own_rain_film`): one film stands
+    /// for the stack, except at rain quality 0, where the script shows and wipes them itself.
+    stacked: bool,
     time: f64,
     runoff: Vec<f32>,
     /// Cover on un-masked snow panes (0 = manually cleared .. 1 = snow-covered).
@@ -153,12 +165,14 @@ impl WindowWipers {
             })
             .collect();
         let mut films = Vec::new();
+        let mut stacked = false;
         if !blades.is_empty() {
             for (mesh, vm) in vehicle.ty.meshes.iter().enumerate() {
                 for slot in 0..vm.materials.len() {
-                    if !rain_film_slot(vehicle, render, mesh, slot) {
+                    let Some(own) = rain_film_slot(vehicle, render, mesh, slot) else {
                         continue;
-                    }
+                    };
+                    stacked |= own;
                     let Some(data) = vehicle.ty.mesh_data(mesh) else {
                         continue;
                     };
@@ -268,6 +282,7 @@ impl WindowWipers {
                         image,
                         bounds,
                         under: false,
+                        own,
                     });
                 }
             }
@@ -278,7 +293,7 @@ impl WindowWipers {
         let mut snow_panes = Vec::new();
         for (mesh, vm) in vehicle.ty.meshes.iter().enumerate() {
             for slot in 0..vm.materials.len() {
-                if !rain_film_slot(vehicle, render, mesh, slot)
+                if rain_film_slot(vehicle, render, mesh, slot).is_none()
                     || films.iter().any(|f| f.mesh == mesh && f.slot == slot)
                 {
                     continue;
@@ -358,6 +373,7 @@ impl WindowWipers {
             blades,
             films,
             snow_panes,
+            stacked,
             time: vehicle.host.clock.run_time,
             runoff: vec![0.0; SIZE * SIZE],
             snow_pane_cover: 1.0,
@@ -410,6 +426,7 @@ impl WindowWipers {
                 self.snow_pane_cover = (self.snow_pane_cover + falling * 0.04 * dt).clamp(0.0, 1.0);
             }
         }
+        let one_layer = self.stacked && rain_quality > 0;
         for pane in &self.snow_panes {
             let inst = instances[pane.mesh];
             let material = if liquid || self.snow_pane_cover < 0.5 {
@@ -421,7 +438,7 @@ impl WindowWipers {
                 renderer.set_material(scene, inst, pane.slot, material);
             }
             // (the snow lies once, on the outer layer: see `under_layers`)
-            if !liquid && pane.under {
+            if (!liquid || one_layer) && pane.under {
                 let mut alpha = scene.instances[inst].slot_alpha.clone();
                 if alpha.get(pane.slot).is_some_and(|a| *a != 0.0) {
                     alpha[pane.slot] = 0.0;
@@ -448,6 +465,20 @@ impl WindowWipers {
                 .map(|p| vehicle.mesh_transforms[blade.mesh].transform_point3(p));
         }
         for film in &mut self.films {
+            let inst = instances[film.mesh];
+            if film.own && rain_quality == 0 {
+                continue;
+            }
+            if one_layer && film.under {
+                let mut alpha = scene.instances[inst].slot_alpha.clone();
+                if alpha.get(film.slot).is_some_and(|a| *a != 0.0) {
+                    alpha[film.slot] = 0.0;
+                    let visible = scene.instances[inst].visible;
+                    let uv = &vehicle.mesh_props[film.mesh].slot_uv;
+                    renderer.set_params(scene, inst, &alpha, visible, uv);
+                }
+                continue;
+            }
             let liquid = rain_quality == 0
                 || vehicle.host.precip_type != 2.0
                 || vehicle.host.temperature > 0.0;
@@ -620,7 +651,6 @@ impl WindowWipers {
             if changed {
                 renderer.update_texture(scene, film.texture, &film.image);
             }
-            let inst = instances[film.mesh];
             renderer.set_material(
                 scene,
                 inst,
@@ -1036,6 +1066,11 @@ fn blade_reaches(points: &[Vec3], blade: [Vec3; 2]) -> bool {
     })
 }
 
+/// Half the diagonal of a cell of the pane's grid (m).
+fn half_cell(bounds: [f32; 4]) -> f32 {
+    (0.5 / (SIZE as f32 * bounds[2].abs())).hypot(0.5 / (SIZE as f32 * bounds[3].abs()))
+}
+
 /// Only visit the small rectangle crossed this frame; stationary blades cost no scan.
 fn wipe(
     wet: &mut [f32],
@@ -1051,6 +1086,11 @@ fn wipe(
     {
         return false; // a parked blade must not continually erase fresh rain
     }
+    // Half a cell back over the last sweep: the cells the blade stood on were wiped by half each
+    // time and kept a quarter of their water, a stripe for every frame.
+    let half_cell = half_cell(bounds);
+    let swept =
+        [0, 1].map(|i| previous[i] - (current[i] - previous[i]).normalize_or_zero() * half_cell);
     let lo = previous[0].min(previous[1]).min(current[0]).min(current[1]) - Vec3::splat(0.1);
     let hi = previous[0].max(previous[1]).max(current[0]).max(current[1]) + Vec3::splat(0.1);
     let pixel = |p: Vec3| pane_pixel(p, bounds);
@@ -1061,8 +1101,8 @@ fn wipe(
         .ceil()
         .clamp(Vec2::ZERO, Vec2::splat((SIZE - 1) as f32));
     let triangles = [
-        SweepTriangle::new(previous[0], previous[1], current[1], bounds[2] < 0.0),
-        SweepTriangle::new(previous[0], current[1], current[0], bounds[2] < 0.0),
+        SweepTriangle::new(swept[0], swept[1], current[1], bounds[2] < 0.0),
+        SweepTriangle::new(swept[0], current[1], current[0], bounds[2] < 0.0),
     ];
     let cell = if bounds[2] < 0.0 { Vec3::Y } else { Vec3::X } / (SIZE as f32 * bounds[2].abs())
         + Vec3::Z / (SIZE as f32 * bounds[3]);
@@ -1122,9 +1162,8 @@ fn push_water(
     // The ridge starts a cell's half diagonal ahead of the blade: a cell the blade has only
     // partly wiped must not be filled again, or the next sweep takes only the rest of it
     // and leaves a stripe on the glass at every place the blade stood at a frame's end.
-    let clear = (0.5f32 / (SIZE as f32 * bounds[2].abs()))
-        .hypot(0.5 / (SIZE as f32 * bounds[3].abs()))
-        .min(WIDTH * 0.5);
+    let clear = half_cell(bounds).min(WIDTH * 0.5);
+    let depth = if bounds[2] < 0.0 { Vec3::X } else { Vec3::Y };
     let pixel = |p: Vec3| pane_pixel(p, bounds);
     let lo = pixel(current[0].min(current[1]) - Vec3::splat(WIDTH))
         .floor()
@@ -1139,6 +1178,13 @@ fn push_water(
             if !p.is_finite() {
                 continue;
             }
+            // Onto the blade's sweep along the pane's depth, as `SweepTriangle` does: on a
+            // curved pane the gap between glass and blade put the ridge behind the blade.
+            let gap = (p - current[0]).dot(normal) / depth.dot(normal);
+            if gap.abs() > 0.12 {
+                continue;
+            }
+            let p = p - depth * gap;
             let t = (p - current[0]).dot(edge) / length2;
             if !(0.0..=1.0).contains(&t) {
                 continue;
@@ -1147,7 +1193,7 @@ fn push_water(
             let across = (motion - edge * (motion.dot(edge) / length2)).normalize_or_zero();
             let d = p - current[0] - edge * t;
             let distance = d.dot(across);
-            if d.dot(normal).abs() <= 0.1 && distance > clear && distance < WIDTH {
+            if distance > clear && distance < WIDTH {
                 // Values above one mark mobile water, even when the wiped
                 // pane carried only a few newly landed drops.
                 wet[i] = (wet[i].max(1.0) + amount * (1.0 - (distance - clear) / (WIDTH - clear)))
