@@ -3,6 +3,12 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.11 (1.0 beta 12)
+
+### Fixes
+
+- **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
+
 ## 1.0.10 (1.0 beta 11)
 
 ### Changes

@@ -515,3 +515,20 @@ fn a_wide_object_on_a_scaled_tile_meets_the_spline_of_the_tile_beyond() {
     assert!(joined(true));
     assert!(!joined(false));
 }
+
+/// §1.2 (0x7b767e, 0x7b76da, 0x7a2208, 0x7a228b)
+#[test]
+fn a_path_2_of_an_object_file_keeps_its_cant() {
+    let sco = omsi_scenery::SceneryObject::parse(&omsi_cfg::CfgFile::from_str(
+        "x.sco",
+        "[path]\n0\n0\n0\n0\n0\n20\n0\n0\n0\n3\n0\n0\n\
+         [path_2]\n0\n0\n0\n0\n0\n20\n0\n0\n0\n3\n0\n0\n0\n0.05\n",
+    ));
+    let specs = object_specs(&sco);
+    assert_eq!((specs[0].cant_start, specs[0].cant_end), (0.0, 0.0));
+    assert_eq!((specs[1].cant_start, specs[1].cant_end), (0.0, 0.05));
+    let (net, ids) = objects(&specs[1..]);
+    let c = &net.path(ids[0]).unwrap().curve;
+    assert!(c.offset_point(0.0, 1.0, 0.0).z.abs() < 1e-6);
+    assert!((c.offset_point(20.0, 1.0, 0.0).z + 0.05).abs() < 1e-3);
+}

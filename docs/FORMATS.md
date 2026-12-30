@@ -408,7 +408,7 @@ materials keep their cut-outs, and `[matl_noZwrite]` turns off blended depth wri
 
 ### Traffic paths
 
-`[path]` has 12 lines, `[path_2]` 14 (two extra zero fields):
+`[path]` has 12 lines, `[path_2]` 14 (the cant at the start and at the end, in metres per metre, down to the right):
 
 | Line | Meaning |
 | --- | --- |
