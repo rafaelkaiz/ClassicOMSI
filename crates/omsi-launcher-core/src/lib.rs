@@ -3260,7 +3260,7 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
     let mirror = [128, 256, 512, 512, 1024, 1024];
     let refresh = ["eco", "eco", "full", "full", "full", "every"];
     let obj_size = [0.03, 0.013, 0.013, 0.01, 0.005, 0.005];
-    let obj_dist = ["300", "auto", "auto", "auto", "1500", "1500"];
+    let obj_dist = ["300", "900", "900", "900", "1500", "1500"];
     let tiles = ["1", "2", "3", "3", "3", "3"];
     let rain = ["low", "medium", "high", "high", "high", "high"];
     let puddles = ["off", "high", "high", "high", "high", "high"];
@@ -3563,7 +3563,7 @@ fn display_defaults(v: &mut Value) {
 }
 
 pub fn settings_from_text(text: Option<&str>) -> Value {
-    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "omsi", "shortcuts": "", "render_scale": "auto", "neighbour_tiles": "2", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "medium", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "auto" });
+    let mut v = json!({ "msaa": 2, "anisotropy": 8, "ssao": true, "shadows": true, "shadow_size": 2048, "navigator": true, "ui_opacity": 0.85, "navigator_corner": "bottom-left", "boarding": "auto", "detail_textures": true, "exact_fare": true, "graphics": "classic_plus", "fullscreen": false, "vsync": true, "volume": 0.6, "drive_keys": "omsi", "shortcuts": "", "render_scale": "auto", "neighbour_tiles": "2", "language": "ENG", "video_memory": 0, "texture_compression": true, "gpu_texture_compression": true, "chat": true, "tooltips": true, "name_tags": true, "show_fps": false, "clouds": true, "rain_quality": "medium", "pax_density": 1.0, "vol_ai": 1.0, "vol_scenery": 1.0, "ambient": true, "vol_ambient": 0.8, "mirror_size": 256, "doppler": true, "driver": true, "max_fps": 0, "min_obj_size": 0.013, "max_obj_dist": "900" });
     v["rear_door_boarding"] = json!(false);
     // (#2037: five speakers for the [3d] sounds - set apart, the `json!` above is already as
     // deep as the macro may go)
@@ -3953,15 +3953,11 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             "max_fps" => v[&k] = json!(val.parse::<f64>().map(|x| x as i64).unwrap_or(0)),
             "sound_maxcount" => v[&k] = json!(val.trim().parse::<i64>().unwrap_or(200)),
             "max_obj_dist" => {
-                v[&k] = if val.eq_ignore_ascii_case("auto") {
-                    json!("auto")
-                } else {
-                    json!(
-                        val.parse::<f64>()
-                            .map(|m| (m.round() as i64).to_string())
-                            .unwrap_or_else(|_| "auto".into())
-                    )
-                }
+                v[&k] = json!(
+                    val.parse::<f64>()
+                        .map(|m| (m.round() as i64).to_string())
+                        .unwrap_or_else(|_| "900".into())
+                )
             }
             "ssao"
             | "shadows"
@@ -4865,7 +4861,7 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         match v.get("max_obj_dist") {
             Some(Value::String(s)) if s.trim().parse::<f64>().is_ok() => s.trim().to_string(),
             Some(Value::Number(x)) => x.to_string(),
-            _ => "auto".to_string(),
+            _ => "900".to_string(),
         },
         match v.get("neighbour_tiles") {
             Some(Value::String(s)) if s.trim().parse::<i64>().is_ok_and(|n| n >= 1) =>

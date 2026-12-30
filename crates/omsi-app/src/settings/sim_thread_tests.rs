@@ -55,3 +55,13 @@ fn neighbour_tiles_picked_in_the_game_are_saved() {
         2
     );
 }
+
+#[test]
+fn a_saved_automatic_object_distance_is_the_900_m_of_the_original() {
+    let old = "max_obj_dist=auto\n";
+    assert_eq!(super::Settings::from_text(old).max_obj_dist, 900.0);
+    assert_eq!(
+        omsi_launcher_lib::settings_from_text(Some(old))["max_obj_dist"],
+        "900"
+    );
+}
