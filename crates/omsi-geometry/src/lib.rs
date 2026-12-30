@@ -496,9 +496,9 @@ pub fn build_spline_mesh(
             // counter-clockwise seen from above, so the computed normals point up
             // (profile points run left to right, stations forward along the curve)
             if mirror {
-                mesh.indices.extend_from_slice(&[a, c, b, b, c, d]);
+                mesh.indices.extend_from_slice(&[a, d, b, a, c, d]);
             } else {
-                mesh.indices.extend_from_slice(&[a, b, c, b, d, c]);
+                mesh.indices.extend_from_slice(&[a, b, d, a, d, c]);
             }
         };
         match patch.as_ref().filter(|p| p.texture == profile.texture) {
@@ -912,7 +912,7 @@ pub fn build_height_profile_mesh(
             for i in 0..n as u32 {
                 let (a, b) = (base + i * 2, base + i * 2 + 1);
                 let (c, d) = (a + 2, b + 2);
-                mesh.indices.extend_from_slice(&[a, b, c, b, d, c]);
+                mesh.indices.extend_from_slice(&[a, b, d, a, d, c]);
             }
         }
         if pass == 0 {
