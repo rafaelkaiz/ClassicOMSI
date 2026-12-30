@@ -926,12 +926,22 @@ impl Renderer {
         };
         self.encode_shadow_maps(&mut enc.shadow, scene, &sh, &shadow_batches, &mut timers);
         self.encode_precip_map(&mut enc.shadow, scene, &sh, &shadow_batches, &mut timers);
-        let prepass_batches = if self.shares_prepass_depth(&f, &plan) {
-            plan.prefill_batches()
+        let (prepass_batches, cut) = if self.shares_prepass_depth(&f, &plan) {
+            (plan.prefill_batches(), plan.cut.as_deref())
         } else {
-            &plan.prepass_batches
+            (&plan.prepass_batches[..], None)
         };
-        self.encode_depth_prepass(&mut enc.prepass, scene, &f, prepass_batches, &mut timers);
+        if f.ao_on && cut.is_some() {
+            self.ensure_whole_depth();
+        }
+        self.encode_depth_prepass(
+            &mut enc.prepass,
+            scene,
+            &f,
+            prepass_batches,
+            cut,
+            &mut timers,
+        );
 
         let mut main_parts = self.encode_main_pass(
             &mut enc.picture,
