@@ -117,7 +117,7 @@ or Vulkan on a computer: with OpenGL and on Apple's systems Modern is not offere
 for it gets Classic Plus.
 
 From inside your bus its own panes mirror its inside, softly, in the same way (**Interior reflections**,
-`interior_reflections`, on by default): the flanks of the section the camera is in, the windscreen and the rear
+`interior_reflections`, on by default): the flanks of its sections, the windscreen and the rear
 window each have a picture that holds only the bus, its driver and those in it. The windscreen mirrors less than
 the other panes, and what is dark inside leaves the glass almost clear, so that by day little of it shows.
 
