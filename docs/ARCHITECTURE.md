@@ -137,7 +137,8 @@ independent of the graphics backend.
 
 The picture reproduces Direct3D's: one-sided meshes, envmap with mask, bump map,
 `noZcheck`/`Zbias`, dynamic slots, night maps, reflections, mirrors, shadow cascades.
-Classic stops there; Classic Plus adds its extras to the same renderer ([Graphics](GRAPHICS.md)).
+Classic stops there; Classic Plus adds its extras to the same renderer, and Modern draws the scene
+again, mirrored, for the windows of the nearest buses ([Graphics](GRAPHICS.md#dynamic-reflections)).
 
 ## The frame loop
 

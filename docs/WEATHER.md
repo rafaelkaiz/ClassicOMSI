@@ -80,7 +80,7 @@ afternoon of showers is followed by a clear evening. Each day follows from the o
 model starts three weeks back), with the climate of the season and the latitude.
 
 It sets everything a weather sets: visibility, wind, temperature, rain or snow, and the wet road,
-in both graphics modes.
+in every graphics mode.
 
 ## Wet roads
 
