@@ -561,7 +561,11 @@ fn settings_columns(
     two: bool,
     items: &[(&str, &str)],
 ) -> Vec<Vec<Vec<usize>>> {
-    omsi_settings_ui::settings_columns(groups, two, |k| row_h(items[k].0, items[k].1))
+    // (the two lines that come with the first unsaved change must not move the sections)
+    omsi_settings_ui::settings_columns(groups, two, |k| match items[k].0 {
+        "graphics_apply" | "graphics_discard" => 0.0,
+        id => row_h(id, items[k].1),
+    })
 }
 
 #[cfg(test)]
