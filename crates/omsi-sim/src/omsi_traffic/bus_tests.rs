@@ -796,6 +796,22 @@ fn a_bus_serves_the_stop_from_the_queue_behind_another_and_moves_up_when_the_way
     assert!(sim.today.time - arrived > 10.0);
 }
 
+/// §5.7 (0x7db53b)
+#[test]
+fn a_bus_that_waits_in_the_queue_with_its_engine_off_starts_it_to_move_up() {
+    let mut sim = Sim::new(8, middle_stop(3), FAR_AWAY, 1000.5);
+    sim.make();
+    sim.block(900, pid(3), 152.0);
+    assert!(sim.run(200.0, at_middle_stop));
+    sim.run(8.0, |_| false);
+    assert!(at_middle_stop(&sim) && sim.bus().next_busstop_dist_min >= 5.0);
+    assert_eq!(sim.bus().engine, -1);
+    sim.others.clear();
+    assert!(sim.run(5.0, |s| !s.standing()));
+    sim.step();
+    assert_eq!(sim.bus().engine, 1);
+}
+
 /// §5.6
 #[test]
 fn approaching_the_stop_the_bus_keeps_to_the_stops_line_and_indicates_right() {

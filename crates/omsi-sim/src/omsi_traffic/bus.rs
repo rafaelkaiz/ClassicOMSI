@@ -899,6 +899,10 @@ impl Bus {
         let Some(last_soll_x) = self.veh.pai_look(env, actors) else {
             return;
         };
+        // (0x7db53b)
+        if self.veh.mode == PaiMode::Driving {
+            self.engine = 1;
+        }
         if scheduled && self.info_valid {
             match self.veh.mode {
                 PaiMode::Standing => self.standing(env.net, env.now, ctx),
