@@ -451,7 +451,7 @@ parallel yet. A stage becomes a candidate once its context is narrow and it cost
 
 `omsi_sim::timetable_run` holds the trip times, the IBIS, the player's duty and `ScheduleSim`
 (`timetable_run/sim/`): the day's departures and their state, the tours' vehicles (`choose`),
-routes on the lanes, where a due bus is on its route (`place_departure`), the departure boards. It
+routes on the lanes, the departure boards. It
 reads the map through `TimetableWorld` (implemented by `WorldData`) and the traffic as
 `TrafficSim`.
 

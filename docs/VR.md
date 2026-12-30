@@ -34,7 +34,7 @@ These are in **Settings → Camera → Virtual reality** in the launcher, and in
 
 The game's other graphics settings still apply. On demanding maps you may need to lower them.
 
-**Upscaling in VR.** NVIDIA DLSS, AMD FSR 3 and Apple MetalFX are not used in VR. AMD FSR 1 works: see [FSR 1 in VR](#fsr-1-in-vr). For upscaling in general see [Graphics](GRAPHICS.md).
+**Upscaling in VR.** NVIDIA DLSS, AMD FSR and Apple MetalFX are not used in VR. AMD FSR 1 works: see [FSR 1 in VR](#fsr-1-in-vr). For upscaling in general see [Graphics](GRAPHICS.md).
 
 ### Bus mirror refresh
 
