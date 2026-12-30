@@ -2373,7 +2373,8 @@ script does).
   either `willReverse` or the departure is more than **60 s** away (0x7d9da3). On again when
   the departure is within **20 s** (rail **120 s**) and it will not reverse (0x7d9e4c); at
   the same moment, with `smoothNext`, the destination and line of the next trip are shown
-  (`_NewTerminusSet`).
+  (`_NewTerminusSet`). In driving mode it is set on every frame (`AI_Engine` 1, 0x7db53b), so a bus that moves
+  up in the queue starts its engine again.
 - **`timeUp`** (ebp−0x166), all of: not (`holds` and `TimeToDepart` ≥ 0); more than **10 s**
   since it stopped (`PAI_Timer` + 10000 < clock); and for rail, not a closed signal within
   200 m (`kolltype` 2, `freedist` ≤ 200).
