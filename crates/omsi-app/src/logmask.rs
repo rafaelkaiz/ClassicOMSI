@@ -16,14 +16,10 @@ pub(crate) fn keep_whole(whole: bool) {
     WHOLE.store(whole, Ordering::Relaxed);
 }
 
-/// What the log holds when `RUST_LOG` does not say: also the periodic reports of the traffic.
-const DEFAULT_FILTER: &str = "info,omsi_sim::ai_traffic::omsi_run=debug";
-
 /// The logger of the game: env_logger's, every line it is given with the public addresses cut.
 pub(crate) fn init() {
     let inner =
-        env_logger::Builder::from_env(env_logger::Env::default().default_filter_or(DEFAULT_FILTER))
-            .build();
+        env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).build();
     let max = inner.filter();
     if log::set_boxed_logger(Box::new(Masked(inner))).is_ok() {
         log::set_max_level(max);

@@ -194,8 +194,8 @@ files, or show a debug view.
 
 ### Logs
 
-`game.log` holds the messages of level `info` and above. It also holds the
-periodic reports of the traffic (`omsi_sim::ai_traffic::omsi_run` at `debug`). `RUST_LOG`, when set, decides instead.
+`game.log` holds the messages of level `info` and above. `RUST_LOG`, when set, decides instead:
+`info,omsi_sim::ai_traffic::omsi_run=debug` adds the periodic reports of the traffic, which cost a slow frame every ten seconds.
 
 | Variable | Values / default | What it does |
 | --- | --- | --- |
