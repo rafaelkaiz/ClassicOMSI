@@ -17,7 +17,7 @@ Choose the mode in **Settings → Graphics → Graphics** (`graphics` in `settin
 A settings file or a graphics profile of openOMSI is read too: its Vanilla is Classic, and every other
 mode of it is Classic Plus. The options ClassicOMSI does not have are left out.
 
-**Sun shadows** (`shadows`) are a separate switch in both modes: they can be turned on in Classic. The
+**Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Classic. The
 Low preset starts them off; the other presets start them on, and changing them afterwards leaves the
 mode alone.
 
@@ -53,7 +53,7 @@ settings are saved first; **Restore my previous settings** brings them back.
   property of the weather, so changing maps or loading a saved situation does not change it. An
   old `br=` in custom weather is still read and written, but no longer sets the brightness.
 - **Traffic headlight brightness** (`traffic_headlights`, 0–200 %): other vehicles' headlamp
-  glow and beams on the road, in both modes. Your bus and street lamps are not changed.
+  glow and beams on the road, in every mode. Your bus and street lamps are not changed.
 - **OMSI's shadow meshes** (`shadow_blobs`): the flat blob under a vehicle (`[isshadow]`), laid
   on the road. Off, only the sun shadow map shades under a vehicle.
 - **Shadows cast by** (`shadow_casters`): every solid mesh, or only the `[shadow]` meshes as in
@@ -81,7 +81,7 @@ saloon lights to matter.
 
 ### Spray
 
-On a wet road every vehicle's tyres throw up spray, in both modes: a fan of water behind each
+On a wet road every vehicle's tyres throw up spray, in every mode: a fan of water behind each
 wheel and a mist that drifts and settles. It grows with the square of the speed and the depth of
 the puddle, and a bus throws more than a car. Spray shows within 100 m of the camera, at most
 1400 puffs at once, and never inside the bus you are in. Some stock vehicles also spray through

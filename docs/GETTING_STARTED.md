@@ -71,8 +71,8 @@ driver). The launcher window needs **WebKitGTK 4.1**: `libwebkit2gtk-4.1-0` on D
 
 ## First start
 
-When ClassicOMSI starts without arguments it opens the **launcher**: a window with a menu on the left
-and a page beside it.
+When ClassicOMSI starts without arguments it opens the **launcher**: a window with a menu along
+the top and a page below it.
 
 1. The launcher looks for OMSI 2 by itself (Steam libraries, the usual folders, Wine bottles).
    When it finds it, the **Drive** page opens.

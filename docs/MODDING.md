@@ -246,7 +246,7 @@ lights_innen
 - The texture is a greyscale mask: white shines fully, black not at all.
 - The light has the material's own colour.
 - `value` is the brightness: `6` and more shows the material's full colour, `3` half of it.
-- It shows by day and by night, in both graphics modes.
+- It shows by day and by night, in every graphics mode.
 - A material that also has a `[matl_lightmap]` keeps the light map and does not glow.
 - For a switched glow (a tail lamp), put it on a `[matl_item]` of a `[matl_change]`.
 

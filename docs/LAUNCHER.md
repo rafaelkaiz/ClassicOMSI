@@ -6,7 +6,7 @@ and is the complete reference of every setting with its default.
 
 ## The window
 
-The menu on the left groups the pages:
+The menu along the top groups the pages:
 
 | Group | Pages |
 | --- | --- |
@@ -301,7 +301,7 @@ The tables below give each setting's name in the file in brackets.
 | Anisotropic (`anisotropy`) | texture filtering, Off to 16x | 8x |
 | Shadow map (`shadow_size`) | 256 to 4096 | 2048 |
 | Ambient occlusion (`ssao`) | not in Classic | on |
-| Sun shadows (`shadows`) | both graphics modes: the sun's shadows | on |
+| Sun shadows (`shadows`) | every graphics mode: the sun's shadows | on |
 | Shadows cast by (`shadow_casters`) | everything solid, or only what casts one in OMSI 2 (the `[shadow]` meshes) | everything solid |
 | Shadow distance (`shadow_distance`) | how far smaller things cast shadows: normal (140 m), far or farthest (up to 700 m) | normal |
 | Detail texturing up close (`detail_textures`) | fine grain on ground and roads | on |

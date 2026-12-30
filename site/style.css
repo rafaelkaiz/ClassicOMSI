@@ -45,6 +45,7 @@ input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--ye
 .stop h2, .together h2 { font-size: clamp(1.8rem, 3.6vw, 2.9rem); font-weight: 760; letter-spacing: -.025em; margin: 0 0 14px }
 .stop .text p { margin: 0 0 12px; color: var(--soft); max-width: 40em }
 .stop.wide { grid-template-columns: minmax(0, 1fr) }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 20px }
 .compare { position: relative }
 .compare img { width: 100% }
 .compare .over { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--cut)) }

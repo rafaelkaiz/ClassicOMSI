@@ -5,7 +5,7 @@ roughness, metalness and ambient occlusion maps for how a surface reflects light
 for modders who want to add these maps to buses, objects and splines.
 
 The maps are an addition. Content without them looks as it always did, and content with them
-still works in OMSI 2, which ignores the extra files. PBR maps are drawn by Classic Plus (see [Graphics](GRAPHICS.md)
+still works in OMSI 2, which ignores the extra files. PBR maps are drawn by Classic Plus and Modern (see [Graphics](GRAPHICS.md)
 and [The lighting model](#the-lighting-model) below). Classic uses the legacy lighting model,
 ignoring normal, height and ORM maps and metallic/roughness lighting factors. Authored diffuse
 colour, legacy specular highlights and environment maps remain available.
@@ -18,7 +18,7 @@ suffix, as Substance, Blender, Materialize and similar tools export them.
 1. Take the texture the model uses, for example `Texture/bus.dds`.
 2. Export the maps with the same base name and a suffix from the table below, for example
    `Texture/bus_nn.png` and `Texture/bus_orm.png`.
-3. Start the game in Classic Plus.
+3. Start the game in Classic Plus or Modern.
 
 | Map | Suffixes | Values |
 |---|---|---|
@@ -63,7 +63,7 @@ A material can also be given its PBR values as numbers, for surfaces that are th
 over (a polished reflector, a rubber seal, a painted rail), without making texture files. Put
 the keywords after the `[matl]` they belong to in the model `.cfg`, one value per line, as the
 other `[matl_*]` commands. OMSI 2 does not know these keywords and skips them; Classic Plus
-draws them all, Classic the base colour.
+and Modern draw them all, Classic the base colour.
 
 ```
 [matl]
@@ -182,11 +182,11 @@ filament
 
 ## The lighting model
 
-Classic Plus draws PBR content with the metal/roughness model, inside OMSI 2's lighting. Classic
+Classic Plus and Modern draw PBR content with the metal/roughness model, inside OMSI 2's lighting. Classic
 ignores this lighting model, including PBR normal/height maps and ORM; its base-colour factor is
 retained as ordinary diffuse colour, and legacy envmap, bump and specular stay intact. A fixed
 Classic gameplay session skips discovery, decoding and upload of PBR maps; restart in Classic Plus
-to use them. A material without PBR maps or factors is drawn as OMSI 2 draws it, so stock content
+or Modern to use them. A material without PBR maps or factors is drawn as OMSI 2 draws it, so stock content
 keeps the OMSI 2 look.
 
 - **Normal map:** bends the normal for the sun, the light from above, the map's lamps and the

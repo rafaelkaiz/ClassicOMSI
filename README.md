@@ -49,12 +49,14 @@ see [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 * **Your OMSI 2 content, unchanged** - maps, buses, scenery, scripts, timetables, HOF files,
   weather and plugins load the way OMSI 2.2.032 loads them.
-* **The look you know** - *Classic* looks like OMSI 2; *Classic Plus* adds rain drops, ambient
-  occlusion and fine grain.
+* **Three looks** - *Classic* looks like OMSI 2; *Classic Plus* adds rain drops, ambient occlusion
+  and fine grain; *Modern* adds [dynamic reflections](docs/GRAPHICS.md#dynamic-reflections): the
+  windows of the buses mirror the street round them and, at night, the lit saloon.
 * **AI traffic and passengers as in the original**, with timetables, tickets and announcements.
 * **No 2 GB limit** - tiles and textures load on worker threads.
-* **A launcher** - map, line, tour, bus and livery on one screen, mods from a folder or an archive,
-  and wheels, pedals and gamepads with force feedback.
+* **A launcher** - three questions set the game up on the first start; map, line, tour, bus and
+  livery on one screen, mods from a folder or an archive, and wheels, pedals and gamepads with
+  force feedback.
 * **Multiplayer** - LAN sessions and a [dedicated server](docs/SERVER.md).
 * **Trams, metros, trains and trolleybuses** ([rail](docs/RAIL.md),
   [trolleybuses](docs/TROLLEYBUS.md)).
@@ -66,8 +68,9 @@ see [Troubleshooting](docs/TROUBLESHOOTING.md).
 
 | | |
 |---|---|
+| ![Modern graphics: the street mirrored in the windows of a bus](site/img/modern.jpg) | ![Modern graphics: the lit saloon mirrored in the windows at night](site/img/modern-inside.jpg) |
 | ![The OMSI 2 information bar (Shift+Y) and the Alt menu in the cab](https://github.com/user-attachments/assets/23e61967-aca8-467b-be33-a8e8492a9c8e) | ![Teleport the vehicle, from the Alt menu](https://github.com/user-attachments/assets/9d158c01-18bf-4a4c-aacf-8e8c96dfa163) |
-| ![The launcher, ready to drive](https://github.com/user-attachments/assets/4e1d3dbd-ed10-45dc-be76-e84e05224087) | ![Loading a map](https://github.com/user-attachments/assets/15feefde-9140-4a06-a5a0-72eb79b94e00) |
+| ![The launcher, ready to drive](site/img/launcher-en.png) | ![Loading a map](https://github.com/user-attachments/assets/15feefde-9140-4a06-a5a0-72eb79b94e00) |
 
 ## Documentation
 

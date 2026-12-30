@@ -911,7 +911,9 @@ variable (the SD202's `D86_02_L1.bmp` masks the lit atlas regions).
 **`[matl_envmap] tex factor`**: reflectivity = diffuse alpha × factor, the factor saturating at
 1. SD202 bodies write `10` with paint alpha 0.12-0.19 (a gloss); windows have alpha 0.5 and
 factor 1. A texture without alpha (a DXT1 livery) does not reflect. The sphere map has the sky
-at the bottom and is read as Direct3D's sphere mapping does.
+at the bottom and is read as Direct3D's sphere mapping does. In the Modern graphics the buses with
+[dynamic reflections](GRAPHICS.md#dynamic-reflections) do not show this picture: their panes and
+the paint that has it mirror the street instead.
 
 **`[matl_transmap]`** uses its texture's *alpha* as the slot's alpha. A picture without an
 alpha channel is opaque. `[matl_transmap] \S:n` uses script texture n.
@@ -934,7 +936,7 @@ The SD200's roller sets `Rollband_Tex_V` from the depot and terminus strings, so
   under an all-white light map is taken for an LED panel.
 - `[matl_basecolor]` (three lines, sRGB 0..1), `[matl_metallic]`, `[matl_roughness]`,
   `[matl_normal_strength]` and `[matl_occlusion_strength]` (one line each) are PBR factors: the
-  value itself without a map, the map's value scaled with one. Only Classic Plus draws them,
+  value itself without a map, the map's value scaled with one. Only Classic Plus and Modern draw them,
   except the base colour, which Classic takes too. See
   [PBR materials](PBR.md#factors-without-textures).
 - `[matl_emissive]` (r, g, b, strength, optional variable), `[matl_emissive_nits]`,
