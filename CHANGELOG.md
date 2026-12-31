@@ -29,6 +29,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   they were almost black.
 - **Road arrows, bus shelters and signs lit at night**: an object of the map takes the light of the ground it stands on, as in OMSI 2. The
   arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
+- **Buildings and cars keep their look from afar**: the simpler model OMSI draws of a distant object had only its plain picture, so lit windows went
+  out, signs lost their night light and parts without a picture turned white. It has the materials and the shadow of the near one now, as in OMSI 2.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
