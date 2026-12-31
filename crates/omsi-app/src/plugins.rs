@@ -1063,8 +1063,8 @@ impl PluginIo for Io<'_> {
         self.app().map(pbus::traffic_list).unwrap_or_default()
     }
     fn traffic_counts(&self) -> Option<[usize; 4]> {
-        let (cars, buses, dormant, parked) = self.app()?.session.traffic.as_ref()?.counts();
-        Some([cars, buses, dormant, parked])
+        let (cars, buses, parked) = self.app()?.session.traffic.as_ref()?.counts();
+        Some([cars, buses, 0, parked])
     }
     fn traffic_density(&self) -> Option<(usize, f32)> {
         let t = self.app()?.session.traffic.as_ref()?;

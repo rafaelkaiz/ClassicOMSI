@@ -239,7 +239,7 @@ impl Navigator {
         };
         let k = ease(f.dt, 0.12);
         let stamp = self.time;
-        for c in t.cars.iter().filter(|c| !c.gone) {
+        for c in t.cars.iter() {
             let now = c.vehicle.position;
             let e = self.drawn_cars.entry(c.id).or_insert((now, stamp));
             if (e.0 - now).truncate().length() > 40.0 {
@@ -283,7 +283,7 @@ impl Navigator {
         // how many stand for long
         let mut by_lane: HashMap<usize, (f32, u32, u32)> = HashMap::new();
         for c in &t.cars {
-            if c.gone || (c.vehicle.position - f.bus).truncate().length() > 1500.0 {
+            if (c.vehicle.position - f.bus).truncate().length() > 1500.0 {
                 continue;
             }
             // (a bus at its stop, or a car standing as part of the furniture)

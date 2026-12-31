@@ -604,8 +604,7 @@ impl Navigator {
         let mut transit: Vec<(DVec3, f64, Option<String>)> = Vec::new();
         if let Some(t) = f.traffic.filter(|_| self.show_ai && !look.no_nav_ui) {
             for c in &t.cars {
-                if c.gone
-                    || c.is_rail()
+                if c.is_rail()
                     || in_the_air(c, &t.net)
                     || (c.vehicle.position - f.bus).truncate().length() > zoom * 3.5 + 150.0
                 {

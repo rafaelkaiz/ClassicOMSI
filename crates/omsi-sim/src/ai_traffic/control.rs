@@ -7,20 +7,10 @@ use super::*;
 /// berths, its place in their queues) once, as it goes (`TrafficSim::take_off`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Removal {
-    /// Out of range: it drives on as a dormant car (`DormantCar`).
-    Dormant,
-    /// The ground under it was unloaded.
-    Unloaded,
     /// Its way or its trip is over (the end of the network, parked, given up).
     Finished,
     /// The player took it over (its tour, the vehicle), or the timetable took it back.
     TakenOver,
-    /// Its route no longer exists on the network.
-    InvalidRoute,
-}
-
-impl Removal {
-    pub const COUNT: usize = 5;
 }
 
 impl TrafficSim {
@@ -28,7 +18,6 @@ impl TrafficSim {
     /// place) and gives up its berths and its place in their queues.
     pub fn take_off(&mut self, i: usize, cause: Removal) -> AiCar {
         let c = self.cars.swap_remove(i);
-        self.removals[cause as usize] += 1;
         if self.debug_population {
             log::info!(
                 "population t={:.1}: car {} taken off ({cause:?})",
@@ -37,28 +26,6 @@ impl TrafficSim {
             );
         }
         c
-    }
-
-    /// The next car that has parked (`ParkPlan::done`: in its space and standing), taken off
-    /// the road with its plan: the parked object takes its place, which the view does
-    /// (see [`TrafficSim::space_taken_back`]). The cars are taken in the order they stand
-    /// in the list, as the view sync took them one by one.
-    pub fn take_parked(&mut self) -> Option<(AiCar, ParkPlan)> {
-        let i = self
-            .cars
-            .iter()
-            .position(|c| c.park.is_some_and(|p| p.done))?;
-        let plan = self.cars[i].park?;
-        Some((self.take_off(i, Removal::Finished), plan))
-    }
-
-    /// The parked object is back in the space of `plan`: a car of the traffic may park
-    /// there no more, it is one of the lane's parked cars again.
-    pub fn space_taken_back(&mut self, plan: &ParkPlan) {
-        self.parked
-            .entry(plan.lane)
-            .or_default()
-            .push((plan.s, plan.lat));
     }
 
     /// Take the car of id `id` off the road (`cause`), if it is on it.
@@ -160,40 +127,12 @@ impl TrafficSim {
         Some(added.start)
     }
 
-    /// Let timetable bus `ci` go at the end of its trip: it drives on as other traffic and
-    /// is taken off as soon as nobody sees it.
-    pub fn release(&mut self, ci: usize) {
-        let net = &self.net;
-        let car = &mut self.cars[ci];
-        let st = &mut car.state;
-        st.route.clear();
-        st.route_index = 0;
-        st.planned_next = None;
-        st.ahead.clear();
-        st.plan_next(net);
-        if let Some(b) = car.bus.as_mut() {
-            b.restart(Vec::new(), false);
-        }
-        car.gone = true;
-        let _id = car.id;
-        let car = &mut self.cars[ci];
-        car.vehicle.host.schedule_active = 0.0;
-        car.vehicle.host.tt_line.clear();
-        car.vehicle.host.tt_stops.clear();
-        car.vehicle.host.tt_stop_ids.clear();
-        car.vehicle.host.tt_busstop_index = -1;
-        car.vehicle.host.tt_terminus_index = -1;
-        car.vehicle.host.tt_delay = 0.0;
-        car.vehicle.set_var("schedule_active", 0.0);
-    }
-
-    /// The AI on the roads: (cars, buses, cars asleep far from everybody, parked cars).
-    pub fn counts(&self) -> (usize, usize, usize, usize) {
+    /// The AI on the roads: (cars, buses, parked cars).
+    pub fn counts(&self) -> (usize, usize, usize) {
         let buses = self.cars.iter().filter(|c| c.is_bus()).count();
         (
             self.cars.len() - buses,
             buses,
-            self.dormant.len(),
             self.parked.values().map(Vec::len).sum(),
         )
     }
@@ -275,7 +214,7 @@ impl TrafficSim {
             } else if crash
                 && !self.mirror
                 && !car.vehicle.ty.def.fixed
-                && car.body.kind == crate::ai_motion::MotionKind::Road
+                && !car.is_rail()
                 && self.accident.may_knock(player, seq)
             {
                 car.body.set_loose(true);

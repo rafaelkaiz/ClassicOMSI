@@ -30,7 +30,7 @@ pub(crate) fn bus_under_cursor(app: &crate::App) -> Option<u64> {
     let d = d.as_dvec3();
     let t = app.session.traffic.as_ref()?;
     let mut best: Option<(u64, f64)> = None;
-    for c in t.cars.iter().filter(|c| !c.gone && c.is_bus()) {
+    for c in t.cars.iter().filter(|c| c.is_bus()) {
         for b in omsi_sim::ai_traffic::model::vehicle_bodies(&c.vehicle) {
             if let Some(hit) = ray_box(&b, o, d).filter(|h| best.is_none_or(|x| *h < x.1)) {
                 best = Some((c.id, hit));
@@ -133,7 +133,7 @@ pub(crate) fn name_of(app: &crate::App, id: u64) -> Option<String> {
         .as_ref()?
         .cars
         .iter()
-        .find(|c| c.id == id && !c.gone)?;
+        .find(|c| c.id == id)?;
     let d = &c.vehicle.ty.def;
     let line = c.vehicle.host.tt_line.trim();
     let name = format!("{} {}", d.manufacturer.trim(), d.type_name.trim());

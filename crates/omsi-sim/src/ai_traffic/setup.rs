@@ -24,7 +24,6 @@ pub type Tiles = Vec<(i32, i32)>;
 pub struct RandomTypes {
     pub types: Vec<(Arc<VehicleType>, f32, LaneKind, usize)>,
     pub groups: Vec<omsi_map::ailists::UnschedGroup>,
-    pub group_curves: bool,
     pub group_uvg: Vec<Option<usize>>,
     pub uvg_defaults: Vec<i32>,
 }
@@ -104,7 +103,7 @@ impl TrafficSim {
 
     /// The traffic made of its parts: the linked network, the random traffic's types,
     /// the light programs (and which crossing object has which), the parked cars and
-    /// tiles the network came from, the map's density curve and the options' share of
+    /// tiles the network came from and the options' share of
     /// random traffic and number of timetable vehicles. Nothing in it needs a world or a
     /// GPU (see `Traffic::new`).
     #[allow(clippy::too_many_arguments)]
@@ -115,14 +114,12 @@ impl TrafficSim {
         lights: Vec<TrafficLightController>,
         controller_of_object: HashMap<i64, usize>,
         (parked_cars, lane_tiles): (Vec<(DVec3, f64)>, Tiles),
-        density_curve: Vec<(f32, f32)>,
         (unsched_factor, max_scheduled): (f32, u32),
         target: usize,
     ) -> TrafficSim {
         let RandomTypes {
             types,
             groups,
-            group_curves,
             group_uvg,
             uvg_defaults,
         } = random;
@@ -132,20 +129,16 @@ impl TrafficSim {
         let lanes = 0..net.lanes.len();
         let mut t = TrafficSim {
             net,
-            street_weight: 0.0,
             parked,
             parked_waiting: Vec::new(),
-            drive_through_parked: false,
             lane_tiles: lane_tiles.into_iter().collect(),
             lanes_generation: 0,
             types,
             groups,
-            group_curves,
             extended: Vec::new(),
             group_uvg,
             uvg_defaults: Arc::new(uvg_defaults),
             cars: Vec::new(),
-            dormant: Vec::new(),
             // the session's own traffic (as the scripts' `random`, see
             // `omsi_script::set_session_seed`): which cars come, where and when differs from
             // session to session as in OMSI, and OMSI_SEED=n repeats one exactly. Without a
@@ -166,7 +159,6 @@ impl TrafficSim {
             trailer_types: HashMap::new(),
             coupled_chains: HashMap::new(),
             root: root.to_path_buf(),
-            held_at_red: 0,
             ground_weather: None,
             stop_wishes: None,
             bus_loads: hashbrown::HashMap::new(),
@@ -177,35 +169,24 @@ impl TrafficSim {
             night: false,
             daylight: None,
             next_id: 1,
-            last_overtaker: None,
-            first_turner: None,
-            first_red: None,
-            first_yield: None,
-            first_passer: None,
-            density_curve,
             unsched_factor,
             max_scheduled,
             max_random: None,
             no_timetable_buses: false,
-            viewer: None,
             map_camera: None,
-            occluders: None,
             walkers: Vec::new(),
             people: Vec::new(),
-            initial: true,
             last_dt: 0.0,
             lamp_dt: 0.0,
             trace: open_trace(),
             light_log,
             light_prev,
             debug_population: omsi_cfg::flags::OMSI_DEBUG_POPULATION.is_set(),
-            framed_spawns: Vec::new(),
             player: None,
             player_priority: false,
             other_priority: Default::default(),
             player_blinker: 0,
             player_rail: None,
-            player_tail: Vec::new(),
             blocks: Default::default(),
             switch_board: Default::default(),
             player_beam_on: 0.0,
@@ -213,29 +194,20 @@ impl TrafficSim {
             other_blinkers: HashMap::new(),
             tick_split: [0.0; 3],
             frame_split: [0.0; 3],
-            index_of: HashMap::new(),
-            pull_out_rooms: HashMap::new(),
             twinned: Default::default(),
             keep_clear: Vec::new(),
             mirror: false,
             lan_centers: Vec::new(),
-            lan_eyes: Vec::new(),
             retired: Vec::new(),
             accident: Default::default(),
             trolley_wires: None,
-            stats: stats::TrafficStats::from_env(),
             scripts_due: true,
             step_scripts: true,
             frame_alpha: 1.0,
             poses: Default::default(),
-            removals: [0; Removal::COUNT],
             omsi: None,
             omsi_resting: None,
         };
-        // (the lanes' spawn density from what the map makes of each group, and the weight of
-        // the street lanes with it)
-        t.set_spawn_densities(lanes.clone());
-        t.street_weight = t.net.lanes.iter().filter_map(street_lane_weight).sum();
         t.sort_parked(parked_cars, lanes);
         t
     }

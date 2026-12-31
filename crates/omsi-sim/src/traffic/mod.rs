@@ -10,8 +10,7 @@ use glam::{DVec2, DVec3};
 use hashbrown::HashMap;
 
 mod ai_state;
-mod chain_load;
-mod detour;
+mod chains;
 mod extend;
 mod lane;
 mod lights;
@@ -23,14 +22,7 @@ mod extend_tests;
 mod walk_path;
 pub mod way;
 
-#[cfg(test)]
-use ai_state::smooth01;
-pub use ai_state::{
-    AiState, BODY_MAX_LEAD, BODY_SLACK, BodyLink, EMERGENCY_LIMIT_FACTOR, EMERGENCY_LIMIT_PLUS,
-    Envelope, JERK, LaneChange, Lead, MAX_BRAKE, ORDINARY_BRAKE, SIGNAL_BEFORE_CHANGE,
-    arrival_time, ramp_progress_for,
-};
-pub use chain_load::{LaneLoad, NO_DENSITY_FILL, load_group};
+pub use ai_state::AiState;
 pub use extend::LINK_TOLERANCE;
 #[cfg(test)]
 use lane::heading_dir;
@@ -73,9 +65,6 @@ pub struct Network {
     /// The map drives on the left (`global.cfg` `[lht]`): priority to the left, the
     /// oncoming lane on the right, turning right across the oncoming traffic.
     pub left_hand: bool,
-    /// The AI cars of each traffic group on each lane this step (see `chain_load`): how
-    /// full the ways on from a fork are.
-    pub load: LaneLoad,
 }
 
 /// `Network::reach` is counted up to this far (m).

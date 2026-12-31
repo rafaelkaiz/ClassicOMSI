@@ -1,24 +1,7 @@
-//! The departures due each frame (which trip leaves when, which wait for their tiles or for
-//! their tour's bus), tours handing their bus on, trips carried on as tiles load.
-//! omsi-app's `schedule` puts the buses on the road and takes them off.
+//! What each timetable bus on the road runs, and where the trips from a stop go.
 
 use super::*;
 use crate::ai_traffic::omsi_sched::BusRun;
-
-/// A tour's bus takes its next trip on only from one of the trip's first lanes (or a short
-/// way onto one of them): Omsi.exe starts every trip at its beginning.
-pub const TOUR_ENTRY_LANES: usize = 4;
-
-/// Where on the next trip's route `section` the tour's bus standing on `lane` takes it on:
-/// only on one of its first lanes. A tour repeating the same trip leaves its bus on the
-/// route's last lane, and taken on there the trip was over at once - the bus stood at the
-/// last stop for good, and every bus behind it queued (#976).
-pub fn tour_entry(section: &[usize], lane: usize) -> Option<usize> {
-    section
-        .iter()
-        .take(TOUR_ENTRY_LANES)
-        .position(|&l| l == lane)
-}
 
 impl ScheduleSim {
     /// The departure a timetable bus on the road runs.
@@ -120,26 +103,6 @@ impl ScheduleSim {
         names
     }
 
-    pub fn pending(&self) -> usize {
-        self.pending.len()
-    }
-
-    /// What became of due departure `i` at `day_time` (taken from `next_pending`).
-    pub fn settle(&mut self, i: usize, placed: &Placed, day_time: f64) {
-        match placed {
-            Placed::Spawned => {}
-            Placed::Wait => self.waiting.push(i),
-            Placed::Busy => {
-                // a vehicle stands where the bus would appear (the player's bus may stand
-                // there for its whole layover): again in a few seconds, without keeping
-                // the traffic on its quick spawning pace meanwhile
-                self.retry_at.insert(i, day_time + 3.0);
-                self.waiting.push(i);
-            }
-            Placed::Early | Placed::Drop => {}
-        }
-    }
-
     pub fn ai_timetable(&self, i: usize) -> crate::ai_traffic::bus_service::AiTimetable {
         let trip = &self.data.trips[self.departures[i].trip];
         let ids = trip_stations(trip);
@@ -168,10 +131,5 @@ impl ScheduleSim {
     /// The index in `data.trips` of the trip departure `i` runs.
     pub fn trip_index(&self, i: usize) -> usize {
         self.departures[i].trip
-    }
-
-    /// Departure `i`'s bus is out.
-    pub fn started(&mut self, i: usize) {
-        self.startup.remove(&i);
     }
 }

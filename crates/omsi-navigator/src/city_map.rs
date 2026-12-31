@@ -901,7 +901,7 @@ impl Navigator {
             for car in t
                 .cars
                 .iter()
-                .filter(|c| !c.gone && !c.is_rail() && !in_the_air(c, &t.net))
+                .filter(|c| !c.is_rail() && !in_the_air(c, &t.net))
             {
                 let (color, line) = traffic_kind(car);
                 let at = self.smoothed_position(car);

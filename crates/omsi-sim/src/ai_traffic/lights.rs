@@ -3,52 +3,7 @@
 
 use super::*;
 
-/// A section of a vehicle for [`TrafficSim::tail_lights`]: its position, heading (deg)
-/// and how far its body reaches behind its position (m).
-pub type TailPart = (DVec3, f64, f32);
-
-/// The sections of `v` behind its front: its own rear, and each coupled section's middle
-/// and rear (an articulated bus's rear section, a towed trailer, a train's cars).
-pub fn tail_parts(v: &crate::VehicleInstance, rear: f32) -> Vec<TailPart> {
-    std::iter::once((v.position, v.heading, rear))
-        .chain(
-            v.trailers
-                .iter()
-                .map(|t| (t.position, t.heading, model::extents(&t.ty, 12.0).1)),
-        )
-        .collect()
-}
-
 impl TrafficSim {
-    pub fn red_ahead(&self, i: usize) -> Option<f32> {
-        let st = &self.cars[i].state;
-        let way = self.way_lanes(st, 200.0);
-        for (k, &(_, d)) in way.iter().enumerate().skip(1) {
-            if d > 150.0 {
-                break;
-            }
-            let Some((c, li)) = self.light_at_entry(&way, k) else {
-                continue;
-            };
-            let Some(ctl) = self.lights.get(c) else {
-                continue;
-            };
-            if !TrafficLightController::allows_go(ctl.state(li)) {
-                return Some(d - st.front);
-            }
-        }
-        None
-    }
-
-    /// The light that holds a car at the start of `way[k]`: that lane's light, unless the
-    /// car has already gone through a light of the same crossing object on the way there
-    /// (the lanes before it, back to where it came into that object). A car turning right
-    /// went on green and then stopped as it came round the corner, at the light of the
-    /// cross traffic on the path its turn joins - a stop line in mid-junction nobody sees.
-    pub fn light_at_entry(&self, way: &[(usize, f32)], k: usize) -> Option<(usize, usize)> {
-        entry_light(&self.net, way, k)
-    }
-
     /// The railway signals' aspects from where the trains are: a signal shows go (1, or 2
     /// with a `[speedlimit]`) while a train's route is about to enter the track its signal
     /// route covers and no other train is on it; otherwise it shows stop (and falls back to
@@ -66,32 +21,8 @@ impl TrafficSim {
         for (id, a) in self.block_aspects() {
             out.insert(id, a);
         }
-        // per train: the map ids it stands on and those of its next lanes
-        let mut trains: Vec<(i64, Vec<i64>)> = self
-            .cars
-            .iter()
-            .filter(|c| {
-                !c.state.route.is_empty()
-                    && self
-                        .net
-                        .lanes
-                        .get(c.state.lane)
-                        .map(|l| l.kind == crate::traffic::LaneKind::Rail)
-                        .unwrap_or(false)
-            })
-            .map(|c| {
-                let here = self.net.lanes[c.state.lane].key.map(|k| k.id).unwrap_or(-1);
-                let ahead = c
-                    .state
-                    .route
-                    .iter()
-                    .skip(c.state.route_index + 1)
-                    .take(40)
-                    .filter_map(|&l| self.net.lanes.get(l).and_then(|l| l.key).map(|k| k.id))
-                    .collect();
-                (here, ahead)
-            })
-            .collect();
+        // (the traffic's own trains are in its `signal_aspects` below)
+        let mut trains: Vec<(i64, Vec<i64>)> = Vec::new();
         // the player's own train (driven on the rails): the lanes ahead of it the way it goes,
         // every branch at a fork (which it takes is not known yet) - its signals stayed at
         // stop, only an AI train ever cleared them
@@ -183,29 +114,10 @@ impl TrafficSim {
     }
 
     pub fn switch_requests(&self) -> Vec<(i64, u16)> {
-        if let Some(run) = self.omsi.as_ref() {
-            return run.thrown.clone();
-        }
-        let mut out = Vec::new();
-        for c in &self.cars {
-            let st = &c.state;
-            if st.route.is_empty()
-                || self
-                    .net
-                    .lanes
-                    .get(st.lane)
-                    .map(|l| l.kind != crate::traffic::LaneKind::Rail)
-                    .unwrap_or(true)
-            {
-                continue;
-            }
-            for &l in st.route.iter().skip(st.route_index).take(5) {
-                if let Some(k) = self.net.lanes.get(l).and_then(|l| l.key) {
-                    out.push((k.id, k.path));
-                }
-            }
-        }
-        out
+        self.omsi
+            .as_ref()
+            .map(|run| run.thrown.clone())
+            .unwrap_or_default()
     }
 
     /// `OMSI_DEBUG_LIGHTS`: every change of the lights of the chosen programs, with the
@@ -219,7 +131,7 @@ impl TrafficSim {
             .split(',')
             .filter_map(|v| v.trim().parse().ok())
             .collect();
-        let viewer = self.viewer.map(|v| v.pos);
+        let viewer = self.camera;
         for (ci, c) in self.lights.iter().enumerate() {
             let pick = sel.eq_ignore_ascii_case("all")
                 || chosen.contains(&ci)
@@ -416,58 +328,4 @@ pub fn reset_light_runtime(ctl: &mut TrafficLightController, day_time: f64) {
     fresh.running = ctl.running;
     fresh.start(ctl.time - ctl.offset as f64);
     *ctl = fresh;
-}
-
-/// The room a second stop line of a crossing object needs between it and the light the car
-/// went through to get there (m). Shorter than any vehicle: two lines closer together than
-/// this leave no room to stand between them, and the second lies under the car that crossed
-/// the first. A map tagged a stop-line stub of a fraction of a metre with another movement's
-/// light (New Territories East v2's Tai Po junction, `tp_road_FINAL` path 146 -> 200), and
-/// every car that came in on that stub's green was held mid-junction for the other light's
-/// red. A real second stop line has a lane to drive up in - the signalled footpath of a BRT
-/// lane.
-const SECOND_STOP_MIN_GAP: f32 = 3.0;
-
-/// The light that holds a car at the start of `way[k]`.
-///
-/// A declared entry signal remains authoritative without scenery-object identity. Inside a
-/// crossing object a light the car has already gone through on its way there does not hold
-/// it again, nor does the light of another approach on a path its turn joins (a car turning
-/// right went on green and then stopped as it came round the corner, at the light of the
-/// cross traffic - a stop line in mid-junction nobody sees). Another light of the object
-/// on the car's own movement does hold: a second stop line of a turn, the one after a
-/// signalled footpath, which only the object's own paths lead to (the BRT lanes of Berlin
-/// ran through their second red), unless there is no room between the two lines (see
-/// `SECOND_STOP_MIN_GAP`).
-pub fn entry_light(net: &Network, way: &[(usize, f32)], k: usize) -> Option<(usize, usize)> {
-    let l = way[k].0;
-    let light = net.lanes[l].traffic_light?;
-    let object = |x: usize| {
-        let lane = &net.lanes[x];
-        lane.key
-            .filter(|_| lane.source == 2)
-            .map(|key| (key.tile, key.id))
-    };
-    let Some(here) = object(l) else {
-        return Some(light);
-    };
-    // (only the paths of this object lead onto it: it is no other approach's entry)
-    let inner = net
-        .prev
-        .get(l)
-        .is_some_and(|p| !p.is_empty() && p.iter().all(|&x| object(x) == Some(here)));
-    for (i, &(p, _)) in way[..k].iter().enumerate().rev() {
-        if object(p) != Some(here) {
-            break;
-        }
-        if let Some(passed) = net.lanes[p].traffic_light {
-            if passed == light || !inner {
-                return None;
-            }
-            // (the ways' distances are to the lanes' lines: the room between the two)
-            let gap = way[k].1 - way[i].1;
-            return (gap >= SECOND_STOP_MIN_GAP).then_some(light);
-        }
-    }
-    Some(light)
 }

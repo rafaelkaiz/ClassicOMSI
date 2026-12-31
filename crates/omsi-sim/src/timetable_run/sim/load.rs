@@ -92,34 +92,9 @@ impl ScheduleSim {
             }
         }
         departures.sort_by(|a, b| a.time.total_cmp(&b.time));
-        let night_twin = night_twins(&departures);
         let mut trip_departures = vec![Vec::new(); data.trips.len()];
         for (i, d) in departures.iter().enumerate() {
             trip_departures[d.trip].push(i);
-        }
-        // the previous departure of each tour, looked up once: the layover check used to
-        // walk all 3600 Spandau departures for each of them, every two seconds - 1.5 fps
-        let mut tour_prev = vec![None; departures.len()];
-        let mut last_of: HashMap<(String, String), usize> = HashMap::new();
-        for (i, d) in departures.iter().enumerate() {
-            // (yesterday's night trips are a tour of their own: tonight's run on from the
-            // evening's trips)
-            let key = (
-                d.line.clone(),
-                if d.yesterday {
-                    format!("{}\u{1}", d.tour)
-                } else {
-                    d.tour.clone()
-                },
-            );
-            tour_prev[i] = last_of.get(&key).copied();
-            last_of.insert(key, i);
-        }
-        let mut tour_next = vec![None; departures.len()];
-        for (i, p) in tour_prev.iter().enumerate() {
-            if let Some(p) = p {
-                tour_next[*p] = Some(i);
-            }
         }
         let mut depots = HashMap::new();
         let mut warned: HashSet<String> = HashSet::new();
@@ -265,13 +240,6 @@ impl ScheduleSim {
             trains,
             pools: HashMap::new(),
             pool_hofs: HashMap::new(),
-            pending: Default::default(),
-            tour_prev,
-            waiting: Vec::new(),
-            running: Vec::new(),
-            seen_generation: 0,
-            last_retry: f64::NEG_INFINITY,
-            retry_at: HashMap::new(),
             times,
             visits,
             trip_departures,
@@ -279,23 +247,15 @@ impl ScheduleSim {
             player_tour: None,
             player_bus: None,
             player_departure: None,
-            purge_player_tour: false,
             player_twins: HashSet::new(),
             lan_progress: Default::default(),
             lan_tours: HashSet::new(),
             last_tod: 0.0,
             deactivated,
-            startup: Default::default(),
-            later_layover: Default::default(),
-            tour_next,
-            awaiting: Default::default(),
-            tour_hold: Default::default(),
-            restarted: false,
             calendar,
             day: date,
             day_bits: (day_bit, school_bit),
             yesterday_bits: (0, 0),
-            night_twin,
             next_day_bit: 1 << ((clock.weekday() + 1) % 7),
             day_base: 0.0,
             date_clock: clock.clone(),
@@ -515,34 +475,6 @@ impl ScheduleSim {
     }
 }
 
-/// Per departure, its night twin (`ScheduleSim::night_twin`): the trip after 24:00 of a tour
-/// and the same trip of yesterday's tour, a day earlier.
-pub(super) fn night_twins(departures: &[Departure]) -> Vec<Option<usize>> {
-    let key = |d: &Departure, time: f64| {
-        (
-            d.line.clone(),
-            d.tour.clone(),
-            d.trip,
-            d.profile,
-            (time * 10.0).round() as i64,
-        )
-    };
-    let tonight: HashMap<_, usize> = departures
-        .iter()
-        .enumerate()
-        .filter(|(_, d)| !d.yesterday && d.time >= DAY)
-        .map(|(i, d)| (key(d, d.time), i))
-        .collect();
-    let mut twin = vec![None; departures.len()];
-    for (i, d) in departures.iter().enumerate().filter(|(_, d)| d.yesterday) {
-        if let Some(&j) = tonight.get(&key(d, d.time + DAY)) {
-            twin[i] = Some(j);
-            twin[j] = Some(i);
-        }
-    }
-    twin
-}
-
 /// Whether a departure at `time` (seconds of its day) of a trip `duration` long is on the
 /// road after that day's midnight: then it is also yesterday's departure in today's early
 /// hours.
@@ -564,6 +496,4 @@ mod midnight_tests {
 }
 
 #[cfg(test)]
-mod clock_jump_tests {
-    use crate::SimClock;
-}
+mod clock_jump_tests {}

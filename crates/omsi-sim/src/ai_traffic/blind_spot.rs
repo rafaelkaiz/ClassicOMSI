@@ -151,10 +151,7 @@ impl super::TrafficSim {
     /// [`TrafficSim::blind_spot`] with zones of the caller's size.
     pub fn blind_spot_with(&self, player: PlayerBox, zone: Zone) -> BlindSpot {
         rise(
-            self.cars
-                .iter()
-                .filter(|c| !c.gone)
-                .map(|c| (c.vehicle.position, c.half_width)),
+            self.cars.iter().map(|c| (c.vehicle.position, c.half_width)),
             player,
             zone,
         )

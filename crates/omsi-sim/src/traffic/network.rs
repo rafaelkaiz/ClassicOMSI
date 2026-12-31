@@ -108,23 +108,6 @@ impl Network {
         along >= 8.0 - 1e-3
     }
 
-    /// How much further along `b` than along `a` a point beside both lies (see `parallel`):
-    /// 0 for lanes that start together, the distance `b` starts before `a` (positive) or
-    /// after it (negative) otherwise.
-    pub fn beside_delta(&self, a: usize, b: usize) -> f32 {
-        let (la, lb) = (&self.lanes[a], &self.lanes[b]);
-        if (lb.start() - la.start()).truncate().length() < 8.0 {
-            return 0.0;
-        }
-        match la.nearest_point(lb.start()) {
-            Some((sa, _)) if sa > 0.5 => -sa,
-            _ => lb
-                .nearest_point(la.start())
-                .map(|(sb, _)| sb)
-                .unwrap_or(0.0),
-        }
-    }
-
     /// The same for a platform opposite the usual kerb (1), or either side (2).
     /// The side is the stop object's OMSI value, relative to the map's traffic hand.
     pub fn project_stop_on_route_side(
@@ -323,56 +306,6 @@ impl Network {
     pub fn signed(&self, a: usize, b: usize) -> bool {
         let (la, lb) = (&self.lanes[a], &self.lanes[b]);
         (la.priority - lb.priority).abs() > 0.5 || la.ring != lb.ring
-    }
-
-    /// The lane beside `lane` at `s` that carries the traffic the other way (the other half
-    /// of a two-way street): (lane, distance along it at the same place, how far its middle
-    /// lies over to the oncoming side - the left, or the right on a left-hand-traffic map;
-    /// `oncoming_sign` turns it into a lateral offset).
-    pub fn opposite(&self, lane: usize, s: f32) -> Option<(usize, f32, f32)> {
-        let l = self.lanes.get(lane)?;
-        let (p, h) = l.at(s);
-        let hr = (h as f64).to_radians();
-        let left = DVec3::new(-hr.cos(), hr.sin(), 0.0);
-        let left = if self.left_hand { -left } else { left };
-        let cx = (p.x / GRID_CELL).floor() as i32;
-        let cy = (p.y / GRID_CELL).floor() as i32;
-        let mut best: Option<(usize, f32, f32)> = None;
-        let mut seen: Vec<usize> = Vec::new();
-        for dx in -1..=1 {
-            for dy in -1..=1 {
-                for &i in self
-                    .grid
-                    .get(&(cx + dx, cy + dy))
-                    .map(|v| v.as_slice())
-                    .unwrap_or(&[])
-                {
-                    if i == lane || seen.contains(&i) {
-                        continue;
-                    }
-                    seen.push(i);
-                    let o = &self.lanes[i];
-                    if o.kind != LaneKind::Street || o.no_cars {
-                        continue;
-                    }
-                    let Some((os, d)) = o.nearest_point(p) else {
-                        continue;
-                    };
-                    if d > 7.0 || d < 1.5 {
-                        continue;
-                    }
-                    let (q, oh) = o.at(os);
-                    let side = (q - p).dot(left) as f32;
-                    if side < 1.5 || wrap_deg(oh - h).abs() < 150.0 {
-                        continue;
-                    }
-                    if best.map(|b| side < b.2).unwrap_or(true) {
-                        best = Some((i, os, side));
-                    }
-                }
-            }
-        }
-        best
     }
 
     /// Connect lane ends to lane starts that lie within `tol` metres with a compatible heading.

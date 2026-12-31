@@ -336,14 +336,12 @@ fn empty_traffic() -> TrafficSim {
         crate::ai_traffic::setup::RandomTypes {
             types: Vec::new(),
             groups: Vec::new(),
-            group_curves: false,
             group_uvg: Vec::new(),
             uvg_defaults: Vec::new(),
         },
         Vec::new(),
         Default::default(),
         (Vec::new(), Vec::new()),
-        Vec::new(),
         (1.0, 0),
         0,
     )

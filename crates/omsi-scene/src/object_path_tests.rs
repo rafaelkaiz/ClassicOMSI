@@ -1,8 +1,5 @@
 //! Artificial object paths.
 use super::*;
-use omsi_sim::ai_motion::{AiBody, MotionKind};
-use omsi_sim::traffic::{AiState, Network};
-use omsi_vehicle::{Axle, Vehicle};
 
 fn path(
     keyword: &str,
@@ -531,7 +528,7 @@ fn object_path_gradients_preserve_heights_and_reverse_samples() {
 }
 
 #[test]
-fn descending_object_path_joins_do_not_lift_the_rear_axle() {
+fn descending_object_paths_stay_on_the_road_across_their_joins() {
     for keyword in ["path", "path_2"] {
         for reverse in [false, true] {
             // Long paths alternate with short ones. The real road descends smoothly,
@@ -550,82 +547,24 @@ fn descending_object_path_joins_do_not_lift_the_rear_axle() {
                 ));
                 y += length;
             }
-            let mut net = Network {
-                lanes: lanes(&text, DVec3::ZERO, 0.0),
-                ..Default::default()
-            };
+            let mut lanes = lanes(&text, DVec3::ZERO, 0.0);
             if reverse {
-                net.lanes.reverse();
+                lanes.reverse();
             }
-            for i in 0..net.lanes.len() - 1 {
-                net.lanes[i].next = vec![i + 1];
-            }
-            let mut state = AiState::new(0, 5.0, 1);
-            state.plan_next(&net);
-            let mut def = Vehicle {
-                mass: 1.2,
-                moment_of_inertia: [1.6, 0.5, 1.8],
-                cog_height: 0.45,
-                rot_pnt_long: -1.5,
-                ..Default::default()
-            };
-            def.axles = [1.5, -1.5]
-                .into_iter()
-                .map(|long| Axle {
-                    long,
-                    max_width: 1.6,
-                    spring: 45.0,
-                    damper: 3.0,
-                    wheel_diameter: 0.6,
-                    ..Default::default()
-                })
-                .collect();
-            let ground = |_x: f64, y: f64, top: f64| {
-                let z = 10.0 - 0.03 * y;
-                omsi_sim::rigid::GroundProbe {
-                    below: (z <= top).then_some(z),
-                    above: None,
-                }
-            };
-            let mut body = AiBody::new(&def, MotionKind::Road);
-            body.place(&|d| state.way_point(&net, d), None, Some(&ground), 6.0);
-            let mut worst_gap = 0.0f64;
-            let mut worst_pitch = 0.0f32;
-            for _ in 0..550 {
-                state.s += 0.2;
-                if state.s >= net.lanes[state.lane].length() {
-                    state.s -= net.lanes[state.lane].length();
-                    state.prev_lane = Some(state.lane);
-                    state.lane += 1;
-                    state.planned_next = None;
-                    state.ahead.clear();
-                    state.plan_next(&net);
-                }
-                body.step(
-                    1.0 / 30.0,
-                    6.0,
-                    &|d| state.way_point(&net, d),
-                    None,
-                    Some(&ground),
-                );
-                let slope = if reverse { 0.03f32 } else { -0.03f32 };
-                worst_pitch = worst_pitch.max((body.pitch_deg - slope.atan().to_degrees()).abs());
-                for (i, a) in def.axles.iter().enumerate() {
-                    let wheel_y = body.position.y + body.heading.to_radians().cos() * a.long as f64;
-                    let contact = body.position.z
-                        + (a.long * body.pitch_deg.to_radians().tan() - body.suspension[i][0])
-                            as f64;
-                    worst_gap = worst_gap.max((contact - (10.0 - 0.03 * wheel_y)).abs());
+            assert_eq!(lanes.len(), 5);
+            for lane in &lanes {
+                for p in &lane.points {
+                    let off = p.z - (10.0 - 0.03 * p.y);
+                    assert!(
+                        off.abs() < 1e-6,
+                        "{keyword}: {off:.3} m off the road at {p:?}"
+                    );
                 }
             }
-            assert!(
-                worst_gap < 0.02,
-                "{keyword}: axle contact left the road by {worst_gap:.3} m"
-            );
-            assert!(
-                worst_pitch < 0.5,
-                "{keyword}: pitch departed from the slope by {worst_pitch:.2} degrees"
-            );
+            for pair in lanes.windows(2) {
+                let gap = pair[0].points.last().unwrap().distance(pair[1].points[0]);
+                assert!(gap < 1e-6, "{keyword}: the paths join {gap:.3} m apart");
+            }
         }
     }
 }

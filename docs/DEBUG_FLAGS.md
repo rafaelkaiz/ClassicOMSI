@@ -200,7 +200,6 @@ files, or show a debug view.
 | Variable | Values / default | What it does |
 | --- | --- | --- |
 | `OMSI_AMBIENCE_DENSITY` | default `1` | The ambience's one-shots (birds, the far life, thunder, the objects' calls) this many times as often (a number), or only some of them (slot=factor,…: bird.geese=40) - what fits the place, season and hour stays the same (for demos and checks). |
-| `OMSI_DEBUG_AI_WIDE` | flag | Log every tenth of a second an AI car standing over 1.5 m beside its way. |
 | `OMSI_DEBUG_ANIM` | text | Log the animations of the meshes whose file name contains this text. |
 | `OMSI_DEBUG_BOARDS` | flag | Log boarding at bus stops. |
 | `OMSI_DEBUG_CABLES` | flag | Log every control cable value a train car reads when it changes. |
@@ -246,7 +245,6 @@ files, or show a debug view.
 | `OMSI_DEBUG_SOUND` | number; default `5` | Log which sounds were heard (number: the interval in seconds). |
 | `OMSI_DEBUG_SPLINES` | flag | Log the splines and lanes built per tile. |
 | `OMSI_DEBUG_STARTUP` | flag | Log the start-up steps of a vehicle's systems. |
-| `OMSI_DEBUG_STUCK` | flag | Log the report of stuck AI cars (also explains junction waits). |
 | `OMSI_DEBUG_SURFACES` | flag | Log the painted ground layers per tile. |
 | `OMSI_DEBUG_SWITCHES` | flag | Log railway switches thrown for a train. |
 | `OMSI_DEBUG_TEXT` | flag | Log the scripts' string variable operations. |
@@ -296,7 +294,6 @@ frame by frame.
 | `OMSI_TRACE_PAX` | text | File: trace the passengers. |
 | `OMSI_TRACE_REMOTE` | text | LAN CSV: where each other player's bus is drawn every frame. |
 | `OMSI_TRACE_STEER` | text | CSV: the mouse steering frame by frame. |
-| `OMSI_TRAFFIC_STATS` | text | CSV: the traffic's flow every minute (standing cars, waits-for cycles, junction entries, red runs, overlaps), a summary at the end. |
 
 ### Debug views
 
@@ -333,7 +330,6 @@ Hooks for automated tests, map checks and offscreen pictures. Most act only in a
 | `OMSI_BUDGET_FROM` | text | Offscreen with `OMSI_TEXTURE_MEMORY`: x,y[,MB] - the texture budget is met as seen from that point. |
 | `OMSI_BLEND_AB` | flag | Offscreen: a second picture with the blended draws in the old order, for a before/after of the draw order. |
 | `OMSI_SCENE_DIGEST` | flag | Log a hash of the renderer's scene (its instances in order, their places, materials and parameters) before each offscreen picture: two runs whose renderers saw the same calls log the same digests. |
-| `OMSI_POPULATION_SHOTS` | flag | Offscreen: pictures of the framed population spawns. |
 
 ### Driving and world state
 
@@ -528,14 +524,12 @@ comparing the two.
 | `OMSI_AI_MAX_SCHEDULED` | number | The most timetable vehicles for this run, instead of the setting (for checks). |
 | `OMSI_DEBUG_REREAD_AT` | number | Read every loaded map tile again this many seconds into the run, as a change of season does (for checks). |
 | `OMSI_DEBUG_CLOCK_AT` | text | `seconds:shift`: move the clock by `shift` seconds this many seconds into the run (for checks). |
-| `OMSI_AI_MODEL_LOCK` | flag | AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns). |
 | `OMSI_AI_WAY_ONLY` | flag | AI vehicles stand on their way with the plain ground sampler, as before (A/B). |
 | `OMSI_CROSSING_DEFORM` | flag | Apply the crossings' ground deformation again (A/B; Omsi.exe does not). |
 | `OMSI_DEBUG_RAIL` | flag | Log a rail vehicle's speed, requested drive and brake, and adhesion, twice a second. |
 | `OMSI_HEIGHTPROFILE_GROUND` | flag | The wheels stand on the splines' [heightprofile]s again (A/B). |
 | `OMSI_NO_ANIMPARENT` | flag | Every mesh animated on its own, without [animparent] (A/B). |
 | `OMSI_NO_ATTACH_FALLBACK` | flag | Drop attachments that have no fallback instead of placing them (A/B). |
-| `OMSI_NO_BEND_CACHE` | flag | AI cars look for the bends ahead anew every step (A/B). |
 | `OMSI_NO_INTERP` | flag | The old way without interpolation, for comparing. |
 | `OMSI_NO_SPLINE_HOLES` | flag | Keep the unfitted terrain mesh beneath aligned splines. |
 | `OMSI_NO_SURF` | flag | Every road as smooth as before (no surface texture) (A/B). |

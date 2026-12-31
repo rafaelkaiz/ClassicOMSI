@@ -249,7 +249,6 @@ fn depot_bus(bus: &BusWanted, seed: u64) -> (BusSetup, Option<usize>) {
         Some(((seed >> 42) % ty.paint_schemes.len() as u64) as usize)
     };
     let setup = BusSetup {
-        route: Vec::new(),
         stops: Vec::new(),
         number,
         hof: bus.hof.clone(),

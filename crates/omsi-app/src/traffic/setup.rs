@@ -82,7 +82,6 @@ impl Traffic {
         let RandomTypes {
             types,
             groups,
-            group_curves,
             group_uvg,
             uvg_defaults,
         } = random_types(root, world);
@@ -169,7 +168,6 @@ impl Traffic {
         log::info!(
             "traffic: {inner_lights} lit paths inside crossings (a car already in the crossing is not held there again)"
         );
-        let density_curve = world.global.traffic_density_road.clone();
         let unsched_factor = crate::settings::Settings::load().ai_unsched_factor;
         let max_scheduled = omsi_cfg::flags::OMSI_AI_MAX_SCHEDULED
             .var()
@@ -187,7 +185,6 @@ impl Traffic {
         let random = RandomTypes {
             types,
             groups,
-            group_curves,
             group_uvg,
             uvg_defaults,
         };
@@ -198,7 +195,6 @@ impl Traffic {
             lights,
             controller_of_object,
             (parked_cars, lane_tiles),
-            density_curve,
             (unsched_factor, max_scheduled),
             target,
         );
@@ -219,11 +215,6 @@ impl Traffic {
         let mut added = self.sim.net.lanes.len()..self.sim.net.lanes.len();
         if n > 0 {
             added = self.sim.net.extend(new, omsi_sim::traffic::LINK_TOLERANCE);
-            self.sim.set_spawn_densities(added.clone());
-            self.sim.street_weight += self.sim.net.lanes[added.clone()]
-                .iter()
-                .filter_map(street_lane_weight)
-                .sum::<f64>();
             log::debug!(
                 "traffic: {} lanes added ({} in all)",
                 added.len(),
@@ -308,7 +299,6 @@ fn random_types(root: &Path, world: &World) -> RandomTypes {
             .ok()
             .map(|f| omsi_map::ailists::parse_unsched_trafficdens(&f))
             .unwrap_or_default();
-    let group_curves = !dens.is_empty();
     {
         // `unsched_vehgroups.txt` names the groups the random traffic is made of. The
         // other `[aigroup_2]`s exist only for the timetable: on Berlin-Spandau "Pan Am"
@@ -440,7 +430,6 @@ fn random_types(root: &Path, world: &World) -> RandomTypes {
     RandomTypes {
         types,
         groups,
-        group_curves,
         group_uvg,
         uvg_defaults,
     }

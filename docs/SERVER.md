@@ -137,7 +137,6 @@ Two defaults are given when they differ: the value in a newly written file, and 
 | `timetable` | `1` | Timetable buses. |
 | `passengers` | `1` | People at the stops and on the pavements, on or off for the whole run. A number is not a count: `passengers = 50` reads as off. |
 | `passenger_density` | `1` (missing: the machine's `settings.cfg`) | How many people, as a factor on the map's own demand ([below](#passenger-density)). 0 to 3. |
-| `ai_drive_through_parked` | `0` | `1`: the AI drives on through a parked car standing in its lane, as OMSI 2's does. `0` stops behind it and goes round when it can. Use `1` on maps where a parked car blocks a lane with no way round. |
 | `speed_limit_kmh` | `0` | Optional roleplay speed limit: `0` (off), `60`, `75` or `80` ([below](#speed-limit)). |
 
 #### AI limits

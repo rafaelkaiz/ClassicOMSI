@@ -30,8 +30,6 @@ pub struct BlockDef {
 struct Resolved {
     /// The live lanes of the block, with the twins of the other direction.
     lanes: Vec<usize>,
-    /// The live lane a train enters the block by.
-    entry: Option<usize>,
 }
 
 /// The blocks of the map and where they are on the live network.
@@ -60,14 +58,7 @@ impl TrafficSim {
         self.blocks.generation = Some(self.lanes_generation);
         for (d, r) in self.blocks.defs.iter().zip(self.blocks.resolved.iter_mut()) {
             let mut lanes = Vec::new();
-            let mut entry = None;
-            for (k, (key, reversed)) in d.lanes.iter().enumerate() {
-                let Some(l) = self.net.find(*key, Some(*reversed)) else {
-                    continue;
-                };
-                if k == 0 || entry.is_none() {
-                    entry = entry.or(Some(l));
-                }
+            for (key, _) in &d.lanes {
                 // (a single track carries trains both ways: the twins hold the block too)
                 for &t in self.net.by_key.get(key).into_iter().flatten() {
                     if !lanes.contains(&t) {
@@ -75,7 +66,7 @@ impl TrafficSim {
                     }
                 }
             }
-            *r = Resolved { lanes, entry };
+            *r = Resolved { lanes };
         }
     }
 
@@ -100,7 +91,6 @@ impl TrafficSim {
         }
         let cars = self.cars.iter().enumerate().any(|(j, c)| {
             Some(j) != except
-                && !c.gone
                 && c.is_train()
                 && self.train_lanes(c).iter().any(|l| lanes.contains(l))
         });
@@ -137,12 +127,10 @@ impl TrafficSim {
             }
         };
         for c in self.cars.iter().filter(|c| {
-            !c.gone
-                && self
-                    .net
-                    .lanes
-                    .get(c.state.lane)
-                    .is_some_and(|l| l.kind == LaneKind::Rail)
+            self.net
+                .lanes
+                .get(c.state.lane)
+                .is_some_and(|l| l.kind == LaneKind::Rail)
         }) {
             self.train_lanes(c).into_iter().for_each(&mut add);
         }
@@ -265,7 +253,7 @@ impl SwitchBoard {
 
 #[cfg(test)]
 mod tests {
-    use super::super::scenario_tests::{Fixture, traffic};
+    use super::super::body_tests::{Fixture, add_car, traffic};
     use super::*;
     use crate::traffic::LaneBuilder;
     use glam::DVec3;
@@ -305,37 +293,10 @@ mod tests {
     }
 
     fn train_fixture() -> Fixture {
-        let f = Fixture::new();
+        let mut f = Fixture::new();
         std::fs::write(f.dir.join("car.bus"), "[type]\n2\n[model]\nmodel.cfg\n").unwrap();
-        let ty = Arc::new(VehicleType::load_ai(&f.dir, &f.dir.join("car.bus")).unwrap());
-        Fixture {
-            dir: f.dir.clone(),
-            ty,
-        }
-    }
-
-    fn add_train(t: &mut TrafficSim, f: &Fixture, lane: usize, s: f32, speed: f32) -> usize {
-        let vehicle = VehicleInstance::new(
-            f.ty.clone(),
-            crate::VehicleHost::new(crate::SimClock::default()),
-        );
-        let id = t.place_car(
-            vehicle,
-            LaneKind::Rail,
-            lane,
-            s,
-            f.ty.clone(),
-            1,
-            None,
-            None,
-            Some(speed),
-            None,
-        );
-        let i = t.cars.iter().position(|c| c.id == id).unwrap();
-        // (a timetable route over all three lanes)
-        t.cars[i].state.route = vec![0, 1, 2];
-        t.cars[i].state.route_index = lane;
-        i
+        f.ty = Arc::new(VehicleType::load_ai(&f.dir, &f.dir.join("car.bus")).unwrap());
+        f
     }
 
     fn key(id: i64) -> LaneKey {
@@ -356,7 +317,8 @@ mod tests {
             signal: Some(7),
         }]);
         // a long train whose nose is 5 m into lane 1 and whose tail is still on lane 0
-        let long = add_train(&mut t, &f, 1, 5.0, 3.0);
+        let long = add_car(&mut t, &f, 1, 5.0, 3.0);
+        let long = t.cars.iter().position(|c| c.id == long).unwrap();
         t.cars[long].state.rear = 40.0;
         assert_eq!(t.block_aspects().get(&7), Some(&0.0));
         t.cars[long].state.s = 60.0;
