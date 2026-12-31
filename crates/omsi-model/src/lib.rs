@@ -529,8 +529,8 @@ impl ParticleSystemDef {
         let lines: Vec<&str> = e
             .lines
             .iter()
-            .map(|l| l.trim())
-            .filter(|l| !l.is_empty())
+            .map(|l| l.trim_end())
+            .filter(|l| !l.trim().is_empty())
             .collect();
         let f = |i: usize| lines.get(i).map(|s| omsi_cfg::parse_f32(s)).unwrap_or(0.0);
         let mut d = ParticleSystemDef {

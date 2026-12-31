@@ -27,6 +27,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where
   they were almost black.
+- **Fireworks only when the map sets them off**: every load of Berlin-Spandau began with a volley of rockets, on any day of the year. They wait for
+  their dates now, such as New Year's Eve, as in OMSI 2.
 - **Road arrows, bus shelters and signs lit at night**: an object of the map takes the light of the ground it stands on, as in OMSI 2. The
   arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
