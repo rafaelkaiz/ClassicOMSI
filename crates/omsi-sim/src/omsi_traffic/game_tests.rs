@@ -605,3 +605,41 @@ fn a_spline_path_takes_the_rail_enh_its_type_gives_it() {
     assert_eq!(paths[0].rail_enh, None);
     assert_eq!(paths[1].rail_enh, Some(enh));
 }
+
+/// `omsi.traffic.spawn` of the plugins: not limited by the cap, and driven like the others.
+#[test]
+fn a_vehicle_put_on_the_road_from_outside_drives_on() {
+    let mut g = game(0);
+    for k in -1..2 {
+        g.apply(TileChange::Loaded(tile(k)));
+    }
+    g.centre = Some(DVec3::new(0.0, 150.0, 0.0));
+    g.step(&tick(0.0), None);
+    let t = g.net.tile_at((0, 0)).unwrap();
+    for (lane, reverse) in [(1, false), (0, true)] {
+        let path = g.net.find_path(t, 1, lane).unwrap();
+        let seg = g.net.path(path).unwrap();
+        let at = seg.point_at(100.0, seg.offset_x);
+        let id = g.put_car(path, reverse, at, 0, 5.0).unwrap();
+        let start = g.vehicle(id).unwrap().info.pose.pos;
+        assert!(start.distance(at) < 5.0, "{start} for {at}");
+        let mut made = Vec::new();
+        for k in 1..60 {
+            made.extend(g.step(&tick(k as f64 * 0.05), None).made);
+        }
+        assert_eq!(made, [id]);
+        let went = g.vehicle(id).unwrap().info.pose.pos.y - start.y;
+        let ahead = if reverse { -went } else { went };
+        assert!(ahead > 5.0, "{ahead} m on lane {lane}");
+    }
+    assert!(
+        g.put_car(
+            g.net.find_path(t, 1, 1).unwrap(),
+            false,
+            DVec3::ZERO,
+            9,
+            5.0
+        )
+        .is_none()
+    );
+}
