@@ -2955,7 +2955,8 @@ straight to mode 3.
 (`WaitBeforeEnd`). When the bus is under **3 m/s** and `near`
 (0x62bb97..0x62bbff): `TRoadVehicleInst.GetRandomFreeSeat` (0x7e93f8) → mode 3, and the
 ticket is decided (§6.8). If the bus is no longer in the stop's list
-(`GetIndexOfBusInMyList` < 0): back to mode 6, a waiting place.
+(`GetIndexOfBusInMyList` < 0): back to mode 6, a waiting place drawn anew (0x61ff80). With
+none free they wait at the stop itself (0x62ea94).
 
 **The place: `GetRandomFreeSeat` (0x7e93f8).** Over the train's vehicles joined by
 `PassCabin_useAlsoNextVeh/PrevVeh`, every cabin seat that is not taken in `seatOccupancy`

@@ -480,10 +480,11 @@ impl TrafficSim {
                 (false, None) => continue,
                 _ => None,
             };
-            let waiting = match (p.mode_ex, stop, p.seat_stn) {
-                (ModeEx::WaitingForBus, Some(s), Some(place)) if aboard.is_none() => {
-                    Some((s.id_code as i64, place))
-                }
+            let waiting = match (p.mode_ex, stop) {
+                (ModeEx::WaitingForBus, Some(s)) if aboard.is_none() => Some((
+                    s.id_code as i64,
+                    p.seat_stn.unwrap_or(crate::people::NO_SPOT),
+                )),
                 _ => None,
             };
             out.push(OmsiFigure {
@@ -624,7 +625,8 @@ impl TrafficSim {
         let (Some(s), Some(i)) = (s, i) else {
             return false;
         };
-        people.take_back(i, s, left.spot, left.target, &mut game.rng)
+        let at = (left.pos, left.heading.to_radians());
+        people.take_back(i, s, left.spot, at, left.target, &mut game.rng)
     }
 
     /// `AI_Scheduled_AtStation` and the side of the stop of timetable vehicle `id` (1 open

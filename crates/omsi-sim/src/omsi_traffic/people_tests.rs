@@ -997,18 +997,40 @@ fn whom_the_players_bus_leaves_behind_waits_at_the_same_place_again() {
     let i = t.people.persons.iter().position(waiting).unwrap();
     let (seat, count) = (t.people.persons[i].seat_stn, t.people.at_stop(0));
     let target = t.people.persons[i].target_station.clone();
+    let here = (t.people.persons[i].pos, 0.0);
     t.people.hand_over(&mut t.net, i);
     assert_eq!(t.people.at_stop(0), count);
     t.run(5.0);
     assert!(
         t.people
-            .take_back(i, 0, seat, target.clone(), &mut DelphiRandom::new(1))
+            .take_back(i, 0, seat, here, target.clone(), &mut DelphiRandom::new(1))
     );
     assert_eq!(t.people.at_stop(0), count);
     t.player = Some(t.people.stops[0].pos + DVec3::new(0.0, 61.0, 0.0));
     t.run(2.0);
     let p = &t.people.persons[i];
     assert!(waiting(p) && p.seat_stn == seat && p.target_station == target);
+    assert_eq!(t.people.at_stop(0), count);
+}
+
+/// 0x62ea94
+#[test]
+fn whom_the_players_bus_leaves_behind_waits_where_they_stand_at_a_full_stop() {
+    let mut t = stops_town(60);
+    t.player = Some(t.people.stops[0].pos);
+    t.step();
+    let waiting = |p: &Person| p.mode_ex == ModeEx::WaitingForBus && p.my_station == Some(0);
+    let i = t.people.persons.iter().position(waiting).unwrap();
+    let (seat, count) = (t.people.persons[i].seat_stn, t.people.at_stop(0));
+    t.people.hand_over(&mut t.net, i);
+    t.people.stops[0].taken.fill(true);
+    let here = (t.people.stops[0].pos + DVec3::new(1.0, 2.0, 0.0), 0.5);
+    let mut rng = DelphiRandom::new(1);
+    assert!(t.people.take_back(i, 0, seat, here, None, &mut rng));
+    t.run(2.0);
+    let p = &t.people.persons[i];
+    assert!(waiting(p) && p.seat_stn.is_none() && !p.in_pool());
+    assert_eq!((p.pos, p.heading), here);
     assert_eq!(t.people.at_stop(0), count);
 }
 

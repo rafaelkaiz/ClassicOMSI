@@ -77,7 +77,6 @@ fn plugins_hear_of_a_ticket_and_change_it_until_it_is_asked_for() {
             name: "1".into(),
             departure: 0.0,
             terminus: "Nový Bor".into(),
-            public: true,
             stops: vec![
                 (70, "Ládví".into(), true),
                 (77, "Střížkov".into(), true),

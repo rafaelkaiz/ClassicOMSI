@@ -1,4 +1,4 @@
-//! Known conflicting signs override the duty; unknown HOF spellings keep its fallback.
+//! The destination of the depot file alone decides who gets on, on a duty as without one.
 use super::*;
 
 fn setup(tag: &str) -> (PeopleSim, PlayerBusView) {
@@ -9,7 +9,6 @@ fn setup(tag: &str) -> (PeopleSim, PlayerBusView) {
             name: "X10 duty".into(),
             departure: 0.0,
             terminus: "X10 terminus".into(),
-            public: true,
             stops: vec![(42, "Platform".into(), true), (43, "X10 stop".into(), true)],
         }),
         0,
@@ -111,15 +110,11 @@ fn destination_boarding_overrides_duty_and_stale_ibis_route() {
     assert_eq!(choice(&mut people, &view, 1).0, None);
     assert_eq!(
         choice(&mut people, &view, 2).0,
-        Some((BusId::Player, Fit::Duty)),
-        "the matching duty still takes its passengers"
+        None,
+        "neither the duty nor its route takes who waits for another sign"
     );
     people.duty = None;
-    assert_eq!(
-        choice(&mut people, &view, 2).0,
-        boards,
-        "matching route aliases still work"
-    );
+    assert_eq!(choice(&mut people, &view, 2).0, None);
     assert_eq!(
         choice(&mut people, &view, 0).0,
         boards,
@@ -128,7 +123,7 @@ fn destination_boarding_overrides_duty_and_stale_ibis_route() {
 }
 
 #[test]
-fn destination_boarding_keeps_duty_for_unknown_hof_spelling() {
+fn destination_boarding_takes_nobody_for_another_hof_spelling() {
     let (mut people, mut view) = setup("destination-spelling");
     let mut vehicle = destination_vehicle("spelling", true);
     Arc::make_mut(vehicle.host.hof.as_mut().unwrap()).termini[0].texture_id =
@@ -138,12 +133,11 @@ fn destination_boarding_keeps_duty_for_unknown_hof_spelling() {
         view.terminus,
         Some(Some("X10 terminus (via station)".into()))
     );
-    for line in [0, 2] {
+    for line in 0..3 {
         let (chosen, registered) = choice(&mut people, &view, line);
-        assert_eq!(chosen, Some((BusId::Player, Fit::Duty)));
+        assert_eq!(chosen, None);
         assert!(!registered.all_exit);
     }
-    assert_eq!(choice(&mut people, &view, 1).0, None);
 
     // The duty still unloads at its endpoint despite the different HOF spelling.
     people.stops.get_mut(&42).unwrap().name = "X10 stop".into();
@@ -151,34 +145,6 @@ fn destination_boarding_keeps_duty_for_unknown_hof_spelling() {
     let (chosen, registered) = choice(&mut people, &view, 0);
     assert_eq!(chosen, None);
     assert!(registered.all_exit);
-}
-
-#[test]
-fn destination_boarding_keeps_duty_when_stop_evidence_is_ambiguous() {
-    let (mut people, view) = setup("destination-ambiguous");
-    // A shared terminus in the same record is not proof of a different service.
-    people.stops.get_mut(&42).unwrap().lines[1]
-        .1
-        .insert("X10 terminus".into());
-    assert_eq!(
-        choice(&mut people, &view, 0).0,
-        Some((BusId::Player, Fit::Duty))
-    );
-    // Nor is a sign taking people to one of the duty's stops.
-    people.stops.get_mut(&42).unwrap().lines[1]
-        .1
-        .remove("X10 terminus");
-    people.stops.get_mut(&42).unwrap().lines[1].0 = "X10 stop".into();
-    assert_eq!(
-        choice(&mut people, &view, 0).0,
-        Some((BusId::Player, Fit::Duty))
-    );
-    // With no record for the sign, retain compatibility rather than guessing.
-    people.stops.get_mut(&42).unwrap().lines.remove(1);
-    assert_eq!(
-        choice(&mut people, &view, 0).0,
-        Some((BusId::Player, Fit::Duty))
-    );
 }
 
 #[test]
@@ -190,9 +156,11 @@ fn destination_boarding_distinguishes_no_display_support_from_out_of_service() {
         assert_eq!(chosen, None);
         assert!(registered.all_exit);
     }
-    // Preserve the compatibility fallback for mods with no destination variables.
+    // No destination set: nobody gets on, and the riders stay for their stops.
     view.terminus = None;
-    assert!(choice(&mut people, &view, 0).0.is_some());
+    let (chosen, registered) = choice(&mut people, &view, 0);
+    assert_eq!(chosen, None);
+    assert!(!registered.all_exit);
     people.duty = None;
     assert_eq!(choice(&mut people, &view, 0).0, None);
 }
@@ -248,7 +216,7 @@ fn destination_vehicle(tag: &str, reports_display: bool) -> VehicleInstance {
 }
 
 #[test]
-fn destination_boarding_unresolved_ibis_keeps_duty_but_blank_rows_empty_bus() {
+fn destination_boarding_unresolved_ibis_takes_nobody_and_blank_rows_empty_bus() {
     let (mut people, mut view) = setup("destination-ibis");
     let mut vehicle = destination_vehicle("ibis-only", false);
     assert_eq!(vehicle.var("target_index_int"), None);
@@ -258,7 +226,7 @@ fn destination_boarding_unresolved_ibis_keeps_duty_but_blank_rows_empty_bus() {
         view.terminus = people.player_bus_view(&vehicle).terminus;
         assert_eq!(view.terminus, None);
         let (chosen, registered) = choice(&mut people, &view, 0);
-        assert!(chosen.is_some());
+        assert_eq!(chosen, None);
         assert!(!registered.all_exit);
     }
     for (index, code) in [(2.0, 99.0), (3.0, 0.0)] {
@@ -273,7 +241,7 @@ fn destination_boarding_unresolved_ibis_keeps_duty_but_blank_rows_empty_bus() {
 }
 
 #[test]
-fn destination_boarding_invalid_display_keeps_duty_unless_ibis_resolves() {
+fn destination_boarding_invalid_display_takes_nobody_unless_ibis_resolves() {
     let (mut people, mut view) = setup("destination-invalid-display");
     let mut vehicle = destination_vehicle("invalid-display", true);
     for invalid in [-1.0, f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
@@ -286,10 +254,7 @@ fn destination_boarding_invalid_display_keeps_duty_unless_ibis_resolves() {
             "invalid display {invalid} is not a blank sign"
         );
         let (chosen, registered) = choice(&mut people, &view, 0);
-        assert!(
-            chosen.is_some(),
-            "the active duty still admits its passengers"
-        );
+        assert_eq!(chosen, None, "the active duty is no destination");
         assert!(
             !registered.all_exit,
             "an invalid index must not send riders off"
@@ -381,4 +346,20 @@ fn only_those_the_players_bus_serves_are_taken_and_nobody_is_left_behind() {
     let back = other.take_left_behind();
     assert_eq!((back.len(), back[0].id, back[0].stop), (1, id, 42));
     assert_eq!(back[0].target, dest);
+}
+
+#[test]
+fn a_place_somebody_of_the_traffic_waits_at_is_not_free() {
+    let mut people = setup("mirror_places").0;
+    let stop = people.stops.get_mut(&42).unwrap();
+    stop.spots = vec![WaitSpot {
+        pos: stop.pos + DVec3::new(3.0, 0.0, 0.0),
+        face: 0.0,
+        height: 0.0,
+    }];
+    stop.taken = vec![false];
+    people.mirror_wait.insert(9, (42, 0));
+    assert_eq!(people.take_spot(42), None);
+    people.mirror_wait.insert(9, (42, crate::people::NO_SPOT));
+    assert_eq!(people.take_spot(42), Some(0));
 }

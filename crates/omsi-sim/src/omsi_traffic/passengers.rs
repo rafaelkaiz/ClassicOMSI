@@ -468,17 +468,27 @@ impl People {
         }
         self.give_back(i);
         let destination = self.stops[s].draw_destination(rng).map(|d| d.0);
-        self.wait_at(i, s, seat, destination, rng);
+        let place = self.stops[s].places[seat];
+        self.wait_at(
+            i,
+            s,
+            Some(seat),
+            (place.pos, place.heading),
+            destination,
+            rng,
+        );
         true
     }
 
     /// Person `i`, whom the player's bus took from stop `s` and left behind, waits there on, in
-    /// place `seat` when it is still free.
+    /// place `seat` when it is still free; without any free place, where they stand (`at`:
+    /// place and heading).
     pub fn take_back(
         &mut self,
         i: usize,
         s: usize,
         seat: Option<usize>,
+        at: (DVec3, f64),
         target: Option<String>,
         rng: &mut DelphiRandom,
     ) -> bool {
@@ -491,12 +501,12 @@ impl People {
         self.give_back(i);
         let stop = &mut self.stops[s];
         let same = seat.filter(|k| stop.taken.get(*k) == Some(&false));
-        let Some(seat) = same.or_else(|| stop.random_free_place(rng)) else {
-            self.persons[i].walk_on_street();
-            return false;
-        };
-        stop.taken[seat] = true;
-        self.wait_at(i, s, seat, target, rng);
+        let seat = same.or_else(|| stop.random_free_place(rng));
+        if let Some(k) = seat {
+            stop.taken[k] = true;
+        }
+        let at = seat.map_or(at, |k| (stop.places[k].pos, stop.places[k].heading));
+        self.wait_at(i, s, seat, at, target, rng);
         true
     }
 
@@ -504,19 +514,19 @@ impl People {
         &mut self,
         i: usize,
         s: usize,
-        seat: usize,
+        seat: Option<usize>,
+        (pos, heading): (DVec3, f64),
         destination: Option<String>,
         rng: &mut DelphiRandom,
     ) {
         let stop = &self.stops[s];
-        let place = stop.places[seat];
         let p = &mut self.persons[i];
         p.walk_on_street();
         p.my_station = Some(s);
-        p.seat_stn = Some(seat);
-        p.pos = place.pos;
-        p.heading = place.heading;
-        p.target = place.pos;
+        p.seat_stn = seat;
+        p.pos = pos;
+        p.heading = heading;
+        p.target = pos;
         p.wait_before_end = false;
         p.mode_ex = ModeEx::WalkingToBusstop;
         p.mode = Mode::WalkToTarget;
@@ -555,21 +565,21 @@ impl People {
     }
 
     /// `SetAIModeEx(6)` (0x62e547) from the gather point or the door: back to a free
-    /// waiting place of the stop, on foot; to the pool when there is none.
+    /// waiting place of the stop, on foot; to the stop itself when there is none (0x62ea94).
     fn back_to_place(&mut self, i: usize, rng: &mut DelphiRandom) {
         self.give_back(i);
         let p = &mut self.persons[i];
         let place = p.my_station.and_then(|s| {
             let stop = self.stops.get_mut(s)?;
-            let seat = stop.random_free_place(rng)?;
-            Some((seat, stop.places[seat].pos))
+            let seat = stop.random_free_place(rng);
+            Some((seat, seat.map_or(stop.pos, |k| stop.places[k].pos)))
         });
         let Some((seat, pos)) = place else {
             p.walk_on_street();
             return;
         };
         p.my_bus = None;
-        p.seat_stn = Some(seat);
+        p.seat_stn = seat;
         p.target = pos;
         p.wait_before_end = false;
         p.way_to_go = 1.0 + 19.0 * rng.unit();
@@ -623,17 +633,16 @@ impl People {
     /// `SetAIModeEx(1)` (0x62eb12): on the waiting place, sitting or standing by its flag.
     fn wait_for_bus(&mut self, i: usize) {
         let p = &mut self.persons[i];
-        let place = p
-            .my_station
-            .and_then(|s| self.stops.get(s))
-            .and_then(|s| s.places.get(p.seat_stn?));
-        let Some(place) = place else {
+        let Some(stop) = p.my_station.and_then(|s| self.stops.get(s)) else {
             p.walk_on_street();
             return;
         };
-        p.pos = place.pos;
-        p.heading = place.heading;
-        p.state = if place.sitting { 2 } else { 0 };
+        p.state = 0;
+        if let Some(place) = p.seat_stn.and_then(|k| stop.places.get(k)) {
+            p.pos = place.pos;
+            p.heading = place.heading;
+            p.state = if place.sitting { 2 } else { 0 };
+        }
         p.act_speed = 0.0;
         p.mode_ex = ModeEx::WaitingForBus;
         p.mode = Mode::Stop;
