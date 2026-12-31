@@ -167,6 +167,13 @@ fn fs_surface_depth(in: DepthIn) -> @location(0) vec4<f32> {
     return vec4<f32>(0.0);
 }
 
+// A blended slot that shows nothing (a dry rain film) or is drawn later (a wet one) still
+// hides what its model draws behind it afterwards.
+@fragment
+fn fs_pane_depth(in: DepthIn) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.0);
+}
+
 // A vehicle body and its windows are often one mesh/material. OMSI represents that
 // material as alpha-blended because the transmap contains the window opacity, but the
 // alpha-tested body pixels still have to occlude vehicles behind them. The normal depth prepass

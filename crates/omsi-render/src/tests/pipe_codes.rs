@@ -3,12 +3,12 @@ use super::*;
 #[test]
 fn pipeline_codes_cover_the_table() {
     // every kind x culling x depth bias has its own code, and the shadings without the PBR
-    // and glass code (but for the depth-only surface kind) have their own; the
+    // and glass code (but for the depth-only kinds) have their own; the
     // opaque ones sort before the blended ones
     let mut seen = std::collections::HashSet::new();
     for kind in 0..PIPE_KINDS {
         for no_pbr in [false, true] {
-            if no_pbr && kind == PIPE_SURFACE_DEPTH {
+            if no_pbr && depth_only_kind(kind) {
                 continue;
             }
             for cull in [false, true] {
@@ -22,7 +22,7 @@ fn pipeline_codes_cover_the_table() {
             }
         }
     }
-    assert_eq!(seen.len(), 5 * 8 + 4);
+    assert_eq!(seen.len(), 5 * 8 + 2 * 4);
     assert_eq!(pipe_code(PIPE_OPAQUE, true, false, false), PIPE_PLAIN);
     assert!(
         pipe_code(PIPE_ALPHA_TEST, true, true, true)
@@ -41,7 +41,7 @@ fn slots_without_their_own_shader_have_a_compiled_twin() {
                 plain
             ));
         }
-        assert_eq!(compiled, if plain { 44 } else { 24 });
+        assert_eq!(compiled, if plain { 48 } else { 28 });
     }
 }
 

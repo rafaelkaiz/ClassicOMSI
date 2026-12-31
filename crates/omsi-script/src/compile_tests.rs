@@ -11,7 +11,7 @@ fn program_of(script: &str) -> Program {
     let osc = dir.join("g.osc");
     std::fs::write(&osc, script).unwrap();
     // (the script's own variables are in a varlist, as a bus has them: a store to an
-    // undeclared variable compiles to nothing)
+    // undeclared variable ends the run)
     let mut locals: Vec<&str> = ["(L.L.", "(S.L."]
         .iter()
         .flat_map(|p| script.split(p).skip(1))
@@ -256,4 +256,59 @@ fn a_macro_call_resolves_regardless_of_definition_order() {
     assert_eq!(frame[0], Op::Macro(p.macro_block("above").unwrap()));
     assert_eq!(frame[1], Op::Macro(p.macro_block("below").unwrap()));
     assert!(p.errors.is_empty(), "{:?}", p.errors);
+}
+
+/// Omsi.exe keeps an access to an undeclared variable in the code and fails on it: what the
+/// run did before stays, the rest of it is lost, and the next run starts anew.
+#[test]
+fn an_undeclared_variable_ends_the_run() {
+    let dir = std::env::temp_dir().join(format!("omsi_undeclared_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (osc, vars) = (dir.join("u.osc"), dir.join("vars.txt"));
+    std::fs::write(&vars, "a\nb\nc\ngo").unwrap();
+    for access in [
+        "(L.L.gone)",
+        "1 (S.L.gone)",
+        "(L.$.gone)",
+        "\"x\" (S.$.gone)",
+        "(L.S.gone)",
+    ] {
+        std::fs::write(
+            &osc,
+            format!(
+                "{{macro:m}} (L.L.go) 1 = {{if}} {access} {{endif}} 1 (S.L.b) {{end}}\n\
+                 {{frame}} (L.L.a) 1 + (S.L.a) (M.L.m) (L.L.c) 1 + (S.L.c) {{end}}\n"
+            ),
+        )
+        .unwrap();
+        for lenient in [false, true] {
+            let p = compile(&CompileInput {
+                varlists: vec![vars.clone()],
+                scripts: vec![osc.clone()],
+                declare_unknown: lenient,
+                ..Default::default()
+            });
+            let mut state = crate::State::new(&p);
+            let mut vm = crate::Vm::default();
+            let var = |s: &crate::State, n: &str| s.vars[p.var(n).unwrap() as usize];
+            vm.run_frame(&p, &mut state, &mut crate::NullHost);
+            assert_eq!(
+                var(&state, "c"),
+                1.0,
+                "{access}: not reached, so nothing is lost"
+            );
+            state.vars[p.var("b").unwrap() as usize] = 0.0;
+            state.vars[p.var("go").unwrap() as usize] = 1.0;
+            vm.run_frame(&p, &mut state, &mut crate::NullHost);
+            vm.run_frame(&p, &mut state, &mut crate::NullHost);
+            let got = ["a", "b", "c"].map(|n| var(&state, n));
+            let want = if lenient {
+                [3.0, 1.0, 3.0]
+            } else {
+                [3.0, 0.0, 1.0]
+            };
+            assert_eq!(got, want, "{access}, lenient {lenient}");
+        }
+    }
+    let _ = std::fs::remove_dir_all(&dir);
 }

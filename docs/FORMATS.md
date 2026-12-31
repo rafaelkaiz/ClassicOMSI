@@ -1200,6 +1200,10 @@ torque
   file and across constfiles in their listed order.
 - Varlists and stringvarlists: one name per line.
 - A `(F.L.name)` whose curve no constfile defines is logged as an error and gives 0.
+- A variable that no varlist declares (`(L.L.x)`, `(S.L.x)`, `(L.$.x)`, `(S.$.x)`) or an unknown system variable is
+  logged as an error, and the script stops where it uses it: the rest of that `{init}`, trigger or frame,
+  with the macros still to come, does not run. Omsi.exe compiles the access with the index -1 (0x5d35be) and fails when it
+  gets there (0x5d4a20). The next frame starts anew.
 
 OMSI's error names: `SC_ErrorInCommand_{varinvalid,macroinvalid,constantinvalid,functioninvalid}`,
 `SC_ErrorInConstfile`, `SC_pnt_before_newcurve`.

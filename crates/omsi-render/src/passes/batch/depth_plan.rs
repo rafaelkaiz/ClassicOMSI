@@ -120,7 +120,7 @@ pub(super) fn prepass_items(
     (list, batches, prefill, cut)
 }
 
-fn blend_writes_depth(mat: &Material) -> bool {
+pub(super) fn blend_writes_depth(mat: &Material) -> bool {
     mat.alpha == AlphaMode::Blend && (!mat.no_z_write || mat.writes_depth) && !mat.no_z_check
 }
 

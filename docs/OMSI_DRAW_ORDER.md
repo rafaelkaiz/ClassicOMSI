@@ -85,11 +85,17 @@ There is **no sorting by distance** of map objects or splines, opaque or blended
 | Depth write | Per material, from `[matl_noZwrite]` alone | 0x7fd6c4 |
 | `[matl_alpha] 1` | Alpha test `ALPHAREF` 0x80, `ALPHAFUNC` `GREATER` (5) | 0x80006b, 0x80008f |
 | `[matl_alpha] 2` | Blended, alpha test off, depth written | 0x7fd6c4 |
+| A slot faded out by `[alphascale]` | Drawn like any other, so its depth is written although nothing is seen: the slots are drawn in a loop that looks at no alpha | 0x7c33dc |
+| `[matl_alpha]`, any other number | Opaque: the draw only tells 1 and 2 apart | 0x800040, 0x800099 |
+| `[matl_noZcheck]` | Nothing in the draw: the flag is read into the material (0x7fbfbc) and no draw state follows from it; it only marks panes for the raindrops | 0x7fd6c4 |
 | `[matl_Zbias] n` | `DEPTHBIAS` set to the material's value, back to 0 after | 0x8001e1, 0x800c55 |
 | Culling | Counter-clockwise (`CULLMODE` 3) for the world; none (1) while the sky and the stencil are drawn | 0x6f2f61, 0x6f306e |
-| Splines | No state of their own: their materials follow the rules above (0x7c33dc, as objects) | 0x5b27dc |
+| Splines | No state of their own: every line of a `.sli` goes to the reader of a model's materials first (0x5ac55b to 0x7fbee0), so a texture there takes the same commands, and they are drawn by the rules above (0x7c33dc, as objects) | 0x5b27dc |
 
-Two consequences matter for maps:
+Three consequences matter for maps:
+- A blended road part hides what is drawn behind it later. ClassicOMSI once kept the depth of
+  all blended ground out until the ground was done, so the carriageway of `4Schnellstr_4Spur.sli`
+  (`[matl_alpha] 2`, listed after the barrier) was painted over the barrier in its middle.
 - Ties of equal depth are decided by the order of §1 and §2: later wins.
 - Two surfaces a few millimetres apart are **not** reliably ordered in Omsi.exe either past
   some 100 m: the 24-bit buffer cannot tell 5 mm apart there. Maps are built to look right up
@@ -109,6 +115,10 @@ else is **batched** by material and sorted by distance, with these depth tricks:
 | Not pulled | Terrain, and **painted ground layers** (code 0.75) | same |
 | Draw order depth step | Of two surfaces of one model in one plane, the later one is brought nearer by up to 3 steps | `upload.rs` (`draw_order_level`) |
 | Blended draws | Sorted by distance, those of the ground in the map's order; the player's vehicle last | `passes/batch.rs` |
+
+A vehicle's slot that is faded out, such as the rain film on a dry day, puts only its depth in its turn of
+the model's order; so does a wet film, whose drops are drawn over the finished picture. With
+`[matl_noZwrite]` neither hides anything.
 
 ## 5. Differences, and what each shows on screen
 

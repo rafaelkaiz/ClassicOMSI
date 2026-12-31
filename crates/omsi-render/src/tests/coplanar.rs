@@ -991,3 +991,55 @@ fn shading_normals_do_not_bend_a_flat_layers_depth() {
         );
     }
 }
+
+/// A road spline whose first texture is its raised barrier and whose later one is the
+/// carriageway, both `[matl_alpha] 2`: the barrier's depth keeps the road behind it out
+/// (Omsi.exe writes a blend's depth unless `[matl_noZwrite]` is given).
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_blended_barrier_is_not_covered_by_the_road_drawn_after_it() {
+    let mut renderer = renderer();
+    let mut seen = |no_z_write: bool, phase: RenderPhase| {
+        let mut scene = renderer.new_scene();
+        let extra = MaterialExtra {
+            no_z_write,
+            ..Default::default()
+        };
+        let mats = [[1.0, 0.0, 0.0, 1.0], [0.0, 1.0, 0.0, 1.0]].map(|c| {
+            renderer.add_material_extra(
+                &mut scene,
+                None,
+                AlphaMode::Blend,
+                c,
+                true,
+                None,
+                None,
+                None,
+                None,
+                [0.0; 3],
+                extra.clone(),
+            )
+        });
+        let mesh = renderer.add_mesh(
+            &mut scene,
+            &slotted(vec![
+                grid(0.0, 6.0, 1.0, 4.0, 1, 0.0, false),
+                grid(0.0, 0.0, 0.0, 60.0, 1, 0.0, false),
+            ]),
+        );
+        let road = renderer.add_surface_instance(
+            &mut scene,
+            mesh,
+            DVec3::ZERO,
+            Mat4::IDENTITY,
+            mats.to_vec(),
+        );
+        scene.instances[road].render_phase = phase;
+        count(&mut renderer, &mut scene)
+    };
+    for phase in [RenderPhase::Spline, RenderPhase::Surface] {
+        let [barrier, road, _] = seen(false, phase);
+        assert!(barrier > 100 && road > 100, "{phase:?}: {barrier} {road}");
+        assert_eq!(seen(true, phase)[0], 0, "{phase:?}");
+    }
+}

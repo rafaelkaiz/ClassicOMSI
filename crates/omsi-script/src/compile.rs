@@ -579,6 +579,16 @@ enum BlockKind {
 }
 
 impl<'a> Compiler<'a> {
+    /// What an access to an undeclared variable compiles to; `lenient` without the game's own
+    /// variable lists, where a missing name says nothing about the script.
+    fn undeclared(&self, lenient: Op) -> Op {
+        if self.declare_unknown {
+            lenient
+        } else {
+            Op::Undeclared
+        }
+    }
+
     fn err(&mut self, file: &Path, line: usize, msg: String) {
         self.p.errors.push(ScriptError {
             file: file.to_path_buf(),
@@ -975,9 +985,9 @@ impl<'a> Compiler<'a> {
                     self.err(
                         file,
                         line,
-                        format!("SC_ErrorInCommand_varinvalid: variable \"{name}\" not found"),
+                        format!("SC_ErrorInCommand_varinvalid: variable \"{name}\" not found, OMSI 2 stops the script here"),
                     );
-                    Some(Op::Push(0.0))
+                    Some(self.undeclared(Op::Push(0.0)))
                 }
             },
             (b'S', b'L') => match self.p.var(&lname) {
@@ -993,9 +1003,9 @@ impl<'a> Compiler<'a> {
                     self.err(
                         file,
                         line,
-                        format!("SC_ErrorInCommand_varinvalid: variable \"{name}\" not found"),
+                        format!("SC_ErrorInCommand_varinvalid: variable \"{name}\" not found, OMSI 2 stops the script here"),
                     );
-                    None
+                    (!self.declare_unknown).then_some(Op::Undeclared)
                 }
             },
             // (the original knows only L, S and $ in the third place: anything
@@ -1007,10 +1017,10 @@ impl<'a> Compiler<'a> {
                         file,
                         line,
                         format!(
-                            "SC_ErrorInCommand_varinvalid: system variable \"{name}\" not found"
+                            "SC_ErrorInCommand_varinvalid: system variable \"{name}\" not found, OMSI 2 stops the script here"
                         ),
                     );
-                    Some(Op::Push(0.0))
+                    Some(self.undeclared(Op::Push(0.0)))
                 }
             },
             (b'S', b'S' | b'M') => match SysVar::from_name(name) {
@@ -1020,10 +1030,10 @@ impl<'a> Compiler<'a> {
                         file,
                         line,
                         format!(
-                            "SC_ErrorInCommand_varinvalid: system variable \"{name}\" not found"
+                            "SC_ErrorInCommand_varinvalid: system variable \"{name}\" not found, OMSI 2 stops the script here"
                         ),
                     );
-                    None
+                    (!self.declare_unknown).then_some(Op::Undeclared)
                 }
             },
             (b'L', b'$') => match self.p.str_var(&lname) {
@@ -1033,11 +1043,12 @@ impl<'a> Compiler<'a> {
                         file,
                         line,
                         format!(
-                            "SC_ErrorInCommand_varinvalid: string variable \"{name}\" not found"
+                            "SC_ErrorInCommand_varinvalid: string variable \"{name}\" not found, OMSI 2 stops the script here"
                         ),
                     );
                     self.p.strings.push(String::new());
-                    Some(Op::PushStr(self.p.strings.len() as u32 - 1))
+                    let empty = Op::PushStr(self.p.strings.len() as u32 - 1);
+                    Some(self.undeclared(empty))
                 }
             },
             (b'S', b'$') => match self.p.str_var(&lname) {
@@ -1047,10 +1058,10 @@ impl<'a> Compiler<'a> {
                         file,
                         line,
                         format!(
-                            "SC_ErrorInCommand_varinvalid: string variable \"{name}\" not found"
+                            "SC_ErrorInCommand_varinvalid: string variable \"{name}\" not found, OMSI 2 stops the script here"
                         ),
                     );
-                    None
+                    (!self.declare_unknown).then_some(Op::Undeclared)
                 }
             },
             (b'C', _) => match self.consts.get(&lname) {

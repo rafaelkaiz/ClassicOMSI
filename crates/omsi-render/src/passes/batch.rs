@@ -7,7 +7,7 @@ use super::*;
 mod depth_plan;
 mod order;
 
-use depth_plan::prepass_items;
+use depth_plan::{blend_writes_depth, prepass_items};
 
 fn sort_blended_draws(keyed: &mut [(u8, f32, usize)], draw_order: impl Fn(usize) -> u64) {
     keyed.sort_unstable_by(|a, b| {
@@ -48,10 +48,11 @@ impl DrawPlan {
     pub(crate) fn split_rain(&mut self, scene: &Scene, glass_on: bool) {
         if glass_on {
             let is_rain = |b: &Batch| {
-                scene
-                    .materials
-                    .get(b.material as usize)
-                    .is_some_and(|m| m.uniform.emissive[3] > 1.5)
+                pipe_kind(b.pipe) != PIPE_PANE_DEPTH
+                    && scene
+                        .materials
+                        .get(b.material as usize)
+                        .is_some_and(Material::is_rain_film)
             };
             let (mut rain, main): (Vec<_>, Vec<_>) = std::mem::take(&mut self.main_batches)
                 .into_iter()
@@ -220,7 +221,6 @@ fn blended_items(
     for (rank, _, i) in keyed {
         let inst = &scene.instances[i];
         let cull = culls_back_faces(scene, inst);
-        let surface_no_write = world_surface_phase(inst.render_phase) && !inst.presurface;
         let target = if rank == 2 {
             &mut *cab_items
         } else {
@@ -238,21 +238,30 @@ fn blended_items(
                 continue;
             }
             // A layer its script has faded out (`[alphascale]` at 0: the rain film
-            // on a dry day, the dirt on a clean bus) shows nothing, as in the
-            // original, whose blend takes it out whole; drawn anyway it ran the full
-            // shading over the whole windscreen for nothing - a bus's cab view had
-            // three or four such screen-sized layers.
-            if mat.alpha == AlphaMode::Blend
+            // on a dry day, the dirt on a clean bus) shows nothing; its shading over
+            // the whole windscreen is left out. Its depth is not: Omsi.exe draws every
+            // slot (0x7c33dc), so without `[matl_noZwrite]` it hides what the model
+            // lists after it, and so does a wet film, whose drops are drawn last here.
+            let faded_out = mat.alpha == AlphaMode::Blend
                 && inst
                     .slot_alpha
                     .get(*slot as usize)
-                    .is_some_and(|a| *a < 1.0 / 512.0)
-            {
+                    .is_some_and(|a| *a < 1.0 / 512.0);
+            if inst.ordered && (faded_out || mat.is_rain_film()) && blend_writes_depth(mat) {
+                target.push(DrawItem {
+                    pipe: pipe_code(PIPE_PANE_DEPTH, false, cull, instance_depth_bias(inst, mat)),
+                    mesh: inst.mesh as u32,
+                    range: ri as u32,
+                    material: mat_id as u32,
+                    look: mat.look,
+                    entry: inst.base + *slot,
+                });
+            }
+            if faded_out {
                 continue;
             }
-            // Ground blends use the C++ handler's no-write composition;
-            // their opaque coverage is committed after OnSurface. Other
-            // materials retain [matl_noZwrite] (glass, rain, dirt) semantics.
+            // Only [matl_noZwrite] keeps a blend out of the depth, on the ground as
+            // elsewhere (Omsi.exe 0x7fd6c4).
             // [matl_noZcheck] marks a decal that must win over the surface it lies
             // on (a bus's shadow blob, the digits on a counter): the original draws
             // it without a depth test right after that surface, in model order. With
@@ -264,7 +273,7 @@ fn blended_items(
             let kind = if mat.alpha != AlphaMode::Blend && !mat.no_z_check {
                 // (a model drawn in order: its opaque and cut-out slots too)
                 kind_of(mat.alpha)
-            } else if no_write || surface_no_write {
+            } else if no_write {
                 PIPE_BLEND_NO_WRITE
             } else {
                 PIPE_BLEND
@@ -487,7 +496,7 @@ impl Renderer {
         }
         // OMSI_SKIP_PIPE=3,1: leave pipeline kinds out of the main pass (0 opaque, 1 alpha
         // tested, 2 blended, 3 blended without depth writes, 4 surface depth, 5 terrain
-        // paint; 3 includes its specialized terrain variant) - with
+        // paint, 6 depth of an unseen pane; 3 includes its specialized terrain variant) - with
         // OMSI_GPU_TIMERS_RAW, what each kind costs the GPU
         if let Some(skip) = f.env.skip_pipe {
             let skip: Vec<u8> = skip
