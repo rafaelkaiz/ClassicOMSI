@@ -446,12 +446,11 @@ impl World {
                 // OMSI spline [matl_alpha] uses 0 = opaque, 1 = alpha test,
                 // and 2 = blend.  Like the C++ handler, a declared blend on
                 // a texture without alpha is opaque; otherwise the surface
-                // belongs in the blended pass, not the depth-writing cutout
-                // pass.  Blended spline overlaps also need depth writes off,
-                // matching the reference handler's far-to-near spline pass.
+                // belongs in the blended pass, which writes depth unless the
+                // spline says [matl_noZwrite] (Omsi.exe 0x7fd6c4).
                 let alpha = match (t.alpha, texture_has_alpha) {
                     (1, _) => AlphaMode::Test,
-                    (mode, true) if mode >= 2 => AlphaMode::Blend,
+                    (2, true) => AlphaMode::Blend,
                     _ => AlphaMode::Opaque,
                 };
                 let dirs_ref: Vec<&Path> = dirs.iter().map(|p| p.as_path()).collect();
@@ -488,7 +487,8 @@ impl World {
                     None,
                     [0.0; 3],
                     MaterialExtra {
-                        no_z_write: alpha == AlphaMode::Blend,
+                        no_z_write: t.no_z_write,
+                        z_bias: t.z_bias,
                         moisture: wet,
                         ..MaterialExtra::default()
                     },
