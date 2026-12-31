@@ -368,6 +368,7 @@ impl TrafficSim {
             holiday: self.holidays.0,
             mue: path_grip(self.ground_weather),
         };
+        self.extended_densities(&mut run.game);
         run.timetable_clock(self.time, self.day_time, self.weekday, self.holidays);
         let pax = &mut run.game.pax;
         pax.aboard.clear();
@@ -455,6 +456,24 @@ impl TrafficSim {
             }
         }
         self.omsi = Some(run);
+    }
+
+    /// What the map's `extended_trafficdens.txt` gives its groups now (#2206).
+    fn extended_densities(&self, game: &mut Game) {
+        if !self.has_extended() {
+            return;
+        }
+        for (g, uvg) in self.group_uvg.iter().enumerate() {
+            let uvg = if self.uvg_defaults.is_empty() {
+                (g == 0).then_some(0)
+            } else {
+                *uvg
+            };
+            let group = uvg.and_then(|u| game.traffic.dens.groups.get_mut(u));
+            if let Some(group) = group {
+                group.extended = self.extended_density(g);
+            }
+        }
     }
 
     fn omsi_report(&self, run: &mut OmsiRun, player: Option<PlayerBox>) {

@@ -543,7 +543,7 @@ from the map's global file (`TMap.loadGlobalFile` 0x7860b0, `[group]` at 0x78631
 | +0x00 | `ailist` | name of the vehicle list (a `[aigroup]`/`[aigroup_2]` of `ailists.cfg`) |
 | +0x04 | `ailist_index` | its index in `TMap.AIList.groups` |
 | +0x08 | `defaultdensity` | a group (1-based) whose density this one copies when it has no curve of its own |
-| +0x0c | `densityfactor` | the second value of the group's `[group]` entry in `unsched_trafficdens.txt` (0x7869e2); 1.0 without one; also set from the in-game menu "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
+| +0x0c | `densityfactor` | the second value of the group's `[group]` entry in `unsched_trafficdens.txt` (0x7869e2); 1.0 without one; the map editor's path rules set densities by group with "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
 | +0x10 | `act_trafficdensity` | the density factor now (below) |
 | +0x14 / +0x18 / +0x1c | `func_trafficdensity_weekday/saturday/sunday` | curves of the factor over the time of day, from `[set_day_of_week]` (0x7869f7) and `[trafficdensity]` (0x786aef) entries |
 
@@ -918,6 +918,9 @@ with probability `AIMaxCountParked` % (`Random(100) < [0x859354]`, 0x79ca0a..0x7
 not in the random-vehicle list and take no part in spawning, density or the cap.
 
 ### 2.8 Where ClassicOMSI differs
+
+A map with an `extended_trafficdens.txt`, which Omsi.exe does not know, can give a group a curve
+for each day of the week and for the holidays; it goes before the factor and the curves of §2.1.
 
 ClassicOMSI's population is `crates/omsi-app/src/traffic/population.rs` (`populate_seen`,
 `populate_kind`), with `crates/omsi-sim/src/ai_traffic/admission.rs`, `density.rs`,
