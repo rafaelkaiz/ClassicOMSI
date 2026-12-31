@@ -179,7 +179,15 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     let tree_unlamped = camera.sky_color.w > 0.5 && material.params.y > 0.1 && material.params.y < 0.2;
     let map_lamps = select(select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped), -1.0, placed);
     let unlit_by_map = (material.params.y > 0.1 && material.params.y < 0.3) || lm_only;
-    let placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
+    let more_light = select(0.8, 0.0, camera.sky_color.w > 0.5);
+    var placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
+    if (placed && !unlit_by_map && camera.sky_color.w < 0.5) {
+        if (in.params2.w < -500.0) {
+            placed_light = vehicle_map_light(placed_light, in.world, n, more_light);
+        } else {
+            placed_light = more_map_light(placed_light, more_light);
+        }
+    }
     let lamps_light = point_lights(in.world, n, map_lamps) + placed_light;
     // The headlight is lit at the vertices: see `classic_spot`.
     var light = diffuse + lamps_light + in.spot_diffuse + in.spot_ambient;
@@ -212,6 +220,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     } else if (lm_only) {
         ground_light = srgb_encode(light_map_at(in.world)) * camera.sun_color.w;
     }
+    ground_light = more_map_light(ground_light, more_light);
     var lit = srgb_decode(srgb_encode(albedo) * min(clamp(mat_light, vec3<f32>(0.0), vec3<f32>(1.0)) + ground_light, vec3<f32>(1.0)));
     // The vanilla picture: Omsi.exe's texture stages multiply the gamma-encoded texture by
     // the vertex light (clamped at 1); here the texture is sampled linear and the target
