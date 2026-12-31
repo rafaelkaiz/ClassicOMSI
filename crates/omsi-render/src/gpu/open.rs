@@ -966,6 +966,7 @@ impl Renderer {
                 lm_atlas: scene.lm_atlas,
                 lm_uniform: scene.lm_uniform,
                 lm_place: std::cell::Cell::new((0.0, 0.0, 0.0)),
+                lm_picture: Default::default(),
 
                 corona_bind_group: coronas.bind_group,
                 snow_buf: snow.buf,

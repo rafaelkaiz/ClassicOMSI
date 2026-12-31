@@ -22,7 +22,11 @@ impl Renderer {
     ) {
         let m =
             (Mat4::from_translation((i.origin - ro).as_vec3()) * i.transform).to_cols_array_2d();
-        let vis = if i.visible { 1.0 } else { 0.0 };
+        let vis = match (i.visible, i.map_light) {
+            (false, _) => 0.0,
+            (true, None) => 1.0,
+            (true, Some(light)) => (light + 2) as f32,
+        };
         let normal_matrix =
             if mesh.depth_normals.is_empty() || !i.slot_levels.iter().any(|&level| level > 0) {
                 Mat4::IDENTITY
@@ -91,6 +95,7 @@ impl Renderer {
             scene.invalidate_mirror_visibility();
         }
         Self::prepare_bounds(scene);
+        self.light_placed(scene);
         scene.bind_groups.clear();
         let moved_z = std::mem::take(&mut scene.origin_moved_z);
         let profile = omsi_cfg::flags::OMSI_PROFILE.is_set();

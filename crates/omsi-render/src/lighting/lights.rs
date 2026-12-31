@@ -246,7 +246,8 @@ pub(crate) fn gpu_light(l: &PointLight, p: Vec3) -> GpuPointLight {
     } else if l.over_light_map {
         // (a vehicle's headlight stand-in: lights a light-mapped road too, see
         // shader.wgsl point_lights)
-        [1.0, 0.0, 0.0, -2.0]
+        // (y: a lamp of the map, which lights no vehicle)
+        [1.0, if l.housed { 1.0 } else { 0.0 }, 0.0, -2.0]
     } else if l.housed {
         // (z: a housed lamp, see `PointLight::housed`)
         [0.0, 0.0, -1.0, -2.0]
@@ -631,6 +632,7 @@ impl Renderer {
                 }
             }
         }
+        self.lights.lm_picture.borrow_mut().set_tile(slot, &px);
         self.queue.write_texture(
             wgpu::TexelCopyTextureInfo {
                 texture: &self.lights.lm_atlas,
@@ -659,6 +661,7 @@ impl Renderer {
     /// Where the light map atlas lies: its south-west corner (world x, y) and its side (m).
     pub fn set_light_map_place(&self, x: f64, y: f64, side: f64) {
         self.lights.lm_place.set((x, y, side));
+        self.lights.lm_picture.borrow_mut().revision += 1;
     }
 
     /// Register picture `id` for coronas (`Corona::texture`): a light's own bitmap, whose
@@ -859,4 +862,5 @@ pub(crate) struct LightRes {
     pub(crate) lm_atlas_view: wgpu::TextureView,
     pub(crate) lm_uniform: wgpu::Buffer,
     pub(crate) lm_place: std::cell::Cell<(f64, f64, f64)>,
+    pub(crate) lm_picture: std::cell::RefCell<super::placed_light::LightMapPicture>,
 }

@@ -23,6 +23,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Street lamps no longer shine through the roof of a bus**: at a lamp the ceiling was lit brightly down to a straight edge, and all below
+  it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
+- **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where
+  they were almost black.
+- **Road arrows, bus shelters and signs lit at night**: an object of the map takes the light of the ground it stands on, as in OMSI 2. The
+  arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over

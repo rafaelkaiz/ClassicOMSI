@@ -3,7 +3,8 @@
 // looking into the neighbouring cells as well counted a light up to four times, and how
 // often depended on where the cell edges fell - lamp pools brightened and dimmed as the
 // camera moved.
-// `map_k`: how much of the map's lamps a surface takes (0 on a light-mapped road in the
+// `map_k`: how much of the map's lamps a surface takes (below 0 a vehicle, which takes not even
+// those outside the light map; 0 on a light-mapped road in the
 // classic picture, whose lamps are in its light map); a vehicle's own lights (dir.x 1, see
 // lib.rs `gpu_light`) always shine - the headlights lit no road at all in vanilla.
 fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
@@ -31,6 +32,9 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
             // lamps it could not use (#3723).
             if (map_k <= 0.0 && !(l.dir.w >= -1.5 || (l.dir.x > 0.5 && l.dir.w < -1.5))) {
                 break;
+            }
+            if (map_k < 0.0 && l.dir.w < -1.5 && l.dir.y > 0.5) {
+                continue;
             }
             let d = l.pos.xyz - p;
             let dist = length(d);
@@ -101,6 +105,16 @@ fn interior_lamps(p: vec3<f32>, n: vec3<f32>, code: f32) -> vec3<f32> {
         sum = sum + l.color.rgb * l.color.w * att * ndl;
     }
     return min(sum, vec3<f32>(1.0));
+}
+
+// The light the tile's light map throws on a vehicle, one colour for all of it, from the
+// instance's visibility (placed_light.rs): Omsi.exe adds it to the ambient light (0x5a9220).
+fn placed_map_light(code: f32) -> vec3<f32> {
+    if (code < 1.5) {
+        return vec3<f32>(0.0);
+    }
+    let c = u32(code + 0.5) - 2u;
+    return vec3<f32>(f32(c >> 14u), f32((c >> 7u) & 127u), f32(c & 127u)) / 127.0 * camera.sun_color.w;
 }
 
 fn in_section(p: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> bool {
