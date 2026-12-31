@@ -3,6 +3,7 @@
 //! omsi-app's `schedule` puts the buses on the road and takes them off.
 
 use super::*;
+use crate::ai_traffic::omsi_sched::BusRun;
 
 /// A tour's bus takes its next trip on only from one of the trip's first lanes (or a short
 /// way onto one of them): Omsi.exe starts every trip at its beginning.
@@ -20,16 +21,39 @@ pub fn tour_entry(section: &[usize], lane: usize) -> Option<usize> {
 }
 
 impl ScheduleSim {
-    /// Car `id` runs no departure any more.
-    pub fn forget_car(&mut self, id: u64) {
-        self.car_departure.remove(&id);
-        self.tour_hold.remove(&id);
+    /// The departure a timetable bus on the road runs.
+    pub(super) fn departure_of(&self, run: &BusRun) -> Option<usize> {
+        let time = run.start_time as f64 - if run.yesterday { DAY } else { 0.0 };
+        let from = self.departures.partition_point(|d| d.time < time - 1.0);
+        (from..self.departures.len())
+            .take_while(|&i| self.departures[i].time <= time + 1.0)
+            .find(|&i| {
+                let d = &self.departures[i];
+                d.trip == run.trip
+                    && d.yesterday == run.yesterday
+                    && d.line == run.line
+                    && d.tour == run.tour
+            })
+    }
+
+    /// The departure car `id` of the traffic runs, and where it is on it.
+    pub(super) fn run_of<'t>(
+        &self,
+        traffic: &'t TrafficSim,
+        id: u64,
+    ) -> Option<(usize, BusRun<'t>)> {
+        let run = traffic.omsi_bus_run(id)?;
+        Some((self.departure_of(&run)?, run))
     }
 
     /// The line and tour timetable bus `id` drives, and the trip it is on as
     /// `tour_trip_stops` numbers it (`None` when the tour's list has no trip leaving then).
-    pub fn tour_of_car(&self, id: u64) -> Option<(String, String, Option<usize>)> {
-        let d = &self.departures[*self.car_departure.get(&id)?];
+    pub fn tour_of_car(
+        &self,
+        traffic: &TrafficSim,
+        id: u64,
+    ) -> Option<(String, String, Option<usize>)> {
+        let d = &self.departures[self.run_of(traffic, id)?.0];
         let start = if d.yesterday { d.time + DAY } else { d.time };
         let times = &self.times[d.trip][d.profile];
         let pos = (0..self.tour_trip_count(&d.line, &d.tour)).find(|&p| {

@@ -304,9 +304,6 @@ pub(crate) fn traffic_remove(app: &mut App, id: u64) -> bool {
         return false;
     }
     crate::view_sync::apply_traffic(t, &mut app.gfx.sim_view.traffic, w, r, sc);
-    if let Some(s) = app.session.schedule.as_mut() {
-        s.sim.forget_car(id);
-    }
     if let Some(h) = app.session.humans.as_mut() {
         h.evict(BusId::Ai(id), w);
     }

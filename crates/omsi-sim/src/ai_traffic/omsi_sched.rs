@@ -131,6 +131,23 @@ fn vehicle_file(p: &str) -> String {
     p.trim().replace('\\', "/").to_ascii_lowercase()
 }
 
+/// Where a timetable vehicle is in its tour (`AI_Scheduled_*`, §5.1).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct BusRun<'a> {
+    pub line: &'a str,
+    pub tour: &'a str,
+    /// Its trip in the timetable's list, and when the tour starts it (s of its day).
+    pub trip: usize,
+    pub start_time: f32,
+    /// The tour began the day before.
+    pub yesterday: bool,
+    /// The station it makes for or stands at: one beyond the last when all are done.
+    pub next_stop: usize,
+    pub at_stop: bool,
+    /// Seconds behind the timetable.
+    pub delay: i32,
+}
+
 impl TrafficSim {
     /// The map's timetable runs in Omsi.exe's traffic from now on. The depot groups join
     /// its AI list after the random traffic's.
@@ -395,6 +412,25 @@ impl TrafficSim {
         let (b, _) = game.bus_car(crate::omsi_traffic::ActorId(id as u32))?;
         let line = game.schedule.as_ref()?.tt.lines.get(b.line)?;
         Some((line.name.clone(), line.tours.get(b.tour)?.name.clone()))
+    }
+
+    /// What the timetable vehicle `id` (of a train, its leading car) runs, and how far it is.
+    pub fn omsi_bus_run(&self, id: u64) -> Option<BusRun<'_>> {
+        let game = &self.omsi.as_ref()?.game;
+        let b = game.bus(ActorId(id as u32)).filter(|b| b.info_valid)?;
+        let tt = &game.schedule.as_ref()?.tt;
+        let line = tt.lines.get(b.line)?;
+        let tour = line.tours.get(b.tour)?;
+        Some(BusRun {
+            line: &line.name,
+            tour: &tour.name,
+            trip: b.trip,
+            start_time: tour.entries.get(b.tour_entry)?.start_time,
+            yesterday: game.today.is_some_and(|t| b.start_day < t.date),
+            next_stop: b.next_busstop,
+            at_stop: b.at_station != 0,
+            delay: b.delay,
+        })
     }
 
     /// Omsi.exe's traffic runs and has no timetable yet.

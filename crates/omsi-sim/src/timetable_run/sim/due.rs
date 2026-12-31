@@ -98,29 +98,10 @@ impl ScheduleSim {
     /// frame: Omsi.exe asks the tours' vehicles anew each frame a stop is in range.
     pub fn tour_buses(&self, traffic: Option<&TrafficSim>, duty: Option<&PlayerDuty>) -> TourBuses {
         let mut out = TourBuses::default();
-        for car in traffic.map(|t| t.cars.as_slice()).unwrap_or(&[]) {
-            let Some(&i) = self.car_departure.get(&car.id) else {
-                continue;
-            };
-            let Some(bus) = car.bus.as_ref() else {
-                continue;
-            };
-            // the departure time of the stop it makes for (or stands at); none left: the
-            // trip is behind it (a bus at its end, or let go)
-            let next = if car.gone || bus.trip_done() {
-                None
-            } else {
-                bus.stops.front().map(|s| s.depart).or_else(|| {
-                    self.running.iter().find(|r| r.car == car.id).and_then(|r| {
-                        r.stations
-                            .iter()
-                            .zip(&r.served)
-                            .find(|(_, s)| !**s)
-                            .map(|(st, _)| st.1)
-                    })
-                })
-            };
-            out.insert(self.bus_key(i), i, self.station_left_at(i, next));
+        for t in traffic {
+            for (i, run) in t.cars.iter().filter_map(|c| self.run_of(t, c.id)) {
+                out.insert(self.bus_key(i), i, run.next_stop);
+            }
         }
         if let Some(duty) = duty {
             self.duty_bus(duty, &mut out);
@@ -185,20 +166,6 @@ impl ScheduleSim {
     pub(super) fn bus_key(&self, i: usize) -> u64 {
         let key = self.tour_key(i);
         if self.is_player_tour(i) { !key } else { key }
-    }
-
-    /// The index of the station of departure `i` its bus leaves at `leave` (the traffic's
-    /// clock): the stations before it are behind the bus. None: all of them are.
-    pub(super) fn station_left_at(&self, i: usize, leave: Option<f64>) -> usize {
-        let stations = &self.times_of(i).stations;
-        let Some(leave) = leave else {
-            return stations.len();
-        };
-        let start = self.dep_time(i);
-        stations
-            .iter()
-            .position(|s| start + s.1 >= leave - 0.5)
-            .unwrap_or(stations.len())
     }
 
     /// The player's bus, on the departure of its tour that its duty's trip is (of a night
@@ -317,16 +284,37 @@ mod tests {
         assert_eq!(due.share_of(43), 0.0);
     }
 
-    /// An AI bus's next stop (its departure time there) gives the stations behind it.
+    /// The bus of the 11:00 is told from that of the 10:00 and of the other tour, and one of
+    /// a tour that began yesterday runs none of today's.
     #[test]
-    fn the_stations_before_a_bus_s_next_stop_are_behind_it() {
+    fn a_bus_on_the_road_runs_the_departure_of_its_tour() {
         let mut sim = schedule();
         three(&mut sim);
-        let start = sim.dep_time(0);
-        assert_eq!(sim.station_left_at(0, Some(start)), 0);
-        assert_eq!(sim.station_left_at(0, Some(start + 600.0)), 1);
-        assert_eq!(sim.station_left_at(0, Some(start + 1200.0)), 2);
-        assert_eq!(sim.station_left_at(0, None), 3);
+        let run = |tour, start_time, yesterday| crate::ai_traffic::omsi_sched::BusRun {
+            line: "1",
+            tour,
+            trip: 0,
+            start_time,
+            yesterday,
+            next_stop: 1,
+            at_stop: false,
+            delay: 0,
+        };
+        let runs: Vec<_> = sim
+            .departures
+            .iter()
+            .map(|d| (d.tour.clone(), d.time as f32))
+            .collect();
+        for (i, (tour, time)) in runs.iter().enumerate() {
+            let r = run(tour, *time, false);
+            assert_eq!(sim.departure_of(&r), Some(i));
+            let r = run(tour, *time, true);
+            assert_eq!(sim.departure_of(&r), None);
+        }
+        assert_eq!(sim.departure_of(&run("1", 36_300.0, false)), None);
+        sim.departures[0].yesterday = true;
+        let r = run("1", 36_000.0 + DAY as f32, true);
+        assert_eq!(sim.departure_of(&r), Some(0));
     }
 
     /// A LAN player's bus tells the host nothing of its duty's next stop: having stood at a
