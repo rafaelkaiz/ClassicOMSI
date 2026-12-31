@@ -472,6 +472,48 @@ impl Bus {
         self.refresh_set_pos_on_near_tile(tt);
     }
 
+    /// The clock was set (0x7e71de..0x7e725e, 0x7e7362..0x7e73ba): a road vehicle whose place
+    /// in the timetable is the same as before, or that stands at the last stop of a trip
+    /// whose next one is due, stays where it is. False when it has to be placed anew.
+    pub fn stays_in_place(&mut self, tt: &Timetable, today: &Today) -> bool {
+        if !self.info_valid || self.veh.params.vehtype == TYP_RAIL {
+            return false;
+        }
+        let now = self.rel_now(today);
+        let (l, t) = (self.line, self.tour);
+        let Some(tour_entry) = tt.tour_entry_at(l, t, now) else {
+            return false;
+        };
+        let Some(entry) = tt.entry(l, t, tour_entry) else {
+            return false;
+        };
+        let same_entry = tour_entry == self.tour_entry;
+        if let Some(track) = tt.trips.get(entry.trip).and_then(|t| t.track) {
+            let e = tt.track_entry_at(l, t, tour_entry, now).unwrap_or(0);
+            return same_entry && self.track == Some(track) && e == self.track_entry();
+        }
+        let Some(place) = tt.stn_link_entry_at(l, t, tour_entry, now) else {
+            return false;
+        };
+        let same = same_entry && place.stnlink == self.stnlink && place.entry == self.track_entry();
+        let at_end = self.at_station == 1 && self.next_busstop + 1 == self.stops(tt).len();
+        let goes_on = at_end
+            && tour_entry == self.tour_entry + 1
+            && place.next_busstop == 0
+            && place.stnlink.is_some();
+        if goes_on {
+            self.tour_entry = tour_entry;
+            self.trip = entry.trip;
+            self.profile = entry.profile;
+            self.set_track(tt, None, place.stnlink, place.entry);
+            self.show_trip(tt, self.trip);
+        }
+        if same || goes_on {
+            self.next_busstop = place.next_busstop;
+        }
+        same || goes_on
+    }
+
     /// §5.4 `SetNewPath` for `veh_type` 1 (0x71e1e6..0x71e4cb, 0x71e6dd..0x71ee61): the
     /// start of the path of the present track entry; not on a near tile unless
     /// `SetPosOnNearTile` or visible the frame before; clear of the visible vehicles. True
