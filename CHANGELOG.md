@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
+- **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in
+  that frame, such as displays or the destination. The log names the variable, the file and the line; adding it to a varlist of the bus puts it right.
 
 ### Fixes
 
