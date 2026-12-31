@@ -23,6 +23,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **You can no longer press a switch through what covers it**, as in OMSI 2: from the driver's seat a click went through panels, seats and glass and worked a
+  switch behind them. The nearest part under the cursor now takes the click.
 - **Street lamps no longer shine through the roof of a bus**: at a lamp the ceiling was lit brightly down to a straight edge, and all below
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where

@@ -265,7 +265,8 @@ there too (see [Launcher and settings](LAUNCHER.md#game-controllers)).
 
 ### The cockpit
 
-- **Left-click** a cockpit switch to work it. The name of the switch under the cursor shows in
+- **Left-click** a cockpit switch to work it. A switch behind a panel, a seat or a pane
+  is not reached: look at it from another side. The name of the switch under the cursor shows in
   the HUD.
 - **Hold the left button and move** to turn a knob or to open the driver's window or door, as in OMSI:
   they stay where you let go.

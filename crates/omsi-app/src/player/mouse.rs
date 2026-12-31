@@ -14,8 +14,8 @@ impl Player {
     /// `spread` is the half-angle of those rings in radians; the window passes the angle
     /// six pixels subtend, so aiming is equally forgiving at any resolution.
     ///
-    /// From outside, a switch behind another part of the bus cannot be reached through it
-    /// ([`Self::reach`]); from the cab nothing hides one, as in Omsi.exe.
+    /// A switch behind another part of the bus cannot be reached through it
+    /// ([`Self::reach`]).
     pub(crate) fn pick(&self, origin: DVec3, dir: Vec3, spread: f32) -> Option<usize> {
         let (i, centre) = pick_in(
             &self.vehicle,
@@ -31,11 +31,10 @@ impl Player {
         Some(i)
     }
 
-    /// How far along a ray a switch of the bus or its coupled parts can be reached: from
-    /// outside (`occlude_controls`) up to the nearest part, walls and windows alike; from the
-    /// cab without limit (see [`reach_into`]).
+    /// How far along a ray a switch of the bus or its coupled parts can be reached: up to the
+    /// nearest part, walls and windows alike (see [`reach_into`]).
     fn reach(&self, origin: DVec3, dir: Vec3) -> Reach {
-        let (dir, outside) = (dir.normalize_or_zero(), self.occlude_controls);
+        let (dir, outside) = (dir.normalize_or_zero(), self.drawn_outside);
         let v = &self.vehicle;
         let mut reach = reach_into(
             &v.ty,
