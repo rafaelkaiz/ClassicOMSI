@@ -390,15 +390,20 @@ fn the_inside_of_a_bus_mirrors_in_its_walls_and_goes_along_with_it() {
 
 #[test]
 fn only_the_bus_its_driver_and_those_in_it_are_in_its_panes() {
-    let inside = Inside {
+    let mut inside = Inside {
         sections: vec![BUS],
         driver: vec![7],
+        without_driver: false,
     };
     assert!(inside.holds(1, DVec3::ZERO, false));
     assert!(!inside.holds(1, DVec3::ZERO, true));
     assert!(inside.holds(7, DVec3::ZERO, true));
     assert!(inside.holds(2, DVec3::new(0.5, -3.0, 0.9), false));
     assert!(!inside.holds(2, DVec3::new(4.0, -3.0, 0.9), false));
+    inside.without_driver = true;
+    assert!(!inside.holds(7, DVec3::ZERO, true));
+    assert!(!inside.holds(7, DVec3::new(0.5, 4.0, 0.9), false));
+    assert!(inside.holds(2, DVec3::new(0.5, -3.0, 0.9), false));
 }
 
 #[test]

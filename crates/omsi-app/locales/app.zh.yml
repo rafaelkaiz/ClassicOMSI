@@ -1342,6 +1342,8 @@
 "Late": "末期"
 "8x MSAA": "8x MSAA"
 "Dynamic reflections": "动态反射"
+"Hide the driver in the reflections": "在反射中隐藏司机"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.": "Modern 画质：公交车车窗反射的车内景象不显示司机，其他地方仍可看到。"
 "Interior reflections": "车内反射"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.": "Modern 图形：您的巴士车窗会柔和地映出车内景象，夜间开灯时最明显：座椅、扶手杆和您自己。"
 "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.": "Modern 画面：最近的公交车车窗会映出街道、车辆和行人。级别越高越清晰，开销也越大。"

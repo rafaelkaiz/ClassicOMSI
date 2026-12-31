@@ -1011,6 +1011,8 @@
 "Late": "Sonu"
 "8x MSAA": "8x MSAA"
 "Dynamic reflections": "Dinamik yansımalar"
+"Hide the driver in the reflections": "Yansımalarda sürücüyü gizle"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.": "Modern grafikler: otobüsünün camlarındaki iç mekân yansımalarından sürücüyü çıkarır. Diğer her yerde görünmeye devam eder."
 "Interior reflections": "İç yansımalar"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.": "Modern grafikler: otobüsünüzün camları içini yumuşakça yansıtır, en çok da geceleyin ışıklar açıkken: koltukları, tutamakları ve sizi."
 "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.": "Modern grafikler: en yakın otobüsün camları sokağı, araçları ve insanları yansıtır. Yüksek düzeyler daha nettir ve daha fazla güç ister."

@@ -9,6 +9,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
+- **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
+  It is off by default, and the driver is still seen everywhere else.
 
 ### Fixes
 

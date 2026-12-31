@@ -1356,6 +1356,8 @@
 "Export diagnostics": "Exporter les diagnostics"
 "8x MSAA": "8x MSAA"
 "Dynamic reflections": "Reflets dynamiques"
+"Hide the driver in the reflections": "Masquer le conducteur dans les reflets"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.": "Graphismes Modern : retire le conducteur des reflets de l'intérieur dans les vitres de votre bus. Il reste visible partout ailleurs."
 "Interior reflections": "Reflets intérieurs"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.": "Graphismes Modern : les vitres de votre bus reflètent doucement son intérieur, surtout la nuit avec l'éclairage allumé : les sièges, les barres et vous."
 "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.": "Graphismes Modern : les vitres du bus le plus proche reflètent la rue, les véhicules et les gens. Les niveaux élevés sont plus nets et plus gourmands."

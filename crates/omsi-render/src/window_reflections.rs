@@ -102,6 +102,7 @@ pub(crate) struct Inside {
     sections: Vec<PartBox>,
     /// The instances of the driver, who is in no other picture of the cab.
     driver: Vec<usize>,
+    without_driver: bool,
 }
 
 impl Inside {
@@ -109,7 +110,7 @@ impl Inside {
     /// driver or somebody in it.
     pub fn holds(&self, i: usize, origin: DVec3, outer: bool) -> bool {
         if self.driver.contains(&i) {
-            return true;
+            return !self.without_driver;
         }
         let bus = |s: &PartBox| origin.distance_squared(s.0) < 0.01;
         !outer
@@ -812,6 +813,7 @@ impl Renderer {
                     self.window_reflections.only = Some(Inside {
                         sections: sections.clone(),
                         driver: lighting.own_driver.clone(),
+                        without_driver: lighting.hide_driver_reflection,
                     });
                 }
                 let mut eye = mirrored(camera, plane);

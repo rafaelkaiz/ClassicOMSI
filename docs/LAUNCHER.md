@@ -315,6 +315,7 @@ The tables below give each setting's name in the file in brackets.
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |
 | Dynamic reflections (`window_reflections`) | Modern only: High, Medium, Low | High |
 | Interior reflections (`interior_reflections`) | Modern only: the panes of your own bus softly mirror its inside | on |
+| Hide the driver in the reflections (`hide_driver_reflection`) | Modern only: the driver is left out of the interior reflections, and of nothing else | off |
 | Windy trees (`windy_trees`) | foliage sways in the wind | on |
 
 ### Display

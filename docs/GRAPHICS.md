@@ -122,6 +122,7 @@ From inside your bus its own panes mirror its inside, softly, in the same way (*
 `interior_reflections`, on by default): the flanks of its sections, the windscreen and the rear
 window each have a picture that holds only the bus, its driver and those in it. The windscreen mirrors less than
 the other panes, and what is dark inside leaves the glass almost clear, so that by day little of it shows.
+**Hide the driver in the reflections** (`hide_driver_reflection`, off by default) leaves the driver out of these pictures only.
 
 The lit interior lamps of that bus light its whole inside in Modern. In the other modes, as in OMSI 2, a lamp lights
 only the parts that name it.
