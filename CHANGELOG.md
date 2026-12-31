@@ -27,6 +27,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   a stop you had served early went on asking for them.
 - **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
   OMSI 2. It joins the traffic now, however many vehicles the settings allow.
+- **Traffic again after leaving a multiplayer room**: whoever had joined a room and left it stood on empty roads until the map was loaded again, without
+  cars or timetable buses. Your own traffic comes back now, with the buses where the clock has them.
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
 - **Setting the clock no longer puts two buses on one spot**: buses due at the same stop queue 18 m apart then too, and one that stood at a stop drives on. A bus that the new time has at the same place is not moved.
 - **AI trains and trams are trains again**: the navigator drew them as cars, and a bus that ran into one pushed it off its rails. Plugins are told

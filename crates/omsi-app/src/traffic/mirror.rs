@@ -10,12 +10,12 @@ impl Traffic {
     /// cannot drive on by themselves).
     pub fn set_mirror(&mut self, on: bool) {
         if self.sim.mirror == on {
+            if !on {
+                self.sim.wake_omsi();
+            }
             return;
         }
         self.sim.mirror = on;
-        if on && self.sim.omsi.take().is_some() {
-            log::warn!("omsi traffic: a network session - the old traffic runs from now on");
-        }
         self.sim.accident_session_changed();
         if !on {
             let day_time = self.sim.day_time;
@@ -26,6 +26,11 @@ impl Traffic {
         let ids: Vec<u64> = self.sim.cars.iter().map(|c| c.id).collect();
         for id in ids {
             self.remove_car(id);
+        }
+        if on {
+            self.sim.rest_omsi();
+        } else {
+            self.sim.wake_omsi();
         }
         self.sim.initial = !on;
         log::info!(

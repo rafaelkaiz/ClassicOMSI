@@ -16,8 +16,6 @@ impl Traffic {
             log::info!(
                 "omsi traffic: this game joins a network session - the host's traffic is drawn"
             );
-            self.drop_omsi_tiles(world);
-            return;
         }
         let seed = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -59,6 +57,9 @@ impl Traffic {
             tile_order: tiles,
             inbox: world.omsi_traffic_inbox.clone(),
         });
+        if client {
+            self.sim.rest_omsi();
+        }
     }
 
     /// The map's timetable is driven by Omsi.exe's traffic: given to it once, with the
@@ -137,9 +138,9 @@ impl Traffic {
         });
     }
 
-    /// Without Omsi.exe's traffic nobody takes what the tiles bring for it.
-    pub fn drop_omsi_tiles(&self, world: &World) {
-        if self.sim.omsi.is_none() {
+    /// While Omsi.exe's traffic does not run nobody takes what the tiles bring for it.
+    pub fn take_idle_omsi_tiles(&mut self, world: &World) {
+        if self.sim.omsi.is_none() && !self.sim.omsi_tiles_at_rest() {
             world.omsi_traffic_inbox.take();
         }
     }
