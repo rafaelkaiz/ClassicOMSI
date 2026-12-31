@@ -18,7 +18,8 @@ A settings file or a graphics profile of openOMSI is read too: its Vanilla is Cl
 mode of it is Classic Plus. The options ClassicOMSI does not have are left out.
 
 At night, the roads, the ground, the objects, the people and the vehicles take the light of the street lamps from the map's light
-maps in every mode, as in OMSI 2 (see [Night light maps](FORMATS.md#night-light-maps)).
+maps in every mode, as in OMSI 2 (see [Night light maps](FORMATS.md#night-light-maps)). Classic Plus and Modern make that light
+stronger, and light a vehicle along its length instead of evenly.
 
 **Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Classic. The
 Low preset starts them off; the other presets start them on, and changing them afterwards leaves the

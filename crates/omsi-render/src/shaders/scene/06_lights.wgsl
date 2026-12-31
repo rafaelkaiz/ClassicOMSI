@@ -113,6 +113,20 @@ fn placed_map_light(code: f32) -> vec3<f32> {
     return vec3<f32>(f32(c >> 14u), f32((c >> 7u) & 127u), f32(c & 127u)) / 127.0 * camera.sun_color.w;
 }
 
+// The light map's light made stronger than in OMSI 2 (`more` 0: as it is), bent so that the pool
+// under a lamp does not go flat white.
+fn more_map_light(l: vec3<f32>, more: f32) -> vec3<f32> {
+    return l * (1.0 + more) / (vec3<f32>(1.0) + more * l);
+}
+
+// Classic Plus and Modern: a vehicle takes the light map along its length and width instead of
+// at one point, so the side towards a lamp is lighter, and what faces up, as the dashboard, more
+// than the ceiling.
+fn vehicle_map_light(l: vec3<f32>, p: vec3<f32>, n: vec3<f32>, more: f32) -> vec3<f32> {
+    let here = srgb_encode(light_map_at(p)) * camera.sun_color.w;
+    return more_map_light(mix(l, here, 0.75), more) * (1.0 + 0.3 * n.z);
+}
+
 fn in_section(p: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> bool {
     if (c.w < 0.5) {
         return false;
