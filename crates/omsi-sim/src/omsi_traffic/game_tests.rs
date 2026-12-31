@@ -16,7 +16,7 @@ fn listed(group: usize, count: f32) -> ListedVehicle {
     }
 }
 
-fn tile(k: i32) -> TileInput {
+pub(crate) fn tile(k: i32) -> TileInput {
     let specs = vec![
         SplinePathSpec {
             reverse: 1,
