@@ -806,12 +806,7 @@ impl Bus {
             v.soll.v = 0.0;
             self.pai_timer = now;
             self.at_station = 1;
-            let side = station.map_or(0, |s| s.side);
-            self.station_side = if v.info.reverse != net.lht {
-                -side
-            } else {
-                side
-            };
+            self.station_side = station.map_or(0, |s| s.side);
         }
     }
 
