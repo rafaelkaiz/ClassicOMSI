@@ -55,6 +55,7 @@ pub(crate) mod weather;
 pub mod wiper_blades;
 
 pub use car_run::CarRun;
+pub(crate) use car_run::train_wires;
 pub use contact::*;
 pub use coupling::*;
 #[cfg(test)]
