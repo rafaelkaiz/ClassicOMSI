@@ -226,39 +226,26 @@ impl ScheduleSim {
     ) {
         let now = clock.time;
         self.boards_made = now;
-        // the timetable buses on the road: departure -> where they are in their trip (a
-        // train runs its track without stops of its own and is taken as on time)
+        // the timetable buses on the road: departure -> where they are in their trip
         let mut on_road: HashMap<usize, OnRoad> = HashMap::new();
         if let Some(t) = traffic {
             for car in &t.cars {
-                let Some(&i) = self.car_departure.get(&car.id) else {
+                let Some((i, run)) = self.run_of(t, car.id) else {
                     continue;
                 };
                 if trip_stations(&self.data.trips[self.departures[i].trip]).is_empty() {
                     continue;
                 }
-                let next = car
-                    .bus
-                    .as_ref()
-                    .and_then(|b| b.stops.front())
-                    .map(|s| s.depart)
-                    .or_else(|| {
-                        self.running.iter().find(|r| r.car == car.id).and_then(|r| {
-                            r.stations
-                                .iter()
-                                .zip(&r.served)
-                                .find(|(_, s)| !**s)
-                                .map(|(st, _)| st.1)
-                        })
-                    })
-                    // (the bus's times are on the traffic's clock, which counts on past 24:00)
-                    .map(|t| t - self.day_base);
+                let stations = &self.times_of(i).stations;
+                let next = stations
+                    .get(run.next_stop)
+                    .map(|s| self.departures[i].time + s.1);
                 on_road.insert(
                     i,
                     OnRoad {
                         next,
-                        dwelling: car.at_stop(),
-                        late: car.bus.as_ref().map(|b| b.delay).unwrap_or(0.0).max(0.0),
+                        dwelling: run.at_stop,
+                        late: run.delay.max(0) as f64,
                         load: t.bus_loads.get(&car.id).copied(),
                     },
                 );
@@ -389,7 +376,7 @@ impl ScheduleSim {
     pub fn ai_bus_rows(&self, traffic: &TrafficSim) -> Vec<AiBusRow> {
         let mut out = Vec::new();
         for car in &traffic.cars {
-            let Some(&i) = self.car_departure.get(&car.id) else {
+            let Some((i, run)) = self.run_of(traffic, car.id) else {
                 continue;
             };
             let Some(b) = car.bus.as_ref() else { continue };
@@ -415,11 +402,11 @@ impl ScheduleSim {
                 trip: trip.name.to_string(),
                 terminus: b.terminus.trim().to_string(),
                 depart: d.time,
-                next_stop_id: b.stops.front().map(|s| s.id),
+                next_stop_id: trip_stations(trip).get(run.next_stop).copied(),
                 next_stop_index: car.vehicle.host.tt_busstop_index,
-                at_stop: car.at_stop(),
-                trip_done: car.trip_done(),
-                delay_s: b.delay,
+                at_stop: run.at_stop,
+                trip_done: run.next_stop >= trip_stations(trip).len(),
+                delay_s: run.delay as f64,
                 x: pos.x,
                 y: pos.y,
                 heading: car.vehicle.heading,

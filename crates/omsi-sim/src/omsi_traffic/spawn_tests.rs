@@ -163,6 +163,42 @@ fn a_group_goes_by_its_curve_of_the_day_else_its_default_group_else_the_road() {
     assert_eq!(act, [2.0, 2.0, 2.0]);
 }
 
+/// `extended_trafficdens.txt` (#2206), ClassicOMSI's own: no such file in OMSI 2.
+#[test]
+fn the_extended_density_goes_before_the_groups_curve_and_factor() {
+    let (net, ids) = strip(1, &[(0.0, 0)], &[]);
+    let p = ids[0][0];
+    let mut group = VehGroup::new(0);
+    group.weekday = vec![(0.0, 0.9)];
+    group.density_factor = 0.1;
+    group.extended = Some(0.4);
+    let mut d = TrafficDensities::new(vec![group]);
+    d.rebuild(&net);
+    let settings = Settings {
+        max_random: 100,
+        unsched_factor: 50.0,
+        max_parked: 0,
+    };
+    d.set_time(
+        &settings,
+        &[(0.0, 1.0)],
+        &[],
+        (DayKind::Weekday, false),
+        10.0,
+    );
+    let carried = d.paths[&p].ai_dens[0];
+    assert!((d.dens_now(p, 0) - carried * 0.2).abs() < 1e-6);
+    d.groups[0].extended = None;
+    d.set_time(
+        &settings,
+        &[(0.0, 1.0)],
+        &[],
+        (DayKind::Weekday, false),
+        10.0,
+    );
+    assert!((d.dens_now(p, 0) - carried * 0.045).abs() < 1e-6);
+}
+
 /// §2.1 (0x7084f3..0x70863d)
 #[test]
 fn a_holiday_goes_by_the_sunday_curve_and_without_one_by_the_day_it_is() {

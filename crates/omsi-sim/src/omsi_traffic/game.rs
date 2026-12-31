@@ -31,6 +31,7 @@ use super::vehicle::{DelphiRandom, VehicleParams};
 
 mod lists;
 mod measure;
+mod put_car;
 
 pub use lists::{ListedGroup, ListedVehicle, lists};
 
