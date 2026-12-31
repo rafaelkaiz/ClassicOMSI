@@ -320,7 +320,6 @@ pub(crate) fn traffic_spawn(
     model: Option<&str>,
     speed: Option<f32>,
 ) -> Option<u64> {
-    let w = app.world.clone()?;
     let t = app.session.traffic.as_mut()?;
-    t.plugin_spawn(&w, glam::DVec3::from_array(pos), model, speed)
+    t.plugin_spawn(glam::DVec3::from_array(pos), model, speed)
 }

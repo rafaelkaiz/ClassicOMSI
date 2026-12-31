@@ -651,6 +651,28 @@ impl TrafficSim {
         }
     }
 
+    /// A car of type `model` (its place in `types`) on the street lane nearest `at`, at about
+    /// `speed` (m/s; None: what the lane's limit suggests). None without a lane there, or on
+    /// a network client, whose traffic is the host's.
+    pub fn put_car(&mut self, at: DVec3, model: usize, speed: Option<f32>) -> Option<u64> {
+        let (lane, s, _) = self.net.nearest_lane(at, LaneKind::Street)?;
+        let lane = &self.net.lanes[lane];
+        let key = lane.key?;
+        let place = lane.at(s).0;
+        let speed = speed.unwrap_or(lane.speed_limit_kmh / 3.6 * 0.7);
+        let reversed = lane.reversed;
+        let game = &mut self.omsi.as_mut()?.game;
+        let tile = game.net.tile_at(key.tile)?;
+        let path = game.net.find_path(tile, key.id, key.path as u32)?;
+        let reverse = match game.net.path(path)?.reverse {
+            0 => false,
+            1 => true,
+            _ => reversed,
+        };
+        let id = game.put_car(path, reverse, place, model, speed)?;
+        Some(id.0 as u64)
+    }
+
     /// The vehicle file of car `id` of a train that is not its leading car, and for any car
     /// of a train whether it is one.
     pub fn omsi_car_wanted(&self, id: u64) -> Option<Arc<VehicleType>> {

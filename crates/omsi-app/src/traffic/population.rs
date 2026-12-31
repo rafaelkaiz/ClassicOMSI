@@ -256,58 +256,6 @@ impl Traffic {
         (vehicle, scheme, trailers)
     }
 
-    /// Put a random car of type `ty` on `lane` at `s` metres into it and return its id:
-    /// `scheme` Some = that paint scheme (a car coming back from out of range keeps its
-    /// looks), `id` Some = that id, `speed` Some = at about that speed.
-    #[allow(clippy::too_many_arguments)]
-    pub(super) fn create_car(
-        &mut self,
-        world: &World,
-        center: DVec3,
-        kind: LaneKind,
-        lane: usize,
-        s: f32,
-        ty: Arc<VehicleType>,
-        seed: u64,
-        scheme: Option<Option<usize>>,
-        id: Option<u64>,
-        speed: Option<f32>,
-        bus: Option<BusSetup>,
-    ) -> u64 {
-        let (vehicle, scheme, trailers) =
-            self.fresh_vehicle(world, kind, &ty, seed, scheme, bus.as_ref());
-        let body_ty = ty.clone();
-        let id = self.place_car(vehicle, kind, lane, s, ty, seed, scheme, id, speed, bus);
-        if self.sim.debug_population && kind == LaneKind::Street {
-            let v = self.sim.viewer;
-            let pos = self.sim.cars[self.sim.cars.len() - 1].vehicle.position;
-            if !self.sim.initial && v.map(|v| v.frames(pos, 2.5)).unwrap_or(false) {
-                self.sim.framed_spawns.push((id, pos));
-            }
-            log::info!(
-                "population t={:.1}: car {id} appears at ({:.0}, {:.0}), {:.0} m from the centre, {:.0} m from the camera, in frame {}, behind a building {}{}",
-                self.sim.time,
-                pos.x,
-                pos.y,
-                (pos - center).length(),
-                v.map(|v| (pos - v.pos).length()).unwrap_or(0.0),
-                v.map(|v| v.frames(pos, 2.5)).unwrap_or(false),
-                v.map(|v| self.occluded(world, &v, pos, 2.5))
-                    .unwrap_or(false),
-                if self.sim.initial { " (initial)" } else { "" }
-            );
-        }
-        // (new renders: what the view was sent of an earlier car of this id is gone with its old ones)
-        self.looks.forget(id);
-        self.events.push(TrafficEvent::Spawned {
-            id,
-            ty: body_ty,
-            scheme,
-            trailers,
-        });
-        id
-    }
-
     /// The vehicle/paint sets the random traffic draws from.
     pub fn random_sets(&self) -> Vec<(Arc<VehicleType>, Option<usize>)> {
         let mut sets: Vec<(Arc<VehicleType>, Option<usize>)> = Vec::new();
@@ -404,45 +352,23 @@ impl Traffic {
     /// about `speed` km/h. Its id, or None without a lane or a type.
     pub(crate) fn plugin_spawn(
         &mut self,
-        world: &World,
         at: glam::DVec3,
         model: Option<&str>,
         speed: Option<f32>,
     ) -> Option<u64> {
-        let (lane, s, _) = self
-            .net
-            .nearest_lane(at, omsi_sim::traffic::LaneKind::Street)?;
-        let sets = self.random_sets();
-        let pick = match model {
-            Some(m) => {
-                let m = m.to_ascii_lowercase().replace('\\', "/");
-                sets.into_iter().find(|(t, _)| {
-                    t.def
-                        .path
-                        .to_string_lossy()
-                        .to_ascii_lowercase()
-                        .replace('\\', "/")
-                        .contains(&m)
-                })?
-            }
-            None => {
-                let i = (self.rand() as usize) % sets.len().max(1);
-                sets.into_iter().nth(i)?
-            }
+        let named = |t: &VehicleType| {
+            let file = t.def.path.to_string_lossy().to_ascii_lowercase();
+            model.is_none_or(|m| {
+                file.replace('\\', "/")
+                    .contains(&m.to_ascii_lowercase().replace('\\', "/"))
+            })
         };
-        let seed = self.rand();
-        Some(self.create_car(
-            world,
-            at,
-            omsi_sim::traffic::LaneKind::Street,
-            lane,
-            s,
-            pick.0,
-            seed,
-            Some(pick.1),
-            None,
-            speed.map(|k| k / 3.6),
-            None,
-        ))
+        let of_the_street = |t: &(Arc<VehicleType>, f32, LaneKind, usize)| t.2 == LaneKind::Street;
+        let fits: Vec<usize> = (0..self.sim.types.len())
+            .filter(|&i| of_the_street(&self.sim.types[i]) && named(&self.sim.types[i].0))
+            .collect();
+        let draw = self.rand() as usize % fits.len().max(1);
+        self.sim
+            .put_car(at, *fits.get(draw)?, speed.map(|k| k / 3.6))
     }
 }
