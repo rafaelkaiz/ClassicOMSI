@@ -103,7 +103,7 @@ const graphics = {
       title: 'Graphics',
       rows: [
         // the mode first, then the quality presets for it: they set most of what follows
-        { type: 'select', key: 'graphics', label: 'Graphics', options: (s, b) => [['classic', 'Classic (as OMSI 2)'], ['classic_plus', 'Classic Plus'], ...(modernOffered(s, b?.platform) ? [['modern', 'Modern']] : [])] },
+        { type: 'select', key: 'graphics', label: 'Graphics', help: 'Takes effect when the game starts the next time', options: (s, b) => [['classic', 'Classic (as OMSI 2)'], ['classic_plus', 'Classic Plus'], ...(modernOffered(s, b?.platform) ? [['modern', 'Modern']] : [])] },
         { type: 'custom', id: 'preset' },
         { type: 'custom', id: 'questions' },
         { type: 'custom', id: 'optimise' },

@@ -757,32 +757,7 @@ pub(crate) fn items(app: &App, kind: &ListKind) -> Vec<(String, String)> {
         | ListKind::PlayerPage(_)
         | ListKind::PlayerDo(..)
         | ListKind::BanList => return crate::player_list::items(app, kind),
-        ListKind::GraphicsConfirm(_) => {
-            return vec![
-                (
-                    row(
-                        "Apply graphics changes?",
-                        'i',
-                        "",
-                        "Confirm within 20 seconds; otherwise the previous values are restored.",
-                        None,
-                    ),
-                    "noop".into(),
-                ),
-                button(
-                    "Apply now",
-                    "Confirm",
-                    "Apply compatible graphics options in-game. Renderer mode and device formats require restart.",
-                    "graphics_confirm",
-                ),
-                button(
-                    "Cancel changes",
-                    "Revert",
-                    "Restore the graphics settings from before editing.",
-                    "graphics_cancel",
-                ),
-            ];
-        }
+        ListKind::GraphicsConfirm(_) => return confirmation_rows(app),
         ListKind::Options(_) | ListKind::Vehicle(_) | ListKind::World(_) => {
             let Some((mut pages, tab)) = pages_of(app, kind) else {
                 return out;
@@ -1299,7 +1274,7 @@ pub(crate) fn menu_extras(
     };
     match kind {
         ListKind::Options(_) => (MenuKind::Options, head("Options..."), None),
-        ListKind::GraphicsConfirm(_) => (MenuKind::List, head("Confirm graphics changes"), None),
+        ListKind::GraphicsConfirm(_) => (MenuKind::List, head(confirmation_title(list)), None),
         ListKind::Vehicle(_) => (MenuKind::Options, head("Vehicle options..."), None),
         ListKind::World(_) => (MenuKind::Options, head("World options..."), None),
         ListKind::Controls => (MenuKind::Options, head("Controls..."), None),
@@ -1540,7 +1515,7 @@ fn graphics_back(app: &App, kind: &ListKind) -> Option<ListKind> {
     }
 }
 
-/// Handle the two buttons of the graphics confirmation.
+/// Handle the buttons of the graphics confirmation.
 fn graphics_confirmation_action(
     app: &mut App,
     tab: usize,
@@ -1552,6 +1527,8 @@ fn graphics_confirmation_action(
     }
     match action {
         "graphics_confirm" => apply_graphics_changes(app),
+        "graphics_save" => save_graphics_for_restart(app, false),
+        "graphics_save_quit" => save_graphics_for_restart(app, true),
         "graphics_cancel" => cancel_graphics_changes(app),
         _ => return Some(ListKind::GraphicsConfirm(tab)),
     }

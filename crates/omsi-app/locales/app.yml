@@ -2579,6 +2579,8 @@ _version: 2
   en: "Swap"
 "Swap for another vehicle":
   en: "Swap for another vehicle"
+"Restart the game to change the graphics mode":
+  en: "Restart the game to change the graphics mode"
 "Takes effect when the game starts the next time":
   en: "Takes effect when the game starts the next time"
 "Temperature and wind":
