@@ -39,6 +39,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   to move up, so it stayed where it was and the next bus pulled in before it.
 - **The number of passengers you set reaches the stops**: the AI traffic filled them as at 100 % whatever the setting, the server's own
   density or the passenger curve of a map's `extended_trafficdens.txt` said.
+- **Emergency vehicles have right of way again**: ambulances, police and fire engines whose script claims priority (`TrafficPriority`)
+  push the traffic ahead on and pass junctions as in OMSI 2, whether the AI, you or another player drives them. Their siren also
+  goes off again once nobody is in the way.
 - **The windows of an articulated bus keep their reflection of the inside near the joint**: looking back from beside the bellows, the panes of
   the other section showed it broken up and without the seats.
 - **A stop no longer fills again while your bus stands at it**: people who got on stopped counting for the stop at once, so new ones kept turning up.

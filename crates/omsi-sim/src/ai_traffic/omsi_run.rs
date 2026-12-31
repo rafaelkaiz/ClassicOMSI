@@ -262,7 +262,7 @@ fn ai_frame(v: &OmsiVehicle, odometer: f32, lights: bool) -> AiFrame {
         lights,
         at_station: 0,
         at_station_side: 0.0,
-        priority_warning: false,
+        priority_warning: v.info.siren > 0.5,
         engine_off: v.mode == PaiMode::Off,
     }
 }
@@ -345,6 +345,7 @@ impl TrafficSim {
                 speed,
                 blinker: self.player_blinker,
                 light_horn: self.player_beam_on > 0.0,
+                emergency: self.player_priority,
             },
         );
         if run.objects.len() != self.lights.len() {
@@ -427,6 +428,7 @@ impl TrafficSim {
                         speed,
                         blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
                         light_horn: false,
+                        emergency: self.other_priority.contains(&id),
                     };
                     let own = id >= 0xFFC0_0000;
                     (
@@ -1074,6 +1076,7 @@ impl TrafficSim {
             car.bank = way * roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
+            v.info.emergency = car.has_priority();
             let mut frame = ai_frame(v, *odometer, lights);
             if let Some((_, told, side, engine, _, delay)) = station {
                 car.host.tt_delay = delay as f32;

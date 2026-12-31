@@ -219,9 +219,11 @@ fn the_player_is_a_body_on_its_path() {
         speed: 8.0,
         blinker: 0,
         light_horn: false,
+        emergency: true,
     };
     g.step(&tick(0.0), Some(&body));
     let info = g.player.clone().unwrap();
+    assert!(info.emergency);
     assert_eq!(info.id, PLAYER_ID);
     assert!(!info.reverse);
     let off = PlayerBody {
@@ -371,6 +373,7 @@ fn the_vehicle_of_another_player_is_a_body_the_traffic_stops_behind() {
                     speed: 0.0,
                     blinker: 0,
                     light_horn: false,
+                    emergency: false,
                 },
             )];
         }
@@ -408,6 +411,7 @@ fn a_part_coupled_behind_a_vehicle_of_the_ai_holds_its_lane() {
                     speed: 0.0,
                     blinker: 0,
                     light_horn: false,
+                    emergency: false,
                 },
             )];
         }
@@ -439,6 +443,7 @@ fn the_traffic_lives_round_the_map_camera_while_it_is_the_view() {
         speed: 0.0,
         blinker: 0,
         light_horn: false,
+        emergency: false,
     };
     g.step(&tick(0.0), Some(&body));
     assert!(g.traffic.near.is_near(0) && g.traffic.near.is_near(1));
@@ -474,6 +479,7 @@ fn a_vehicle_standing_off_the_lanes_is_still_in_the_way() {
                     speed: 0.0,
                     blinker: 0,
                     light_horn: false,
+                    emergency: false,
                 },
             )];
         }
