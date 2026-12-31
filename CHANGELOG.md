@@ -49,6 +49,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Setting the clock no longer puts two buses on one spot**: buses due at the same stop queue 18 m apart then too, and one that stood at a stop drives on. A bus that the new time has at the same place is not moved.
 - **AI trains and trams are trains again**: the navigator drew them as cars, and a bus that ran into one pushed it off its rails. Plugins are told
   the kind of each AI vehicle again too, where all of them were a car.
+- **Timetable buses no longer jump back as they leave a stop**: a bus of a line that is laid out from stop to stop, such as the 132, 137 and 237 of
+  Berlin-Spandau, slipped back some three metres on every stop it left. It also showed the destination of its next trip while still on this one.
 - **A bus moves up to its stop when the one ahead leaves**: a bus that had switched its engine off while it waited in the queue never started it again
   to move up, so it stayed where it was and the next bus pulled in before it.
 - **The number of passengers you set reaches the stops**: the AI traffic filled them as at 100 % whatever the setting, the server's own

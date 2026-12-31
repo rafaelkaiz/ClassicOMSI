@@ -2308,7 +2308,8 @@ the stop brake is off (`door.osc`, section "AI-Ablauf"). A vehicle whose script 
 script does).
 
 - `smoothNext` (ebp−0x168): at the last track entry of an entry with a smooth transition that
-  is not the tour's last. `willReverse` (ebp−0x169): that, for a rail vehicle whose next trip
+  is not the tour's last; on track trips only (`Track` +0x3d0 ≥ 0, 0x7d9b10), never on
+  station links. `willReverse` (ebp−0x169): that, for a rail vehicle whose next trip
   has the other `trainrev`.
 - **Engine**: off (`AI_Engine` −1) when `holds`, the vehicle has stood more than **6 s** and
   either `willReverse` or the departure is more than **60 s** away (0x7d9da3). On again when

@@ -1180,6 +1180,53 @@ fn a_bus_the_player_hands_over_on_its_track_carries_on_as_a_timetable_bus() {
 }
 
 /// §5.5
+/// §5.5, §5.7: at the end of a station link the next trip's destination is not shown yet.
+#[test]
+fn a_station_link_bus_keeps_its_destination_until_its_next_trip() {
+    let link = |from: u32| StnLink {
+        entries: (0..4)
+            .map(|i| TrackEntry::at(pid(from + i), 300.0 * i as f32))
+            .collect(),
+        laenge: 900.0,
+        busstop_end_trackentry: Some(3),
+        visible: true,
+    };
+    let mut tt = two_trips(3, 1600.0);
+    tt.tracks[0] = track(0, 7);
+    tt.stn_links = vec![link(0), link(3)];
+    let mut t = trip(
+        &tt,
+        0,
+        600.0,
+        &[
+            (0, 0, 0.0, 0.0, 0),
+            (1, 3, 300.0, 300.0, 1),
+            (10, 6, 600.0, 600.0, 0),
+        ],
+    );
+    t.track = None;
+    t.stn_links = vec![vec![0], vec![1], vec![]];
+    t.busstops[2].trackentry = 3;
+    t.target = "End 0".into();
+    tt.trips[0] = t;
+    one_tour(&mut tt, &[(0, 1000.0), (1, 1600.0)]);
+    let smooth = &mut tt.lines[0].tours[0].entries[0].smooth_trans;
+    *smooth = true;
+    let mut sim = Sim::new(8, tt, FAR_AWAY, 1000.5);
+    sim.make();
+    assert!(sim.run(200.0, |s| s.standing() && s.bus().next_busstop == 1));
+    let mut moved = 0.0f64;
+    let mut last = sim.bus().veh.pose.pos;
+    assert!(sim.run(400.0, |s| {
+        let pos = s.bus().veh.pose.pos;
+        moved = moved.max(pos.distance(last));
+        last = pos;
+        s.bus().next_busstop == 2
+    }));
+    assert!(moved < 2.0, "{moved}");
+    assert_eq!(sim.bus().terminus, "End 0");
+}
+
 #[test]
 fn a_station_link_bus_switches_to_the_link_leaving_the_stop_it_has_done() {
     let link = |from: u32| StnLink {
@@ -1294,23 +1341,25 @@ fn a_bus_short_of_its_new_list_s_first_path_is_put_on_it_by_position() {
         pos: seg.point_at(0.0, 1.0) + back,
         heading: h,
     };
-    let (entry, x, z, reverse) = super::bus::entry_by_position(&net, &ids, &pose).unwrap();
+    let (entry, x, z, reverse) = super::bus::entry_by_position(&net, &ids, &pose, 0.0).unwrap();
     assert_eq!((entry, reverse), (0, false));
     assert!((x - 1.0).abs() < 1e-3 && (z + 5.0).abs() < 1e-3);
+    let (_, x, z, _) = super::bus::entry_by_position(&net, &ids, &pose, 3.0).unwrap();
+    assert!((x - 1.0).abs() < 1e-3 && (z + 2.0).abs() < 1e-3);
     let against = super::place::Pose {
         heading: h + std::f64::consts::PI,
         ..pose
     };
-    assert!(super::bus::entry_by_position(&net, &ids, &against).is_none());
+    assert!(super::bus::entry_by_position(&net, &ids, &against, 0.0).is_none());
     let later = [ids[1], ids[0]];
-    let far = super::bus::entry_by_position(&net, &later, &pose).unwrap();
+    let far = super::bus::entry_by_position(&net, &later, &pose, 0.0).unwrap();
     assert_eq!(far.0, 0);
     let beyond = super::place::Pose {
         pos: net.path(ids[1]).unwrap().point_at(10.0, 0.0),
         ..pose
     };
     assert_eq!(
-        super::bus::entry_by_position(&net, &ids, &beyond).map(|e| e.0),
+        super::bus::entry_by_position(&net, &ids, &beyond, 0.0).map(|e| e.0),
         Some(1)
     );
 }
