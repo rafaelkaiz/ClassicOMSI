@@ -800,3 +800,25 @@ fn tracks_whose_tiles_are_not_loaded_join_smoothly_only_where_their_files_name_o
     tt.tracks[1].entries[0] = named(8, 1);
     assert!(tt.have_smooth_trans(0, 1));
 }
+
+/// §6.5: the listed weight counts with the stop's own tile not loaded.
+#[test]
+fn people_go_to_stops_far_beyond_the_loaded_tiles() {
+    let mut d = data();
+    d.bus_stops[1].params[0] = 10.0;
+    d.bus_stops[2].params[0] = 30.0;
+    d.trips[0].profiles[0].factor = 40.0;
+    let tt = build_timetable(&d, &|t| (t == 7).then_some((0, 0)), &["depot".into()]);
+    let mut stops: Vec<super::stops::Stop> = (11..14)
+        .map(|id| super::stops::Stop::new(id, &format!("S{id}"), 0, glam::DVec3::ZERO, 0.0))
+        .collect();
+    super::stops::refresh_schedule(&mut stops, &tt);
+    let names: Vec<String> = stops.iter().map(|s| s.name.clone()).collect();
+    stops[0].refresh_arrivals(&tt, &monday(36_000.0), &[], &names, &[0.0, 10.0, 0.0]);
+    let shares: Vec<(&str, f32)> = stops[0]
+        .alighting
+        .iter()
+        .map(|a| (a.target.as_str(), a.probability))
+        .collect();
+    assert_eq!(shares, [("S12", 0.25), ("S13", 0.75)]);
+}
