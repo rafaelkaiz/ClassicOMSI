@@ -174,7 +174,7 @@ pub(super) fn place_object_lods(
     scene: &mut Scene,
     gpu: &mut GpuCache,
     tg: &mut TileGpu,
-    pl: &Placing,
+    pl: &mut Placing,
     obj: &ObjectCx,
     ground_meshes: &[(usize, usize, MeshId)],
     type_lods: &[(f32, f32, Vec<(MeshId, Vec<MaterialId>)>)],
@@ -190,6 +190,9 @@ pub(super) fn place_object_lods(
         surface,
         render_phase,
         has_lower,
+        map_id,
+        type_variants,
+        type_auto_night,
         ..
     } = *obj;
     let mut lod_instances = Vec::new();
@@ -226,8 +229,10 @@ pub(super) fn place_object_lods(
         }
     }
     if lod_drawn {
-        for (min_size, max_size, meshes) in type_lods {
-            for (mesh_id, mats) in meshes {
+        let mut mesh_index = ot.meshes.len();
+        for (level, (min_size, max_size, meshes)) in type_lods.iter().enumerate() {
+            let defs = ot.model.lod_meshes(level + 1);
+            for (i, (mesh_id, mats)) in meshes.iter().enumerate() {
                 let inst = instance!(gpu, renderer, scene, tg; renderer.add_instance(
                     scene,
                     *mesh_id,
@@ -236,10 +241,31 @@ pub(super) fn place_object_lods(
                     mats.clone()
                 ));
                 renderer.set_lod_range(scene, inst, *min_size, *max_size);
-                if let Some(x) = scene.instances.get_mut(inst).filter(|_| ot.paint) {
-                    x.decal = true;
-                    x.surface_bias = true;
+                renderer.set_map_lit(scene, inst);
+                let casts = defs.len() == meshes.len() && defs[i].shadow;
+                renderer.set_omsi_caster(scene, inst, casts);
+                if let Some(x) = scene.instances.get_mut(inst) {
+                    x.render_phase = render_phase;
+                    x.decal |= ot.paint;
+                    x.surface_bias |= ot.paint;
                 }
+                for (_, slot, base, item, var) in type_variants.iter().filter(|v| v.0 == mesh_index)
+                {
+                    if var.trim().eq_ignore_ascii_case("NightlightA") {
+                        pl.night_slots.push((inst, *slot, *item, *base));
+                    } else if var.trim().parse::<f32>().is_ok_and(|x| x > 0.5) {
+                        renderer.set_material(scene, inst, *slot, *item);
+                    }
+                }
+                if type_auto_night && (2..=4).contains(&ot.sco.night_map_mode) {
+                    renderer.set_slot_night(scene, inst, &vec![0.0; mats.len().max(1)]);
+                    pl.night_modes.push(NightMode {
+                        inst,
+                        use_: InUse::new(ot.sco.night_map_mode, map_id as u64),
+                        slots: mats.len().max(1),
+                    });
+                }
+                mesh_index += 1;
                 lod_instances.push(inst);
             }
         }

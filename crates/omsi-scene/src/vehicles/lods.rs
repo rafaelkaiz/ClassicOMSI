@@ -236,7 +236,7 @@ impl World {
     }
 
     /// The plain material of one slot of a lower level of detail's mesh: its texture (in the
-    /// paint scheme's pictures) and its alpha mode, nothing the scripts switch.
+    /// paint scheme's pictures), its colours and its alpha mode, nothing the scripts switch.
     pub(super) fn far_material(
         &self,
         renderer: &Renderer,
@@ -264,14 +264,27 @@ impl World {
                     up.dirs_ref,
                 )
             };
-        let mat = renderer.add_material_night(
+        let ov: Vec<&omsi_model::MaterialDef> = vm
+            .overrides
+            .iter()
+            .filter(|o| omsi_sim::vehicle::override_slot(&vm.materials, o) == Some(slot))
+            .collect();
+        let (color, emissive, specular, ambient) =
+            d3d_material(m, ov.iter().find_map(|o| o.allcolor), tex.is_some());
+        let mut extra = material_extra(&ov, None, None, specular);
+        extra.ambient = Some(ambient);
+        let mat = renderer.add_material_extra(
             scene,
             tex,
             material_alpha(&vm.materials, slot, &vm.overrides),
-            [1.0; 4],
+            color,
             false,
             None,
             None,
+            None,
+            None,
+            emissive,
+            extra,
         );
         let mat = self.gpu.lock().material(renderer, scene, mat);
         up.materials.push(mat);

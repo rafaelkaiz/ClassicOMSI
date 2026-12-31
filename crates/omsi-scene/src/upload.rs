@@ -334,7 +334,7 @@ impl World {
             terrain_slots: Vec::new(),
             terrain_rest: Vec::new(),
         };
-        for (mesh, o3d_mats, overrides) in &ot.meshes {
+        for (mesh_index, (mesh, o3d_mats, overrides)) in ot.meshes.iter().enumerate() {
             let mut mats: Vec<MaterialId> = Vec::new();
             // (once a mesh: asked again for every slot, the 294 slots of a St-Servan crossing took 30 ms)
             let override_slots: Vec<Option<usize>> = overrides
@@ -351,6 +351,7 @@ impl World {
                     &dirs,
                     images,
                     &mut t,
+                    (0, mesh_index, mesh_index),
                     mesh,
                     o3d_mats,
                     overrides,
@@ -383,6 +384,8 @@ impl World {
         key
     }
 
+    /// The material of one slot of an object's mesh, with the variants of its `[matl_change]`: of
+    /// mesh `level_mesh` of detail level `level`, number `mesh_index` of all the levels' meshes.
     #[allow(clippy::too_many_arguments)]
     fn type_gpu_slot(
         renderer: &Renderer,
@@ -393,6 +396,7 @@ impl World {
         dirs: &[PathBuf],
         images: &HashMap<PathBuf, Arc<TextureData>>,
         mut t: &mut TypeGpu,
+        (level, level_mesh, mesh_index): (usize, usize, usize),
         mesh: &MeshData,
         o3d_mats: &[omsi_o3d::Material],
         overrides: &[MaterialDef],
@@ -574,7 +578,7 @@ impl World {
             let c = textures.cfg(&m.texture, &dirs_ref);
             extra.moisture = c.wetness_kind();
             if c.terrain_mapping {
-                t.terrain_slots.push((0, t.meshes.len(), slot));
+                t.terrain_slots.push((level, level_mesh, slot));
             }
         }
         let address = tex_addressing(overrides.iter().filter(for_slot));
@@ -669,12 +673,12 @@ impl World {
             );
             let item = gpu.material(renderer, scene, item);
             t.materials.push(item);
-            t.variants.push((t.meshes.len(), slot, base, item, var));
+            t.variants.push((mesh_index, slot, base, item, var));
         }
         base
     }
 
-    /// The lower levels of detail of an object type on the GPU (plain materials).
+    /// The lower levels of detail of an object type on the GPU.
     #[allow(clippy::too_many_arguments)]
     fn type_gpu_lods(
         &self,
@@ -686,7 +690,7 @@ impl World {
         (dirs, images): (&[PathBuf], &HashMap<PathBuf, Arc<TextureData>>),
         ground_mat: MaterialId,
     ) {
-        // lower LODs (plain materials). OMSI picks a level the way the model lists them
+        // OMSI picks a level the way the model lists them
         // (Omsi.exe 0x5ef860): the first whose least size the object's screen size reaches,
         // else the last one whatever its own. A level is so drawn from its least size (the
         // last from 0) up to the least of the sizes listed before it. The stock Sv signals
@@ -701,48 +705,36 @@ impl World {
             (lo, mins[..i].iter().copied().fold(f32::MAX, f32::min))
         };
         (t.lod0_lo, t.lod0_max) = band(0);
+        let mut mesh_index = t.meshes.len();
         for (k, (_, meshes)) in ot.lower_lods.iter().enumerate() {
             let (lo, upper) = band(k + 1);
             let mut l = Vec::new();
             for (mesh, o3d_mats, overrides) in meshes {
+                let override_slots: Vec<Option<usize>> = overrides
+                    .iter()
+                    .map(|o| omsi_sim::vehicle::override_slot(o3d_mats, o))
+                    .collect();
                 let mut mats = Vec::new();
                 for (slot, m) in o3d_mats.iter().enumerate() {
-                    // (a text or script texture slot's name is a placeholder, see above)
-                    let generated = overrides.iter().any(|o| {
-                        !o.item
-                            && omsi_sim::vehicle::override_slot(o3d_mats, o) == Some(slot)
-                            && (o.use_text_texture.is_some() || o.use_script_texture.is_some())
-                    });
-                    let tex = if is_null_texture(&m.texture) || generated {
-                        None
-                    } else {
-                        match gpu.texture(renderer, scene, &m.texture, dirs, images) {
-                            Some((id, path)) => {
-                                t.textures.push(path);
-                                Some(id)
-                            }
-                            None => None,
-                        }
-                    };
-                    if tex.is_some() {
-                        let dirs_ref: Vec<&Path> = dirs.iter().map(|p| p.as_path()).collect();
-                        if self.textures.cfg(&m.texture, &dirs_ref).terrain_mapping {
-                            t.terrain_slots.push((k + 1, l.len(), slot));
-                        }
-                    }
-                    let mat = renderer.add_material_night(
+                    mats.push(Self::type_gpu_slot(
+                        renderer,
                         scene,
-                        tex,
-                        material_alpha(o3d_mats, slot, overrides),
-                        [1.0; 4],
-                        false,
-                        None,
-                        None,
-                    );
-                    let mat = gpu.material(renderer, scene, mat);
-                    t.materials.push(mat);
-                    mats.push(mat);
+                        gpu,
+                        &self.textures,
+                        ot,
+                        dirs,
+                        images,
+                        t,
+                        (k + 1, l.len(), mesh_index),
+                        mesh,
+                        o3d_mats,
+                        overrides,
+                        &override_slots,
+                        slot,
+                        m,
+                    ));
                 }
+                mesh_index += 1;
                 let id = gpu.add_mesh(renderer, scene, mesh);
                 scene.meshes[id].source = Some(ot.sco.path.display().to_string());
                 l.push((
