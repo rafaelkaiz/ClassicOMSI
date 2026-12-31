@@ -17,6 +17,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
+  the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
   in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
@@ -46,6 +48,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Two buses for one stop no longer load inside each other**: when a map opened, timetable buses that were due at the same stop were put on the same spot, and the one behind could
   not leave until the other had gone, which held up everything after it. As in OMSI 2, they now stand 18 m apart in the order they leave.
 - **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
+- **Changing the date picks a tour of that day**: the launcher kept the tour chosen before, so a Monday to Friday tour could be driven on a
+  Saturday next to the buses of the Saturday timetable. It takes the first tour of the line with trips still to come that day.
 
 ## 1.0.10 (1.0 beta 11)
 
