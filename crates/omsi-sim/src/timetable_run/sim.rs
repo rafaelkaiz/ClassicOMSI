@@ -276,10 +276,6 @@ pub struct ScheduleSim {
     /// last looked at, and the time of day of the last retry.
     seen_generation: u64,
     last_retry: f64,
-    /// The departure each timetable bus on the road runs (by car id): a bus the traffic took
-    /// off with its unloaded tile goes back to `waiting` and returns with the tiles, at the
-    /// place its timetable puts it then.
-    car_departure: HashMap<u64, usize>,
     /// Waiting departures whose vehicle is timed to reach loaded lanes at this time of day:
     /// they are tried again then, so that a plane coming in over tiles nobody loads appears
     /// where its path enters the loaded ones, not up to half a minute later in mid-air.

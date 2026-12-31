@@ -232,7 +232,8 @@ fn take(app: &mut crate::App, id: u64) -> anyhow::Result<()> {
         .session
         .schedule
         .as_ref()
-        .and_then(|s| s.sim.tour_of_car(id))
+        .zip(app.session.traffic.as_ref())
+        .and_then(|(s, t)| s.sim.tour_of_car(&t.sim, id))
         .or_else(|| {
             let t = app.session.traffic.as_ref()?;
             let (line, tour) = t.omsi_tour_of_car(id)?;
@@ -264,9 +265,6 @@ fn take(app: &mut crate::App, id: u64) -> anyhow::Result<()> {
         if t.remove_car(id) {
             crate::view_sync::apply_traffic(t, &mut app.gfx.sim_view.traffic, &w, r, sc);
         }
-    }
-    if let Some(s) = app.session.schedule.as_mut() {
-        s.sim.forget_car(id);
     }
     log::info!(
         "took control of AI bus {id}: {bus} at ({:.1}, {:.1}), {:.0} km/h",

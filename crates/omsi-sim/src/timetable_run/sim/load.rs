@@ -271,7 +271,6 @@ impl ScheduleSim {
             running: Vec::new(),
             seen_generation: 0,
             last_retry: f64::NEG_INFINITY,
-            car_departure: HashMap::new(),
             retry_at: HashMap::new(),
             times,
             visits,
@@ -494,7 +493,7 @@ impl ScheduleSim {
     pub(super) fn runs(&self, i: usize) -> bool {
         let d = &self.departures[i];
         if d.one_off {
-            return self.car_departure.values().any(|&j| j == i);
+            return false;
         }
         let bits = if d.yesterday {
             self.yesterday_bits
