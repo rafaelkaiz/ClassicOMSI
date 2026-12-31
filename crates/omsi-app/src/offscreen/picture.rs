@@ -209,6 +209,7 @@ impl Offscreen<'_> {
                 &vehicles,
                 &settings.vehicle_smoke,
                 player_ref.is_some(),
+                lighting.classic,
             );
             if omsi_cfg::flags::OMSI_FLASHLIGHT.is_set() {
                 lights::flashlight_ahead(scene, &camera);

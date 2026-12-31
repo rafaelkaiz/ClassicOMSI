@@ -100,7 +100,8 @@ fn classic_spot_does_not_light_its_own_vehicle() {
                         pixels[0].abs_diff(pixels[1]) <= 2,
                         "own vehicle lit by its headlight: {pixels:?}, classic={classic}, camera={position}"
                     );
-                } else {
+                } else if classic {
+                    // (the other modes shine from the lamps, `position`, ahead of this mesh)
                     assert!(
                         pixels[1] > pixels[0] + 20,
                         "non-vehicle receivers must still take the beam: {pixels:?}"
@@ -113,6 +114,7 @@ fn classic_spot_does_not_light_its_own_vehicle() {
 
 /// Preserve #3298's fixed-function parity: the pool is interpolated from lit vertices,
 /// not evaluated per pixel. A beam missing every vertex must not light the face interior.
+/// Classic Plus and Modern light it per pixel, the same however the mesh is cut.
 #[test]
 #[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
 fn classic_spot_preserves_vertex_lit_pool() {
@@ -217,6 +219,13 @@ fn classic_spot_preserves_vertex_lit_pool() {
         }
         let centre = (32 * 64 + 32) * 4;
         let outside_cone = (32 * 64 + 50) * 4;
+        if !classic {
+            assert!(
+                images[0][centre] > 30 && images[0][centre].abs_diff(images[1][centre]) <= 2,
+                "the beam must not depend on the vertices"
+            );
+            continue;
+        }
         assert!(
             images[0][centre] < 5,
             "unlit vertices must give an unlit interior, classic={classic}"

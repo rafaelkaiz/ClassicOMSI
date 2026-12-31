@@ -14,6 +14,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
 - **More light from the street lamps in Classic Plus and Modern**: at night the roads, the objects and the vehicles under a lamp are lighter than in
   Classic, and a bus is lit along its length: the side towards the lamp and the dashboard more than the ceiling. Classic keeps the light of OMSI 2.
+- **Headlights that light the road in Classic Plus and Modern**: each headlamp of a bus throws a beam of its own, stronger and further than in OMSI 2,
+  dipped and high beam differ, the vehicles around you light the road softly, and a road without lamps is a little less black. Classic keeps the night
+  and the headlights of OMSI 2.
 - **Rain films hide what OMSI 2 hides behind them**: the `regen.tga` layer of a pane without `[matl_noZwrite]` covers the parts the model lists after it,
   in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
@@ -46,6 +49,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No straight edge in the light on a road**: a lamp whose post can be knocked over lit the roads twice, by the light map and by itself, but not the
   junctions beside them, so the light stopped dead at the joint. It lights both once now, as in OMSI 2.
   The ground was lit twice in the same way, with a green tint under some lamps, and is lit once too.
+- **Trees light up in the headlights in Classic**: the crowns stayed black beside a lit pavement, and take the light of the beam as in OMSI 2 now.
 - **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
   OMSI 2. It joins the traffic now, however many vehicles the settings allow.
 - **Traffic again after leaving a multiplayer room**: whoever had joined a room and left it stood on empty roads until the map was loaded again, without

@@ -21,6 +21,9 @@ At night, the roads, the ground, the objects, the people and the vehicles take t
 maps in every mode, as in OMSI 2 (see [Night light maps](FORMATS.md#night-light-maps)). Classic Plus and Modern make that light
 stronger, and light a vehicle along its length instead of evenly.
 
+In Classic only your own bus lights the road, with the weak beam of OMSI 2, and a road without lamps is nearly black. Classic Plus
+and Modern light it from each headlamp, stronger and further, let the vehicles near you light the road softly, and brighten the night a little.
+
 **Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Classic. The
 Low preset starts them off; the other presets start them on, and changing them afterwards leaves the
 mode alone.

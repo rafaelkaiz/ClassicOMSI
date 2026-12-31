@@ -352,10 +352,17 @@ fn scene_vertex(in: VsIn) -> FsIn {
     out.spec_sun = sp[0];
     out.spec_sky = sp[1];
     // Never light our own body or cabin with its exterior headlamps.
-    if (camera.spot[0].w > 0.0) {
+    if (camera.spot[0].w > 0.0 && camera.sky_color.w > 0.5) {
         let own_vehicle = params2.w < -500.0 && near_player_vehicle(wp.xyz) > 0.5;
         if (!own_vehicle) {
-            let spot = classic_spot(wp.xyz, out.normal);
+            var spot = classic_spot(wp.xyz, out.normal);
+            if (material.params.y > 0.1 && material.params.y < 0.2) {
+                // Omsi.exe's [tree] card has its four corners alone (0x7747b8)
+                let foot = classic_spot((m * vec4<f32>(in.pos.xy, 0.0, 1.0)).xyz, out.normal);
+                let top = classic_spot((m * vec4<f32>(in.pos.xy, 1.0, 1.0)).xyz, out.normal);
+                let z = clamp(in.pos.z, 0.0, 1.0);
+                spot = array<vec3<f32>, 2>(mix(foot[0], top[0], z), mix(foot[1], top[1], z));
+            }
             out.spot_diffuse = spot[0];
             out.spot_ambient = spot[1];
         }

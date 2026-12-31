@@ -10,6 +10,9 @@ use omsi_sim::VehicleInstance;
 /// would take a place in every light-grid cell of the street.
 const VANILLA_SPOT_REACH: f32 = 150.0;
 
+/// How far another vehicle's beam is followed (m).
+const TRAFFIC_BEAM_REACH: f32 = 75.0;
+
 /// Coronas and point lights of one vehicle in its current state.
 pub fn vehicle_lights(
     v: &VehicleInstance,
@@ -17,6 +20,7 @@ pub fn vehicle_lights(
     lights: &mut Vec<PointLight>,
     // the player's vehicle: Omsi.exe lights the road by its [spotlight] alone (light 3)
     player: bool,
+    classic: bool,
     fades: &parking_lot::Mutex<CookieFades>,
 ) {
     let ty = &v.ty;
@@ -90,7 +94,12 @@ pub fn vehicle_lights(
                 // `push_classic_spot`) - wherever that is: the Karosa B951's full beams stand
                 // 5 m up, over its roof
                 let total: f32 = origins.iter().map(|o| o.1).sum();
-                if total > 0.0 {
+                if !classic {
+                    for (at, share) in &origins {
+                        let at = v.position + body.transform_point3(*at).as_dvec3();
+                        push_classic_spot(lights, at, d, &vals, *share, at, true);
+                    }
+                } else if total > 0.0 {
                     let face = origins.iter().map(|(at, share)| *at * *share).sum::<Vec3>() / total;
                     let at = Vec3::new(vals[0], face.y, vals[2]);
                     let source = v.position
@@ -418,6 +427,81 @@ pub(super) fn push_classic_spot(
 
 type FrontLamp = (Vec3, Vec3, [f32; 3], f32, f32);
 
+/// The foremost lit headlamps: one place a side, or one in the middle.
+fn lit_front(
+    model: &omsi_model::Model,
+    fades: &[f32],
+    value_of: &dyn Fn(&str) -> f32,
+) -> Vec<Vec3> {
+    let mut lamps = white_front_lamps(model, fades, value_of);
+    lamps.retain(|l| l.4 >= 0.5);
+    let Some(front) = lamps.iter().map(|l| l.0.y).reduce(f32::max) else {
+        return Vec::new();
+    };
+    lamps.retain(|l| l.0.y >= front - 0.4);
+    let mut sides = by_side(&lamps);
+    if sides.iter().any(|s| s[0].0.x.abs() > 0.2) {
+        sides.retain(|s| s[0].0.x.abs() > 0.2);
+    }
+    sides
+        .iter()
+        .map(|s| s.iter().map(|l| l.0).sum::<Vec3>() / s.len() as f32)
+        .collect()
+}
+
+fn lit_lamps(v: &VehicleInstance) -> Vec<Vec3> {
+    let value_of = |name: &str| -> f32 {
+        let t = name.trim();
+        t.parse().unwrap_or_else(|_| v.var(t).unwrap_or(0.0))
+    };
+    lit_front(&v.ty.model, &v.light_fade, &value_of)
+}
+
+pub(super) fn headlights_lit(v: &VehicleInstance) -> bool {
+    !lit_lamps(v).is_empty()
+}
+
+/// The beam of another vehicle's lit headlamps, for the pictures that go beyond OMSI 2's one
+/// spot light, one a headlamp or, far away (`one`), a single one. None while they are off.
+pub(super) fn traffic_beams(
+    v: &VehicleInstance,
+    one: bool,
+    fade: f32,
+    lights: &mut Vec<PointLight>,
+) {
+    let mut lamps = lit_lamps(v);
+    if lamps.is_empty() {
+        return;
+    }
+    if one {
+        lamps = vec![lamps.iter().sum::<Vec3>() / lamps.len() as f32];
+    }
+    let body = v.body_rotation();
+    let d = body
+        .transform_vector3(Vec3::new(0.0, 1.0, -0.2))
+        .normalize_or_zero();
+    let vals = [
+        0.0, 0.0, 0.0, 0.0, 1.0, -0.2, 255.0, 250.0, 230.0, 60.0, 25.0, 65.0,
+    ];
+    let bus = v.ty.def.bounding_box.is_some_and(|bb| bb[1] > 8.0);
+    let share = fade * if bus { 0.7 } else { 0.3 };
+    for at in &lamps {
+        let source = v.position + body.transform_point3(*at + Vec3::Y * 0.1).as_dvec3();
+        push_classic_spot(
+            lights,
+            source,
+            d,
+            &vals,
+            share / lamps.len() as f32,
+            source,
+            false,
+        );
+        if let Some(l) = lights.last_mut() {
+            l.radius = TRAFFIC_BEAM_REACH;
+        }
+    }
+}
+
 fn white_front_lamps(
     model: &omsi_model::Model,
     fades: &[f32],
@@ -682,6 +766,30 @@ mod spot_tests {
             [(Vec3::new(0.9, 5.9, 0.65), Vec3::new(0.2, 1.0, -0.3), 0.5)]
         );
         assert_eq!(super::spotlight_2_lamps(&sp, 3.0)[0].2, 1.0);
+    }
+    #[test]
+    fn other_vehicles_shine_from_their_lit_headlamps_alone() {
+        use glam::Vec3;
+        let lamp = |x: f32, y: f32| omsi_model::LightEnh2 {
+            pos: [x, y, 0.7],
+            dir: [0.0, y.signum(), 0.0],
+            color: [255.0, 255.0, 240.0],
+            variable: "lamp".into(),
+            factor: 1.0,
+            ..Default::default()
+        };
+        let model = omsi_model::Model {
+            meshes: vec![omsi_model::MeshDef {
+                light_enh_2: vec![lamp(-0.6, 2.0), lamp(0.6, 2.0), lamp(0.6, -2.0)],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        assert!(super::lit_front(&model, &[], &|_| 0.0).is_empty());
+        assert_eq!(
+            super::lit_front(&model, &[], &|_| 1.0),
+            [Vec3::new(-0.6, 2.0, 0.7), Vec3::new(0.6, 2.0, 0.7)]
+        );
     }
     #[test]
     fn a_spotlight_shines_from_its_headlamps() {

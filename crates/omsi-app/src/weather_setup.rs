@@ -567,6 +567,11 @@ pub(crate) fn weather_lighting(
             daylight,
             sun_cover(w, sky, cloud_drift, daylight, eye),
         );
+    } else {
+        let night = lighting.night.clamp(0.0, 1.0);
+        lighting.ambient = lighting
+            .ambient
+            .max(glam::Vec3::new(0.13, 0.145, 0.18) * night);
     }
     // (the roads are kept clear unless the weather says the snow lies on them: the traffic
     // and the gritters keep them black while the roofs and the verges turn white)
