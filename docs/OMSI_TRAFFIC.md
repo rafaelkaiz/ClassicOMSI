@@ -2351,6 +2351,11 @@ are inferred from these uses; the values are the file's)*.
    (`GetSide` 0x61e11c), as the map has it. (0x7db245..0x7db2c5 makes it 1 − `side` for a car
    that stands turned round in its train, or on a left-hand map, but only when the *index* of
    that script variable is 1 or less: none of the stock trains, whose own lists come first.)
+   In a train only the leading car gets both; the others open their doors by the control
+   cables (`[control_cable_front]`, `[control_cable_back]`), which Omsi.exe runs for every
+   vehicle, the AI's too (0x7d4148, 0x7d4270). A plug's `L` meets the other plug's `R`, so a
+   car that stands turned round opens the platform's side as well. `_AtStation` is copied to
+   the other cars (0x61567c) only when the train goes on to its next stop.
 
 The stop point is thus the station object itself (the stop cube), reached to within 5 m less
 the vehicle's `AI_brake_stoppointoffset`. There is no bay logic and no test for a free berth:
@@ -3587,7 +3592,7 @@ else `CalcBoogies` returns false and `GetGlobalPosition` places the car by its o
 The signals' aspects and the second pass of the manager; how `TTrackEntry` +0x1c is built;
 the integer at [0x8591f8]; contact shoes and `third_rails`, rail
 joints (sound and scripts only: the traffic code does not read them); the couplings'
-`coupling_front_character` and the control cables (the player's train).
+`coupling_front_character`.
 
 ### 8.10 Where ClassicOMSI differs
 

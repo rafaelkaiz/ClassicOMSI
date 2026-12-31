@@ -15,7 +15,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Fixes
 
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
-  the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic.
+  the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
+  in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
 - **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.
 - **The stops of your duty know where your bus is**: when you ran late, the people for your trip stopped coming at its scheduled time, and
   a stop you had served early went on asking for them.

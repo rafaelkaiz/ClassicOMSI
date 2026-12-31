@@ -916,8 +916,14 @@ impl TrafficSim {
                 }
             }
             let station = run.game.bus_car(ActorId(c.id as u32)).map(|(b, _)| {
+                let told = if b.id().0 as u64 == c.id {
+                    b.at_station
+                } else {
+                    0
+                };
                 (
                     b.at_station,
+                    told,
                     b.station_side,
                     b.engine,
                     b.next_busstop_id_code,
@@ -981,7 +987,7 @@ impl TrafficSim {
             };
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
-            if let Some((at, side, _, stop, _)) = station {
+            if let Some((at, _, side, _, stop, _)) = station {
                 let b = c
                     .bus
                     .get_or_insert_with(|| Box::new(BusService::new(Vec::new())));
@@ -1050,9 +1056,9 @@ impl TrafficSim {
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
             let mut frame = ai_frame(v, *odometer, lights);
-            if let Some((at, side, engine, _, delay)) = station {
+            if let Some((_, told, side, engine, _, delay)) = station {
                 car.host.tt_delay = delay as f32;
-                frame.at_station = at as i32;
+                frame.at_station = told as i32;
                 frame.at_station_side = side as f32;
                 frame.engine_off |= engine < 0;
             }
@@ -1093,10 +1099,11 @@ impl TrafficSim {
             let mass =
                 car.ty.def.mass_kg() + car.trailers.iter().map(|t| t.ty.def.mass_kg()).sum::<f32>();
             v.forces = Some(Forces { drive, brake, mass });
-            if station.is_some_and(|s| s.0 < 0) && car.station_released() {
+            if station.is_some_and(|s| s.1 < 0) && car.station_released() {
                 released.push(ActorId(c.id as u32));
             }
         }
+        self.couple_train_cables(run);
         for id in released {
             if let Some(b) = run.game.bus_mut(id) {
                 b.at_station = 0;
@@ -1106,6 +1113,33 @@ impl TrafficSim {
         for b in run.game.schedule.iter_mut().flat_map(|s| &mut s.buses) {
             if b.at_station < 0 && !cars.contains(&(b.id().0 as u64)) {
                 b.at_station = 0;
+            }
+        }
+    }
+
+    /// The control cables between the cars of every AI train, as Omsi.exe runs them for all
+    /// vehicles (0x7d4148, 0x7d4270): only the leading car is told that the train stands at a
+    /// station and on which side, and the others open their doors by the cable.
+    fn couple_train_cables(&mut self, run: &OmsiRun) {
+        let buses = run.game.schedule.iter().flat_map(|s| &s.buses);
+        let trains = buses.filter_map(|b| Some((b.id(), b.train.as_ref()?)));
+        for (lead, train) in trains.filter(|(_, t)| !t.tail.is_empty()) {
+            let tail = train.tail.iter().take_while(|c| c.veh.lost.is_none());
+            let ids = std::iter::once((lead, train.lead.reversed))
+                .chain(tail.map(|c| (c.veh.info.id, c.state.reversed)));
+            let cars: Vec<(usize, bool)> = ids
+                .map_while(|(id, turned)| {
+                    let k = self.cars.iter().position(|c| c.id == id.0 as u64)?;
+                    Some((k, turned))
+                })
+                .collect();
+            let coupled: Vec<_> = cars
+                .iter()
+                .map(|&(k, turned)| (&self.cars[k].vehicle, turned))
+                .collect();
+            let wires = crate::vehicle::train_wires(&coupled);
+            for (&(k, _), values) in cars.iter().zip(wires) {
+                self.cars[k].vehicle.set_train_wires(values);
             }
         }
     }

@@ -285,6 +285,13 @@ impl VehicleInstance {
         }
     }
 
+    /// What the other cars of its train put on the vehicle's control cables ([`train_wires`]).
+    ///
+    /// [`train_wires`]: super::train_wires
+    pub(crate) fn set_train_wires(&mut self, values: Vec<(omsi_script::VarId, f32)>) {
+        self.cables.values = values;
+    }
+
     pub(super) fn run_control_cables(&mut self) {
         // (the largest of what is on the wire, see `car_run::Cables`)
         for &(_, read) in &self.v_cables {

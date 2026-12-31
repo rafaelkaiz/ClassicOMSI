@@ -139,7 +139,7 @@ fn plugs_of(def: &omsi_vehicle::Vehicle, var: impl Fn(&str) -> Option<VarId>) ->
 }
 
 /// The train's control cables, as Omsi.exe runs them before the scripts of a frame
-/// (0x7d3ef8, 0x7d4020). A cable is a wire, and whatever is on it is the largest value put on
+/// (0x7d4148, 0x7d4270). A cable is a wire, and whatever is on it is the largest value put on
 /// it: a car's `read` variable starts from 0 (so a negative value reads 0), takes the car's
 /// own `write` variable if that is larger, and then what the coupled cars' `read` variables
 /// hold, walking from the first car to the last and back. So every car reads the largest
@@ -238,6 +238,54 @@ fn cross_coupling(
     }
 }
 
+/// What the `read` variables of the `n` coupled cars hold, `car(0)` the first of them.
+fn walk_wires<'a>(
+    n: usize,
+    car: impl Fn(usize) -> WiredCar<'a>,
+    reads: &mut Vec<HashMap<VarId, f32>>,
+) {
+    if reads.len() < n {
+        reads.resize_with(n, HashMap::new);
+    }
+    for (k, read) in reads.iter_mut().take(n).enumerate() {
+        let c = car(k);
+        c.start(read);
+        c.own_wires(read);
+    }
+    for i in 1..n {
+        let (done, rest) = reads.split_at_mut(i);
+        cross_coupling((&car(i - 1), &done[i - 1]), (&car(i), &mut rest[0]), 1);
+    }
+    for i in (1..n).rev() {
+        let (rest, done) = reads.split_at_mut(i);
+        cross_coupling((&car(i), &done[0]), (&car(i - 1), &mut rest[i - 1]), 0);
+    }
+}
+
+/// The control cables of an AI train, whose cars are vehicles of their own: what the `read`
+/// variables of each hold at its next frame. `train`: the cars from the first to the last,
+/// and whether each stands turned round.
+pub fn train_wires(train: &[(&VehicleInstance, bool)]) -> Vec<Vec<(VarId, f32)>> {
+    let none = Plugs::default();
+    let plugs: Vec<&Plugs> = train
+        .iter()
+        .map(|(v, _)| v.cables.lead_plugs.as_ref().map_or(&none, |(_, p)| &**p))
+        .collect();
+    let has_wires = |p: &&Plugs| p.iter().flatten().flatten().any(|w| w.read.is_some());
+    if !plugs.iter().any(has_wires) {
+        return Vec::new();
+    }
+    let car = |k: usize| WiredCar {
+        plugs: plugs[k],
+        vars: &train[k].0.state.vars,
+        own: None,
+        reversed: train[k].1,
+    };
+    let mut reads = Vec::new();
+    walk_wires(train.len(), car, &mut reads);
+    reads.into_iter().map(|r| r.into_iter().collect()).collect()
+}
+
 /// After the cars ran: what every car's `read` variables hold at its next frame (the leading
 /// vehicle: [`apply_lead_cables`]; a part: [`CarRun::frame`]). A part without wires or
 /// scripts of its own is not in the way. `parts`: the train's coupled parts. It runs every
@@ -320,22 +368,7 @@ pub(super) fn run_cables(lead: &mut VehicleInstance, parts: &mut [TrailerPart]) 
         }
     };
     let n = wired.len() + 1;
-    if reads.len() < n {
-        reads.resize_with(n, HashMap::new);
-    }
-    for (k, read) in reads.iter_mut().take(n).enumerate() {
-        let c = car(k);
-        c.start(read);
-        c.own_wires(read);
-    }
-    for i in 1..n {
-        let (done, rest) = reads.split_at_mut(i);
-        cross_coupling((&car(i - 1), &done[i - 1]), (&car(i), &mut rest[0]), 1);
-    }
-    for i in (1..n).rev() {
-        let (rest, done) = reads.split_at_mut(i);
-        cross_coupling((&car(i), &done[0]), (&car(i - 1), &mut rest[i - 1]), 0);
-    }
+    walk_wires(n, car, reads);
     if omsi_cfg::flags::OMSI_DEBUG_CABLES.is_set() {
         log_wires(logged, &lead.ty, parts, wired, &reads[..n]);
     }

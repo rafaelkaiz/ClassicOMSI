@@ -816,3 +816,45 @@ fn an_ai_vehicle_is_told_how_hard_it_rains() {
     assert_eq!(bus.var("PrecipRate"), Some(-0.05));
     assert_eq!(bus.var("wiper_on"), Some(0.0));
 }
+
+/// The cars of an AI train are vehicles of their own: the one in front opens its left doors,
+/// and the car turned round behind it hears "right", the one behind that "left" again.
+#[test]
+fn the_cars_of_an_ai_train_hear_the_leading_car_on_their_own_side() {
+    let cable = |kind: &str, name: &str| omsi_vehicle::vehicle::ControlCable {
+        lines: [
+            kind.to_string(),
+            "0".to_string(),
+            format!("SLR_{name}"),
+            format!("SLW_{name}"),
+            "Link".to_string(),
+        ]
+        .to_vec(),
+    };
+    let car = |body: &str| {
+        let mut ty = cable_car(body);
+        let def = &mut Arc::get_mut(&mut ty).unwrap().def;
+        def.control_cable_front = vec![cable("L", "y"), cable("R", "x")];
+        def.control_cable_back = vec![cable("L", "x"), cable("R", "y")];
+        VehicleInstance::new(ty, crate::host::VehicleHost::new(Default::default()))
+    };
+    let mut cars = [
+        car("1 (S.L.Link) 1 (S.L.SLW_x)"),
+        car("1 (S.L.Link)"),
+        car("1 (S.L.Link)"),
+    ];
+    let turned = [false, true, false];
+    for _ in 0..4 {
+        for v in &mut cars {
+            run_frames(v, 1);
+        }
+        let train: Vec<_> = cars.iter().zip(turned).collect();
+        let wires = train_wires(&train);
+        for (v, values) in cars.iter_mut().zip(wires) {
+            v.set_train_wires(values);
+        }
+    }
+    let heard = cars.each_ref().map(|v| (v.var("SLR_x"), v.var("SLR_y")));
+    let (on, off) = (Some(1.0), Some(0.0));
+    assert_eq!(heard, [(on, off), (off, on), (on, off)]);
+}
