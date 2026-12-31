@@ -152,6 +152,7 @@ impl SceneBase {
         samples: u32,
         film: bool,
     ) -> wgpu::RenderPipeline {
+        let depth_only = matches!(fs, "fs_surface_depth" | "fs_pane_depth");
         let use_alpha_to_coverage = alpha_to_coverage && samples > 1;
         let mut constants: Vec<(&str, f64)> = [
             ("ALPHA_TEST", if alpha_to_coverage { 1.0 } else { 0.0 }),
@@ -177,11 +178,7 @@ impl SceneBase {
                 layout: Some(&self.layout),
                 vertex: wgpu::VertexState {
                     module: &self.shader,
-                    entry_point: Some(if fs == "fs_surface_depth" {
-                        "vs_depth"
-                    } else {
-                        "vs_main"
-                    }),
+                    entry_point: Some(if depth_only { "vs_depth" } else { "vs_main" }),
                     buffers: &[self.vertex_layout.clone()],
                     compilation_options: Default::default(),
                 },
@@ -215,12 +212,12 @@ impl SceneBase {
                     targets: &color_targets_for(
                         format,
                         blend,
-                        if fs == "fs_surface_depth" {
+                        if depth_only {
                             wgpu::ColorWrites::empty()
                         } else {
                             wgpu::ColorWrites::ALL
                         },
-                        fs != "fs_surface_depth",
+                        !depth_only,
                     ),
                     // Only cutouts and painted terrain keep their discard; opaque and blended
                     // materials retain early depth testing. (A blend that writes depth writes it
@@ -241,11 +238,11 @@ impl SceneBase {
 
     /// Whether the pipeline at `index` is compiled with its own shader: the one with the PBR
     /// code always; those without it (see `pipe_code`) only where `plain` (not on GL, see `plain_variants`) and the
-    /// kind shades (not the depth-only surface kind). The other slots share
+    /// kind shades (not the depth-only ones). The other slots share
     /// their `twin_of`.
     pub(crate) fn compiled_at(index: usize, plain: bool) -> bool {
         let pipe = index as u8;
-        pipe & PIPE_PLAIN == 0 || (plain && pipe_kind(pipe) != PIPE_SURFACE_DEPTH)
+        pipe & PIPE_PLAIN == 0 || (plain && !depth_only_kind(pipe_kind(pipe)))
     }
 
     pub(crate) fn twin_of(index: usize) -> usize {
@@ -275,10 +272,10 @@ impl SceneBase {
         self.pipeline(
             device,
             f,
-            if kind == PIPE_SURFACE_DEPTH {
-                "fs_surface_depth"
-            } else {
-                fs
+            match kind {
+                PIPE_SURFACE_DEPTH => "fs_surface_depth",
+                PIPE_PANE_DEPTH => "fs_pane_depth",
+                _ => fs,
             },
             blend,
             depth_write,

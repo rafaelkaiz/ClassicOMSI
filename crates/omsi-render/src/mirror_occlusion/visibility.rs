@@ -185,7 +185,10 @@ fn opaque_mirror_texture(scene: &Scene, id: TextureId) -> bool {
 }
 
 fn uncertain_depth(pipe: u8) -> bool {
-    matches!(pipe_kind(pipe), PIPE_BLEND | PIPE_SURFACE_DEPTH)
+    matches!(
+        pipe_kind(pipe),
+        PIPE_BLEND | PIPE_SURFACE_DEPTH | PIPE_PANE_DEPTH
+    )
 }
 
 fn opaque_unbiased(pipe: u8) -> bool {
@@ -558,6 +561,7 @@ mod tests {
     fn translucent_depth_is_not_a_visibility_proof() {
         assert!(uncertain_depth(PIPE_BLEND * PIPE_VARIANTS));
         assert!(uncertain_depth(PIPE_SURFACE_DEPTH * PIPE_VARIANTS));
+        assert!(uncertain_depth(PIPE_PANE_DEPTH * PIPE_VARIANTS));
         assert!(!uncertain_depth(PIPE_OPAQUE * PIPE_VARIANTS));
         assert!(!uncertain_depth(PIPE_ALPHA_TEST * PIPE_VARIANTS));
         assert!(!uncertain_depth(PIPE_BLEND_NO_WRITE * PIPE_VARIANTS));
