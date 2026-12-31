@@ -131,6 +131,23 @@ impl ScheduleSim {
         out
     }
 
+    /// How far the player (`duty`) and, on a host, the other players have got on their tours.
+    pub fn player_calls(&self, duty: Option<&PlayerDuty>) -> Vec<PlayerCall> {
+        let own = duty.map(|d| PlayerCall {
+            line: d.line.clone(),
+            tour: d.tour.clone(),
+            departure: d.trip().departure,
+            next_stop: d.next_stop,
+        });
+        let others = self.lan_progress.0.values().map(|&(i, next)| PlayerCall {
+            line: self.departures[i].line.clone(),
+            tour: self.departures[i].tour.clone(),
+            departure: self.departures[i].time,
+            next_stop: next,
+        });
+        own.into_iter().chain(others).collect()
+    }
+
     /// LAN play (host): the bus of the player driving tour `tour` of line `line` has stood at
     /// stop `stop` and left it. Its trip - of the calls of that tour at the stop about now,
     /// the one due nearest - asks for nobody there or before any more, as an AI bus's does

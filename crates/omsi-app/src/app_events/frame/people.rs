@@ -215,6 +215,10 @@ pub(super) fn humans(cx: HumansCx, dt: f32) {
                 d.buses = s.tour_buses(Some(&t.sim), duty);
             }
         }
+        if let (Some(s), Some(t)) = (cx.traffic.schedule.as_ref(), cx.traffic.traffic.as_mut()) {
+            let calls = s.player_calls(cx.duty.duty.as_ref());
+            t.sim.omsi_player_calls(&calls);
+        }
         if h.stop_targets.is_none() {
             h.stop_targets = cx.traffic.schedule.as_ref().map(|s| s.stop_targets());
             h.stop_names = cx.traffic.schedule.as_ref().map(|s| s.stop_names());

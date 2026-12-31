@@ -17,6 +17,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic.
 - **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.
+- **The stops of your duty know where your bus is**: when you ran late, the people for your trip stopped coming at its scheduled time, and
+  a stop you had served early went on asking for them.
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
 - **Setting the clock no longer puts two buses on one spot**: buses due at the same stop queue 18 m apart then too, and one that stood at a stop drives on. A bus that the new time has at the same place is not moved.
 - **A bus moves up to its stop when the one ahead leaves**: a bus that had switched its engine off while it waited in the queue never started it again

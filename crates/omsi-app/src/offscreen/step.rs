@@ -968,6 +968,7 @@ impl Offscreen<'_> {
             ref lan_off,
             ref mut player,
             ref mut traffic,
+            ref schedule,
             ref camera,
             ref duty,
             ref renderer,
@@ -985,6 +986,9 @@ impl Offscreen<'_> {
             // (a dedicated server's own passenger density, which its admins may change)
             let density = srv_admin.passenger_density.unwrap_or(settings.pax_density);
             steps::humans_by_hour(h, world, run_clock, density, duty.as_ref());
+            if let (Some(s), Some(t)) = (schedule.as_ref(), traffic.as_mut()) {
+                t.sim.omsi_player_calls(&s.player_calls(duty.as_ref()));
+            }
             // populate stops near every LAN player every 2 seconds, as app_events.rs
             // does every 2 s near the local player.  At startup `center` is ZERO (no
             // player bus on a headless server), so stops on the actual map - which can

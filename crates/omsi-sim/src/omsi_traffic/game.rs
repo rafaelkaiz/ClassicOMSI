@@ -312,6 +312,8 @@ pub struct Game {
     people_fill: bool,
     /// The trains as the people read them this frame, given before the step.
     pub bus_views: Vec<BusView>,
+    /// The vehicles the players drive on tours of the timetable.
+    pub player_calls: Vec<TourVehicle>,
     buses_known: hashbrown::HashSet<ActorId>,
     trains_turned: HashMap<ActorId, bool>,
     /// The passengers' curve of `extended_trafficdens.txt` now, in place of the map's.
@@ -359,6 +361,7 @@ impl Game {
             people: None,
             people_fill: false,
             bus_views: Vec::new(),
+            player_calls: Vec::new(),
             buses_known: Default::default(),
             trains_turned: HashMap::new(),
             extended_passenger: None,
@@ -916,7 +919,7 @@ impl Game {
                 info: v.info.clone(),
                 visible: v.visible,
             }));
-            let tour_vehicles: Vec<TourVehicle> = self
+            let mut tour_vehicles: Vec<TourVehicle> = self
                 .schedule
                 .iter()
                 .flat_map(|s| &s.buses)
@@ -928,6 +931,7 @@ impl Game {
                     aussetzen: b.aussetzen_before_tourentry,
                 })
                 .collect();
+            tour_vehicles.extend(&self.player_calls);
             let with_stops = !p.stops.is_empty();
             let pf = PeopleFrame {
                 now: tick.now,

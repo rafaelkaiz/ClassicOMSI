@@ -119,6 +119,15 @@ pub struct StopDir {
     pub outbound: Option<glam::DVec2>,
 }
 
+/// How far a player has got on a tour: the trip by its departure, and the stop made for.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlayerCall {
+    pub line: String,
+    pub tour: String,
+    pub departure: f64,
+    pub next_stop: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct PlannedTrip {
     pub name: String,

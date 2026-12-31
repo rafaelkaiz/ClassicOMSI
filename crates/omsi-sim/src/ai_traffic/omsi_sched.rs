@@ -7,7 +7,7 @@ use crate::omsi_traffic::{
     ActorId, AiGroup, AiType, Fleet, RvFile, Schedule, Station, Today, VehicleParams,
     build_timetable,
 };
-use crate::timetable_run::DepotVehicle;
+use crate::timetable_run::{DepotVehicle, PlayerCall};
 
 /// Seconds after the timetable was given in which every missing vehicle is made at once
 /// (§5.2, a situation loading), not one a pass.
@@ -343,6 +343,49 @@ impl TrafficSim {
         }
         log::info!("omsi traffic: the players drive {tours:?}: tours {found:?}");
         s.set_player_tours(&found);
+    }
+
+    /// How far the players have got on their tours: the stops ask for people by it, as they
+    /// do by the AI's buses (0x61a55c).
+    pub fn omsi_player_calls(&mut self, calls: &[PlayerCall]) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        run.game.player_calls.clear();
+        let Some(s) = run.game.schedule.as_ref() else {
+            return;
+        };
+        const DAY: f64 = 86_400.0;
+        let same = |a: &str, b: &str| a.trim().eq_ignore_ascii_case(b.trim());
+        for c in calls {
+            let at = s.tt.lines.iter().enumerate().find_map(|(l, x)| {
+                let t = x.tours.iter().position(|t| same(&t.name, &c.tour))?;
+                same(&x.name, &c.line).then_some((l, t))
+            });
+            let Some((line, tour)) = at else {
+                continue;
+            };
+            let off = |start: f32| {
+                let d = (start as f64 - c.departure).rem_euclid(DAY);
+                d.min(DAY - d)
+            };
+            let entries = s.tt.lines[line].tours[tour].entries.iter().enumerate();
+            let entry = entries
+                .map(|(i, e)| (i, off(e.start_time)))
+                .filter(|e| e.1 < 60.0)
+                .min_by(|a, b| a.1.total_cmp(&b.1));
+            if let Some((tour_entry, _)) = entry {
+                run.game
+                    .player_calls
+                    .push(crate::omsi_traffic::TourVehicle {
+                        line,
+                        tour,
+                        tour_entry,
+                        next_busstop: c.next_stop,
+                        aussetzen: None,
+                    });
+            }
+        }
     }
 
     /// The line and the tour, by name, that timetable vehicle `id` of Omsi.exe's traffic
