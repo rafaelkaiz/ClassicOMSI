@@ -50,6 +50,9 @@ pub struct VehGroup {
     /// The second value of the group's `[group]` entry (0x7869e2); 1 without one.
     pub density_factor: f32,
     pub act_trafficdensity: f32,
+    /// The density `extended_trafficdens.txt` gives the group now, its scale in it: it goes
+    /// before the curves and the factor.
+    pub extended: Option<f32>,
     pub weekday: Vec<(f32, f32)>,
     pub saturday: Vec<(f32, f32)>,
     pub sunday: Vec<(f32, f32)>,
@@ -63,6 +66,7 @@ impl VehGroup {
             default_density: u32::MAX,
             density_factor: 1.0,
             act_trafficdensity: 1.0,
+            extended: None,
             weekday: Vec::new(),
             saturday: Vec::new(),
             sunday: Vec::new(),
@@ -142,6 +146,7 @@ impl TrafficDensities {
                 Some(of_the_day).filter(|c| !c.is_empty())
             };
             let act = match own {
+                _ if g.extended.is_some() => g.extended.unwrap_or(0.0) * factor,
                 Some(curve) => curve_at(curve, hour) * factor,
                 None if g.default_density >= 1 && g.default_density as usize <= i => {
                     self.groups[g.default_density as usize - 1].act_trafficdensity
@@ -379,7 +384,8 @@ impl TrafficDensities {
         let (Some(p), Some(group)) = (self.paths.get(&path), self.groups.get(g)) else {
             return 0.0;
         };
-        p.ai_dens[g] * group.act_trafficdensity * group.density_factor
+        let scale = group.extended.map_or(group.density_factor, |_| 1.0);
+        p.ai_dens[g] * group.act_trafficdensity * scale
     }
 
     /// §2.3 (0x6fd120): when the path next emits a vehicle of group `g`, at a mean gap of

@@ -48,6 +48,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   bus they belong to, and where one takes over from another they fade.
 - **Two buses for one stop no longer load inside each other**: when a map opened, timetable buses that were due at the same stop were put on the same spot, and the one behind could
   not leave until the other had gone, which held up everything after it. As in OMSI 2, they now stand 18 m apart in the order they leave.
+- **`extended_trafficdens.txt` counts for the cars again**: the densities a map gives its groups by day of the week and holiday in this
+  file only reached the passengers since the traffic follows OMSI 2.
 - **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
 - **Changing the date picks a tour of that day**: the launcher kept the tour chosen before, so a Monday to Friday tour could be driven on a
   Saturday next to the buses of the Saturday timetable. It takes the first tour of the line with trips still to come that day.
