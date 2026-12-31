@@ -45,9 +45,10 @@ the page is laid out:
   with the button on its tile to keep it in the *Starred* list, as with a bus. The route map shows
   roads, stops and entry points.
 - **Timetable** or **Free drive**. With *Timetable*, choose a **Line** (filter by name) and a
-  **Tour** of it. Only lines and tours that run on the chosen date are listed; *Show ended tours*
-  adds the rest. A tour that does not run on that date says when it runs next, with *Drive it on
-  that day*.
+  **Tour** of it. The tours that run on the chosen date come first; those over by the start time are
+  hidden until you turn on *Show ended tours*. Tours of other days are below, dimmed, with the date
+  they run next: choosing one moves the date to it. Changing the date yourself picks a tour of the
+  line that runs on the new one.
 - The **Roadbook** lists the trips of the tour with their departures and IBIS codes (line, route
   code, depot file). Click a trip to start with it. *Shift+U in the game types it for you*.
 - **Start at**: the entry point. *Automatic* takes the one nearest the duty's first stop.

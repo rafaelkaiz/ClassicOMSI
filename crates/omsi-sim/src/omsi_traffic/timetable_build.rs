@@ -176,6 +176,7 @@ fn build_trip(
                 }
                 _ => (0, 0.0),
             };
+            let listed = data.bus_stops.iter().find(|b| b.object_id == *id);
             busstops.push(Busstop {
                 id_code: *id as u32,
                 station: station_of(*id),
@@ -183,12 +184,8 @@ fn build_trip(
                 dist,
                 trackentry,
                 x_path,
-                name: data
-                    .bus_stops
-                    .iter()
-                    .find(|b| b.object_id == *id)
-                    .map_or(String::new(), |b| b.name.clone()),
-                aussteiger: None,
+                name: listed.map_or(String::new(), |b| b.name.clone()),
+                aussteiger: listed.map(|b| b.params[0].max(0.0) as f32),
             });
             stn_links.push(leaving);
         }
