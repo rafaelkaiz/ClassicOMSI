@@ -255,3 +255,112 @@ fn oversized_colour_texture_keeps_its_silhouette_when_fitted() {
             && p[3] == 64
     }));
 }
+
+/// A pane its script has faded out entirely (the rain film on a dry day) hides what its
+/// model lists after it unless it says `[matl_noZwrite]`, as every slot Omsi.exe draws.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_faded_out_film_hides_what_its_model_draws_behind_it_later() {
+    let adapter = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    for (msaa, no_z_write, rain_film) in [
+        (1, false, false),
+        (4, false, false),
+        (1, false, true),
+        (1, true, false),
+        (1, true, true),
+    ] {
+        let mut r = pollster::block_on(Renderer::new_with(
+            &adapter,
+            None,
+            Some(wgpu::TextureFormat::Rgba8UnormSrgb),
+            RenderOptions {
+                msaa,
+                shadow_size: 1024,
+                fxaa: false,
+                render_scale: 1.0,
+                ..Default::default()
+            },
+        ))
+        .expect("test renderer");
+        let mut scene = r.new_scene();
+        let film = r.add_material_extra(
+            &mut scene,
+            None,
+            AlphaMode::Blend,
+            [1.0; 4],
+            true,
+            None,
+            None,
+            None,
+            None,
+            [0.0; 3],
+            MaterialExtra {
+                rain_film,
+                no_z_write,
+                ..Default::default()
+            },
+        );
+        let red = r.add_material(
+            &mut scene,
+            None,
+            AlphaMode::Opaque,
+            [1.0, 0.0, 0.0, 1.0],
+            true,
+        );
+        for (y, material) in [(2.0, film), (4.0, red)] {
+            let mesh = r.add_mesh(
+                &mut scene,
+                &MeshData {
+                    positions: vec![
+                        Vec3::new(-8.0, y, -8.0),
+                        Vec3::new(8.0, y, -8.0),
+                        Vec3::new(8.0, y, 8.0),
+                        Vec3::new(-8.0, y, 8.0),
+                    ],
+                    normals: vec![-Vec3::Y; 4],
+                    uvs: vec![glam::Vec2::ZERO; 4],
+                    ranges: vec![(0, 6, 0)],
+                    indices: vec![0, 1, 2, 0, 2, 3],
+                    one_sided: false,
+                },
+            );
+            let i = r.add_instance(
+                &mut scene,
+                mesh,
+                DVec3::ZERO,
+                Mat4::IDENTITY,
+                vec![material],
+            );
+            r.set_ordered(&mut scene, i, true);
+            if material == film {
+                r.set_params(&mut scene, i, &[0.0], true, &[]);
+            }
+        }
+        let camera = Camera {
+            position: DVec3::ZERO,
+            yaw: 0.0,
+            pitch: 0.0,
+            roll: 0.0,
+            fov_deg: 90.0,
+            near: 0.1,
+            far: 100.0,
+        };
+        for classic in [true, false] {
+            let lighting = Lighting {
+                classic,
+                shadows: false,
+                fog_density: 0.0,
+                ..Default::default()
+            };
+            let rgba = r
+                .render_to_image(&mut scene, 64, 64, &camera, &lighting)
+                .unwrap();
+            let c = &rgba[(32 * 64 + 32) * 4..][..3];
+            let seen = c[0] > 100 && c[1] < 60 && c[2] < 60;
+            assert_eq!(
+                seen, no_z_write,
+                "{c:?}; classic {classic}, MSAA {msaa}, noZwrite {no_z_write}, rain film {rain_film}"
+            );
+        }
+    }
+}

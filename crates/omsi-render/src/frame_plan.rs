@@ -268,14 +268,21 @@ pub(crate) fn state_changes_by_material(batches: &[Batch]) -> (usize, usize) {
 }
 
 /// Main pass pipeline kinds (`pipe_code`): opaque, alpha-tested, blended, blended
-/// without depth write, depth-only surface coverage, and painted terrain without depth write.
+/// without depth write, depth-only surface coverage, painted terrain without depth write,
+/// and the depth alone of a blended slot that shows nothing in the main pass.
 pub(crate) const PIPE_OPAQUE: u8 = 0;
 pub(crate) const PIPE_ALPHA_TEST: u8 = 1;
 pub(crate) const PIPE_BLEND: u8 = 2;
 pub(crate) const PIPE_BLEND_NO_WRITE: u8 = 3;
 pub(crate) const PIPE_SURFACE_DEPTH: u8 = 4;
 pub(crate) const PIPE_TERRAIN_PAINT: u8 = 5;
-pub(crate) const PIPE_KINDS: u8 = 6;
+pub(crate) const PIPE_PANE_DEPTH: u8 = 6;
+pub(crate) const PIPE_KINDS: u8 = 7;
+
+/// The kinds that draw no colour, and so have no shading with or without the PBR code.
+pub(crate) fn depth_only_kind(kind: u8) -> bool {
+    matches!(kind, PIPE_SURFACE_DEPTH | PIPE_PANE_DEPTH)
+}
 
 pub(crate) fn effective_render_phase(instance: &Instance) -> RenderPhase {
     if instance.presurface {
@@ -378,7 +385,7 @@ pub(crate) fn horizontal_sort_distance(
 /// opaque and alpha-tested draws are batched in this order (kinds 0 and 1 first).
 pub(crate) fn pipe_code(kind: u8, no_pbr: bool, cull: bool, surface: bool) -> u8 {
     debug_assert!(kind < PIPE_KINDS);
-    debug_assert!(!no_pbr || kind != PIPE_SURFACE_DEPTH);
+    debug_assert!(!no_pbr || !depth_only_kind(kind));
     kind * PIPE_VARIANTS + (no_pbr as u8) * PIPE_PLAIN + (cull as u8) * 2 + surface as u8
 }
 
@@ -395,7 +402,7 @@ pub(crate) fn pipe_kind(pipe: u8) -> u8 {
 /// data and no glass, for which the full shader gives the same picture (blended ones too: most
 /// of a night's blended draws are plain, and the full shader's registers cost them waves).
 pub(crate) fn plain_material(kind: u8, material: &Material, classic: bool) -> bool {
-    kind != PIPE_SURFACE_DEPTH && !material.uniform.is_rich_in(classic)
+    !depth_only_kind(kind) && !material.uniform.is_rich_in(classic)
 }
 
 /// The pipeline of a main-pass batch (`DrawItem::pipe`).

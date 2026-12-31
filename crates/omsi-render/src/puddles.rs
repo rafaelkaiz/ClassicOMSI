@@ -314,7 +314,11 @@ impl Pipelines {
                             targets: &[Some(wgpu::ColorTargetState {
                                 format: HDR_FORMAT,
                                 blend: (kind == PIPE_BLEND || kind == PIPE_BLEND_NO_WRITE).then_some(wgpu::BlendState::ALPHA_BLENDING),
-                                write_mask: wgpu::ColorWrites::ALL,
+                                write_mask: if kind == PIPE_PANE_DEPTH {
+                                    wgpu::ColorWrites::empty()
+                                } else {
+                                    wgpu::ColorWrites::ALL
+                                },
                             })],
                             compilation_options: Default::default(),
                         }),

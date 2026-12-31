@@ -12,6 +12,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the destination and that the bus uses the depot file of the map.
 - **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
+- **Rain films hide what OMSI 2 hides behind them**: the `regen.tga` layer of a pane without `[matl_noZwrite]` covers the parts the model lists after it,
+  in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
 - **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in

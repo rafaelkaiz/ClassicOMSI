@@ -213,6 +213,11 @@ pub struct Material {
 }
 
 impl Material {
+    /// A rain film (`MaterialExtra::rain_film`), drawn over the finished picture.
+    pub(crate) fn is_rain_film(&self) -> bool {
+        self.uniform.emissive[3] > 1.5
+    }
+
     /// Whether the material samples texture `id`.
     pub fn uses_texture(&self, id: TextureId) -> bool {
         self.textures().contains(&Some(id))
