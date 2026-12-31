@@ -314,6 +314,8 @@ pub struct Game {
     pub bus_views: Vec<BusView>,
     buses_known: hashbrown::HashSet<ActorId>,
     trains_turned: HashMap<ActorId, bool>,
+    /// The passengers' curve of `extended_trafficdens.txt` now, in place of the map's.
+    pub extended_passenger: Option<f32>,
     /// The loaded tiles that are not drawn (§3.10): a vehicle on one is not `visible_logical`.
     undrawn: hashbrown::HashSet<u32>,
     closed_before: HashMap<PathId, u8>,
@@ -359,6 +361,7 @@ impl Game {
             bus_views: Vec::new(),
             buses_known: Default::default(),
             trains_turned: HashMap::new(),
+            extended_passenger: None,
             undrawn: Default::default(),
         }
     }
@@ -722,6 +725,9 @@ impl Game {
             (tick.day, tick.holiday),
             tick.hour,
         );
+        if let Some(p) = self.extended_passenger {
+            self.traffic.dens.act_passenger = p;
+        }
         let users: Vec<UserVehicle> = player.map(user_vehicle).into_iter().collect();
         let mut main: Vec<MainBody> = Vec::new();
         if let Some(p) = player {

@@ -134,6 +134,7 @@ impl PeopleSim {
             exit_busy: Vec::new(),
             footfalls: Vec::new(),
             density: 1.0,
+            wanted: (1.0, None),
             time_of_day: 12.0 * 3600.0,
             delay: 0.0,
             root: root.to_path_buf(),

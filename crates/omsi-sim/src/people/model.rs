@@ -364,6 +364,9 @@ pub struct PeopleSim {
     pub footfalls: Vec<Footfall>,
     /// `[trafficdensity_passenger]` factor for the current hour (set by the app).
     pub density: f32,
+    /// The passengers setting (1 = 100 %) and the passengers' curve of the map's
+    /// `extended_trafficdens.txt` now (set by the app), for the people of `omsi_traffic`.
+    pub wanted: (f32, Option<f32>),
     /// The clock's time of day in seconds (set by the app): day tickets sell by it.
     pub time_of_day: f64,
     /// How late the player's bus is on its duty (s; set by the app): over `late_tolerance`,
