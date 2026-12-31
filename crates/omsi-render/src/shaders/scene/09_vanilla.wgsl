@@ -177,7 +177,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // (and a [tree]'s leaf cards, params.y 0.15: OMSI 2 leaves a tree dark even right under
     // a street lamp, where the lamp's 40 m core lit the crown up yellow-green)
     let tree_unlamped = camera.sky_color.w > 0.5 && material.params.y > 0.1 && material.params.y < 0.2;
-    let map_lamps = select(select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped), -1.0, placed);
+    let map_lamps = select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped || placed);
     let unlit_by_map = (material.params.y > 0.1 && material.params.y < 0.3) || lm_only;
     let placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
     let lamps_light = point_lights(in.world, n, map_lamps) + placed_light;
@@ -780,9 +780,6 @@ fn plain_lamp_specular(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, 
         let l = lights[li];
         if (map_k <= 0.0 && !(l.dir.w >= -1.5 || (l.dir.x > 0.5 && l.dir.w < -1.5))) {
             break;
-        }
-        if (map_k < 0.0 && l.dir.w < -1.5 && l.dir.y > 0.5) {
-            continue;
         }
         let d = l.pos.xyz - p;
         let dist = length(d);

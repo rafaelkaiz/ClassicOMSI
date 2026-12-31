@@ -246,8 +246,7 @@ pub(crate) fn gpu_light(l: &PointLight, p: Vec3) -> GpuPointLight {
     } else if l.over_light_map {
         // (a vehicle's headlight stand-in: lights a light-mapped road too, see
         // shader.wgsl point_lights)
-        // (y: a lamp of the map, which lights no vehicle)
-        [1.0, if l.housed { 1.0 } else { 0.0 }, 0.0, -2.0]
+        [1.0, 0.0, 0.0, -2.0]
     } else if l.housed {
         // (z: a housed lamp, see `PointLight::housed`)
         [0.0, 0.0, -1.0, -2.0]

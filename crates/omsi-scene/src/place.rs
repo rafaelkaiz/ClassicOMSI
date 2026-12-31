@@ -1168,7 +1168,6 @@ fn object_lights(
             color: [ml.color[0] * glow, ml.color[1] * glow, ml.color[2] * glow],
             intensity: 1.0,
             housed: true,
-            over_light_map: ot.sco.crash_mode_pole.is_some() || (window_glow && ml.radius <= 25.0),
             ..Default::default()
         });
     }
