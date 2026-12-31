@@ -117,6 +117,11 @@ impl Schedule {
             if self.buses[i].veh.info.veh_type != Driver::Timetable {
                 continue;
             }
+            if self.buses[i].stays_in_place(&self.tt, &today) {
+                self.buses[i].info_valid_act(&self.tt);
+                self.buses[i].refresh_set_pos_on_near_tile(&self.tt);
+                continue;
+            }
             let id = self.buses[i].id();
             net.release(id);
             for car in self.buses[i].train.iter().flat_map(Train::ids) {
@@ -136,6 +141,10 @@ impl Schedule {
             bus.prev_visible = bus.veh.visible;
             bus.veh.lost = Some(Lost::Unplaced);
             bus.initialize(net, &ctx);
+            bus.veh.mode = PaiMode::Driving;
+            if bus.has_path() {
+                keep_stop_order(&mut self.buses, i);
+            }
         }
         let stays = |b: &Bus| b.veh.info.veh_type != Driver::Timetable || b.info_valid;
         let gone: Vec<ActorId> = self

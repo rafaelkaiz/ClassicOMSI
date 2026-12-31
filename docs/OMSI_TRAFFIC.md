@@ -2180,6 +2180,11 @@ entry), `_NextBusstop` = the first stop whose `trackentry` ≥ `trackEntry` (0x7
 (`target`, `linie`), `Info_Valid_Act` and `Refresh_SetPosOnNearTile`. **The vehicle starts in
 the middle of its tour, on the path where the timetable has it now.**
 
+After the clock was set, a vehicle with `AI_Scheduled_Info_Valid` that is no rail vehicle (`vehtype`
+other than 2) is left where it is, with its mode and its stop, when the tour entry, the link and
+the track entry come out as they were (0x7e71de..0x7e7292, 0x7e7362..0x7e73ba); so is one on
+station links that stands (`_AtStation` 1) at the last stop of the entry before.
+
 ### 5.4 On and off the map: `SetNewPath` for `veh_type` 1
 
 A timetable vehicle is either on a path or it has none (`path.kachel` = −1). Without a path
@@ -2343,7 +2348,9 @@ are inferred from these uses; the values are the file's)*.
 
    Then `PAI_Mode` = 1, `PAI_Timer` = the clock, `_AtStation` = 1, and the script variable
    named by `var_AI_station_side` (`TRoadVehicle` +0x51c) gets the station's `side`
-   (`GetSide` 0x61e11c), inverted for a vehicle running reversed or on a left-hand map.
+   (`GetSide` 0x61e11c), as the map has it. (0x7db245..0x7db2c5 makes it 1 − `side` for a car
+   that stands turned round in its train, or on a left-hand map, but only when the *index* of
+   that script variable is 1 or less: none of the stock trains, whose own lists come first.)
 
 The stop point is thus the station object itself (the stop cube), reached to within 5 m less
 the vehicle's `AI_brake_stoppointoffset`. There is no bay logic and no test for a free berth:

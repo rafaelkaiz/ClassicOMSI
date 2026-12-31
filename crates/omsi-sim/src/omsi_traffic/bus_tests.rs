@@ -836,6 +836,16 @@ fn approaching_the_stop_the_bus_keeps_to_the_stops_line_and_indicates_right() {
     assert_eq!(sim.bus().station_side, 1);
 }
 
+/// §5.6 (0x7db1ea..0x7db24c)
+#[test]
+fn the_script_gets_the_side_of_the_stop_as_the_map_has_it() {
+    let mut sim = Sim::new(8, middle_stop(1), FAR_AWAY, 1000.5);
+    sim.net.lht = true;
+    sim.make();
+    assert!(sim.run(200.0, at_middle_stop));
+    assert_eq!(sim.bus().station_side, 1);
+}
+
 /// §5.6
 #[test]
 fn the_stop_point_offset_of_the_vehicle_file_is_added_to_the_distance() {
@@ -1348,6 +1358,54 @@ fn after_the_clock_is_set_a_bus_is_where_its_tour_is_then_or_gone() {
     sim.step();
     assert!(sim.sched.buses.is_empty());
     assert!(sim.gone.contains(&id));
+}
+
+/// §8.6 (0x7e72d7, 0x7e7483) and 0x7e72bd
+#[test]
+fn after_the_clock_is_set_two_buses_for_one_stop_queue_and_drive() {
+    let mut tt = two_tours();
+    for (tour, start) in tt.lines[0].tours.iter_mut().zip([1020.0, 1000.0]) {
+        tour.entries[0].start_time = start;
+    }
+    tt.refresh_all_lines();
+    let mut sim = Sim::new(8, tt, FAR_AWAY, 1300.0);
+    sim.sched.initializing = true;
+    assert_eq!(sim.make(), 2);
+    sim.sched.initializing = false;
+    for b in &mut sim.sched.buses {
+        b.veh.mode = PaiMode::Standing;
+    }
+    sim.today.time = 1131.0;
+    sim.sched.time_was_set = true;
+    sim.step();
+    let at = |i: usize| {
+        let info = &sim.sched.buses[i].veh.info;
+        300.0 * info.path.tile as f32 + info.path_pos.z
+    };
+    assert!(at(1) - at(0) > STOP_ORDER_GAP - 1.0, "{} {}", at(0), at(1));
+    let driving = |b: &Bus| b.veh.mode == PaiMode::Driving;
+    assert!(sim.sched.buses.iter().all(driving));
+}
+
+/// 0x7e71fe..0x7e7292, 0x7e737a..0x7e73ba
+#[test]
+fn a_bus_the_new_time_has_at_the_same_place_is_not_moved() {
+    let mut sim = Sim::new(8, simple(), FAR_AWAY, 1130.0);
+    sim.sched.initializing = true;
+    sim.make();
+    sim.sched.initializing = false;
+    let b = &mut sim.sched.buses[0];
+    assert!(b.has_path());
+    b.veh.info.path_pos.z += 20.0;
+    b.veh.mode = PaiMode::Standing;
+    let (path, z) = (b.veh.info.path, b.veh.info.path_pos.z);
+    sim.today.time = 1131.0;
+    sim.sched.time_was_set = true;
+    sim.step();
+    let b = sim.bus();
+    assert!(b.has_path() && b.veh.info.path == path);
+    assert!((b.veh.info.path_pos.z - z).abs() < 1.0);
+    assert_eq!(b.veh.mode, PaiMode::Standing);
 }
 
 /// §8.6: the same while the map loads, whichever of the two is made first.
