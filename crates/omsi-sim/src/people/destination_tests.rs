@@ -382,3 +382,19 @@ fn only_those_the_players_bus_serves_are_taken_and_nobody_is_left_behind() {
     assert_eq!((back.len(), back[0].id, back[0].stop), (1, id, 42));
     assert_eq!(back[0].target, dest);
 }
+
+#[test]
+fn a_place_somebody_of_the_traffic_waits_at_is_not_free() {
+    let mut people = setup("mirror_places").0;
+    let stop = people.stops.get_mut(&42).unwrap();
+    stop.spots = vec![WaitSpot {
+        pos: stop.pos + DVec3::new(3.0, 0.0, 0.0),
+        face: 0.0,
+        height: 0.0,
+    }];
+    stop.taken = vec![false];
+    people.mirror_wait.insert(9, (42, 0));
+    assert_eq!(people.take_spot(42), None);
+    people.mirror_wait.insert(9, (42, crate::people::NO_SPOT));
+    assert_eq!(people.take_spot(42), Some(0));
+}

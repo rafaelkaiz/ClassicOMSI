@@ -659,7 +659,7 @@ impl People {
     pub fn bus_removed(&mut self, bus: ActorId) {
         self.buses.remove(&bus);
         for p in self.persons.iter_mut().filter(|p| p.my_bus == Some(bus)) {
-            if p.in_world && p.seat_stn.is_some() {
+            if p.in_world && (p.seat_stn.is_some() || p.mode_ex == ModeEx::WaitingForBus) {
                 p.my_bus = None;
                 continue;
             }

@@ -368,6 +368,13 @@ impl PeopleSim {
                     .filter(|(_, t)| **t)
                     .map(|(sp, _)| sp.pos)
             })
+            .chain(self.mirror_wait.values().filter_map(|(id, k)| {
+                let o = self
+                    .stops
+                    .get(id)
+                    .filter(|o| (o.pos - pos).length() < reach);
+                o.and_then(|o| o.spots.get(*k)).map(|sp| sp.pos)
+            }))
             .collect();
         let s = self.stops.get(&stop)?;
         let free: Vec<usize> = s
