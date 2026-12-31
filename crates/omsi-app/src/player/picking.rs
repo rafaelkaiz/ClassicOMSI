@@ -116,10 +116,9 @@ impl Reach {
 }
 
 /// How far a switch of body `ty` can be reached along a ray from `o` (the body's frame, `dir`
-/// of unit length). From the cab nothing hides a switch, as in Omsi.exe: buses made for it
-/// put seats, ticket machines and body panels in front of switches that are clicked through
-/// them (the O560's stop request behind the driver's seat, the Lion's City G's roof hatches
-/// behind its body). From outside (`outside`) any part of the body hides what is behind it.
+/// of unit length): up to the nearest part drawn in that view, glass too. Omsi.exe takes the
+/// nearest mesh under the cursor whether it has a `[mouseevent]` or not (0x7bc478) and does
+/// nothing when it has none (0x6f342c).
 pub(crate) fn reach_into(
     ty: &omsi_sim::VehicleType,
     props: &[omsi_sim::vehicle::MeshProps],
@@ -128,16 +127,13 @@ pub(crate) fn reach_into(
     dir: Vec3,
     outside: bool,
 ) -> Reach {
-    if !outside {
-        return Reach::ANY;
-    }
-    Reach(hiding_part(ty, props, xf_of, o, dir).map_or(f32::INFINITY, |(_, t)| t))
+    Reach(hiding_part(ty, props, xf_of, o, dir, outside).map_or(f32::INFINITY, |(_, t)| t))
 }
 
-/// The nearest part of a body, seen from outside, that hides what is behind it along a ray
+/// The nearest part of a body that hides what is behind it along a ray
 /// (see [`reach_into`]): its mesh and how far along the ray it is. The switches themselves
 /// (`[mouseevent]` meshes) are left out - among them the nearest wins anyway - and so are
-/// shadow meshes, meshes the outside view does not draw (`[viewpoint]`) and slots a script
+/// shadow meshes, meshes the view does not draw (`[viewpoint]`) and slots a script
 /// has faded out; walls and windows alike hide.
 pub(crate) fn hiding_part(
     ty: &omsi_sim::VehicleType,
@@ -145,6 +141,7 @@ pub(crate) fn hiding_part(
     xf_of: impl Fn(usize) -> glam::Mat4,
     o: Vec3,
     dir: Vec3,
+    outside: bool,
 ) -> Option<(usize, f32)> {
     let mut nearest: Option<(usize, f32)> = None;
     for (i, vm) in ty.meshes.iter().enumerate() {
@@ -152,7 +149,7 @@ pub(crate) fn hiding_part(
         let Some(p) = props.get(i).filter(|p| p.visible) else {
             continue;
         };
-        if def.mouse_event.is_some() || def.is_shadow || !drawn_in_view(def.viewpoint, true) {
+        if def.mouse_event.is_some() || def.is_shadow || !drawn_in_view(def.viewpoint, outside) {
             continue;
         }
         let xf = xf_of(i);
@@ -502,15 +499,15 @@ mod reach_tests {
         pick_in(v, v.position, Vec3::Y, 0.0, reach, outside).map(|(i, _)| i)
     }
 
-    /// From outside a switch behind any part of the bus cannot be clicked through it, glass
-    /// too; a switch flush with its panel, or in front of it, stays reachable. From the cab
-    /// nothing hides a switch, as in Omsi.exe.
+    /// A switch behind any part of the bus cannot be clicked through it, glass too, from
+    /// outside as from the cab; a switch flush with its panel, or in front of it, stays
+    /// reachable.
     #[test]
-    fn a_switch_behind_another_part_is_out_of_reach_from_outside() {
+    fn a_switch_behind_another_part_is_out_of_reach() {
         assert_eq!(picks(&bus("dash.dds", 1.2), true), None);
         assert_eq!(picks(&bus("glass.dds", 1.2), true), None);
-        assert_eq!(picks(&bus("dash.dds", 1.2), false), Some(1));
-        assert_eq!(picks(&bus("glass.dds", 1.2), false), Some(1));
+        assert_eq!(picks(&bus("dash.dds", 1.2), false), None);
+        assert_eq!(picks(&bus("glass.dds", 1.2), false), None);
         assert_eq!(picks(&bus("dash.dds", 1.004), false), Some(1));
         assert_eq!(picks(&bus("dash.dds", 0.995), true), Some(1));
         assert_eq!(
@@ -668,6 +665,7 @@ mod reach_tests {
                         |m| v.mesh_local_transform(m),
                         eye,
                         dir,
+                        false,
                     );
                     let what = hider.map(|(m, t)| {
                         let file = v.ty.meshes[m]
