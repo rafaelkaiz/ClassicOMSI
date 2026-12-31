@@ -424,10 +424,12 @@ fn an_emergency_vehicle_pushes_on_the_vehicle_within_50_m_ahead() {
     all[0].info.emergency = true;
     step_all(&mut all, &mut w.env(0.05));
     assert_eq!(all[1].info.pushed, 36.0);
+    assert_eq!(all[0].info.siren, 1.0);
     w.now += 2.5;
     all[0].info.emergency = false;
     step_all(&mut all, &mut w.env(0.05));
     assert_eq!(all[1].info.pushed, -1.0);
+    assert_eq!(all[0].info.siren, 0.0);
 }
 
 /// §3.4

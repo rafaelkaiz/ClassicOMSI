@@ -254,6 +254,8 @@ pub struct PlayerBody {
     pub blinker: u8,
     /// The headlights are flashed (§3.6).
     pub light_horn: bool,
+    /// Its script's `TrafficPriority`: an emergency vehicle.
+    pub emergency: bool,
 }
 
 /// The clock of one frame.
@@ -1372,6 +1374,7 @@ fn player_info(p: &PlayerBody, (path, x, z, reverse): OnPath) -> PathInfo {
     info.radius = p.half_length.hypot(p.half_width);
     info.pose = pose_of(p);
     info.blinker = blinker_of(p.blinker);
+    info.emergency = p.emergency;
     info
 }
 

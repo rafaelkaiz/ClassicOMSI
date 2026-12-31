@@ -35,9 +35,10 @@ pub(crate) enum Ev {
     AiAtStation,
     AiAtStationSide,
     PriorityWarning,
+    Priority,
 }
 
-const COUNT: usize = Ev::PriorityWarning as usize + 1;
+const COUNT: usize = Ev::Priority as usize + 1;
 
 /// The variables' names, in the order of [`Ev`].
 pub(super) const NAMES: [&str; COUNT] = [
@@ -66,6 +67,7 @@ pub(super) const NAMES: [&str; COUNT] = [
     "AI_Scheduled_AtStation",
     "AI_Scheduled_AtStation_Side",
     "TrafficPriorityWarningNeeded",
+    "TrafficPriority",
 ];
 
 /// The ids of [`NAMES`] in a vehicle's variables (None: it has none of that name).
@@ -81,6 +83,11 @@ impl VehicleInstance {
     /// The engine variable `ev`, as [`VehicleInstance::var`] its name.
     pub(crate) fn ev(&self, ev: Ev) -> Option<f32> {
         self.ev_id(ev).map(|i| self.state.vars[i as usize])
+    }
+
+    /// The script's `TrafficPriority`: an emergency vehicle.
+    pub fn has_priority(&self) -> bool {
+        self.ev(Ev::Priority).is_some_and(|v| v > 0.5)
     }
 
     /// Set the engine variable `ev` when the vehicle has it, as [`VehicleInstance::set_var`].
@@ -121,6 +128,21 @@ mod tests {
             NAMES[Ev::PriorityWarning as usize],
             "TrafficPriorityWarningNeeded"
         );
+        assert_eq!(NAMES[Ev::Priority as usize], "TrafficPriority");
+    }
+
+    /// `TrafficPriority` of the script makes an emergency vehicle, above 0.5 (0x7d5591).
+    #[test]
+    fn the_script_says_who_is_an_emergency_vehicle() {
+        let mut v = VehicleInstance::new(
+            crate::vehicle::tests::coupling_test_type(None),
+            VehicleHost::new(Default::default()),
+        );
+        assert!(!v.has_priority());
+        v.set_engine_ev(Ev::Priority, 1.0);
+        assert!(v.has_priority());
+        v.set_engine_ev(Ev::Priority, 0.5);
+        assert!(!v.has_priority());
     }
 
     #[test]

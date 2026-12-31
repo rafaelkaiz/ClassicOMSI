@@ -462,6 +462,7 @@ impl World {
                 renderer.set_casts_shadow(scene, new, false);
             }
             let inst = gpu.instance(renderer, scene, new);
+            renderer.set_map_lit(scene, inst);
             tg.instances.push(inst);
             let Some((_, o3d_mats, overrides)) = ot.meshes.get(mi) else {
                 continue;

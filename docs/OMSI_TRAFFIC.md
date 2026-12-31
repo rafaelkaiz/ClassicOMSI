@@ -1201,6 +1201,11 @@ itself pushed passes it on to B within 30 m (`getrieben_von_einsatz` + gap), and
 ignores speed limits (§3.2) and the right of way (§1.6) *(how it makes room was not
 traced)*.
 
+A vehicle is an emergency vehicle while its script has `TrafficPriority` above 0.5 (read every
+frame, 0x7d5591). `martinshorn` is the script variable `TrafficPriorityWarningNeeded`: each look
+ahead starts by setting it to 0 (0x7169bd) and sets it again when there is reason to
+(0x717c52, 0x719c7e, 0x71a38b).
+
 **User vehicles** (block V, 0x71ab98..0x71ac1c). After the walk, `leftfree` and `rightfree`
 are reset to 100 and every vehicle of the main list [0x858d28] goes through the callback
 0x7157e0 with pointers to the `TPathInfo`, the four free distances and `kolltype`. The callback

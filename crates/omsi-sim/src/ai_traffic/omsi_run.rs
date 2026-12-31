@@ -262,7 +262,7 @@ fn ai_frame(v: &OmsiVehicle, odometer: f32, lights: bool) -> AiFrame {
         lights,
         at_station: 0,
         at_station_side: 0.0,
-        priority_warning: false,
+        priority_warning: v.info.siren > 0.5,
         engine_off: v.mode == PaiMode::Off,
     }
 }
@@ -324,6 +324,46 @@ impl TrafficSim {
         self.omsi = Some(Box::new(OmsiRun::new(game, start.inbox)));
     }
 
+    /// A network host's traffic is drawn from now on: this game's own keeps the map, for
+    /// when the session is over, and lets its vehicles go.
+    pub fn rest_omsi(&mut self) {
+        let Some(mut run) = self.omsi.take() else {
+            return;
+        };
+        let game = &mut run.game;
+        let mut ids: Vec<ActorId> = game.traffic.vehicles.iter().map(|v| v.info.id).collect();
+        if let Some(s) = &game.schedule {
+            ids.extend(s.buses.iter().map(|b| b.id()));
+        }
+        for id in ids {
+            game.take_out(id);
+        }
+        run.wanted.clear();
+        self.omsi_resting = Some(run);
+    }
+
+    /// The session is over: this game's own traffic runs again, its timetable's vehicles
+    /// put where the clock has them.
+    pub fn wake_omsi(&mut self) {
+        let Some(mut run) = self.omsi_resting.take() else {
+            return;
+        };
+        run.sched_since = self.time;
+        self.omsi = Some(run);
+        self.omsi_time_set();
+    }
+
+    /// The tiles that came and went while the traffic rests. False without one.
+    pub fn omsi_tiles_at_rest(&mut self) -> bool {
+        let Some(run) = self.omsi_resting.as_mut() else {
+            return false;
+        };
+        for change in run.inbox.take() {
+            run.game.apply(change);
+        }
+        true
+    }
+
     /// The step of a frame with Omsi.exe's traffic: the frame's own time, not fixed steps.
     pub(super) fn omsi_tick(&mut self, dt: f32, player: Option<PlayerBox>) {
         self.time += dt as f64;
@@ -345,6 +385,7 @@ impl TrafficSim {
                 speed,
                 blinker: self.player_blinker,
                 light_horn: self.player_beam_on > 0.0,
+                emergency: self.player_priority,
             },
         );
         if run.objects.len() != self.lights.len() {
@@ -427,6 +468,7 @@ impl TrafficSim {
                         speed,
                         blinker: self.other_blinkers.get(&id).copied().unwrap_or(0),
                         light_horn: false,
+                        emergency: self.other_priority.contains(&id),
                     };
                     let own = id >= 0xFFC0_0000;
                     (
@@ -1074,6 +1116,7 @@ impl TrafficSim {
             car.bank = way * roll.to_degrees() as f32;
             car.physics.controls.throttle = v.pedals.throttle;
             car.physics.controls.brake = v.pedals.brake;
+            v.info.emergency = car.has_priority();
             let mut frame = ai_frame(v, *odometer, lights);
             if let Some((_, told, side, engine, _, delay)) = station {
                 car.host.tt_delay = delay as f32;
@@ -1277,6 +1320,57 @@ mod grip_tests {
             snow_on_road: false,
         };
         assert_eq!(path_grip(Some(soaked)), 0.73);
+    }
+}
+
+#[cfg(test)]
+mod room_tests {
+    use super::super::body_tests::{Fixture, traffic};
+    use super::*;
+    use crate::omsi_traffic::game_tests::tile;
+
+    /// Joining a network room and leaving it: the traffic comes back with the tiles that
+    /// came meanwhile, and without the vehicles it had.
+    #[test]
+    fn the_traffic_runs_again_after_a_room_is_left() {
+        let f = Fixture::new();
+        let mut t = traffic(&f, Default::default());
+        let inbox: Arc<Inbox<TileChange>> = Default::default();
+        t.start_omsi(OmsiStart {
+            lht: false,
+            map_version: 14,
+            road_curve: Vec::new(),
+            passenger_curve: Vec::new(),
+            max_parked: 0,
+            seed: 1,
+            realrail: false,
+            routes: Vec::new(),
+            tile_order: (-1..2).map(|k| (0, k)).collect(),
+            inbox: inbox.clone(),
+        });
+        let loaded = |run: &OmsiRun, k: i32| {
+            run.game
+                .net
+                .tile_at((0, k))
+                .is_some_and(|t| run.game.net.tile_loaded(t))
+        };
+        inbox.push(TileChange::Loaded(tile(0)));
+        t.tick(0.02, None);
+        assert!(loaded(t.omsi.as_ref().unwrap(), 0));
+
+        t.mirror = true;
+        t.rest_omsi();
+        assert!(t.omsi.is_none());
+        inbox.push(TileChange::Loaded(tile(1)));
+        t.tick(0.02, None);
+        assert!(t.omsi_tiles_at_rest());
+
+        t.mirror = false;
+        t.wake_omsi();
+        let run = t.omsi.as_ref().expect("the traffic runs again");
+        assert!(loaded(run, 0) && loaded(run, 1));
+        assert!(run.game.traffic.vehicles.is_empty() && run.wanted.is_empty());
+        assert!(!t.omsi_tiles_at_rest());
     }
 }
 

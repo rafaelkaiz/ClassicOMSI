@@ -920,6 +920,7 @@ impl PeopleView {
                 renderer.set_transform(scene, *inst, at, xf);
                 renderer.set_interior(scene, *inst, st.lit * 0.5);
                 renderer.set_shelter(scene, *inst, shelter);
+                renderer.set_map_lit(scene, *inst);
             }
             if p.hidden.is_some()
                 && omsi_cfg::flags::OMSI_DEBUG_FOOT.is_set()

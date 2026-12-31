@@ -186,6 +186,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             shelter: None,
+            map_lit: false,
             map_light: None,
         });
         let idx = scene.instances.len() - 1;
@@ -263,6 +264,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             shelter: None,
+            map_lit: false,
             map_light: None,
         });
         let idx = scene.instances.len() - 1;
@@ -413,6 +415,16 @@ impl Renderer {
             }
         }
         if changed {
+            Self::mark_changed(scene, instance);
+        }
+    }
+
+    /// Light it by the light map's colour where it stands (see [`Instance::map_lit`]).
+    pub fn set_map_lit(&self, scene: &mut Scene, instance: usize) {
+        if let Some(i) = scene.instances.get_mut(instance)
+            && !i.map_lit
+        {
+            i.map_lit = true;
             Self::mark_changed(scene, instance);
         }
     }

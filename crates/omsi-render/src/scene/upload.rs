@@ -95,7 +95,7 @@ impl Renderer {
             scene.invalidate_mirror_visibility();
         }
         Self::prepare_bounds(scene);
-        self.light_vehicles(scene);
+        self.light_placed(scene);
         scene.bind_groups.clear();
         let moved_z = std::mem::take(&mut scene.origin_moved_z);
         let profile = omsi_cfg::flags::OMSI_PROFILE.is_set();

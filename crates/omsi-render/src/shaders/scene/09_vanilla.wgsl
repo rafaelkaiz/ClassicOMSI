@@ -173,20 +173,21 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // (a light-mapped road or plate is lit from the tile light map alone, a vehicle and who
     // rides in it by the light map's colour where it stands, as OMSI 2 lights them)
     let lm_only = light_map_mapped(material.params);
-    let on_vehicle = in.params.y > 1.5;
+    let placed = in.params.y > 1.5;
     // (and a [tree]'s leaf cards, params.y 0.15: OMSI 2 leaves a tree dark even right under
     // a street lamp, where the lamp's 40 m core lit the crown up yellow-green)
     let tree_unlamped = camera.sky_color.w > 0.5 && material.params.y > 0.1 && material.params.y < 0.2;
-    let map_lamps = select(select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped), -1.0, on_vehicle);
-    let vehicle_light = vehicle_map_light(in.params.y);
-    let lamps_light = point_lights(in.world, n, map_lamps) + vehicle_light;
+    let map_lamps = select(select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped), -1.0, placed);
+    let unlit_by_map = (material.params.y > 0.1 && material.params.y < 0.3) || lm_only;
+    let placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
+    let lamps_light = point_lights(in.world, n, map_lamps) + placed_light;
     // The headlight is lit at the vertices: see `classic_spot`.
     var light = diffuse + lamps_light + in.spot_diffuse + in.spot_ambient;
     // D3D lights the material's diffuse colour with the sun, the light from above and the
     // lamps, and its ambient colour with the ambient light (C) and the headlight's ambient
     // light. Omsi.exe makes every o3d slot's ambient white (0x7c62f8), so a white sign
     // texture on a green material shows white in the shade, not green.
-    let ambient_light = camera.ambient.xyz * ao + in.spot_ambient + vehicle_light;
+    let ambient_light = camera.ambient.xyz * ao + in.spot_ambient + placed_light;
     let mat_light = material.color.rgb * (light - ambient_light) + material.ambient.rgb * ambient_light;
     let light_mapped = material.params2.x > 0.5 && material.extra.x < 0.5;
     // The low-range Classic Plus target has no exposure/tonemapping. Saturate the

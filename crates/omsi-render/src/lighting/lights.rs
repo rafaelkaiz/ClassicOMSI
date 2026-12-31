@@ -862,5 +862,5 @@ pub(crate) struct LightRes {
     pub(crate) lm_atlas_view: wgpu::TextureView,
     pub(crate) lm_uniform: wgpu::Buffer,
     pub(crate) lm_place: std::cell::Cell<(f64, f64, f64)>,
-    pub(crate) lm_picture: std::cell::RefCell<super::vehicle_light::LightMapPicture>,
+    pub(crate) lm_picture: std::cell::RefCell<super::placed_light::LightMapPicture>,
 }

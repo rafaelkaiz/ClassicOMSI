@@ -85,6 +85,7 @@ There is **no sorting by distance** of map objects or splines, opaque or blended
 | Depth write | Per material, from `[matl_noZwrite]` alone | 0x7fd6c4 |
 | `[matl_alpha] 1` | Alpha test `ALPHAREF` 0x80, `ALPHAFUNC` `GREATER` (5) | 0x80006b, 0x80008f |
 | `[matl_alpha] 2` | Blended, alpha test off, depth written | 0x7fd6c4 |
+| A slot faded out by `[alphascale]` | Drawn like any other, so its depth is written although nothing is seen: the slots are drawn in a loop that looks at no alpha | 0x7c33dc |
 | `[matl_alpha]`, any other number | Opaque: the draw only tells 1 and 2 apart | 0x800040, 0x800099 |
 | `[matl_noZcheck]` | Nothing in the draw: the flag is read into the material (0x7fbfbc) and no draw state follows from it; it only marks panes for the raindrops | 0x7fd6c4 |
 | `[matl_Zbias] n` | `DEPTHBIAS` set to the material's value, back to 0 after | 0x8001e1, 0x800c55 |
@@ -114,6 +115,10 @@ else is **batched** by material and sorted by distance, with these depth tricks:
 | Not pulled | Terrain, and **painted ground layers** (code 0.75) | same |
 | Draw order depth step | Of two surfaces of one model in one plane, the later one is brought nearer by up to 3 steps | `upload.rs` (`draw_order_level`) |
 | Blended draws | Sorted by distance, those of the ground in the map's order; the player's vehicle last | `passes/batch.rs` |
+
+A vehicle's slot that is faded out, such as the rain film on a dry day, puts only its depth in its turn of
+the model's order; so does a wet film, whose drops are drawn over the finished picture. With
+`[matl_noZwrite]` neither hides anything.
 
 ## 5. Differences, and what each shows on screen
 

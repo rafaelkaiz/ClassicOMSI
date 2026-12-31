@@ -160,6 +160,8 @@ pub struct Vm {
     budget: u64,
     /// A run was cut short by the budget (said once).
     starved: bool,
+    /// The run met an undeclared variable: its budget is taken away, which ends every block.
+    stopped: bool,
 }
 
 /// The state every `random` starts from while no session seed is set (tests and tools
@@ -212,6 +214,7 @@ impl Default for Vm {
             depth: 0,
             budget: MAX_OPS,
             starved: false,
+            stopped: false,
         }
     }
 }
@@ -279,6 +282,7 @@ impl Vm {
         host: &mut dyn Host,
     ) {
         self.budget = MAX_OPS;
+        self.stopped = false;
         for &b in blocks {
             self.stacks.clear();
             self.run_block(p, b, state, host);
@@ -307,6 +311,7 @@ impl Vm {
                 };
                 self.stacks.push(value);
                 self.budget = MAX_OPS;
+                self.stopped = false;
                 self.run_block(p, b, state, host);
                 true
             }
@@ -321,6 +326,7 @@ impl Vm {
     fn run_top(&mut self, p: &Program, block: BlockId, state: &mut State, host: &mut dyn Host) {
         self.stacks.clear();
         self.budget = MAX_INIT_OPS;
+        self.stopped = false;
         self.run_block(p, block, state, host);
     }
 
@@ -344,7 +350,7 @@ impl Vm {
         let mut pc = 0usize;
         while pc < ops.len() {
             if self.budget == 0 {
-                if !self.starved {
+                if !self.starved && !self.stopped {
                     self.starved = true;
                     log::warn!(
                         "script: {} ran out of its instructions for one run and was cut short",
@@ -371,6 +377,10 @@ impl Vm {
                     block = *b;
                     ops = &next.ops;
                     pc = 0;
+                }
+                Op::Undeclared => {
+                    self.stopped = true;
+                    self.budget = 0;
                 }
                 Op::Random => {
                     // `Random(Abs(Round(x)))` in the exe: a whole number in [0, n). Scripts
@@ -501,7 +511,12 @@ fn exec_hot(s: &mut Stacks, op: &Op, p: &Program, state: &mut State, host: &mut 
 #[inline(never)]
 fn exec_cold(s: &mut Stacks, op: &Op, p: &Program, state: &mut State, host: &mut dyn Host) {
     match op {
-        Op::Macro(_) | Op::FallThrough(_) | Op::Random | Op::JumpIfZero(_) | Op::Jump(_) => {
+        Op::Macro(_)
+        | Op::FallThrough(_)
+        | Op::Undeclared
+        | Op::Random
+        | Op::JumpIfZero(_)
+        | Op::Jump(_) => {
             unreachable!("handled by run_block")
         }
         Op::Callback(n) => host.callback(p.name(*n), *n, s, state),

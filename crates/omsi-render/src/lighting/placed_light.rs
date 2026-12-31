@@ -69,16 +69,16 @@ fn pack(light: Vec3) -> u32 {
 }
 
 impl Renderer {
-    /// Bring the vehicles' light up to date: of those that moved, or of all when the light
+    /// Bring the light of vehicles, objects and people up to date: of those that moved, or of all when the light
     /// maps changed.
-    pub(crate) fn light_vehicles(&self, scene: &mut Scene) {
+    pub(crate) fn light_placed(&self, scene: &mut Scene) {
         let picture = self.lights.lm_picture.borrow();
         let place = self.lights.lm_place.get();
         let all = scene.dirty || scene.map_light_revision != picture.revision;
         scene.map_light_revision = picture.revision;
         let light = |scene: &mut Scene, k: usize| {
             let i = &mut scene.instances[k];
-            if !i.vehicle_part() && i.shelter.is_none() {
+            if !i.vehicle_part() && !i.map_lit {
                 return;
             }
             let now = picture.light_at(place, i.origin).map(pack);

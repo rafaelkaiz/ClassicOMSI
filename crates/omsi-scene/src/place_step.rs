@@ -1080,6 +1080,7 @@ impl World {
             renderer.set_omsi_caster(scene, i, ot.mesh_casts.get(mi).copied().unwrap_or(false));
             i
         };
+        renderer.set_map_lit(scene, inst);
         if let Some(inst) = scene.instances.get_mut(inst) {
             inst.render_phase = render_phase;
             if surface {

@@ -332,9 +332,10 @@ top row. It is added to the terrain at night.
   `[no_generateTerrLightMaps]`). ClassicOMSI bakes it the same way.
 - A texel takes each lamp's colour × min(1, (radius / distance)²), added up, held at 1. A lamp
   more than 15.96 radii away along x or y adds nothing.
-- A road vehicle is lit by the colour the light map has where the vehicle stands (Omsi.exe 0x61383c),
-  as ambient light: one colour for all of it, inside and out, and for the people in it. No lamp
-  lights a vehicle by itself, so none shines through its roof.
+- A vehicle, a scenery object and a person are lit by the colour the light map has where they stand
+  (Omsi.exe 0x61383c), as ambient light: one colour for all of it, for a bus inside and out. No
+  `[maplight]` lights them by itself, so none shines through a roof. The `[tree]`s stay dark, and an
+  object with `[LightMapMapping]` takes the light map itself.
 - The roads take the same light map as the terrain, in every graphics mode.
 
 ### Street names
@@ -984,7 +985,7 @@ alpha. OMSI lets puffs fall through the road, so the road cuts them off in a str
 - `[spotlight]` (vehicle): position, direction, rgb, range, inner, outer. The active one is
   chosen by `Spot_Select` (negative = none).
 - `[interiorlight] variable range r g b x y z`.
-- `[maplight] x y z r g b radius` (scenery): a point light at night, full within `radius`,
+- `[maplight] x y z r g b radius` (scenery): a light on the light map at night (see Night light maps), full within `radius`,
   inverse-square beyond, out of range at six times it. The colour is the brightness: a petrol
   station's sign declares 0.1 red over 20 m.
 
@@ -1204,6 +1205,10 @@ torque
   file and across constfiles in their listed order.
 - Varlists and stringvarlists: one name per line.
 - A `(F.L.name)` whose curve no constfile defines is logged as an error and gives 0.
+- A variable that no varlist declares (`(L.L.x)`, `(S.L.x)`, `(L.$.x)`, `(S.$.x)`) or an unknown system variable is
+  logged as an error, and the script stops where it uses it: the rest of that `{init}`, trigger or frame,
+  with the macros still to come, does not run. Omsi.exe compiles the access with the index -1 (0x5d35be) and fails when it
+  gets there (0x5d4a20). The next frame starts anew.
 
 OMSI's error names: `SC_ErrorInCommand_{varinvalid,macroinvalid,constantinvalid,functioninvalid}`,
 `SC_ErrorInConstfile`, `SC_pnt_before_newcurve`.

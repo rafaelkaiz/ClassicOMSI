@@ -17,7 +17,7 @@ Choose the mode in **Settings → Graphics → Graphics** (`graphics` in `settin
 A settings file or a graphics profile of openOMSI is read too: its Vanilla is Classic, and every other
 mode of it is Classic Plus. The options ClassicOMSI does not have are left out.
 
-At night, the roads, the ground and the vehicles take the light of the street lamps from the map's light
+At night, the roads, the ground, the objects, the people and the vehicles take the light of the street lamps from the map's light
 maps in every mode, as in OMSI 2 (see [Night light maps](FORMATS.md#night-light-maps)).
 
 **Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Classic. The

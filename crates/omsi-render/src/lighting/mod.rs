@@ -2,7 +2,7 @@
 
 mod lightning;
 mod lights;
-mod vehicle_light;
+mod placed_light;
 
 pub(crate) use lightning::*;
 pub use lights::*;

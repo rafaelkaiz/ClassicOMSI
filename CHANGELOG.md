@@ -12,8 +12,12 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the destination and that the bus uses the depot file of the map.
 - **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
+- **Rain films hide what OMSI 2 hides behind them**: the `regen.tga` layer of a pane without `[matl_noZwrite]` covers the parts the model lists after it,
+  in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
+- **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in
+  that frame, such as displays or the destination. The log names the variable, the file and the line; adding it to a varlist of the bus puts it right.
 
 ### Fixes
 
@@ -21,6 +25,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where
   they were almost black.
+- **Road arrows, bus shelters and signs lit at night**: an object of the map takes the light of the ground it stands on, as in OMSI 2. The
+  arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
@@ -33,6 +39,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.
 - **The stops of your duty know where your bus is**: when you ran late, the people for your trip stopped coming at its scheduled time, and
   a stop you had served early went on asking for them.
+- **Traffic again after leaving a multiplayer room**: whoever had joined a room and left it stood on empty roads until the map was loaded again, without
+  cars or timetable buses. Your own traffic comes back now, with the buses where the clock has them.
 - **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
   OMSI 2. It joins the traffic now, however many vehicles the settings allow.
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
@@ -43,6 +51,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   to move up, so it stayed where it was and the next bus pulled in before it.
 - **The number of passengers you set reaches the stops**: the AI traffic filled them as at 100 % whatever the setting, the server's own
   density or the passenger curve of a map's `extended_trafficdens.txt` said.
+- **Emergency vehicles have right of way again**: ambulances, police and fire engines whose script claims priority (`TrafficPriority`)
+  push the traffic ahead on and pass junctions as in OMSI 2, whether the AI, you or another player drives them. Their siren also
+  goes off again once nobody is in the way.
 - **The windows of an articulated bus keep their reflection of the inside near the joint**: looking back from beside the bellows, the panes of
   the other section showed it broken up and without the seats.
 - **A stop no longer fills again while your bus stands at it**: people who got on stopped counting for the stop at once, so new ones kept turning up.

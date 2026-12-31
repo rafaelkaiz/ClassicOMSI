@@ -108,8 +108,8 @@ fn interior_lamps(p: vec3<f32>, n: vec3<f32>, code: f32) -> vec3<f32> {
 }
 
 // The light the tile's light map throws on a vehicle, one colour for all of it, from the
-// instance's visibility (vehicle_light.rs): Omsi.exe adds it to the ambient light (0x5a9220).
-fn vehicle_map_light(code: f32) -> vec3<f32> {
+// instance's visibility (placed_light.rs): Omsi.exe adds it to the ambient light (0x5a9220).
+fn placed_map_light(code: f32) -> vec3<f32> {
     if (code < 1.5) {
         return vec3<f32>(0.0);
     }
