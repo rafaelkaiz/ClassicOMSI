@@ -166,6 +166,8 @@ pub struct World {
     pub night_slots: Mutex<Vec<(usize, usize, MaterialId, MaterialId)>>,
     /// Objects whose night textures follow a `[NightMapMode]` timetable (see `update_night_modes`).
     pub night_modes: Mutex<Vec<NightMode>>,
+    /// `night_modes` changed with the tiles since it was last applied.
+    pub night_modes_new: std::sync::atomic::AtomicBool,
     /// Light coronas and point lights of placed scenery objects.
     pub static_coronas: Mutex<Vec<StaticCorona>>,
     pub static_lights: Mutex<Vec<omsi_render::PointLight>>,

@@ -1197,7 +1197,8 @@ impl World {
             );
         }
         if type_auto_night && (2..=4).contains(&ot.sco.night_map_mode) {
-            // each house its own hours (OMSI draws them once per object)
+            // each house its own hours (OMSI draws them once per object), dark until they are read
+            renderer.set_slot_night(scene, inst, &vec![0.0; mats.len().max(1)]);
             pl.night_modes.push(NightMode {
                 inst,
                 use_: InUse::new(ot.sco.night_map_mode, map_id as u64),

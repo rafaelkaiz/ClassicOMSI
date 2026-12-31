@@ -35,6 +35,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   out, signs lost their night light and parts without a picture turned white. It has the materials and the shadow of the near one now, as in OMSI 2.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
+- **Houses no longer switch their windows off as they come into view**: at night a house whose people sleep was lit for up to a second each time its part
+  of the map loaded, and went dark then. It has the lights of the hour from the start now.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
   the barrier, as on the dual carriageway of Waldhofen. They hide what lies behind them now, as in OMSI 2, and so do the ground objects of a map.
 - **The driver, the money and the damage lit at night like the bus**: the light of the street lamps left out your driver, the coins and tickets on the desk,

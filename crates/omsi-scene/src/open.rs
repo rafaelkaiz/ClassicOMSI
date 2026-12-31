@@ -259,6 +259,7 @@ impl World {
             },
             night_slots: Mutex::new(Vec::new()),
             night_modes: Mutex::new(Vec::new()),
+            night_modes_new: Default::default(),
             static_coronas: Mutex::new(Vec::new()),
             static_lights: Mutex::new(Vec::new()),
             near_lights: Mutex::new(Default::default()),
