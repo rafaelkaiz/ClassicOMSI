@@ -168,8 +168,8 @@ pub struct Lighting {
     pub window_reflections: u8,
     /// The inside of the bus the camera is in mirrored in its panes, with `window_reflections`.
     pub interior_reflections: bool,
-    /// The buses nearest to the camera (`mirroring_buses`): how strongly each mirrors, and its
-    /// sections front to rear (same layout as `inside`).
+    /// The buses round the camera that can mirror (`mirroring_buses`): how strongly each does, and
+    /// its sections front to rear (same layout as `inside`).
     pub mirroring_buses: Vec<(f32, Vec<PartBox>)>,
     /// The sections of the players' bus the camera is in: seen from within, it goes without the
     /// fixed picture of the materials' reflection maps.
