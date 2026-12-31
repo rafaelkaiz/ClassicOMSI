@@ -2719,6 +2719,10 @@ _version: 2
   en: "8x MSAA"
 "Dynamic reflections":
   en: "Dynamic reflections"
+"Hide the driver in the reflections":
+  en: "Hide the driver in the reflections"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.":
+  en: "Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else."
 "Interior reflections":
   en: "Interior reflections"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.":

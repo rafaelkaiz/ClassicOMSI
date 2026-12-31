@@ -1356,6 +1356,8 @@
 "Export diagnostics": "Exporta el diagnòstic"
 "8x MSAA": "MSAA 8x"
 "Dynamic reflections": "Reflexos dinàmics"
+"Hide the driver in the reflections": "Amaga el conductor als reflexos"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.": "Gràfics Modern: treu el conductor del reflex de l'interior a les finestres del teu autobús. A la resta de llocs es continua veient."
 "Interior reflections": "Reflexos interiors"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.": "Gràfics Modern: les finestres del teu autobús reflecteixen suaument l'interior, sobretot de nit amb els llums encesos: els seients, les barres i tu."
 "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.": "Gràfics Modern: les finestres de l'autobús més proper reflecteixen el carrer, els vehicles i les persones. Els nivells més alts són més nítids i consumeixen més."

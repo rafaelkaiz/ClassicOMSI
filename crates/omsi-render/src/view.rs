@@ -168,6 +168,8 @@ pub struct Lighting {
     pub window_reflections: u8,
     /// The inside of the bus the camera is in mirrored in its panes, with `window_reflections`.
     pub interior_reflections: bool,
+    /// The driver (`own_driver`) left out of `interior_reflections`.
+    pub hide_driver_reflection: bool,
     /// The buses nearest to the camera (`mirroring_buses`): how strongly each mirrors, and its
     /// sections front to rear (same layout as `inside`).
     pub mirroring_buses: Vec<(f32, Vec<PartBox>)>,
@@ -251,6 +253,7 @@ impl Default for Lighting {
             reflection_strength: 1.0,
             window_reflections: 0,
             interior_reflections: true,
+            hide_driver_reflection: false,
             mirroring_buses: Vec::new(),
             own_buses: Vec::new(),
             own_driver: Vec::new(),

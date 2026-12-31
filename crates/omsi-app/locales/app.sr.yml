@@ -1356,6 +1356,8 @@
 "Export diagnostics": "Eksport dijagnostika"
 "8x MSAA": "8k MSAA"
 "Dynamic reflections": "Dinamički odrazi"
+"Hide the driver in the reflections": "Sakrij vozača u odrazima"
+"Modern graphics: leaves your driver out of what the windows of your bus mirror of its inside. The driver is still seen everywhere else.": "Modern grafika: izostavlja vozača iz odraza unutrašnjosti u prozorima vašeg autobusa. Svuda drugde se i dalje vidi."
 "Interior reflections": "Odrazi unutrašnjosti"
 "Modern graphics: the windows of your bus softly mirror its inside, most of all at night with the lights on: the seats, the poles and you.": "Modern grafika: prozori vašeg autobusa blago odražavaju unutrašnjost, najviše noću sa upaljenim svetlima: sedišta, rukohvate i vas."
 "Modern graphics: the windows of the nearest bus mirror the street, the vehicles and the people. Higher levels are sharper and cost more.": "Modern grafika: prozori najbližeg autobusa odražavaju ulicu, vozila i ljude. Viši nivoi su oštriji i zahtevniji."
