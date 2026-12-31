@@ -102,8 +102,10 @@ Dry and snowy roads and the mirrors draw none. On OpenGL the puddles show the sk
 
 ## Dynamic reflections
 
-In Modern the windows of the two buses nearest to the camera (within 40 m, seen from outside) mirror what stands
-round them: the scene is drawn again from the camera mirrored in the flank and in the end you look at. Paint that
+In Modern the windows of the buses round the camera (within 40 m, seen from outside) mirror what stands
+round them: the scene is drawn again from the camera mirrored in the flank and in the end you look at. Four sides
+mirror at once, those that fill the most of the picture, whichever bus they belong to; where one takes over from
+another they fade. Paint that
 has a reflection map mirrors it too, blurred and faint, and a bus of the AI mirrors less than yours
 (**Dynamic reflections**, `window_reflections`):
 
@@ -111,7 +113,7 @@ has a reflection map mirrors it too, blurred and faint, and a bus of the AI mirr
 - **Medium**: up to 720p, without the smallest objects, 600 m far.
 - **Low**: 360p, the larger objects only, 250 m far.
 
-The second bus always takes Low. One side in view is drawn anew each frame (on Low every other frame), by turns,
+The bus that fills the most of the picture has the chosen level, the others Low. One side in view is drawn anew each frame (on Low every other frame), by turns,
 and the others are moved along with the camera and the bus until their turn comes. They need DirectX 12
 or Vulkan on a computer: with OpenGL and on Apple's systems Modern is not offered, and a settings file that asks
 for it gets Classic Plus.
@@ -125,7 +127,7 @@ the other panes, and what is dark inside leaves the glass almost clear, so that 
 The lit interior lamps of that bus light its whole inside in Modern. In the other modes, as in OMSI 2, a lamp lights
 only the parts that name it.
 
-The two buses that mirror the street, and yours seen from inside, do not show the fixed picture OMSI 2 mirrors in
+The buses that mirror the street, and yours seen from inside, do not show the fixed picture OMSI 2 mirrors in
 paint, chrome and glass (`[matl_envmap]`); tinted glass that OMSI 2 covers with it is shown grey and clearer. The
 cars and the other buses do show it, so **Reflective objects reflect** (`reflections`) is not offered in Modern.
 

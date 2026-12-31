@@ -35,6 +35,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   who does not get on waits there for the next one.
 - **No small hitch every ten seconds**: with AI traffic on, the game searched the whole road network for a report in its log. The report is only made
   when it is asked for now, which also keeps `game.log` much shorter.
+- **The reflections of Modern no longer switch off on one bus of several**: only the two nearest buses mirrored the street, so in a depot or at a
+  busy stop the bus in front of you could lose its reflections from one step to the next. The sides you see the most of mirror now, whichever
+  bus they belong to, and where one takes over from another they fade.
 - **Two buses for one stop no longer load inside each other**: when a map opened, timetable buses that were due at the same stop were put on the same spot, and the one behind could
   not leave until the other had gone, which held up everything after it. As in OMSI 2, they now stand 18 m apart in the order they leave.
 - **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
