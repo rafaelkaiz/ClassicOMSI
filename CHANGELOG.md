@@ -31,6 +31,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
+- **Houses no longer switch their windows off as they come into view**: at night a house whose people sleep was lit for up to a second each time its part
+  of the map loaded, and went dark then. It has the lights of the hour from the start now.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
   the barrier, as on the dual carriageway of Waldhofen. They hide what lies behind them now, as in OMSI 2, and so do the ground objects of a map.
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened

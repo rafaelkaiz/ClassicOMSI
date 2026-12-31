@@ -186,7 +186,10 @@ pub(crate) fn world_lamps(
     if lamps {
         w.set_lamps(r, scene, daylight.lamps_on);
     }
-    if night_modes {
+    let tiles_changed = w
+        .night_modes_new
+        .swap(false, std::sync::atomic::Ordering::Relaxed);
+    if night_modes || tiles_changed {
         w.update_night_modes(r, scene, clock, daylight.daylight_sum);
     }
 }

@@ -600,6 +600,8 @@ impl World {
         *self.light_objects.lock() = lamps;
         *self.night_slots.lock() = night;
         *self.night_modes.lock() = modes;
+        self.night_modes_new
+            .store(true, std::sync::atomic::Ordering::Relaxed);
         self.tiles_generation
             .store(generation, std::sync::atomic::Ordering::Relaxed);
         if omsi_cfg::flags::OMSI_PROFILE.is_set() {
