@@ -1,6 +1,10 @@
 pub fn game_setting_options(key: &str) -> Vec<(&'static str, &'static str)> {
     match key {
-        "rain_quality" => vec![("high", "High"), ("medium", "Medium"), ("low", "Low (as OMSI 2)")],
+        "rain_quality" => vec![
+            ("high", "High"),
+            ("medium", "Medium"),
+            ("low", "Low (as OMSI 2)"),
+        ],
         "vehicle_smoke" => vec![
             ("all", "All vehicles"),
             ("player", "Player only"),
