@@ -358,6 +358,7 @@ impl Renderer {
             .errors
             .out_of_memory
             .load(std::sync::atomic::Ordering::Relaxed);
+        let light_map = (self.lights.lm_picture.take(), self.lights.lm_place.get());
         *self = Renderer {
             adapter,
             mesh_pages,
@@ -368,6 +369,7 @@ impl Renderer {
             ..built
         };
         self.errors.rejected.set(rejected);
+        self.keep_light_map(light_map.0, light_map.1);
         if pending_oom {
             self.errors
                 .out_of_memory

@@ -159,3 +159,66 @@ fn a_rebuild_with_the_card_full_is_built_once_more() {
         "the twice-built renderer's sky is a new one's: {d}"
     );
 }
+
+/// The night light of the streets stays when the graphics are rebuilt, as on a change of the
+/// graphics mode.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_rebuilt_renderer_keeps_the_light_maps() {
+    let mut r = renderer(512);
+    let mut scene = r.new_scene();
+    let grey = r.add_texture(
+        &mut scene,
+        &omsi_texture::Image::solid([200, 200, 200, 255]),
+        false,
+    );
+    let quad = |x: f32| MeshData {
+        positions: vec![
+            Vec3::new(x - 1.0, 4.0, -1.0),
+            Vec3::new(x + 1.0, 4.0, -1.0),
+            Vec3::new(x + 1.0, 4.0, 1.0),
+            Vec3::new(x - 1.0, 4.0, 1.0),
+        ],
+        normals: vec![-Vec3::Y; 4],
+        uvs: vec![glam::Vec2::ZERO; 4],
+        ranges: vec![(0, 6, 0)],
+        indices: vec![0, 1, 2, 0, 2, 3],
+        one_sided: false,
+    };
+    // a road, which reads the atlas, and an object, which takes the colour of its place
+    for (x, road) in [(-1.0, true), (1.0, false)] {
+        r.light_map_next.set(road);
+        let m = r.add_material(&mut scene, Some(grey), AlphaMode::Opaque, [1.0; 4], false);
+        let mesh = r.add_mesh(&mut scene, &quad(x));
+        let i = r.add_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![m]);
+        if !road {
+            r.set_map_lit(&mut scene, i);
+        }
+    }
+    let light = omsi_texture::Image::solid([160, 120, 60, 255]);
+    r.set_light_map_tile((2, 2), Some(&light));
+    r.set_light_map_place(-750.0, -750.0, 1500.0);
+    let camera = Camera {
+        position: DVec3::ZERO,
+        pitch: 0.0,
+        ..camera()
+    };
+    let night = Lighting {
+        night: 1.0,
+        sun_intensity: 0.0,
+        ambient: Vec3::splat(0.05),
+        ..lighting(0.0)
+    };
+    let lit = |r: &mut Renderer, scene: &mut Scene| {
+        let p = r.render_to_image(scene, 64, 64, &camera, &night).unwrap();
+        [20usize, 44].map(|x| p[(32 * 64 + x) * 4])
+    };
+    let before = lit(&mut r, &mut scene);
+    assert!(before.iter().all(|v| *v > 60), "lit: {before:?}");
+    let options = RenderOptions {
+        shadow_size: 1024,
+        ..r.options
+    };
+    assert!(r.rebuild_with(&mut scene, options));
+    assert_eq!(lit(&mut r, &mut scene), before);
+}
