@@ -449,9 +449,7 @@ impl Vehicle {
         info.blinker = blinker_out;
         info.forks = forks;
         info.einordnen = einordnen(out.freedist, out.free_left, out.free_right, out.free_centre);
-        if out.siren || state.siren {
-            info.siren = 1.0;
-        }
+        info.siren = (out.siren || state.siren) as u8 as f32;
         self.freedist = out.freedist;
         self.kolltype = out.kolltype;
         self.held_by = out.held_by;

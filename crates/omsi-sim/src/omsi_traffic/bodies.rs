@@ -217,6 +217,7 @@ fn beside(
 fn push_on(me: &PathInfo, b: &PathInfo, gap: f32, st: &mut BodiesState) {
     if me.emergency && gap < PUSH_REACH {
         st.pushes.push((b.id, gap));
+        st.siren = true;
     } else if me.pushed >= 0.0 && gap < PUSH_ON_REACH {
         st.pushes.push((b.id, me.pushed + gap));
         st.siren = true;
