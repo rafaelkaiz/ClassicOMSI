@@ -334,6 +334,7 @@ impl PluginMeshes {
                     }
                     None => r.add_instance(scene, mesh, origin, local, vec![material]),
                 };
+                r.set_map_lit(scene, instance);
                 self.drawn.insert(
                     key,
                     Drawn {

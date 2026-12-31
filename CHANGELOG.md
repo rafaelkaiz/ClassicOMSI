@@ -33,6 +33,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
 - **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
   the barrier, as on the dual carriageway of Waldhofen. They hide what lies behind them now, as in OMSI 2, and so do the ground objects of a map.
+- **The driver, the money and the damage lit at night like the bus**: the light of the street lamps left out your driver, the coins and tickets on the desk,
+  cracks and scratches, and what plugins draw, so they stayed black in a lit bus.
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
   in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
