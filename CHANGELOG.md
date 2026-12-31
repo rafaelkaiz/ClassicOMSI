@@ -40,6 +40,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
   in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
+- **The street light stays when you change the graphics**: a change of the graphics mode, the anti-aliasing or the shadows in the middle of a night
+  drive left roads, buildings and vehicles without the light of the street lamps until you had moved on to another part of the map.
 - **The departure displays know the AI buses again**: they went by the timetable alone, so a late AI bus was not shown late and one that had left the stop
   stayed on the board. Taking over an AI bus knows which trip it is on, and plugins and the server's page list the timetable buses again.
 - **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.

@@ -69,6 +69,31 @@ fn pack(light: Vec3) -> u32 {
 }
 
 impl Renderer {
+    /// Take over the light map atlas of the renderer this one replaces.
+    pub(crate) fn keep_light_map(&self, mut picture: LightMapPicture, place: (f64, f64, f64)) {
+        if picture.rgba.is_empty() {
+            return;
+        }
+        let side = LightMapPicture::SIDE as u32;
+        self.queue.write_texture(
+            self.lights.lm_atlas.as_image_copy(),
+            &picture.rgba,
+            wgpu::TexelCopyBufferLayout {
+                offset: 0,
+                bytes_per_row: Some(side * 4),
+                rows_per_image: None,
+            },
+            wgpu::Extent3d {
+                width: side,
+                height: side,
+                depth_or_array_layers: 1,
+            },
+        );
+        picture.revision += 1;
+        self.lights.lm_picture.replace(picture);
+        self.lights.lm_place.set(place);
+    }
+
     /// Bring the light of vehicles, objects and people up to date: of those that moved, or of all when the light
     /// maps changed.
     pub(crate) fn light_placed(&self, scene: &mut Scene) {
