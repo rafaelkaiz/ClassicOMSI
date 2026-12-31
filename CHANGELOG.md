@@ -32,7 +32,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   As in OMSI 2, they count there until your bus is 60 m away.
 - **Nobody is left standing at a stop for ever**: everybody waiting where your bus stopped was handed over to it, also those who wanted another line. They stayed on
   the pavement when you left, and new people came into their places. Now only those your bus serves are taken, and
-  who does not get on waits there for the next one.
+  who does not get on waits there for the next one, at a place where nobody else stands, or by the stop when all are taken.
 - **No small hitch every ten seconds**: with AI traffic on, the game searched the whole road network for a report in its log. The report is only made
   when it is asked for now, which also keeps `game.log` much shorter.
 - **The reflections of Modern no longer switch off on one bus of several**: only the two nearest buses mirrored the street, so in a depot or at a

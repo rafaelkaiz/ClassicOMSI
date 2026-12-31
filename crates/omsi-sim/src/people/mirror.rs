@@ -24,8 +24,14 @@ pub struct LeftBehind {
     pub id: u32,
     pub stop: i64,
     pub spot: Option<usize>,
+    pub pos: DVec3,
+    /// Degrees.
+    pub heading: f64,
     pub target: Option<String>,
 }
+
+/// The waiting place of somebody who found none free at their stop.
+pub const NO_SPOT: usize = u8::MAX as usize;
 
 /// The bus id (`BusId::Ai`) another LAN player's bus has among the buses here: far above
 /// the traffic's car ids.
@@ -457,6 +463,8 @@ impl PeopleSim {
                 id: p.id,
                 stop: x.stop.unwrap_or_default(),
                 spot: x.spot,
+                pos: p.position,
+                heading: p.heading,
                 target: x.dest.clone(),
             };
             self.release(i);
