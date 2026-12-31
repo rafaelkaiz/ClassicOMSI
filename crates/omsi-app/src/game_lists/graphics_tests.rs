@@ -96,6 +96,43 @@ fn closing_settings_with_a_new_frame_limit_offers_apply_or_cancel() {
     assert!(!app.paused);
     assert_eq!(app.settings.max_fps, 45);
     assert_eq!(omsi_launcher_lib::get_settings().unwrap()["max_fps"], 45);
+
+    let session = app.args.session_settings.classic;
+    let (now, other) = if session {
+        ("classic", "classic_plus")
+    } else {
+        ("classic_plus", "classic")
+    };
+    let saved = || omsi_launcher_lib::get_settings().unwrap()["graphics"].clone();
+    let actions =
+        |app: &App| -> Vec<String> { confirmation_rows(app).into_iter().map(|r| r.1).collect() };
+    for (action, kept, quits) in [
+        ("graphics_cancel", now, false),
+        ("graphics_save", other, false),
+        ("graphics_save_quit", other, true),
+    ] {
+        app.open_game_menu();
+        app.open_list(ListKind::Options(0));
+        dropdown_apply(&mut app, &format!("pick graphics {now}"));
+        app.menus.graphics_before = None;
+        commit_draft(&mut app);
+        assert_eq!(saved(), now);
+        dropdown_apply(&mut app, &format!("pick graphics {other}"));
+        app.open_list(confirm.clone());
+        assert_eq!(
+            actions(&app),
+            ["graphics_save_quit", "graphics_save", "graphics_cancel"]
+        );
+        run(&mut app, &confirm, action);
+        assert_eq!(saved(), kept, "{action}");
+        assert_eq!(app.settings.classic(), session, "{action}");
+        assert!(app.menus.graphics_before.is_none(), "{action}");
+        assert_eq!(
+            matches!(app.menus.graphics_apply, Some(GraphicsApply::Quit)),
+            quits,
+            "{action}"
+        );
+    }
 }
 
 #[test]
@@ -150,4 +187,16 @@ fn classic_texture_policy_stays_fixed_until_restart() {
     assert!(session_graphics_options(&classic, &changed, active).classic_only);
     let plus = crate::startup::SessionSettings::default();
     assert!(!plus.render_options(&changed).classic_only);
+}
+
+#[test]
+fn only_a_change_between_classic_and_the_other_modes_waits_for_a_restart() {
+    let waits =
+        |mode: &str, classic: bool| mode_waits_for_restart(&json!({"graphics": mode}), classic);
+    assert!(waits("classic", false));
+    assert!(waits("modern", true));
+    assert!(waits("classic_plus", true));
+    assert!(!waits("modern", false));
+    assert!(!waits("classic_plus", false));
+    assert!(!waits("classic", true));
 }

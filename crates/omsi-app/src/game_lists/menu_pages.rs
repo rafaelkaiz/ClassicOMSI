@@ -392,6 +392,25 @@ fn add_graphics_action_rows(
     file: &serde_json::Value,
     graphics: &mut Vec<(String, String)>,
 ) {
+    if mode_waits_for_restart(file, app.args.session_settings.classic) {
+        let at = graphics
+            .iter()
+            .position(|r| r.1 == "sel graphics")
+            .map_or(0, |k| k + 1);
+        graphics.insert(
+            at,
+            (
+                row(
+                    "Restart the game to change the graphics mode",
+                    'i',
+                    "",
+                    "",
+                    None,
+                ),
+                "noop".into(),
+            ),
+        );
+    }
     if app.menus.graphics_before.is_some() {
         graphics.push(button("Apply graphics changes...", "Confirm", "Apply compatible graphics options in-game. Renderer mode and device formats require restart.", "graphics_apply"));
         graphics.push(button(

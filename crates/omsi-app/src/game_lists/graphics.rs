@@ -33,6 +33,83 @@ pub(crate) fn frame_limit_has_changed(app: &App) -> bool {
         .is_some_and(|before| before.runtime.max_fps != app.settings.max_fps)
 }
 
+/// Whether the graphics mode chosen in the settings waits for a restart: Classic and the other
+/// modes do not change into each other while the game runs (`session_graphics_options`).
+pub(crate) fn mode_waits_for_restart(file: &serde_json::Value, classic_session: bool) -> bool {
+    file["graphics"]
+        .as_str()
+        .is_some_and(|mode| (mode == "classic") != classic_session)
+}
+
+fn restart_awaited(app: &App) -> bool {
+    mode_waits_for_restart(&settings_file(), app.args.session_settings.classic)
+}
+
+pub(super) fn confirmation_title(rows: Option<&[(String, String)]>) -> &'static str {
+    if rows.is_some_and(|rows| rows.iter().any(|r| r.1 == "graphics_save")) {
+        "Restart the game to change the graphics mode"
+    } else {
+        "Apply graphics changes?"
+    }
+}
+
+pub(super) fn confirmation_rows(app: &App) -> Vec<(String, String)> {
+    let info = |text: &str| (row(text, 'i', "", "", None), "noop".to_string());
+    let cancel = button(
+        "Cancel changes",
+        "Revert",
+        "Restore the graphics settings from before editing.",
+        "graphics_cancel",
+    );
+    if restart_awaited(app) {
+        return vec![
+            button("Save and end the session", "Quit", "", "graphics_save_quit"),
+            button("Save for the next start", "Confirm", "", "graphics_save"),
+            cancel,
+        ];
+    }
+    vec![
+        info("Confirm within 20 seconds; otherwise the previous values are restored."),
+        button(
+            "Apply now",
+            "Confirm",
+            "Apply compatible graphics options in-game. Renderer mode and device formats require restart.",
+            "graphics_confirm",
+        ),
+        cancel,
+    ]
+}
+
+/// Keep the edits in the settings file and the running picture as it was: a mode that waits for
+/// a restart brings the rest of its options along then.
+pub(super) fn save_graphics_for_restart(app: &mut App, quit: bool) {
+    let Some(before) = app.menus.graphics_before.take() else {
+        return;
+    };
+    commit_draft(app);
+    restore_runtime_graphics(&mut app.settings, &before.runtime);
+    sync_live(app);
+    app.menus.list_dirty = true;
+    if quit {
+        app.menus.graphics_apply = Some(GraphicsApply::Quit);
+    } else {
+        app.service_msg = Some((
+            omsi_ui::tr("Takes effect when the game starts the next time").into_owned(),
+            6.0,
+        ));
+    }
+}
+
+fn commit_draft(app: &mut App) {
+    let draft = GRAPHICS_DRAFT
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .take();
+    if let Some(draft) = draft {
+        store_with(app, |v| overlay(v, &draft));
+    }
+}
+
 /// Rebuild shader pipelines/targets once after confirmation, not for every slider step.
 /// Never replace the renderer mode or device-dependent texture formats during a drive.
 fn session_graphics_options(
@@ -52,6 +129,8 @@ fn session_graphics_options(
 type GraphicsWorker = std::thread::JoinHandle<(omsi_render::Renderer, omsi_render::Scene)>;
 
 pub(crate) enum GraphicsApply {
+    /// The player leaves the game from the window that asks for a restart.
+    Quit,
     Queued,
     Shown,
     Finalizing,
@@ -84,6 +163,11 @@ pub(crate) fn drive_graphics_apply(
         return false;
     };
     match work {
+        GraphicsApply::Quit => {
+            app.menus.game_menu = None;
+            app.finish_session();
+            crate::platform::exit(event_loop);
+        }
         GraphicsApply::Queued => {
             app.gfx.loading.update(
                 omsi_loading::Phase::Graphics,
@@ -233,13 +317,7 @@ fn finish_graphics_apply(app: &mut App) {
     app.menus.graphics_apply = None;
     app.gfx.loading.finish();
     app.menus.graphics_before = None;
-    let draft = GRAPHICS_DRAFT
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .take();
-    if let Some(draft) = draft {
-        store_with(app, |v| overlay(v, &draft));
-    }
+    commit_draft(app);
     sync_live(app);
     app.menus.list_dirty = true;
     app.service_msg = Some((
@@ -368,6 +446,9 @@ fn restore_runtime_graphics(
 
 /// A bounded confirmation window, measured in wall time even while paused.
 pub(crate) fn arm_graphics_confirmation(app: &mut App) {
+    if restart_awaited(app) {
+        return;
+    }
     if let Some(before) = app.menus.graphics_before.as_mut() {
         before
             .deadline
