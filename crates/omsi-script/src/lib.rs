@@ -41,6 +41,8 @@ pub enum Op {
     /// of the script files. Not a call: Omsi.exe links the words of all script files into one
     /// chain, so this costs no macro depth.
     FallThrough(BlockId),
+    /// An access to a variable no varlist declares: ends the run, as in Omsi.exe.
+    Undeclared,
     Callback(NameId),
     SoundTrigger(NameId),
     /// `(T.F.name)`: a sound trigger with the file to play taken from the string stack
