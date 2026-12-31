@@ -27,13 +27,12 @@ pub(crate) fn offscreen_orbit() -> f32 {
         .unwrap_or(18.0)
 }
 
-/// The AI car to follow: an id, "auto" = the first overtaker, "moving" = the oldest car
-/// driving when first asked, "turn" = the first car entering a turning lane, "steer" = the
+/// The AI car to follow: an id, "moving" = the oldest car
+/// driving when first asked, "steer" = the
 /// car steering hardest, "bus" = the first timetable bus, "type:<name>" = the first vehicle
 /// whose file name contains it.
 pub(crate) fn follow_id(args: &Args, traffic: Option<&traffic::Traffic>) -> Option<u64> {
     match args.follow.as_deref()? {
-        "auto" => traffic?.last_overtaker.map(|o| o.0),
         // the oldest car that is driving when first asked, kept while it exists
         "moving" => {
             thread_local!(static CHOSEN: std::cell::Cell<Option<u64>> = const { std::cell::Cell::new(None) });
@@ -69,12 +68,6 @@ pub(crate) fn follow_id(args: &Args, traffic: Option<&traffic::Traffic>) -> Opti
             BUS.with(|c| c.set(Some(id)));
             Some(id)
         }
-        "turn" => traffic?.first_turner.map(|o| o.0),
-        // the first car stopped by a red light, giving way at a junction without lights,
-        // pulling out onto the other half of the road round an obstacle
-        "red" => traffic?.first_red.map(|o| o.0),
-        "yield" => traffic?.first_yield.map(|o| o.0),
-        "pass" => traffic?.first_passer.map(|o| o.0),
         // whichever moving car steers hardest at this moment (wheel close-ups)
         "steer" => traffic?
             .cars

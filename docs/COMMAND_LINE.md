@@ -91,7 +91,6 @@ classicomsi --root "/path/to/OMSI 2" --map maps/Grundorf/global.cfg \
 | `--trip <HH:MM or n>` | the trip of the tour to start with: its departure, or its place (1 = first) | the trip under way |
 | `--whole-tour` | with `--trip`: drive on with the rest of the tour | |
 | `--passengers` | people at the stops | |
-| `--ai-drive-through-parked` | AI drives through a parked car in its lane, as OMSI's traffic does | |
 | `--omsi-traffic` | accepted and ignored: the traffic that follows Omsi.exe's rules ([OMSI traffic](OMSI_TRAFFIC.md)) is the only one | |
 
 ## Graphics and controls
@@ -132,7 +131,7 @@ These render to a file instead of opening a window, for tests and screenshots.
 | `--cam x,y,z,yaw,pitch[,fov]` | camera in world metres and degrees | the map's editor camera |
 | `--drive <seconds>` | simulate this long at full throttle before rendering | |
 | `--snapshots 7,9,11` | also save pictures at these seconds (`out_<t>.png`) | |
-| `--follow <id\|auto>` | camera behind this AI car, or the first that overtakes | |
+| `--follow <id\|moving\|bus\|steer>` | camera behind this AI car, the oldest one driving, the first timetable bus or the one steering hardest | |
 | `--click x,y[,dx,dy]` | press (and drag) the cockpit switch at that pixel, and report it | |
 | `--look yaw,pitch` | turn the head or the outside camera by these degrees | |
 | `--exit-after <seconds>` | window mode: quit after this long | |

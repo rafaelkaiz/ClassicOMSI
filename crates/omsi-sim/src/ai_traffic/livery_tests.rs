@@ -2,7 +2,7 @@
 //! its paint, and no depot bus of the ailists line that is the player's is put out as the
 //! player's bus a second time (#3477).
 
-use super::scenario_tests::{Fixture, traffic};
+use super::body_tests::{Fixture, traffic};
 use super::*;
 use crate::livery::PlayerLivery;
 use crate::vehicle::PaintScheme;

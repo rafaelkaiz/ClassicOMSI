@@ -283,10 +283,6 @@ impl ScheduleSim {
                 d.spawned = true;
             }
         }
-        self.pending.retain(|i| !mine[*i]);
-        self.waiting.retain(|i| !mine[*i]);
-        self.retry_at.retain(|i, _| !mine[*i]);
-        self.purge_player_tour = true;
         log::info!("timetable: {n} departures of line {line} tour {tour} left to the player");
         n
     }
@@ -373,10 +369,6 @@ impl ScheduleSim {
                     d.spawned = true;
                 }
             }
-            self.pending.retain(|i| !mine[*i]);
-            self.waiting.retain(|i| !mine[*i]);
-            self.retry_at.retain(|i, _| !mine[*i]);
-            self.purge_player_tour = true;
             for t in &added {
                 log::info!("timetable: line {} tour {} left to a LAN player", t.0, t.1);
             }
@@ -785,7 +777,7 @@ mod tests {
             "night profile"
         );
         assert!(plan.trips[0].reverse);
-        assert!(s.player_tour.is_none() && s.player_departure.is_none() && !s.purge_player_tour);
+        assert!(s.player_tour.is_none() && s.player_departure.is_none());
         assert!(s.tour_plan(&w, "N1", "unknown").is_err());
         // Selecting only the second known trip must not truncate a later read of its tour.
         let duty = s

@@ -128,33 +128,17 @@ pub(crate) fn outline_indicators(
 }
 
 /// What the traffic needs to know every frame besides the time: where the player looks
-/// from, the day of the week, who walks the footpaths, what hides what.
+/// from, the day of the week, who walks the footpaths.
 pub(crate) fn traffic_inputs(
     t: &mut traffic::Traffic,
     cam: Option<&Camera>,
     free: bool,
-    aspect: f64,
-    extent: Option<(f64, f64)>,
-    fog: f64,
     clock: &omsi_sim::SimClock,
     humans: Option<&humans::Humans>,
-    player: Option<&Player>,
-    render: &omsi_render::RenderOptions,
 ) {
     t.map_camera = cam.filter(|_| free).map(|c| c.position);
     if let Some(c) = cam {
-        t.viewer = Some(
-            traffic::Viewer::from_camera(
-                c.position,
-                c.forward().as_dvec3(),
-                c.fov_deg,
-                c.far,
-                aspect,
-                fog,
-            )
-            .with_extent(extent)
-            .with_culling(render.min_obj_size, render.max_obj_dist),
-        );
+        t.camera = Some(c.position);
     }
     t.weekday = clock.weekday();
     // (into the lists of the last frame: two new ones every frame otherwise)
@@ -168,9 +152,6 @@ pub(crate) fn traffic_inputs(
             t.people.clear();
         }
     }
-    // the player's obstacle boxes follow the streamed tiles; without a player the world's
-    // own are asked
-    t.occluders = player.and_then(|p| p.vehicle.collision.clone());
 }
 
 /// Posts (`[crashmode_pole]`) the vehicle knocked over this frame: laid on the ground from

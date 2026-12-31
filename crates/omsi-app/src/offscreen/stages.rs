@@ -193,7 +193,7 @@ impl frame_stages::Host<OffscreenStage> for Step<'_, '_> {
                 }
             }
             Clock => run.clock_step(t_s),
-            Traffic => run.traffic_step(i, t_s)?,
+            Traffic => run.traffic_step(i)?,
             Startup => run.startup_step(),
             Duty => run.duty_step(),
             Drive => run.drive_stage(i),

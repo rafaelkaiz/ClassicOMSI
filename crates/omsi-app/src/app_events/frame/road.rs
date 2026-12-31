@@ -13,20 +13,6 @@ crate::app::stage_ctx!(
 /// The AI traffic: what it needs to know, the timetable's departures, its step, its
 /// sound and its pictures.
 pub(super) fn traffic(cx: TrafficCx, dt: f32) {
-    // (with a triple screen, all of its three panels are in sight)
-    let sight = cx
-        .view
-        .camera
-        .as_ref()
-        .zip(cx.gfx.gfx.surface.as_ref())
-        .and_then(|(c, s)| {
-            crate::app_impl::sight_extent(
-                cx.common.settings,
-                cx.view,
-                c,
-                (s.config.width, s.config.height),
-            )
-        });
     if let (Some(t), Some(w), Some(r), Some(scene)) = (
         cx.traffic.traffic.as_mut(),
         cx.world.world.as_ref(),
@@ -55,30 +41,12 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             .or_else(|| cx.player.player.as_ref().map(|p| p.vehicle.position))
             .or_else(|| cx.view.camera.as_ref().map(|c| c.position))
             .unwrap_or(DVec3::ZERO);
-        let aspect = cx
-            .gfx
-            .gfx
-            .surface
-            .as_ref()
-            .map(|s| s.config.width as f64 / s.config.height.max(1) as f64)
-            .unwrap_or(16.0 / 9.0);
-        let fog = cx
-            .weather
-            .weather
-            .as_ref()
-            .map(|w| w.fog.0 as f64)
-            .unwrap_or(50000.0);
         traffic_inputs(
             t,
             cx.view.camera.as_ref(),
             *cx.view.view == "free",
-            aspect,
-            sight,
-            fog,
             &*cx.clock.clock,
             cx.people.humans.as_ref(),
-            cx.player.player.as_ref(),
-            &r.options,
         );
         steps::traffic_day(t, w, &*cx.clock.clock);
         let daylight = omsi_sim::Daylight::compute(&*cx.clock.clock, cx.weather.envir.as_ref());
@@ -142,7 +110,7 @@ pub(super) fn traffic(cx: TrafficCx, dt: f32) {
             // (the first look goes with the first population: the trips under way are put
             // out at the start)
             if (first || (s.tick_t <= 0.0 && !heavy)) && !*cx.clock.paused {
-                s.tick_t = if s.pending() > 0 { 0.1 } else { 2.0 };
+                s.tick_t = 2.0;
                 heavy = true;
                 steps::set_keep_clear(t, cx.player.player.as_ref(), &cx.net.remotes);
                 // (a LAN host puts the timetable's buses on the road round the others too)

@@ -162,7 +162,6 @@ macro_rules! flags {
 // name: type, kind, read, default, doc - sorted by name
 flags! {
     OMSI_AI_MAX_SCHEDULED: Text, Debug, Once, "-", "The most timetable vehicles for this run, instead of the setting (for checks).";
-    OMSI_AI_MODEL_LOCK: Bool, Switch, Use, "off", "AI cars steer no further than their model's own steering lock (no 60 degree allowance for tight turns).";
     OMSI_AI_WAY_ONLY: Bool, Switch, Use, "off", "AI vehicles stand on their way with the plain ground sampler, as before (A/B).";
     OMSI_AMBIENCE_DENSITY: Text, Debug, Once, "1", "The ambience's one-shots (birds, the far life, thunder, the objects' calls) this many times as often (a number), or only some of them (slot=factor,…: bird.geese=40) - what fits the place, season and hour stays the same (for demos and checks).";
     OMSI_AMBIENCE_DIR: Text, Setup, Use, "-", "The folder of the ambience's recordings (its pack.json), instead of `ambience` beside the program or in ~/.classicomsi.";
@@ -205,7 +204,6 @@ flags! {
     OMSI_CONTENT_ZIP: Text, Setup, Use, "-", "Extra content archives, separated like PATH (as --content-zip).";
     OMSI_CROSSING_DEFORM: Bool, Switch, Use, "off", "Apply the crossings' ground deformation again (A/B; Omsi.exe does not).";
     OMSI_CUT_PLAIN: Bool, Switch, Use, "off", "Road-cut textures uploaded without GPU-made mipmaps.";
-    OMSI_DEBUG_AI_WIDE: Bool, Debug, Use, "off", "Log every tenth of a second an AI car standing over 1.5 m beside its way.";
     OMSI_DEBUG_ANIM: Text, Debug, Once, "-", "Log the animations of the meshes whose file name contains this text.";
     OMSI_DEBUG_BOARDS: Bool, Debug, Use, "off", "Log boarding at bus stops.";
     OMSI_DEBUG_CABLES: Bool, Debug, Use, "off", "Log every control cable value a train car reads when it changes.";
@@ -257,7 +255,6 @@ flags! {
     OMSI_DEBUG_SOUND: Num, Debug, Once, "5", "Log which sounds were heard (number: the interval in seconds).";
     OMSI_DEBUG_SPLINES: Bool, Debug, Use, "off", "Log the splines and lanes built per tile.";
     OMSI_DEBUG_STARTUP: Bool, Debug, Use, "off", "Log the start-up steps of a vehicle's systems.";
-    OMSI_DEBUG_STUCK: Bool, Debug, Use, "off", "Log the report of stuck AI cars (also explains junction waits).";
     OMSI_DEBUG_SURFACES: Bool, Debug, Use, "off", "Log the painted ground layers per tile.";
     OMSI_DEBUG_SWITCHES: Bool, Debug, Use, "off", "Log railway switches thrown for a train.";
     OMSI_DEBUG_TEXT: Bool, Debug, Once, "off", "Log the scripts' string variable operations.";
@@ -359,7 +356,6 @@ flags! {
     OMSI_NO_AO_REACH: Bool, Switch, Frame, "off", "The depth prepass that only the ambient occlusion needs draws the far scenery too, past the occlusion's reach (A/B).";
     OMSI_NO_ATTACH_FALLBACK: Bool, Switch, Use, "off", "Drop attachments that have no fallback instead of placing them (A/B).";
     OMSI_NO_BC: Bool, Switch, Use, "off", "Upload all textures as RGBA instead of keeping BC compression.";
-    OMSI_NO_BEND_CACHE: Bool, Switch, Use, "off", "AI cars look for the bends ahead anew every step (A/B).";
     OMSI_NO_BOUNDS_CACHE: Bool, Switch, Use, "off", "No cache of instance bounds.";
     OMSI_NO_BRIDGE: Bool, Switch, Use, "off", "LAN: leave the internet alone - no rendezvous bridge, no tunnel (tests, LAN parties).";
     OMSI_NO_BUMP: Bool, Switch, Use, "off", "No bump maps.";
@@ -430,7 +426,6 @@ flags! {
     OMSI_PLUGIN_FULL_ACCESS_DEV: Text, Setup, Use, "none", "Plugin names, comma separated, that get full access without the question (a developer's own plugins while they change; a warning is logged for each).";
     OMSI_PLUGIN_HOST32: Text, Setup, Use, "beside the game", "Path of omsi-plugin-host32.exe.";
     OMSI_PLUGIN_PROCESS_ALLOW: Text, Setup, Use, "none", "Optional native process preapproval: absolute path to a JSON manifest binding plugin content and in-folder helpers to SHA256 hashes. The interactive game otherwise asks the player. Changes revoke consent; packages must declare process. Approved programs run with the game account permissions.";
-    OMSI_POPULATION_SHOTS: Bool, Test, Use, "off", "Offscreen: pictures of the framed population spawns.";
     OMSI_PRESENCE_URL: Text, Setup, Use, "-", "Base URL of the presence (\"playing now\") service.";
     OMSI_PRESENT_MODE: Text, Tuning, Use, "auto", "How frames reach the screen: fifo (vsync), fifo_relaxed, mailbox, immediate or auto. Vsync is `auto` (AutoVsync); a mode the surface lacks falls back to auto.";
     OMSI_PROBE: Text, Test, Use, "-", "x0,y0,x1,y1[,n]: print terrain and road surface heights along a line.";
@@ -494,7 +489,6 @@ flags! {
     OMSI_TRACE_VARS: Text, Debug, Use, "-", "a,b,$c: the listed variables every half second of the run.";
     OMSI_TRACKIR_NATIVE: Text, Switch, Use, "on", "0 turns the native TrackIR interface off.";
     OMSI_TRAFFIC_ALL_GROUPS: Bool, Switch, Use, "off", "Let restricted AI groups (aircraft, depot fleets) drive everywhere.";
-    OMSI_TRAFFIC_STATS: Text, Debug, Use, "-", "CSV: the traffic's flow every minute (standing cars, waits-for cycles, junction entries, red runs, overlaps), a summary at the end.";
     OMSI_TRIGGER_ALL: Bool, Test, Use, "off", "Check: fire every [mouseevent] of the model and compare the variables before and after.";
     OMSI_TROLLEY_DEAD: Text, Debug, Use, "-", "Section ids of the overhead wire (comma separated) that carry no current, whatever trolley.txt says.";
     OMSI_TROLLEY_DEAD_AT: Text, Test, Use, "-", "x,y,r;...: the overhead wire the map derives within r metres of each point carries no current (a dead section between two insulators).";

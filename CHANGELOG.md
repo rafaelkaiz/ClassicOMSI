@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
+- **The server setting `ai_drive_through_parked` is gone**: it did nothing since the traffic follows OMSI 2, where parked cars are
+  scenery the traffic drives past. A `server.cfg` that still has it works as before.
 
 ### Fixes
 

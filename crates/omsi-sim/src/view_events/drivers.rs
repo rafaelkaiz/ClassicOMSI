@@ -41,11 +41,11 @@ impl crate::ai_traffic::TrafficSim {
     pub fn snapshot_drivers(&self, out: &mut FrameSnapshot, within: f64) {
         let d = &mut out.drivers;
         d.buses.clear();
-        d.eye = self.viewer.map(|v| v.pos);
+        d.eye = self.camera;
         let Some(eye) = d.eye else { return };
         for c in &self.cars {
             let bus = c.is_bus() || self.omsi_bus_wanted(c.id).is_some();
-            if !bus || c.gone || (c.vehicle.position - eye).length() > within {
+            if !bus || (c.vehicle.position - eye).length() > within {
                 continue;
             }
             let v = &c.vehicle;

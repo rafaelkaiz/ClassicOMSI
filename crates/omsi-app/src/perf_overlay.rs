@@ -40,7 +40,7 @@ impl crate::App {
             vsync_bound: refresh.is_some_and(|hz| fps >= hz * 0.95),
             tiles: self.world.as_ref().map_or(0, |w| w.loaded_tiles().len()),
             ai: self.session.traffic.as_ref().map_or(0, |t| {
-                let (cars, buses, _, _) = t.sim.counts();
+                let (cars, buses, _) = t.sim.counts();
                 cars + buses
             }),
             people: self.session.humans.as_ref().map_or(0, |h| h.people.len()),

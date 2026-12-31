@@ -508,15 +508,7 @@ impl PeopleSim {
                         .bus
                         .as_ref()
                         .and_then(|bus| bus.stops.front())
-                        .and_then(|stop| {
-                            let position = c
-                                .state
-                                .route
-                                .get(stop.ri)
-                                .and_then(|lane| t.net.lanes.get(*lane))
-                                .map(|lane| lane.at(stop.s).0);
-                            self.request_stop(stop.id, None, position)
-                        }),
+                        .and_then(|stop| self.request_stop(stop.id, None, None)),
                     walk_open,
                     places_off: places_off(&c.vehicle, &cabin),
                     served,

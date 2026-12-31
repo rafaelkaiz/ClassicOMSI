@@ -43,13 +43,6 @@ pub(crate) fn traffic_tick(
             .map(|(id, _)| *id)
             .collect();
         t.player_blinker = player.map(|p| lan::indicator(&p.vehicle)).unwrap_or(0);
-        // (the lanes under the player's rear sections keep their lights asked, #3248)
-        t.player_tail = player
-            .map(|p| {
-                let rear = omsi_sim::ai_traffic::model::extents(&p.vehicle.ty, 12.0).1;
-                omsi_sim::ai_traffic::lights::tail_parts(&p.vehicle, rear)
-            })
-            .unwrap_or_default();
         // (the player's tram or train asks the lights on the rails ahead)
         t.player_rail = player.and_then(|p| {
             let r = p.rail.as_ref()?;

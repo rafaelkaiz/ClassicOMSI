@@ -456,10 +456,9 @@ reads the map through `TimetableWorld` (implemented by `WorldData`) and the traf
 `TrafficSim`.
 
 `omsi-app::schedule::Schedule` holds it as the GPU adapter: `fleet` reads and uploads the vehicle
-sets of the next departures; `dispatch` and `spawn` put buses on the road and take them off.
-Still in the adapter: putting the bus itself on the road (trailers, cars, start place, whether it
-may appear), which needs the app's `Traffic` (`trailer_chain`, `may_appear`, `blocked`) and the
-GPU.
+sets of the next departures and `dispatch` gives the timetable to the traffic once
+(`Traffic::start_omsi_schedule`). `omsi_sim::omsi_traffic` puts its buses on the road and takes them
+off; `Traffic::make_omsi_cars` makes the vehicle and its picture.
 
 ### The world snapshot
 
@@ -504,14 +503,13 @@ the window).
 
 It runs where each part was synced before, so the renderer sees the same calls in the same order:
 
-- **Window**: the traffic at the end of `frame_traffic`, the people at the end of `frame_people`.
+- **Window**: the traffic at the end of `frame::road::traffic`, the people at the end of `frame::people`.
 - **Offscreen**: the traffic after each population, the people every step while
   `OMSI_TRACE_PAX` traces, and both before each snapshot and in the closing reports.
 
 The simulation hands the view data, never renderer calls:
 
-- Traffic changes (a car added or removed, parts coupled, a train rebuilt, parked cars leaving or
-  parking) are `omsi_sim::view_events::TrafficEvent`s (`Traffic::events`).
+- Traffic changes (a car added or removed) are `omsi_sim::view_events::TrafficEvent`s (`Traffic::events`).
 - People appearing, leaving, renamed, and coins on the desk are `omsi_sim::people::BodyOp`s.
 - `view_sync::apply_traffic` and `apply_people` replay them in order right after each call that can
   make them. `OMSI_SCENE_DIGEST` checks offscreen that the renderer sees the same calls.

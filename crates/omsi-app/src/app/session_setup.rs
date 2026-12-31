@@ -200,7 +200,6 @@ impl SessionSetup {
                     t.lights_only = !populated;
                     t.trolley_source = Some(crate::trolley_net::Source::new(args));
                     t.no_timetable_buses = args.no_timetable_buses;
-                    t.drive_through_parked = args.ai_drive_through_parked;
                     t.start_omsi(w, args.lan_join.is_some());
                     if let Some(seed) = lan_seed {
                         t.set_lan_seed(seed);

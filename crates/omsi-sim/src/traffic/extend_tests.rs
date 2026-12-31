@@ -190,11 +190,6 @@ fn short_road_choices_progress_without_changing_linking_or_reach() {
                 whole.lanes[i].next.contains(&(i + 1)),
                 "missing forward joint {i}"
             );
-            let mut driver = AiState::new(i, 0.0, 7);
-            assert!(
-                driver.choose_after(&whole, i).is_some_and(|j| j > i),
-                "backward choice {i}"
-            );
         }
         assert!(whole.lanes[3].next.is_empty());
         assert!(
@@ -218,8 +213,6 @@ fn short_road_choices_progress_without_changing_linking_or_reach() {
                 assert_eq!(got, want, "heading {heading}, split {split}, lane {i}");
             }
             assert_eq!(grown.reach, whole.reach);
-            let mut driver = AiState::new(2, 0.0, 7);
-            assert_eq!(driver.choose_after(&grown, 2), Some(3));
         }
     }
 }
@@ -237,8 +230,6 @@ fn short_forward_paths_keep_gaps_and_overlapping_starts() {
             };
             net.link(1.5);
             assert_eq!(net.lanes[0].next, vec![1], "heading {heading}, gap {gap}");
-            let mut driver = AiState::new(0, 0.0, 7);
-            assert_eq!(driver.choose_after(&net, 0), Some(1));
         }
         // A sharp, short turn can end behind its entry tangent. When its start
         // is the joint itself, it has not been passed and remains a valid path.
@@ -253,8 +244,6 @@ fn short_forward_paths_keep_gaps_and_overlapping_starts() {
             vec![1],
             "short turn at heading {heading}"
         );
-        let mut driver = AiState::new(0, 0.0, 7);
-        assert_eq!(driver.choose_after(&net, 0), Some(1));
     }
 }
 
@@ -271,8 +260,6 @@ fn short_merge_paths_and_nonroad_connections_keep_their_existing_links() {
     net.link(1.5);
     assert_eq!(net.lanes[0].next, vec![1]);
     assert!(net.lanes[1].next.is_empty());
-    let mut driver = AiState::new(0, 0.0, 7);
-    assert_eq!(driver.choose_after(&net, 0), Some(1));
 
     // Short paths whose ends are near each other but do not have the inverse
     // join also retain their connection.
@@ -286,8 +273,6 @@ fn short_merge_paths_and_nonroad_connections_keep_their_existing_links() {
     net.link(1.5);
     assert_eq!(net.lanes[0].next, vec![1]);
     assert!(net.lanes[1].next.is_empty());
-    let mut driver = AiState::new(0, 0.0, 7);
-    assert_eq!(driver.choose_after(&net, 0), Some(1));
 
     for kind in [LaneKind::Sidewalk, LaneKind::Rail, LaneKind::Air] {
         let mut all = vec![
@@ -304,8 +289,6 @@ fn short_merge_paths_and_nonroad_connections_keep_their_existing_links() {
         net.link(1.5);
         assert_eq!(net.lanes[0].next, vec![1]);
         assert_eq!(net.lanes[1].next, vec![0]);
-        let mut driver = AiState::new(1, 0.0, 7);
-        assert_eq!(driver.choose_after(&net, 1), Some(0));
         let mut grown = Network::default();
         grown.extend(all[..1].to_vec(), 1.5);
         grown.extend(all[1..].to_vec(), 1.5);

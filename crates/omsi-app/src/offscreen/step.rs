@@ -242,7 +242,7 @@ impl Offscreen<'_> {
                     omsi_lan::gateway::update_server_ai_buses(&s.ai_bus_rows(&t.sim));
                 }
                 // the shared world, counted for GET /status
-                let (cars, buses, dormant, parked) =
+                let (cars, buses, parked) =
                     traffic.as_ref().map(|t| t.counts()).unwrap_or_default();
                 let (walking, waiting, aboard) =
                     humans_off.as_ref().map(|h| h.counts()).unwrap_or_default();
@@ -254,7 +254,7 @@ impl Offscreen<'_> {
                 crate::lan::update_server_world(omsi_net::ws::WorldCounts {
                     cars,
                     buses,
-                    dormant,
+                    dormant: 0,
                     parked,
                     walking,
                     waiting,
@@ -274,7 +274,7 @@ impl Offscreen<'_> {
                         omsi_net::ws::WorldCounts {
                             cars,
                             buses,
-                            dormant,
+                            dormant: 0,
                             parked,
                             walking,
                             waiting,
@@ -295,9 +295,8 @@ impl Offscreen<'_> {
     }
 
     /// The AI traffic's step (and with it the timetable's departures).
-    pub(super) fn traffic_step(&mut self, i: usize, t_s: f32) -> Result<()> {
-        let (args, out, w, h, dt, center) =
-            (self.args, self.out, self.w, self.h, self.dt, self.center);
+    pub(super) fn traffic_step(&mut self, i: usize) -> Result<()> {
+        let (args, dt, center) = (self.args, self.dt, self.center);
         let Self {
             ref mut traffic,
             ref mut schedule,
@@ -315,24 +314,12 @@ impl Offscreen<'_> {
             ref envir,
             ref weather,
             ref wetness,
-            ref sky,
             ..
         } = *self;
         if let Some(t) = traffic.as_mut() {
             // the camera the snapshots are taken with is the player's eye for the traffic
             let view_cam = eye_camera(args, Some(&*t), player.as_ref(), camera);
-            traffic_inputs(
-                t,
-                Some(&view_cam),
-                false,
-                w as f64 / h.max(1) as f64,
-                triple_extent(settings, &view_cam, w, h),
-                weather.fog.0 as f64,
-                run_clock,
-                humans_off.as_ref(),
-                player.as_ref(),
-                &renderer.options,
-            );
+            traffic_inputs(t, Some(&view_cam), false, run_clock, humans_off.as_ref());
             steps::traffic_day(t, world, run_clock);
             let daylight = omsi_sim::Daylight::compute(run_clock, envir.as_ref());
             steps::set_ai_environment(
@@ -361,63 +348,9 @@ impl Offscreen<'_> {
                     renderer,
                     scene,
                 );
-                // `OMSI_POPULATION_SHOTS=1` (with OMSI_DEBUG_POPULATION): a picture from the
-                // viewer whenever a car was put inside its frustum (behind something), with
-                // where on the picture it stands - to see that it really is hidden
-                let framed = std::mem::take(&mut t.framed_spawns);
-                if !framed.is_empty() && omsi_cfg::flags::OMSI_POPULATION_SHOTS.is_set() {
-                    view_sync::sync(
-                        ViewSync::traffic(t, scenery),
-                        sim_view,
-                        world,
-                        renderer,
-                        scene,
-                    );
-                    if let Some(p) = player.as_mut() {
-                        pose_player(p, renderer, scene, args, settings);
-                    }
-                    let daylight = omsi_sim::Daylight::compute(run_clock, envir.as_ref());
-                    let lighting = weather_lighting(
-                        &daylight,
-                        weather,
-                        cloud_drift_at(weather, run_clock.time),
-                        0.0,
-                        0.0,
-                        settings.shadows,
-                        settings.brightness,
-                        sky,
-                        player
-                            .as_ref()
-                            .map_or([0.0; 3], |p| p.vehicle.position.to_array()),
-                    );
-                    let pixels = renderer.render_to_image(scene, w, h, &view_cam, &lighting)?;
-                    let path = out.with_file_name(format!(
-                        "{}_spawn_{t_s:.0}.png",
-                        out.file_stem().and_then(|s| s.to_str()).unwrap_or("snap")
-                    ));
-                    image::save_buffer(&path, &pixels, w, h, image::ColorType::Rgba8)?;
-                    let f = view_cam.forward();
-                    let r = view_cam.right();
-                    let u = r.cross(f);
-                    let tan_y = (view_cam.fov_deg * 0.5).to_radians().tan();
-                    let tan_x = tan_y * w as f32 / h as f32;
-                    for (id, pos) in framed {
-                        let rel =
-                            (pos - view_cam.position).as_vec3() + glam::Vec3::new(0.0, 0.0, 0.8);
-                        let z = rel.dot(f);
-                        let px = w as f32 * 0.5 * (1.0 + rel.dot(r) / (z * tan_x));
-                        let py = h as f32 * 0.5 * (1.0 - rel.dot(u) / (z * tan_y));
-                        log::info!(
-                            "population shot {}: car {id} appeared at pixel ({px:.0}, {py:.0}), {z:.0} m ahead",
-                            path.display()
-                        );
-                    }
-                }
             }
             if let Some(s) = schedule.as_mut() {
-                // at start, pick up trips that left within the last 20 minutes (a few per
-                // frame until they are all out, as the window does)
-                if i.is_multiple_of(super::steps_in(2.0)) || s.pending() > 0 {
+                if i.is_multiple_of(super::steps_in(2.0)) {
                     // no timetable vehicle is put into the player's bus or a LAN player's
                     steps::set_keep_clear(t, player.as_ref(), remotes_off);
                     steps::schedule_tick(
@@ -1322,19 +1255,10 @@ impl Offscreen<'_> {
 
     /// A snapshot due at `t_s` (`--snapshots`).
     pub(super) fn snapshot_step(&mut self, t_s: f32) -> Result<()> {
-        let (args, out, w, h, dt) = (self.args, self.out, self.w, self.h, self.dt);
-        // mid-run snapshots (relative to the first overtake with --follow auto)
-        let traffic = self.traffic.as_ref();
-        let auto_base = match args.follow.as_deref() {
-            Some("auto") => traffic.and_then(|t| t.last_overtaker).map(|o| o.1),
-            Some("turn") => traffic.and_then(|t| t.first_turner).map(|o| o.1),
-            Some("red") => traffic.and_then(|t| t.first_red).map(|o| o.1),
-            Some("yield") => traffic.and_then(|t| t.first_yield).map(|o| o.1),
-            Some("pass") => traffic.and_then(|t| t.first_passer).map(|o| o.1),
-            _ => Some(0.0),
-        };
-        if let (Some(&ts), Some(base)) = (self.snapshot_times.first(), auto_base) {
-            if t_s + dt > ts + base {
+        let (out, w, h, dt) = (self.out, self.w, self.h, self.dt);
+        // mid-run snapshots
+        if let Some(&ts) = self.snapshot_times.first() {
+            if t_s + dt > ts {
                 self.snapshot_times.remove(0);
                 let (pixels, cam) = self.picture_now()?;
                 let path = out.with_file_name(format!(

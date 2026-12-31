@@ -32,7 +32,6 @@ impl Traffic {
         } else {
             self.sim.wake_omsi();
         }
-        self.sim.initial = !on;
         log::info!(
             "traffic: {}",
             if on {

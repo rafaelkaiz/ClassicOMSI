@@ -35,23 +35,14 @@ pub use omsi_sim::timetable_run::{PlannedStop, PlannedTrip, PlayerDuty};
 /// with the vehicle sets it reads and uploads ahead for the GPU.
 pub struct Schedule {
     pub sim: ScheduleSim,
-    next_number: usize,
-    /// Vehicle sets being read ahead on the workers, with the type to upload them with, and
-    /// those read and waiting for their upload.
-    fleet_reading: HashMap<crate::scene::VehicleKey, Arc<VehicleType>>,
-    fleet_ready: Arc<parking_lot::Mutex<Vec<crate::scene::VehicleKey>>>,
     /// Time of day of the last look at the next departures' vehicles.
     fleet_check: f64,
-    /// Vehicle sets a departure needed that were not on the GPU: read ahead before the
-    /// departure is tried again (see `Schedule::sets_ready`), not built on the frame it
-    /// is put on the road.
-    fleet_wanted: Vec<(Arc<VehicleType>, Option<usize>)>,
     /// Where the player is (the frame sets it): the fleet reads ahead only the vehicles of
     /// the trips that come within `fleet::FLEET_NEAR` of it. Empty: every trip's.
     pub(crate) fleet_near: Vec<glam::DVec3>,
     /// The tiles each trip runs over (by its index in the timetable), worked out once.
     trip_tiles: HashMap<usize, Vec<(i32, i32)>>,
-    /// Seconds until the next look for due departures (see `frame_traffic`).
+    /// Seconds until the next look for due departures (see `road::traffic`).
     pub(crate) tick_t: f32,
     /// The tracks of the map's transport routes, being found on a worker once the map's whole
     /// network is read.
@@ -91,11 +82,7 @@ impl Schedule {
         sim.set_line_priority(crate::settings::Settings::load().ai_priority_scheduled);
         Schedule {
             sim,
-            next_number: 0,
-            fleet_reading: HashMap::new(),
-            fleet_ready: Default::default(),
             fleet_check: f64::NEG_INFINITY,
-            fleet_wanted: Vec::new(),
             fleet_near: Vec::new(),
             trip_tiles: HashMap::new(),
             // (a second after the population's, never in the same frame)

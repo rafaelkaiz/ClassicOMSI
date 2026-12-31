@@ -252,7 +252,6 @@ pub(crate) fn traffic_list(app: &App) -> Vec<op::AiCar> {
     };
     t.cars
         .iter()
-        .filter(|c| !c.gone)
         .map(|c| {
             let v = &c.vehicle;
             op::AiCar {
@@ -266,12 +265,12 @@ pub(crate) fn traffic_list(app: &App) -> Vec<op::AiCar> {
                     v.heading.rem_euclid(360.0),
                 ],
                 speed_kmh: (c.state.speed * 3.6) as f64,
-                max_speed_kmh: c.state.max_speed_kmh as f64,
-                why: if c.state.speed > 0.5 && c.why.0 == "lead" {
-                    ""
-                } else {
-                    c.why.0
-                },
+                max_speed_kmh: t
+                    .net
+                    .lanes
+                    .get(c.state.lane)
+                    .map_or(50.0, |l| l.speed_limit_kmh as f64),
+                why: "",
                 standing: c.stopped,
                 braking: c.state.braking,
                 blinker: c.state.blinker.clamp(0, 2) as u8,

@@ -36,13 +36,13 @@ struct Session {
 impl Session {
     fn new(f: &Fixture) -> Session {
         let mut host = road(f);
-        let car = add_car(&mut host, f, 0, 50.0, 42, Some(8.0));
+        let car = add_car(&mut host, f, 0, 50.0, 8.0);
         for _ in 0..25 {
             host.advance(0.02, None);
         }
         let mut client = road(f);
         client.mirror = true;
-        let copy = add_car(&mut client, f, 0, 50.0, 42, Some(0.0));
+        let copy = add_car(&mut client, f, 0, 50.0, 0.0);
         Session {
             host,
             client,
@@ -230,7 +230,7 @@ fn hit_on(host: &TrafficSim, id: u64, seq: u32) -> AccidentMsg {
 fn a_late_call_clears_only_the_accidents_before_it() {
     let f = Fixture::new();
     let mut s = Session::new(&f);
-    let other = add_car(&mut s.host, &f, 0, 150.0, 43, Some(8.0));
+    let other = add_car(&mut s.host, &f, 0, 150.0, 8.0);
     let msgs = [
         hit_on(&s.host, s.car, 1),
         hit_on(&s.host, other, 3),

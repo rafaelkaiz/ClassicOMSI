@@ -9,7 +9,6 @@
 mod control;
 mod mirror;
 mod omsi_mode;
-mod parked;
 mod population;
 mod setup;
 mod table;
@@ -26,12 +25,10 @@ use omsi_sim::{VehicleInstance, VehicleType};
 use std::path::Path;
 use std::sync::Arc;
 
-use omsi_sim::ai_traffic::dormant::*;
 use omsi_sim::ai_traffic::lights::*;
 use omsi_sim::view_events::TrafficEvent;
 
 pub(crate) use omsi_sim::ai_traffic::model::{BusSetup, PlayerBox, vehicle_bodies};
-pub(crate) use omsi_sim::ai_traffic::viewer::Viewer;
 pub(crate) use setup::warm_up;
 
 struct ScriptEnvironment {

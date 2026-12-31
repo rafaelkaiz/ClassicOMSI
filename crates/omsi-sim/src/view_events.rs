@@ -1,7 +1,7 @@
 //! What the simulation hands the view: plain data, owned and `Send`, never a renderer call.
 //!
 //! The simulation's calls that put a car on the road, take one off, couple or uncouple its
-//! parts or let a parked car drive off write down a [`TrafficEvent`] instead of making or
+//! parts write down a [`TrafficEvent`] instead of making or
 //! letting go the car's renders themselves; the people's [`BodyOp`](crate::people::BodyOp)s
 //! are the same for somebody appearing or going. omsi-app's view sync replays them in the
 //! order they happened (`view_sync::apply_traffic`, `view_sync::apply_people`) - right
@@ -32,23 +32,9 @@ pub enum TrafficEvent {
     },
     /// Car `id` was taken off the road: its renders go back to the world now.
     Released { id: u64 },
-    /// Car `id` went in the traffic's step (or parked): its renders go back to the world at
+    /// Car `id` went in the traffic's step: its renders go back to the world at
     /// the next view sync.
     Retired { id: u64 },
-    /// Car `id` is made anew under its id (a train turned round): its renders are put
-    /// aside, to be let go by [`TrafficEvent::DetachedReleased`].
-    Detached { id: u64 },
-    /// The renders put aside for car `id` go back to the world now.
-    DetachedReleased { id: u64 },
-    /// Another part of type `ty` was coupled behind car `id` (its own paint).
-    TrailerAdded { id: u64, ty: Arc<VehicleType> },
-    /// Car `id`'s coupled parts were let go (it gets others).
-    TrailersReleased { id: u64 },
-    /// A parked car drove off: the renderer instances of its object are hidden.
-    ParkedDeparted { instances: Vec<usize> },
-    /// A car finished parking: the renderer instances of the parked object that stands in
-    /// its place are shown again.
-    ParkedReturned { instances: Vec<usize> },
 }
 
 /// A run of entries in one of [`FrameSnapshot`]'s flat buffers.

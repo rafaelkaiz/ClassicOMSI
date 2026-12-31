@@ -185,28 +185,6 @@ impl Lane {
         *self.dist.last().unwrap_or(&0.0)
     }
 
-    /// A random road driver's forward choice across two short, reciprocally linked
-    /// paths. A return whose entry and exit have already been passed folds the planned
-    /// way back on itself. This checks the driving choice, not the network topology.
-    pub(super) fn continues_from(&self, from: &Lane, tol: f64) -> bool {
-        if self.kind != LaneKind::Street || self.length() as f64 > tol || from.length() as f64 > tol
-        {
-            return true;
-        }
-        let end = from.end();
-        let backwards = (self.start() - end)
-            .truncate()
-            .dot(heading_dir(self.start_heading() as f64))
-            < 0.0
-            && (self.end() - end)
-                .truncate()
-                .dot(heading_dir(self.end_heading() as f64))
-                <= 0.0;
-        let forward_gap = (from.start() - self.end()).truncate().length_squared();
-        let return_gap = (self.start() - from.end()).truncate().length_squared();
-        !(backwards && forward_gap < return_gap)
-    }
-
     /// Measure the lane again after its points were moved (an object's tilt).
     pub fn refresh(&mut self) {
         self.dist = cumulative(&self.points);
@@ -265,36 +243,6 @@ impl Lane {
             + b.truncate() * (3.0 * t2 - 2.0 * t3)
             + d1 * len * (t3 - t2);
         DVec3::new(xy.x, xy.y, lin.z)
-    }
-
-    /// Position and heading at `s`, continued straight along the end tangents beyond either
-    /// end of the lane.
-    pub fn at_ext(&self, s: f32) -> (DVec3, f32) {
-        if s < 0.0 {
-            let h = self.start_heading();
-            let d = heading_dir(h as f64) * s as f64;
-            (self.start() + DVec3::new(d.x, d.y, 0.0), h)
-        } else if s > self.length() {
-            let h = self.end_heading();
-            let d = heading_dir(h as f64) * (s - self.length()) as f64;
-            (self.end() + DVec3::new(d.x, d.y, 0.0), h)
-        } else {
-            self.at(s)
-        }
-    }
-
-    pub fn heading_ext(&self, s: f32) -> f32 {
-        if s < 0.0 {
-            self.start_heading()
-        } else if s > self.length() {
-            self.end_heading()
-        } else if self.points.len() < 2 {
-            self.headings.first().copied().unwrap_or(0.0)
-        } else {
-            let (i, t) = self.locate(s);
-            let (h0, h1) = (self.headings[i], self.headings[i + 1]);
-            h0 + wrap_deg(h1 - h0) * t
-        }
     }
 
     /// Curvature at `s` (1/m, positive = right).

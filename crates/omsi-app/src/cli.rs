@@ -164,11 +164,6 @@ pub(crate) struct Args {
     /// buses (the launcher's "Disable timetable buses" with a line chosen).
     #[arg(long)]
     pub(crate) no_timetable_buses: bool,
-    /// The AI drives on through a parked car standing in its lane, as Omsi.exe's traffic
-    /// does, instead of stopping behind it and going round it when it can (on some maps one
-    /// stands in the lane where there is no way round, and the traffic behind it froze).
-    #[arg(long)]
-    pub(crate) ai_drive_through_parked: bool,
     /// Accepted and ignored: the AI traffic that follows Omsi.exe's rules is the only one.
     #[arg(long, hide = true)]
     pub(crate) omsi_traffic: bool,

@@ -10,7 +10,7 @@ does, part by part, as read from the executable (Steam build, 8 503 440 bytes):
 4. Traffic lights
 5. Timetable vehicles
 6. Pedestrians and passengers
-7. Summary for the rewrite
+7. Summary
 
 Addresses are virtual addresses in that build. Omsi.exe is a Delphi 2010+ program with
 extended RTTI: every class's VMT lists its methods by name with their parameters, and every
@@ -487,31 +487,11 @@ light stays 0.
 - How other vehicles' bodies (`PathBelegung`) and their reservations of non-crossing paths
   feed the free distance (blocks N..AB of `GetStreetConditions`): part 3.
 
-### 1.10 Where ClassicOMSI differs
+### 1.10 In ClassicOMSI
 
-ClassicOMSI's network is `crates/omsi-sim/src/traffic` (`Network`, `Lane`), the right of way
-`crates/omsi-sim/src/ai_traffic/junctions.rs` and `deadlock.rs`.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| Joining path ends | 0.2 m, not pointing the same way within 66°, same `typ`, neighbouring tiles (0x7211e0) | the same test (`Network::meets`), plus any end within 1.5 m (`net.link(1.5)`) at < 40° and < 3 m height difference (`can_link`), plus filtering of direct links (`link_targets`) |
-| Neighbouring lanes | consecutive spline paths of the same type and direction, at any distance | spline paths 1.5–6 m apart, sorted by offset (`Network::link`) |
-| Conflicts | `CalcCrossing`: edges of the paths' width outlines that cut each other, as a stretch per path that mostly begins at the path's start; one `crossing_min..max` per path | polyline crossing points or near passes, merges by shared ends, a meeting place with extents per pair (`conflicts_from`) |
-| Who goes first | reservation first; yield to any counted reservation unless emergency, `[rule]` priority 0 higher, or the indicator rule | `must_yield` by priority, ring and turn across the oncoming lane, then arrival times and "can it still stop" (`goes_first`, `too_close_to_pull_out`), `FIRST_COME_MARGIN` |
-| Reservation reach | max(5 s × v, 50 m) | the same (`claim_reach`, `CLAIM_METRES`, `CLAIM_SECONDS`) |
-| Reservation life | remade at every look ahead; ends when the rear passes `crossing_max` | claims kept while the driver has decided to go, tail claims until the tail leaves (`ClaimBook`) |
-| Counting another's reservation | only if the other is ahead and this vehicle is not behind it (any with `crossingproblem`) | by arrival time at the meeting place |
-| Being in the crossing | `typ` 2 reservation, holds even against the right of way | "anyone already in the junction on a crossing path" is given way to |
-| Roundabouts | no rule of their own | ring before entry where priorities are equal (`must_yield`) |
-| Deadlocks | nothing: two vehicles that see each other's reservations wait | `deadlock.rs` lets the longest waiter go after `YIELD_CYCLE_WAIT` |
-| Red light | stop at the light path's start unless the front is past it (`veh_type` ≠ 0); emergency vehicles drive through with the siren on | handled in `lights.rs` (part 4) |
-| `[blockpath]` | no effect | no effect (`Lane::blocks`, kept but unused) — matches |
-| Pedestrians and cars | footpaths are paths of `typ` 1 in the same network; a footpath crossing a road path in an object is a crossing; both sides reserve and the §1.6 rule decides, people never wait for people | footpaths are `LaneKind::Sidewalk` lanes, kept out of the lane conflicts and listed apart (`Network::walks`); a car stops 2.5 m before a footpath crossing when somebody is within 3 m of it and the crossing is within 30 m (`people_crossing`), whoever came first. How ClassicOMSI's people wait for cars was not compared here |
-| `[crossingproblem]` | every reservation on the pair counts, wherever the other vehicle is | the meeting place becomes the whole of both lanes — similar in effect *(not compared in detail)* |
-
-The rewrite should take over the reservation model of §1.6 as it is: reservations on object
-paths remade at every look ahead, `typ` 0/1/2, the counting rule by relative position, the
-right-of-way table, and stopping 2 m before `crossing_min`.
+The network, the reservations and the right of way of this part are `network.rs`, `path.rs`,
+`crossing.rs` and `look.rs` in `crates/omsi-sim/src/omsi_traffic`. The older network,
+`crates/omsi-sim/src/traffic`, stays for the pedestrians, the lights and the player's map.
 
 ## 2. Spawning and despawning
 
@@ -543,7 +523,7 @@ from the map's global file (`TMap.loadGlobalFile` 0x7860b0, `[group]` at 0x78631
 | +0x00 | `ailist` | name of the vehicle list (a `[aigroup]`/`[aigroup_2]` of `ailists.cfg`) |
 | +0x04 | `ailist_index` | its index in `TMap.AIList.groups` |
 | +0x08 | `defaultdensity` | a group (1-based) whose density this one copies when it has no curve of its own |
-| +0x0c | `densityfactor` | the second value of the group's `[group]` entry in `unsched_trafficdens.txt` (0x7869e2); 1.0 without one; the map editor's path rules set densities by group with "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
+| +0x0c | `densityfactor` | the second value of the group's `[group]` entry in `unsched_trafficdens.txt` (0x7869e2); 1.0 without one; also set from the in-game menu "Set Traffic Density for unsched. vehicle group" (none / extreme low … normal / high, strings 0x8de2e9..0x8de447; the values were not read) |
 | +0x10 | `act_trafficdensity` | the density factor now (below) |
 | +0x14 / +0x18 / +0x1c | `func_trafficdensity_weekday/saturday/sunday` | curves of the factor over the time of day, from `[set_day_of_week]` (0x7869f7) and `[trafficdensity]` (0x786aef) entries |
 
@@ -808,7 +788,7 @@ only), and clears `pathfixed` on the vehicle and every vehicle coupled behind it
 the chain of +0x4dc). Nothing but `ResetCrash` sets `pathfixed` again: the vehicle lies where
 the crash left it until the player has the accident settled (`Clearcrash` 0x6e3878, which
 sums `PAI_crashsum` over both lists, 0x74a4ec). In ClassicOMSI the hit car slides as a loose
-body (`ai_motion/loose.rs`), holds no lane, and is a body off the lanes for the others.
+body (`ai_motion.rs`), holds no lane, and is a body off the lanes for the others.
 
 The write at 0x7d61c2 is for the trailing part of a bus whose leading part has no path (the
 leading vehicle runs over its train there, §8.6). 0x6fdd5b is in `AddMissingScheduledAIVehicles`
@@ -917,35 +897,12 @@ them from their path (0x791e6b) *(their own cycle is for the pedestrian part)*.
 with probability `AIMaxCountParked` % (`Random(100) < [0x859354]`, 0x79ca0a..0x79ca29). They are
 not in the random-vehicle list and take no part in spawning, density or the cap.
 
-### 2.8 Where ClassicOMSI differs
+### 2.8 In ClassicOMSI
 
-A map with an `extended_trafficdens.txt`, which Omsi.exe does not know, can give a group a curve
-for each day of the week and for the holidays; it goes before the factor and the curves of §2.1.
-
-ClassicOMSI's population is `crates/omsi-app/src/traffic/population.rs` (`populate_seen`,
-`populate_kind`), with `crates/omsi-sim/src/ai_traffic/admission.rs`, `density.rs`,
-`dormant.rs` and `tick/give_up.rs`.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| Area with traffic | the 3 × 3 tiles around the player's tile | a radius around the player (`spawn_radius` 400 m), and off-range "dormant" cars over the whole map (`DormantCar`, `fill_map`) |
-| How many | per path and group: 0.02 × length × `[rule]` density × time-of-day curve × `AIUnschedFactor` % × menu factor; a global cap `AIMaxCountRandom[0]` | a target count around the player, spread over lanes by `lane_cars` / `density`, with a floor `SPAWN_DENSITY_FLOOR`; lanes ending the network just ahead are avoided |
-| Where new cars appear | (1) at once at random points of the paths of tiles that just became near, junction paths excluded; (2) at path starts (upstream ends of the network in the near tiles), one at a time | spans of lanes within the radius, out of sight (`populate_kind`) |
-| When | phase 1 on a tile change; phase 2 per start and group at random gaps of mean 1/(14 m/s × vehicles per m) | as needed to keep the count, out of view |
-| Clearance | phase 2 only: 10 m + radius from the player's and timetable buses, 8 m + radius along the same path from random cars; phase 1 none | `SPAWN_GAP` 14 m, `SPAWN_IN_LINE` 25 m, `spawn_clear` |
-| Vehicle choice | weighted by the counts of the AI list group (`AILists_RandomVeh`); fixed lists draw unused registrations | from the street groups (`street_groups`) |
-| Route | chosen fork by fork as it drives (emptiest path line among allowed `next`, §3.7) | `choose_after` at every fork (part 3) |
-| Dead end | taken off the frame its pivot passes the end of the last path, in view or not | `car.gone` at the end of its route, removed once it has stood 0.5 s at a lane with no `next` (`at_end`): it drives on past the end first — the Köln cars that tilt off the road |
-| Leaving the area | taken off the moment it is on a path outside the 3 × 3 tiles (not timetable buses or rail) | beyond 1.6 × the radius and out of sight; out-of-range cars go dormant instead |
-| Stuck | standing 200 s (`PAI_Stop`, any reason) → loses its path at once: put at a path start if `SetNewPath` finds room, else removed; stops reserving after 100 s | `GIVE_UP_STOOD` 200 s, never while a light holds it, then removed once out of sight; other rules for jams and phantom waits |
-| Visibility | never consulted | removal and spawning wait until nobody sees the car (`out_of_sight`) |
-| Parked cars | object spots of type 7, filled with `AIMaxCountParked` % when the tile loads | `parked.rs` (not compared) |
-
-The rewrite should take over: the density formula of §2.1, the two spawning phases and their
-clearance rules, the path starts of §2.2, the emission interval, the weighted vehicle choice,
-and removal exactly at path = −1 (end of network, off the near tiles, tile unload, 200 s
-standing). Whether to keep any of ClassicOMSI's visibility rules on top (Omsi.exe has none) is
-a decision for the rewrite, not a matter of copying.
+The random traffic of this part is `spawn.rs`, `density.rs`, `quota.rs` and `ailist.rs` in
+`crates/omsi-sim/src/omsi_traffic`. ClassicOMSI adds one thing: a map with an
+`extended_trafficdens.txt` can give a group a curve for each day of the week and for the
+holidays, which goes before the factor and the curves of §2.1.
 
 ## 3. Driving and lane changes
 
@@ -1140,7 +1097,7 @@ positions is not looked at any further, neither as a body beside nor as one ahea
 on the next lane, or an oncoming one on the other half of the spline, that keeps to its own
 lane is nothing to the vehicle.
 
-**Beside the vehicle** (0x719426..0x71989e, read again for the rewrite). B is beside when
+**Beside the vehicle** (0x719426..0x71989e, read again). B is beside when
 its span along the path, widened by `z_F` at both ends, contains the vehicle's position
 (strictly), **and B's reference point is the one further on** in the vehicle's direction
 (`B.pathPos.z` > `L.pathPos.z`, mirrored against the path; at equal positions the higher ID
@@ -1659,39 +1616,11 @@ finds its path.
   least one group (0x7864d8), and cleared when the one default group is made instead
   (0x786623); a byte of the loader (ebp-0xe1) that skips the file when set was not traced.
 
-### 3.12 Where ClassicOMSI differs
+### 3.12 In ClassicOMSI
 
-ClassicOMSI's driving is `crates/omsi-sim/src/traffic/ai_state.rs` (speed, `choose_after`,
-`start_change`), `crates/omsi-sim/src/ai_traffic/lateral.rs` (every sideways move) and
-`horn.rs`.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| Speed control | pedals from `q = tacho / v` (brake above 1.05), turned into forces by the vehicle's script and integrated (§3.10); out of sight `veloc` = target at once | kinematic IDM/ACC acceleration (`interaction`, `MAX_BRAKE`) |
-| Steering | target heading 20° per metre of error (≤ 20°, ≤ 4000/v²), curvature ≤ 1.54 m/s² / v², single-track body model (§3.5, §3.10) | a timed sideways move (`start_change`) |
-| Body on the path | pose from the path alone (curve, cant, `ai_deltaheight`), no ground contact | not compared |
-| The player seen by the AI | path occupancy and reservations from the player's own look ahead, plus two boxes ahead of each AI vehicle (§3.4, §3.6); flashing the headlights drops the player's reservations | the player's box as an obstacle (`obstacles.rs`), not compared in detail |
-| Target speed | path limit × 1.1 × (1 + 0.2 rowdy); braking curves with `ai_stdbrems` to each next path's limit | limits and bends with a deceleration of its own (`BEND_DECEL`) |
-| Curves | `3.6 sqrt(a r)`, `a = min(0.3 g μ, 1.5)` | `lat_accel` 2.8 m/s² |
-| Following | free distance to the rear of the body ahead × closing factor; `v = 3.6 sqrt((d − 1) a)`; stop 1 m short | IDM gap and headway (`min_gap`, `headway`) |
-| End of the network | eases to 50 km/h, drives off the end | stops at the end (`at_end`, part 2) |
-| Forks (random traffic) | emptiest path line among allowed links, chosen up to `maxDist` ahead | the same: the least filled chain among allowed lanes (`choose_after`, `chain_load`) |
-| Lane choice for a turn | none: a vehicle goes where its lane leads | moves into the turn lane within 150 m (`TURN_LANE_LOOK`), route lane moves (`CHANGE_ROOM`, `LATE_CHANGE_AFTER`) |
-| Own lane changes | only by line density (target < half as full, path emptier), every ≥ 30 s; forced when the lane is closed to it | wishes (`WISH_HOLD`, `NO_SWING_BACK`), overtaking slow leaders |
-| Executing a change | 1 s wait and nothing beside, then a path switch; the steering carries it over | a timed move, 2–3.5 s and ≥ 12 m (`start_change`) |
-| Timetable buses | only scheduled changes where the track list steps to `nextL`/`nextR`, at once | the service's stop logic (`bus_service`) and the same lateral planner |
-| Behind a standing vehicle | waits; shifts inside its own lane only | goes round on the lane beside or the other half of the road (`lateral.rs`) |
-| Overtaking | none; `overtaking_prohib` unused | overtaking and keeping to its side |
-| Horn | dead (`allowhupen` set only in a discarded copy; meant for the player in the way) | sharp stops ahead and patience honks (`horn.rs`) — invented |
-| Emergency vehicles | push the vehicles ahead within 50 m / 30 m, which then ignore limits and right of way | `emergency.rs` (`WARN_GAP` 50 m), not compared in detail |
-
-The rewrite should take over §3.2–§3.10 as they are: the speed targets and braking curves,
-the bodies check with its four lateral positions and closing factor, the stop rules, the
-fork choice by path line density, and lane changes only by the density rule, the closed-lane
-rule and the timetable's scheduled changes. The late lane changes seen on several maps and the
-bus queues at Rathaus Spandau are therefore not Omsi.exe's behaviour to reproduce in the
-form ClassicOMSI has it: in Omsi.exe nothing prepares a turn, and a timetable bus leaves its
-lane exactly where its track list says *(the Spandau track lists were not checked)*.
+The driving of this part is `drive.rs`, `look.rs`, `speed.rs`, `lanes.rs`, `lateral.rs` and
+`bodies.rs` in `crates/omsi-sim/src/omsi_traffic`; `ai_traffic/omsi_run.rs` hands the vehicles,
+their scripts and the player over to it.
 
 ## 4. Traffic lights
 
@@ -1781,7 +1710,7 @@ Ampeln <=> Kreuzungen" (0x77e058). For every object entry of the tile's file
    at 0x7b5aa1, *inferred* to be this one). The pointers become that light's `actphase` and
    `anforderung`, and the group's **`running` is set to true** (0x77d978). The index is
    range checked against the junction's lights (0x77d8be..0x77d8cf); where that error is
-   caught was not traced, and the rewrite leaves such a lamp untied;
+   caught was not traced, and ClassicOMSI leaves such a lamp untied;
 3. the object's script variables **`TrafficLightPhase`** and **`TrafficLightApproach`** are
    bound to the two pointers (0x77da17, 0x77da34 → 0x7f67f0 on the instance's `publicvars`
    +0x23c): from then on the script reads the light's memory directly, nothing is copied each
@@ -1971,18 +1900,10 @@ agree on the phase bands, the closed rule (`light_holds`), yellow as red, the 10
 | A junction without lamps | never runs: all its paths open | runs |
 | Stops | each stop judged on its own light, in file order; the first failure ends the scan | stops sharing time and jump are judged together (`stop_active`); no hold inside a red-and-yellow changeover (`hold_instant`) |
 | Request | `d` < `approachdist`, or a rail path; lasts 8 frames after the last look ahead that made it | the same, plus anyone standing within 3 m of the line asks (`WAITING_AT_LINE`) |
-| Lights inside the junction | every lit path holds | a light of the same object already passed, or of another approach, does not hold (`entry_light`, `SECOND_STOP_MIN_GAP`) |
 | Reaction | every eighth frame for random traffic | every step |
 | Green | no right of way: the crossing rules still apply | to be checked against the new crossing code (part 1) |
 | Light off / dark | an unsignalled junction | `allows_go` (dark = go); the same in effect |
 | Lamp variables | `TrafficLightPhase` / `TrafficLightApproach` bound by pointer to the parent junction's light; no parent = 0 | `light_vars`, `UNLINKED_PHASE` 0: the same |
-
-For the rewrite: keep the program code, and decide deliberately on the rows where ClassicOMSI
-left the original on purpose (clock from the time of day, time programs, `entry_light`,
-`WAITING_AT_LINE`): each was added for a map that misbehaved, but with the original crossing
-and reservation rules of §1.6 some of those cases may not arise any more. The stop line (the
-start of the lit path, 1 to 2 m of margin from the pedal rule) and yellow as red should be
-taken over as they are.
 
 ## 5. Timetable vehicles
 
@@ -2492,47 +2413,19 @@ on the approach; a closed signal within 200 m keeps them at the platform; the en
 vehicles on the same path clear of each other; they are not taken off outside the near tiles
 either (§2.5). Their look-ahead distance is 1500 m (§3.6).
 
-### 5.11 Where ClassicOMSI differs
+### 5.11 In ClassicOMSI
 
-ClassicOMSI's timetable buses are `crates/omsi-sim/src/ai_traffic/bus_service.rs` and
-`berths.rs` (the stop), `crates/omsi-sim/src/timetable_run/` (tours and times) and
-`crates/omsi-app/src/traffic/` (creation). The comparison is by behaviour and by the named
-constants; the code was not read line by line.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| When a tour gets its bus | once the tour has begun and the bus's timetable position is on a loaded tile; one bus per tour and start day | its own dispatch (`timetable_run/sim/dispatch.rs`), with a layover limit `TOUR_LAYOVER_MAX` 30 min |
-| Where it appears | at the start of the path of its present track entry, standing; not inside the 3 × 3 tiles except at the start of a trip; clear of other vehicles by their radii | out of sight, by its own rules |
-| Position in the tour | track length / running time × time since the trip began (even speed, stops ignored) | not compared |
-| Off the map | a bus without a path keeps advancing by the clock and is put back when its place is loaded and allowed | dormant cars (part 2) |
-| Stop point | within 5 m (less `AI_brake_stoppointoffset`) of the station object, straight distance, heading within 90° | docking to a berth (`DOCK_LONG` 0.5 m, `DOCK_LAT` 0.25 m), bays (`BAY_REACH` 30 m) |
-| Lateral place | the stop's `x_path`, 0.3 m of the body over it; from `Anschmiegdist` on | the pull into the bay, timed lateral moves (part 3) |
-| A stop already occupied | stops behind by the free distance; serves the stop from there if within 0.9 × `Anschmiegdist`, in line and blocked within 5 m; moves up when 5 m are free | berths and queues (`QUEUE_STANDOFF`, `SERVE_QUEUED_REACH` 25 m, `SERVE_BEHIND_REACH` 40 m), going round a standing bus |
-| Whether to stop | by `stopping` (0 on demand, 1 always, 2 never, 3 timed, 4 always and timed), first and last stop, 120 s / 20 s early, a passenger for the stop or aboard | `SKIP_DECIDE` 50 m, `EARLY_STOP_SHORT` 20 s |
-| Dwell | ≥ 10 s, nobody boarding or alighting, and the departure time only at held stops | `REBOARD_MIN` 10 s, `CLOSE_MIN`/`CLOSE_MAX`, `HOLD_MAX` 60 s, `DOORS_GIVE_UP` 45 s, leaving up to `EARLY_LEAVE` 20 s early |
-| Engine | off after 6 s when > 60 s remain, on 20 s (rail 120 s) before | `ENGINE_OFF_AFTER` 6, `ENGINE_OFF_WAIT` 60, `ENGINE_ON_BEFORE` 20: the same |
-| Doors | `AI_Scheduled_AtStation` 1 / −1 from the program, 0 from the script | driven by the service |
-| Indicator | right on the approach; to the kerb while standing; leaving, only what the look ahead gives | blinker and pull-out rules (`PULL_OUT_BEHIND` 25 m and others) |
-| Late or stuck | no reaction; never removed, never stops reserving | `PHANTOM_WAIT` 90 s and the give-up rules of part 2 |
-| End of a trip, next starts at the same stop | stands at the stop until the next trip's start, however long | `LAYOVER_WAIT` 1800 s, `LAYOVER_BOARDING` 45 s |
-| End of a trip, next starts elsewhere | leaves the map at the end of its track, reappears at the start of the next track at the start time | drives or is carried to the next start (`DRIVE_UP_*`, `transit.rs`) |
-| End of the tour | removed at once, seen or not | not compared |
-| Route | the track or station link list, lane changes only where the list steps sideways (§3.8) | its own route and the lateral planner |
+The timetable buses of this part are `timetable.rs`, `schedule.rs`, `bus.rs`, `stops.rs` and
+`place.rs` in `crates/omsi-sim/src/omsi_traffic`.
 
 **The Rathaus Spandau case.** Omsi.exe does the same: with a smooth transition the bus keeps
 the last stop until the next trip's start time, engine off, and every bus behind it queues,
 since nothing overtakes (§3.9). The differences that matter there are in what the queue does:
 the buses behind serve the stop from where they stand when they are within 0.9 ×
 `Anschmiegdist`, then wait in driving mode; and a tour whose next trip starts on another path
-does not stand at all but leaves the map. Whether the five minutes seen in ClassicOMSI were a
-smooth transition of the map's timetable or ClassicOMSI's own layover rule was not checked
-against the Spandau files.
+does not stand at all but leaves the map.
 
-For the rewrite: take over §5.2 (the tests and one bus per tour and day), §5.4 (placement and
-its two exceptions), §5.5 (the clock-driven advance off the map, the three ways a tour entry
-changes), the `mustStop` and arrival rules of §5.6, the dwell of §5.7 and the removal rules of
-§5.8 as they are, and keep the door protocol of §5.7: the service sets the variable to 1 and
-−1 and waits for the script's 0. Still open: the vehicle assignment file and the two
+Still open: the vehicle assignment file and the two
 vehicle-file values at +0xcc and +0xd4.
 
 ## 6. Pedestrians and passengers
@@ -3153,15 +3046,11 @@ against the destinations drawn (§6.6), a free place for each (§6.7), and the d
 of the nearest entry above 0.5. Which of them ClassicOMSI got wrong in the reported case
 was not investigated here.
 
-For the rewrite: keep the passenger states as they are and re-check them against this part;
-replace the pedestrians by §6.2 to §6.4 on the shared network of §1, which also gives them
-the crossings and lights of §1.7 and §4.
+## 7. Summary
 
-## 7. Summary for the rewrite
-
-The rules the new traffic has to implement, by part. Everything here is Omsi.exe's
-behaviour as documented above; where ClassicOMSI adds rules of its own today, the "where
-ClassicOMSI differs" section of each part lists them.
+The rules ClassicOMSI's traffic (`crates/omsi-sim/src/omsi_traffic`) implements, by part.
+Everything here is Omsi.exe's behaviour as documented above; where ClassicOMSI does something
+else, the "where ClassicOMSI differs" section of each part lists it.
 
 **Part 1, paths and reservations**
 

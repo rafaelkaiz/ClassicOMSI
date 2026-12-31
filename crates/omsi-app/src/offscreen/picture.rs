@@ -390,7 +390,7 @@ impl Offscreen<'_> {
                         .map(|t| {
                             t.cars
                                 .iter()
-                                .filter(|c| !c.gone && c.bus.is_some())
+                                .filter(|c| c.bus.is_some())
                                 .map(|c| (c.vehicle.position, c.vehicle.host.tt_line.clone()))
                                 .collect()
                         })

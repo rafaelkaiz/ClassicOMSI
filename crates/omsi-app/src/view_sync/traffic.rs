@@ -46,8 +46,6 @@ pub(crate) struct TrafficView {
     cars: HashMap<u64, CarRender>,
     /// Renders of cars that have gone, given back at the next `sync`.
     released: Vec<VehicleRender>,
-    /// Renders put aside while their car is made anew under its id (`TrafficEvent::Detached`).
-    detached: Vec<(u64, CarRender)>,
     /// The drivers at the wheel of the timetable buses near the camera, by car id (see
     /// `driver.rs`; made within `DRIVER_NEAR` m of the camera, let go beyond twice that).
     drivers: HashMap<u64, crate::driver::DriverFigure>,
@@ -90,42 +88,6 @@ impl TrafficView {
     ) {
         if let Some(r) = self.cars.remove(&id) {
             release_car_render(world, renderer, scene, r);
-        }
-    }
-
-    /// Couple another part of type `t` to car `id`'s picture.
-    pub(crate) fn add_trailer(
-        &mut self,
-        world: &World,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        id: u64,
-        t: &Arc<VehicleType>,
-    ) {
-        if let Some(r) = self.cars.get_mut(&id) {
-            r.trailers.push(world.add_vehicle_shared_lod(
-                renderer,
-                scene,
-                t,
-                None,
-                Some(&r.body),
-                true,
-            ));
-        }
-    }
-
-    /// Let the renders of car `id`'s coupled parts go now (it gets others).
-    pub(crate) fn release_trailers(
-        &mut self,
-        world: &World,
-        renderer: &Renderer,
-        scene: &mut Scene,
-        id: u64,
-    ) {
-        if let Some(r) = self.cars.get_mut(&id) {
-            for t in r.trailers.drain(..) {
-                world.release_vehicle(renderer, scene, t);
-            }
         }
     }
 
@@ -177,29 +139,6 @@ impl TrafficView {
             }
             TrafficEvent::Released { id } => self.release_car(world, renderer, scene, id),
             TrafficEvent::Retired { id } => self.retire(id),
-            TrafficEvent::Detached { id } => {
-                if let Some(r) = self.cars.remove(&id) {
-                    self.detached.push((id, r));
-                }
-            }
-            TrafficEvent::DetachedReleased { id } => {
-                if let Some(k) = self.detached.iter().position(|(d, _)| *d == id) {
-                    let (_, r) = self.detached.swap_remove(k);
-                    release_car_render(world, renderer, scene, r);
-                }
-            }
-            TrafficEvent::TrailerAdded { id, ty } => {
-                self.add_trailer(world, renderer, scene, id, &ty)
-            }
-            TrafficEvent::TrailersReleased { id } => {
-                self.release_trailers(world, renderer, scene, id)
-            }
-            TrafficEvent::ParkedDeparted { instances } => {
-                crate::scene::show_parked_instances(renderer, scene, &instances, false)
-            }
-            TrafficEvent::ParkedReturned { instances } => {
-                crate::scene::show_parked_instances(renderer, scene, &instances, true)
-            }
         }
     }
 }
@@ -338,9 +277,6 @@ impl Traffic {
             );
         }
         world.forget_prefetched();
-        for (ty, _) in &sets {
-            self.prime_pull_out_room(ty, false);
-        }
         log::info!(
             "traffic: {} vehicle/paint sets of the random traffic read and uploaded in {:.1} s",
             sets.len(),
@@ -421,9 +357,7 @@ impl Traffic {
         self.sync_drawn(view, world, scenery, renderer, scene);
     }
 
-    /// What every tick needs: cars that have parked (the simulation takes them off) leave
-    /// their parked object in their place from now on, and the renders of cars gone go back
-    /// to the world.
+    /// What every tick needs: the renders of cars gone go back to the world.
     pub(super) fn sync_world(
         &mut self,
         view: &mut TrafficView,
@@ -431,7 +365,6 @@ impl Traffic {
         renderer: &Renderer,
         scene: &mut Scene,
     ) {
-        self.settle_parked(world);
         self.make_omsi_cars(world);
         apply_traffic(self, view, world, renderer, scene);
         for r in std::mem::take(&mut view.released) {
@@ -470,7 +403,7 @@ impl Traffic {
             .first()
             .map_or(0.0, |c| c.vehicle.host.falling_precip());
         view.wipers.begin(snap.sim_time, rain.clamp(0.0, 1.0));
-        if let Some(eye) = self.sim.viewer.map(|v| v.pos) {
+        if let Some(eye) = self.sim.camera {
             for frame in snap.cars.iter().filter(|f| f.shown) {
                 let Some(body) = snap.parts(frame).first() else {
                     continue;
@@ -585,7 +518,7 @@ impl Traffic {
         // what it animates (a barrier arm); it runs on the time since the last sync (an
         // offscreen run syncs only for its pictures)
         let frame_dt = std::mem::take(&mut self.sim.lamp_dt);
-        let near = self.sim.viewer.map(|v| v.pos);
+        let near = self.sim.camera;
         let debug_lamps = omsi_cfg::flags::OMSI_DEBUG_LAMPS.is_set();
         // Far lamps take turns: each one every `LAMP_TURNS`th frame, its script run on the
         // time it was owed. All of them in 1.2 km, every frame, one after the other on the

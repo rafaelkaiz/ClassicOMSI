@@ -10,9 +10,7 @@ mod choice;
 mod dispatch;
 mod due;
 mod load;
-mod place;
 mod route;
-mod take_on;
 mod tours;
 pub mod transit;
 
@@ -27,9 +25,6 @@ use std::sync::Arc;
 
 pub use boards::AiBusRow;
 pub use choice::{depot_file, pool_depot};
-pub use dispatch::{TOUR_ENTRY_LANES, tour_entry};
-pub use place::Placing;
-pub use take_on::{TourWay, tour_way};
 
 /// What the timetable needs of the loaded map: its folders, the AI lists, the tiles, the
 /// date and the places of the stops. The world snapshot (`crate::world_data::WorldData`)
@@ -76,35 +71,6 @@ struct Departure {
     /// less a day (24:30 = 00:30), run when yesterday's mask has the tour (`runs`). The
     /// trip's own departure (24:30) is tonight's, reached by the tour's bus before midnight.
     yesterday: bool,
-}
-
-/// What became of a departure that was due.
-pub enum Placed {
-    Spawned,
-    /// The tour's bus stands where its trip ended until it is time to drive up to the next
-    /// trip's first stop (`ScheduleSim::tour_held`).
-    Early,
-    /// The part of the route the bus is on now is not loaded: try again later.
-    Wait,
-    /// Nothing to do any more (the trip is over, or has no route or no vehicle).
-    Drop,
-    /// A car stands where the bus would appear: try again at the next call.
-    Busy,
-}
-
-/// A scheduled bus whose route stops short of a tile that has not brought its lanes yet: the
-/// route is carried on as the tiles come.
-struct RunningTrip {
-    car: u64,
-    steps: Vec<Step>,
-    /// The first step its route does not have yet.
-    next: usize,
-    /// The trip's stations with their departure times, and which of them the bus stops at
-    /// already or has passed.
-    stations: Vec<(i64, f64)>,
-    served: Vec<bool>,
-    /// Authored track entry of each type-1 station, retained while tiles stream in.
-    station_steps: Vec<Option<usize>>,
 }
 
 /// How long before a trip is due at a stop the people for it begin to turn up there (s).
@@ -261,25 +227,6 @@ pub struct ScheduleSim {
     /// Per vehicle folder: the depot file a plain `[aigroup_2]` vehicle or `.zug` runs with
     /// (see [`pool_depot`]), looked up the first time such a vehicle is chosen.
     pool_hofs: HashMap<PathBuf, Option<Arc<omsi_vehicle::Hof>>>,
-    /// Departures that are due but not on the road yet. Putting twenty minutes of a Berlin
-    /// timetable on the map at once costs several seconds in one frame, so they are spawned
-    /// a few at a time.
-    pending: std::collections::VecDeque<usize>,
-    /// Per departure: the previous departure of the same tour (its bus is the same one).
-    tour_prev: Vec<Option<usize>>,
-    /// Due departures whose bus would be on a part of its route that is not loaded: tried
-    /// again when tiles bring lanes and as time moves the bus on.
-    waiting: Vec<usize>,
-    /// Buses on the road whose route is still to be carried on.
-    running: Vec<RunningTrip>,
-    /// `Traffic::lanes_generation` when the waiting departures and the running routes were
-    /// last looked at, and the time of day of the last retry.
-    seen_generation: u64,
-    last_retry: f64,
-    /// Waiting departures whose vehicle is timed to reach loaded lanes at this time of day:
-    /// they are tried again then, so that a plane coming in over tiles nobody loads appears
-    /// where its path enters the loaded ones, not up to half a minute later in mid-air.
-    retry_at: HashMap<usize, f64>,
     /// Per trip and profile: when its bus is at its stations.
     times: Vec<Vec<TripTimes>>,
     /// Per bus stop (map object id): the trips that call there, as (trip, station index).
@@ -294,8 +241,6 @@ pub struct ScheduleSim {
     /// the tour stays the AI's.
     player_departure: Option<f64>,
     player_twins: HashSet<usize>,
-    /// A player tour was just taken over: its buses already on the road go at the next tick.
-    purge_player_tour: bool,
     /// LAN play (host): how far the other players' buses have got on their tours
     /// ([`ScheduleSim::lan_bus_left`]).
     lan_progress: TourBuses,
@@ -307,21 +252,6 @@ pub struct ScheduleSim {
     /// The lines the date's chrono folders take off the timetable, with the folder that does
     /// it: why a duty on such a line cannot be driven.
     deactivated: Vec<(String, PathBuf)>,
-    /// Departures queued while the map loads: their buses may appear in view.
-    startup: std::collections::HashSet<usize>,
-    /// Layover departures whose stand was taken, with when they try for it again (they
-    /// come at their departure time at the latest).
-    later_layover: HashMap<usize, f64>,
-    /// Per departure: the next departure of the same tour (its bus takes it on).
-    tour_next: Vec<Option<usize>>,
-    /// Departures due while their tour's bus is still on its previous trip: that bus takes
-    /// them on when it gets there, as in OMSI a tour keeps its bus from trip to trip.
-    awaiting: std::collections::HashSet<usize>,
-    /// Tour buses standing where they set down, by car id, with when they drive up to the
-    /// first stop of their next trip.
-    tour_hold: HashMap<u64, f64>,
-    /// The clock was set (`restart`): the next tick puts the buses out as a start does.
-    restarted: bool,
     /// The map's holidays, for the day's tours.
     calendar: omsi_map::Calendar,
     /// The date (yyyymmdd) the departures are for, and the mask bits it selects (day,
@@ -330,9 +260,6 @@ pub struct ScheduleSim {
     day_bits: (i32, i32),
     /// The day bits of the day before (`yesterday_bits`): whose night tours run on today.
     yesterday_bits: (i32, i32),
-    /// Per departure: for a night trip of yesterday's tour (`Departure::yesterday`), the
-    /// same trip as tonight's (24:30), and the other way round.
-    night_twin: Vec<Option<usize>>,
     /// The weekday bit of the next day (night tours run on into it).
     next_day_bit: i32,
     /// Where today's midnight lies on the traffic's clock (`Traffic::day_time` counts on past

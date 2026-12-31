@@ -701,68 +701,6 @@ pub(crate) mod tests {
         );
     }
 
-    /// A night tour of today (23:00, 24:30) and the same tour's 24:30 as yesterday's, at
-    /// 00:30 (#2166).
-    fn night_tour(sim: &mut ScheduleSim) {
-        sim.data.trips.push(omsi_timetable::Trip {
-            terminus: "Bahnhof".into(),
-            line: "N1".into(),
-            stations: vec![42],
-            ..Default::default()
-        });
-        sim.times = vec![vec![TripTimes {
-            stations: vec![(0.0, 0.0)],
-            stops: vec![true],
-            duration: 600.0,
-            ..Default::default()
-        }]];
-        let mask = sim.day_bits.0 | sim.day_bits.1;
-        let d = |time: f64, yesterday: bool| Departure {
-            time,
-            trip: 0,
-            profile: 0,
-            line: "N1".into(),
-            ai_group: "depot".into(),
-            tour: "1".into(),
-            mask,
-            spawned: false,
-            yesterday,
-            one_off: false,
-        };
-        sim.departures = vec![d(1800.0, true), d(82_800.0, false), d(88_200.0, false)];
-        sim.night_twin = super::load::night_twins(&sim.departures);
-        sim.tour_next = vec![None, Some(2), None];
-        sim.tour_prev = vec![None, None, Some(1)];
-    }
-
-    fn no_traffic() -> crate::ai_traffic::TrafficSim {
-        crate::ai_traffic::TrafficSim::assemble(
-            Path::new(""),
-            Default::default(),
-            crate::ai_traffic::setup::RandomTypes {
-                types: Vec::new(),
-                groups: Vec::new(),
-                group_curves: false,
-                group_uvg: Vec::new(),
-                uvg_defaults: Vec::new(),
-            },
-            Vec::new(),
-            Default::default(),
-            (Vec::new(), Vec::new()),
-            Vec::new(),
-            (1.0, 0),
-            0,
-        )
-    }
-
-    pub(crate) fn no_world() -> EmptyWorld {
-        EmptyWorld {
-            path: std::env::temp_dir(),
-            ai: Default::default(),
-            positions: Default::default(),
-        }
-    }
-
     /// One trip of two stations, 10 minutes long, and departures (time, tour, previous of
     /// the tour) all running today and not yet out.
     pub(crate) fn tours(sim: &mut ScheduleSim, deps: &[(f64, &str, Option<usize>)]) {
@@ -794,12 +732,5 @@ pub(crate) mod tests {
                 yesterday: false,
             })
             .collect();
-        sim.tour_prev = deps.iter().map(|d| d.2).collect();
-        sim.tour_next = vec![None; deps.len()];
-        for (i, d) in deps.iter().enumerate() {
-            if let Some(k) = d.2 {
-                sim.tour_next[k] = Some(i);
-            }
-        }
     }
 }
