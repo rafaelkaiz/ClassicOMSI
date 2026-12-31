@@ -192,17 +192,19 @@ pub struct Bus {
 }
 
 /// §5.6 `AI_SetNextBusstop`'s second search (0x615dcd..0x61600e): the first entry of the new
-/// list whose path the body stands on by position, with its x, z and direction there. Only
-/// the first entry also counts from before its start, or from beyond its end when driven
-/// against.
+/// list whose path the body stands on by position, with its x, z and direction there: the
+/// point that follows the path, `drehpunkt` ahead of its origin, as in `place`. Only the
+/// first entry also counts from before its start, or from beyond its end when driven against.
 pub fn entry_by_position(
     net: &Network,
     entries: &[PathId],
     pose: &Pose,
+    drehpunkt: f32,
 ) -> Option<(usize, f32, f32, bool)> {
+    let ahead = glam::DVec2::new(pose.heading.sin(), pose.heading.cos()) * drehpunkt as f64;
+    let p = pose.pos.truncate() + ahead;
     entries.iter().enumerate().find_map(|(i, id)| {
         let seg = net.path(*id).filter(|_| net.tile_loaded(id.tile))?;
-        let p = pose.pos.truncate();
         let z = seg.project_free(p);
         if i > 0 && !(0.0..=seg.length).contains(&z) {
             return None;
@@ -720,7 +722,7 @@ impl Bus {
                 pos: self.veh.pose.pos,
                 heading: self.veh.pose.heading,
             };
-            match entry_by_position(net, &entries, &pose) {
+            match entry_by_position(net, &entries, &pose, self.veh.params.drehpunkt) {
                 Some((entry, x, z, reverse)) => {
                     net.release(self.veh.info.id);
                     let v = &mut self.veh;
@@ -868,11 +870,13 @@ impl Bus {
         if !rail {
             self.veh.info.blinker = if net.lht { 2 } else { 3 };
         }
-        let at_last_entry = self
-            .veh
-            .track
-            .as_ref()
-            .is_some_and(|t| t.entry + 1 == t.entries.len());
+        // (0x7d9b10: never on station links)
+        let at_last_entry = self.track.is_some()
+            && self
+                .veh
+                .track
+                .as_ref()
+                .is_some_and(|t| t.entry + 1 == t.entries.len());
         let smooth_next = at_last_entry && self.smooth(tt) && !self.last_entry_of_tour(tt);
         let next_trip = tt
             .entry(self.line, self.tour, self.tour_entry + 1)
