@@ -16,6 +16,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
+- **The lowest rain quality says it is OMSI 2's**: it is called *Low (as OMSI 2)* in the launcher and the game menu.
 - **The server setting `ai_drive_through_parked` is gone**: it did nothing since the traffic follows OMSI 2, where parked cars are
   scenery the traffic drives past. A `server.cfg` that still has it works as before.
 - **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in

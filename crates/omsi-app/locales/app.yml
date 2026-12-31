@@ -527,6 +527,8 @@ _version: 2
   en: "Performance"
 "Low":
   en: "Low"
+"Low (as OMSI 2)":
+  en: "Low (as OMSI 2)"
 "Medium":
   en: "Medium"
 "High":
