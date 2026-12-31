@@ -303,6 +303,12 @@ export const curLine = () => S.lines.list?.find((l) => l.name === S.choice?.line
 // Old saved choices use the displayed number; new choices identify the variant.
 export const tourId = (tour) => tour?.id ?? tour?.number;
 export const resolveTour = (line, selection) => line?.tours.find((x) => tourId(x) === selection) || line?.tours.find((x) => x.number === selection && x.runs) || line?.tours.find((x) => x.number === selection);
+export function tourForDay(line, selection, now) {
+  const kept = resolveTour(line, selection);
+  if (kept?.runs) return kept;
+  const today = (line?.tours || []).filter((x) => x.runs);
+  return today.find((x) => x.trips.some((trip) => trip.departure >= now - 120)) || today[0] || kept || line?.tours[0] || null;
+}
 export const curTour = () => resolveTour(curLine(), S.choice?.tour);
 export const realTime = () => !!S.settings?.use_real_time;
 export const realDate = () => !!S.settings?.use_real_date;
@@ -392,9 +398,9 @@ export async function loadLines() {
     const list = await call('lines', { map: c.map, date: c.date });
     if (S.lines.key !== key) return;
     set({ lines: { key, list, loading: false, error: null } });
-    // a line or tour that is not there on this date gives way to the first one
+    // a line or tour that does not run on this date gives way to the first one that does
     const line = list.find((l) => l.name === S.choice.line) || list.find((l) => l.user_allowed && l.tours.length) || null;
-    const tour = resolveTour(line, S.choice.tour) || line?.tours.find((x) => x.runs) || line?.tours[0] || null;
+    const tour = tourForDay(line, S.choice.tour, S.choice.time * 60);
     if (line?.name !== S.choice.line || tourId(tour) !== S.choice.tour) choose({ line: line?.name ?? null, tour: tourId(tour) ?? null });
   } catch (e) {
     if (S.lines.key === key) set({ lines: { key, list: [], loading: false, error: e.message } });

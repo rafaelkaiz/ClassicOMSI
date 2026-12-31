@@ -14,6 +14,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Changing the date picks a tour of that day**: the launcher kept the tour chosen before, so a Monday to Friday tour could be driven on a
+  Saturday next to the buses of the Saturday timetable. It takes the first tour of the line with trips still to come that day.
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
   in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
