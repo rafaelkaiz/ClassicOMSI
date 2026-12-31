@@ -303,4 +303,7 @@ pub struct TrafficSim {
     /// The traffic that follows Omsi.exe runs in place of this one's own
     /// step (`omsi_run`).
     pub omsi: Option<Box<omsi_run::OmsiRun>>,
+    /// This game's own `omsi` while a network host's traffic is drawn instead: without a
+    /// vehicle, but with the tiles as they come and go.
+    pub(crate) omsi_resting: Option<Box<omsi_run::OmsiRun>>,
 }

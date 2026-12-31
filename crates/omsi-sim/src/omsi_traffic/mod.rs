@@ -37,7 +37,7 @@ mod bus_tests;
 #[cfg(test)]
 mod drive_tests;
 #[cfg(test)]
-mod game_tests;
+pub(crate) mod game_tests;
 #[cfg(test)]
 mod lights_tests;
 #[cfg(test)]
