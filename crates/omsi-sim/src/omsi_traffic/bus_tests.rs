@@ -836,6 +836,16 @@ fn approaching_the_stop_the_bus_keeps_to_the_stops_line_and_indicates_right() {
     assert_eq!(sim.bus().station_side, 1);
 }
 
+/// §5.6 (0x7db1ea..0x7db24c)
+#[test]
+fn the_script_gets_the_side_of_the_stop_as_the_map_has_it() {
+    let mut sim = Sim::new(8, middle_stop(1), FAR_AWAY, 1000.5);
+    sim.net.lht = true;
+    sim.make();
+    assert!(sim.run(200.0, at_middle_stop));
+    assert_eq!(sim.bus().station_side, 1);
+}
+
 /// §5.6
 #[test]
 fn the_stop_point_offset_of_the_vehicle_file_is_added_to_the_distance() {
