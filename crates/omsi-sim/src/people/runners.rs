@@ -152,15 +152,8 @@ fn along(
         .dot(fwd)
 }
 
-/// Whether a bus listed at stop `id` takes somebody waiting there for `dest` with line record
-/// `line` (as `bus_for` would choose it, `fit`).
-fn bus_takes(
-    id: i64,
-    stop: &PaxStop,
-    bn: &BusNow,
-    dest: Option<&str>,
-    line: Option<usize>,
-) -> bool {
+/// Whether a bus listed at stop `stop` takes somebody waiting there with line record `line` (as `bus_for` would choose it, `fit`).
+fn bus_takes(stop: &PaxStop, bn: &BusNow, line: Option<usize>) -> bool {
     if bn.cabin.entries.is_empty() {
         return false;
     }
@@ -170,7 +163,7 @@ fn bus_takes(
         Some((_, termini)) => bn
             .terminus
             .as_deref()
-            .is_some_and(|t| fit(id, stop, dest, termini, t, &bn.takes).is_some()),
+            .is_some_and(|t| fit(termini, t).is_some()),
     }
 }
 
@@ -661,7 +654,7 @@ impl PeopleSim {
         let mut drawn = None;
         for _ in 0..4 {
             let (dest, line) = self.draw_dest(id);
-            if bus_takes(id, &self.stops[&id], bn, dest.as_deref(), line) {
+            if bus_takes(&self.stops[&id], bn, line) {
                 drawn = Some((dest, line));
                 break;
             }
@@ -669,7 +662,7 @@ impl PeopleSim {
         if drawn.is_none() {
             let s = &self.stops[&id];
             drawn = (0..s.lines.len())
-                .find(|&k| bus_takes(id, s, bn, Some(&s.lines[k].0), Some(k)))
+                .find(|&k| bus_takes(s, bn, Some(k)))
                 .map(|k| (Some(s.lines[k].0.clone()), Some(k)));
         }
         let Some((dest, line)) = drawn else {

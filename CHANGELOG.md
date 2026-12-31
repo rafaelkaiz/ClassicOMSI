@@ -7,6 +7,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Changes
 
+- **The destination you set decides who gets on**, as in OMSI 2: the people at a stop compare the name of your destination in the depot file (HOF) with
+  where they want to go. A duty used to bring you passengers even with a wrong destination, or none at all. If nobody gets on, check
+  the destination and that the bus uses the depot file of the map.
 - **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.

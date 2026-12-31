@@ -158,8 +158,8 @@ impl PeopleSim {
     }
 
     /// sub_61c33c: the bus at stop `stop` person `i` gets into, and why: with a line record,
-    /// the nearest of the buses listed whose terminus goes there - else the nearest whose
-    /// duty takes them there (`fit`); without, the first listed.
+    /// the nearest of the buses listed whose terminus goes there (`fit`); without, the
+    /// first listed.
     pub fn bus_for(
         &self,
         i: usize,
@@ -196,17 +196,7 @@ impl PeopleSim {
                 {
                     return None;
                 }
-                // (or the destination of another route of its service ending where its own
-                // does: a circular's people wait for the stop it ends at)
-                let f = fit(
-                    stop,
-                    s,
-                    p.dest.as_deref(),
-                    termini,
-                    bn.terminus.as_deref()?,
-                    &bn.takes,
-                )
-                .or_else(|| bn.route.as_ref().and_then(|r| r.takes_waiting_for(termini)))?;
+                let f = fit(termini, bn.terminus.as_deref()?)?;
                 Some((*id, f, (bn.pos - self.people[i].position).length()))
             })),
         }

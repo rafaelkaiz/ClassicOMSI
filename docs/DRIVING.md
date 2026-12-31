@@ -342,10 +342,10 @@ How passengers board is set in **Settings → Gameplay → Boarding**:
 
 Who gets on your bus:
 
-- **On a duty** with a destination on the display: the people waiting for a stop the trip calls
-  at later, and those whose line record lists the terminus shown. Everybody gets off at the
-  trip's last stop.
-- **In free drive**: whom the destination display takes, as for a timetable bus.
+- **The destination you set decides**, on a duty as in free drive: the people waiting for a line
+  that ends at the terminus shown, by its name in the depot file (HOF), as in OMSI 2. The line
+  number and your duty make no difference, so set the destination, with the map's own depot file.
+- **On a duty**, everybody gets off at the trip's last stop.
 - **With no destination set**, or "not in service": nobody gets on. Riders already aboard still
   get off at their stops.
 
