@@ -61,6 +61,10 @@ pub struct SplineTexture {
     pub file: String,
     pub patchwork: Option<PatchworkChain>,
     pub alpha: i32,
+    /// `[matl_noZwrite]` and `[matl_Zbias]` after this texture: Omsi.exe
+    /// gives a spline's lines to the reader of a model's materials (0x5ac55b, 0x7fbee0).
+    pub no_z_write: bool,
+    pub z_bias: i32,
     /// `[scaleTexByLength]` after this texture: its v runs over the whole spline, however
     /// long (the sagging wires), instead of per metre.
     pub scale_by_length: bool,
@@ -147,6 +151,17 @@ impl Spline {
                     let a = r.i32();
                     if let Some(t) = s.textures.last_mut() {
                         t.alpha = a;
+                    }
+                }
+                "matl_nozwrite" => {
+                    if let Some(t) = s.textures.last_mut() {
+                        t.no_z_write = true;
+                    }
+                }
+                "matl_zbias" => {
+                    let bias = r.i32();
+                    if let Some(t) = s.textures.last_mut() {
+                        t.z_bias = bias;
                     }
                 }
                 "wet" => {
@@ -257,6 +272,17 @@ mod tests {
         ));
         assert!(def.textures[0].wet);
         assert!(!def.textures[1].wet);
+        assert!(def.unknown_keywords.is_empty());
+    }
+
+    #[test]
+    fn depth_settings_belong_to_the_texture_before_them() {
+        let def = Spline::parse(&omsi_cfg::CfgFile::from_str(
+            "road.sli",
+            "[texture]\nwall.dds\n[matl_alpha]\n2\n[texture]\nmarks.dds\n[matl_alpha]\n2\n[matl_noZwrite]\n[matl_Zbias]\n1\n",
+        ));
+        let depth = |i: usize| (def.textures[i].no_z_write, def.textures[i].z_bias);
+        assert_eq!((depth(0), depth(1)), ((false, 0), (true, 1)));
         assert!(def.unknown_keywords.is_empty());
     }
 

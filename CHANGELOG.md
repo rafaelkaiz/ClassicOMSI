@@ -21,14 +21,22 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **People no longer all get off at the first stops**: where somebody rides to was drawn only among the stops near your bus, since the numbers of
   the farther ones were not known until their part of the map loaded. They come from the list of stops of the timetable now, as in OMSI 2.
+- **Barriers and walls that are part of a road no longer vanish**: where the road and its barrier both blend their texture, the asphalt was painted over
+  the barrier, as on the dual carriageway of Waldhofen. They hide what lies behind them now, as in OMSI 2, and so do the ground objects of a map.
 - **AI trains open the doors on the platform's side**: at a platform on the left, a train that ran against the direction its track was drawn in opened
   the doors of the other side. The same went for stops on the opposite side on maps with left-hand traffic. The cars that stand turned round
   in the train follow the leading car now, as in OMSI 2, so all of them open on the side the map gives the stop.
+- **The departure displays know the AI buses again**: they went by the timetable alone, so a late AI bus was not shown late and one that had left the stop
+  stayed on the board. Taking over an AI bus knows which trip it is on, and plugins and the server's page list the timetable buses again.
 - **As many vehicles of each group as in OMSI 2**: a map's factor for a group of vehicles was lost on the days the group has no curve of its own, so Köln had two and a half times its lorries on Sundays. A public holiday now takes the Sunday curve only where the group has one, and of two curves for one day the first counts.
 - **The stops of your duty know where your bus is**: when you ran late, the people for your trip stopped coming at its scheduled time, and
   a stop you had served early went on asking for them.
+- **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
+  OMSI 2. It joins the traffic now, however many vehicles the settings allow.
 - **The traffic keeps its pace in sessions of many hours**: the clock of the AI traffic lost precision as it counted, and after a day or two at a high frame rate it stood still: buses never left their stops and no new vehicles came. It matters most to servers that stay on for days.
 - **Setting the clock no longer puts two buses on one spot**: buses due at the same stop queue 18 m apart then too, and one that stood at a stop drives on. A bus that the new time has at the same place is not moved.
+- **AI trains and trams are trains again**: the navigator drew them as cars, and a bus that ran into one pushed it off its rails. Plugins are told
+  the kind of each AI vehicle again too, where all of them were a car.
 - **A bus moves up to its stop when the one ahead leaves**: a bus that had switched its engine off while it waited in the queue never started it again
   to move up, so it stayed where it was and the next bus pulled in before it.
 - **The number of passengers you set reaches the stops**: the AI traffic filled them as at 100 % whatever the setting, the server's own
@@ -47,6 +55,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   bus they belong to, and where one takes over from another they fade.
 - **Two buses for one stop no longer load inside each other**: when a map opened, timetable buses that were due at the same stop were put on the same spot, and the one behind could
   not leave until the other had gone, which held up everything after it. As in OMSI 2, they now stand 18 m apart in the order they leave.
+- **`extended_trafficdens.txt` counts for the cars again**: the densities a map gives its groups by day of the week and holiday in this
+  file only reached the passengers since the traffic follows OMSI 2.
 - **AI vehicles lean with junctions that are banked to one side**: the cant an object's lanes give (`[path_2]`) was read and not used, so vehicles crossed such junctions upright.
 - **Changing the date picks a tour of that day**: the launcher kept the tour chosen before, so a Monday to Friday tour could be driven on a
   Saturday next to the buses of the Saturday timetable. It takes the first tour of the line with trips still to come that day.

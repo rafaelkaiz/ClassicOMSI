@@ -368,6 +368,7 @@ impl TrafficSim {
             holiday: self.holidays.0,
             mue: path_grip(self.ground_weather),
         };
+        self.extended_densities(&mut run.game);
         run.timetable_clock(self.time, self.day_time, self.weekday, self.holidays);
         let pax = &mut run.game.pax;
         pax.aboard.clear();
@@ -455,6 +456,24 @@ impl TrafficSim {
             }
         }
         self.omsi = Some(run);
+    }
+
+    /// What the map's `extended_trafficdens.txt` gives its groups now (#2206).
+    fn extended_densities(&self, game: &mut Game) {
+        if !self.has_extended() {
+            return;
+        }
+        for (g, uvg) in self.group_uvg.iter().enumerate() {
+            let uvg = if self.uvg_defaults.is_empty() {
+                (g == 0).then_some(0)
+            } else {
+                *uvg
+            };
+            let group = uvg.and_then(|u| game.traffic.dens.groups.get_mut(u));
+            if let Some(group) = group {
+                group.extended = self.extended_density(g);
+            }
+        }
     }
 
     fn omsi_report(&self, run: &mut OmsiRun, player: Option<PlayerBox>) {
@@ -1158,7 +1177,17 @@ impl TrafficSim {
         state.front = front;
         state.rear = rear;
         state.length = front + rear;
-        let body = AiBody::new(&ty.def, MotionKind::Road);
+        state.veh_type = if bus.is_some() {
+            -1
+        } else {
+            ty.def.ai_veh_type
+        };
+        let kind = if ty.def.is_rail() {
+            MotionKind::Rail
+        } else {
+            MotionKind::Road
+        };
+        let body = AiBody::new(&ty.def, kind);
         self.cars.push(AiCar {
             id,
             state,
@@ -1248,5 +1277,38 @@ mod grip_tests {
             snow_on_road: false,
         };
         assert_eq!(path_grip(Some(soaked)), 0.73);
+    }
+}
+
+#[cfg(test)]
+mod kind_tests {
+    use super::super::body_tests::{Fixture, traffic};
+    use super::*;
+
+    /// A train stays one when the traffic makes its car: it is drawn as one on the maps
+    /// and nothing knocks it off its rails.
+    #[test]
+    fn a_car_made_for_the_traffic_keeps_the_kind_of_its_file() {
+        for (file, rail, veh_type) in [
+            ("[type]\n2\n[model]\nmodel.cfg\n", true, 0),
+            ("[model]\nmodel.cfg\n[ai_veh_type]\n3\n", false, 3),
+        ] {
+            let mut f = Fixture::new();
+            let path = f.ty.def.path.clone();
+            std::fs::write(&path, file).unwrap();
+            f.ty = Arc::new(VehicleType::load_ai(path.parent().unwrap(), &path).unwrap());
+            let mut t = traffic(&f, Default::default());
+            let made = |bus| {
+                let host = crate::VehicleHost::new(crate::SimClock::default());
+                (VehicleInstance::new(f.ty.clone(), host), bus)
+            };
+            let (vehicle, bus) = made(None);
+            let i = t.push_outside_car(1, vehicle, bus);
+            assert_eq!(t.cars[i].is_rail(), rail, "{file}");
+            assert_eq!(t.cars[i].state.veh_type, veh_type, "{file}");
+            let (vehicle, bus) = made(Some(Box::new(BusService::new(Vec::new()))));
+            let i = t.push_outside_car(2, vehicle, bus);
+            assert_eq!(t.cars[i].state.veh_type, -1, "{file}");
+        }
     }
 }
