@@ -208,6 +208,24 @@ const MAP_LIGHT_RANGE: f64 = 600.0;
 const CORONA_RANGE: f64 = 1500.0;
 /// A vehicle out of the view (`VehicleInstance::ai_visuals`) shines only this close to the camera.
 const UNSEEN_LIGHT_RANGE: f64 = 120.0;
+/// Classic Plus and Modern: how many other vehicles light the road, and how near they are (m).
+const TRAFFIC_BEAMS: usize = 128;
+const TRAFFIC_BEAM_RANGE: f64 = 500.0;
+
+/// Which of the vehicles `d` metres away light the road, nearest first, and how strongly:
+/// a beam grows out of nothing as its vehicle comes nearer instead of being switched on.
+fn beams_by_distance(mut near: Vec<(f64, usize)>) -> Vec<(f64, usize, f32)> {
+    near.retain(|n| n.0 < TRAFFIC_BEAM_RANGE);
+    near.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let end = near.get(TRAFFIC_BEAMS).map_or(TRAFFIC_BEAM_RANGE, |n| n.0);
+    near.truncate(TRAFFIC_BEAMS);
+    near.into_iter()
+        .map(|(d, k)| {
+            let t = ((end - d) / (end * 0.6)).clamp(0.0, 1.0) as f32;
+            (d, k, t * t * (3.0 - 2.0 * t))
+        })
+        .collect()
+}
 /// How far the camera may move before the nearby static lights are gathered again.
 const NEAR_MARGIN: f64 = 100.0;
 
@@ -292,7 +310,9 @@ pub fn collect(
     smoke_mode: VehicleSmoke,
     player_first: bool,
     traffic_headlights: f32,
+    classic: bool,
 ) {
+    scene.vehicle_beams = !classic;
     scene.lights.clear();
     scene.coronas.clear();
     scene.smoke.clear();
@@ -400,6 +420,7 @@ pub fn collect(
         }
     }
     let vehicle_smoke = scene.smoke.len();
+    let mut beams = Vec::new();
     for (k, v) in vehicles.iter().enumerate() {
         // (what is not drawn does not shine: a car out of the view and beyond the mirrors'
         // reach, or past the coronas' range, is left out whole - at night with hundreds of
@@ -415,8 +436,16 @@ pub fn collect(
             &mut scene.coronas,
             &mut scene.lights,
             player_first && k == 0,
+            classic,
             &world.cookie_fades,
         );
+        if !classic
+            && !(player_first && k == 0)
+            && scene.lights.len() == light_start
+            && vehicle::headlights_lit(v)
+        {
+            beams.push((d, k));
+        }
         // Never scale the driven bus, stationary lamps or colored brake/indicator lamps.
         if !(player_first && k == 0) {
             scale_traffic_headlights(
@@ -446,6 +475,11 @@ pub fn collect(
                 vehicle_smoke_enabled,
             );
         }
+    }
+    for (d, k, fade) in beams_by_distance(beams) {
+        let start = scene.lights.len();
+        vehicle::traffic_beams(&vehicles[k], d > 60.0, fade, &mut scene.lights);
+        scale_traffic_headlights(&mut [], &mut scene.lights[start..], traffic_headlights);
     }
     crate::puddles::keep_out_of_cab(vehicles, camera_pos, &mut scene.smoke, vehicle_smoke);
     // A signal approached from below is outside its authored cone; keep enough of its
@@ -1176,5 +1210,26 @@ mod near_glow_tests {
             keep_near_glow_visible(&mut c, DVec3::new(0.0, 3.0, -3.0));
             assert_eq!(c.cone_cos, before);
         }
+    }
+}
+
+#[cfg(test)]
+mod beam_tests {
+    use super::*;
+
+    #[test]
+    fn a_beam_grows_out_of_nothing_as_its_vehicle_comes_nearer() {
+        let far = beams_by_distance(vec![(TRAFFIC_BEAM_RANGE - 0.5, 1), (50.0, 0), (900.0, 2)]);
+        assert_eq!(far.len(), 2);
+        assert_eq!(far[0], (50.0, 0, 1.0));
+        assert!(far[1].2 < 0.001);
+
+        let full: Vec<_> = (0..TRAFFIC_BEAMS + 5)
+            .map(|k| (k as f64 + 1.0, k))
+            .collect();
+        let kept = beams_by_distance(full);
+        assert_eq!(kept.len(), TRAFFIC_BEAMS);
+        assert!(kept[TRAFFIC_BEAMS - 1].2 < 0.001);
+        assert!(kept.windows(2).all(|w| w[0].2 >= w[1].2));
     }
 }

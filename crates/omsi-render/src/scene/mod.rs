@@ -355,6 +355,8 @@ pub struct Scene {
     pub(crate) grid_sent: Vec<u32>,
     /// The lamps in each cell while a grid is made, and the cells to compare.
     pub(crate) grid_counts: Vec<u8>,
+    /// The vehicles round the camera light the road (Classic Plus and Modern).
+    pub vehicle_beams: bool,
     /// How strongly each light of a grid cell lights the cell's middle (parallel to the
     /// grid): a full cell keeps its strongest (see `Renderer::prepare_lights`).
     pub(crate) grid_strength: Vec<f32>,

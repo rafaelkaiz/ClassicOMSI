@@ -170,16 +170,29 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         albedo = albedo * (1.0 - pbr.metal) * (vec3<f32>(1.0) - spec_ms(f0, pbr_rough, pbr_nv).rgb);
     }
     // ([nomaplighting]: params.y 0.25 - not lit by the map's lamps)
-    // (a light-mapped road or plate is lit from the tile light map alone, a vehicle and who
+    // (a light-mapped road or plate and the ground are lit from the tile light map alone, a vehicle and who
     // rides in it by the light map's colour where it stands, as OMSI 2 lights them)
     let lm_only = light_map_mapped(material.params);
     let placed = in.params.y > 1.5;
     // (and a [tree]'s leaf cards, params.y 0.15: OMSI 2 leaves a tree dark even right under
     // a street lamp, where the lamp's 40 m core lit the crown up yellow-green)
     let tree_unlamped = camera.sky_color.w > 0.5 && material.params.y > 0.1 && material.params.y < 0.2;
-    let map_lamps = select(select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || tree_unlamped), -1.0, placed);
+    let terrain_map = material.params.y < 0.5
+        && material.extra.x > 0.5
+        && material.extra.w > 0.5
+        && material.extra.w < 1.5;
+    let map_lamps = select(1.0, 0.0, (material.params.y > 0.2 && material.params.y < 0.3) || lm_only || terrain_map || tree_unlamped || placed);
     let unlit_by_map = (material.params.y > 0.1 && material.params.y < 0.3) || lm_only;
-    let placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
+    let more_light = select(0.8, 0.0, camera.sky_color.w > 0.5);
+    var placed_light = select(placed_map_light(in.params.y), vec3<f32>(0.0), unlit_by_map);
+    if (placed && !unlit_by_map && camera.sky_color.w < 0.5) {
+        if (in.params2.w < -500.0) {
+            placed_light = vehicle_map_light(placed_light, in.world, n, more_light);
+        } else {
+            placed_light = more_map_light(placed_light, more_light);
+        }
+    }
+    own_body = in.params2.w < -500.0 && near_player_vehicle(in.world) > 0.5;
     let lamps_light = point_lights(in.world, n, map_lamps) + placed_light;
     // The headlight is lit at the vertices: see `classic_spot`.
     var light = diffuse + lamps_light + in.spot_diffuse + in.spot_ambient;
@@ -198,10 +211,6 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // encoded texture here too, as in the classic picture below. Multiplied in linear light,
     // a light L showed as L^(1/2.2): the night's 0.06 as 0.28, every night, dusk and shade
     // in Classic Plus several times as bright as in OMSI 2 (#300, #1612).
-    let terrain_map = material.params.y < 0.5
-        && material.extra.x > 0.5
-        && material.extra.w > 0.5
-        && material.extra.w < 1.5;
     // The tile light map lights the ground and the roads, added to the vertex light before the
     // texture is multiplied in. Laid over the lit ground as a glow, its faint fringe put a
     // beige veil over cobbles and grass alike; added after the texture, the pools hardly showed
@@ -212,6 +221,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     } else if (lm_only) {
         ground_light = srgb_encode(light_map_at(in.world)) * camera.sun_color.w;
     }
+    ground_light = more_map_light(ground_light, more_light);
     var lit = srgb_decode(srgb_encode(albedo) * min(clamp(mat_light, vec3<f32>(0.0), vec3<f32>(1.0)) + ground_light, vec3<f32>(1.0)));
     // The vanilla picture: Omsi.exe's texture stages multiply the gamma-encoded texture by
     // the vertex light (clamped at 1); here the texture is sampled linear and the target
@@ -781,9 +791,6 @@ fn plain_lamp_specular(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, 
         if (map_k <= 0.0 && !(l.dir.w >= -1.5 || (l.dir.x > 0.5 && l.dir.w < -1.5))) {
             break;
         }
-        if (map_k < 0.0 && l.dir.w < -1.5 && l.dir.y > 0.5) {
-            continue;
-        }
         let d = l.pos.xyz - p;
         let dist = length(d);
         if (dist >= l.pos.w) {
@@ -801,14 +808,15 @@ fn plain_lamp_specular(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, 
         if (l.dir.w >= -1.5 && l.extra.z != 0.0) {
             // a Direct3D spot of the classic picture (`d3d_spot`): the player's own is lit at
             // the vertices, and has no highlight here
-            if (l.extra.z < 0.0) {
+            let strong = camera.sky_color.w < 0.5 && headlight(l.color.rgb);
+            if (l.extra.z < 0.0 && camera.sky_color.w > 0.5) {
                 continue;
             }
-            let range = l.extra.z;
+            let range = abs(l.extra.z);
             let att = 1.0 / (0.2 + dist / range + 40.0 * dist * dist / (range * range));
             let rho = dot(-ld, l.dir.xyz);
             let cone = pow(clamp((rho - l.dir.w) / (max(l.extra.x, l.dir.w + 1e-4) - l.dir.w), 0.0, 1.0), 2.0);
-            c = l.color.rgb * l.color.w * att * cone * 0.3;
+            c = l.color.rgb * l.color.w * select(att * cone, beam_falloff(dist, rho, l.dir.w, l.extra.x, range), strong) * 0.3;
         } else {
             let r0 = l.pos.w * 0.125;
             let att = min(1.0, (r0 * r0) / max(dist * dist, 0.01)) * clamp(1.0 - dist / l.pos.w, 0.0, 1.0) * 3.75;

@@ -218,6 +218,30 @@ pub(crate) const LIGHT_CELL_CAP: usize = 32;
 /// for every pixel of a city at night halved the frame rate on small graphics chips (#1467).
 pub(crate) const VANILLA_CELL_CAP: usize = 8;
 
+/// And for Classic Plus and Modern, where the vehicles round the camera light the road too.
+pub(crate) const BEAMS_CELL_CAP: usize = LIGHT_CELL_CAP;
+
+/// Which way a spot shines over the ground: its horizontal direction with the sine and cosine
+/// of the widest angle a point of its cone lies off it. None when it may shine all round.
+fn spot_wedge(l: &PointLight) -> Option<[f32; 4]> {
+    let d = l.direction.normalize_or_zero();
+    let flat = d.truncate().length();
+    let sin = (1.0 - l.cone[1] * l.cone[1]).max(0.0).sqrt();
+    if l.cone[1] <= 0.0 || flat < 0.1 || sin >= flat * 0.99 {
+        return None;
+    }
+    let sin = sin / flat;
+    Some([d.x / flat, d.y / flat, sin, (1.0 - sin * sin).sqrt()])
+}
+
+/// Whether the cell whose middle is `c` off the spot lies outside its wedge.
+fn outside_wedge(w: [f32; 4], c: [f32; 2]) -> bool {
+    const REACH: f32 = LIGHT_CELL * std::f32::consts::FRAC_1_SQRT_2;
+    let ahead = c[0] * w[0] + c[1] * w[1];
+    let aside = (c[0] * w[1] - c[1] * w[0]).abs();
+    ahead < -REACH || aside * w[3] - ahead * w[2] > REACH
+}
+
 /// How strongly light `l` (at `p`, radius `r`) lights a point `d2` (squared metres) away -
 /// the classic shader's falloff - by which a full grid cell keeps its strongest lights.
 fn cell_strength(intensity: f32, color: [f32; 3], r: f32, d2: f32) -> f32 {
@@ -246,8 +270,7 @@ pub(crate) fn gpu_light(l: &PointLight, p: Vec3) -> GpuPointLight {
     } else if l.over_light_map {
         // (a vehicle's headlight stand-in: lights a light-mapped road too, see
         // shader.wgsl point_lights)
-        // (y: a lamp of the map, which lights no vehicle)
-        [1.0, if l.housed { 1.0 } else { 0.0 }, 0.0, -2.0]
+        [1.0, 0.0, 0.0, -2.0]
     } else if l.housed {
         // (z: a housed lamp, see `PointLight::housed`)
         [0.0, 0.0, -1.0, -2.0]
@@ -312,7 +335,11 @@ impl Renderer {
         counts.resize(cells, 0);
         let mut strength = std::mem::take(&mut scene.grid_strength);
         strength.resize(cells * LIGHT_CELL_CAP, 0.0);
-        let cap = VANILLA_CELL_CAP;
+        let cap = if scene.vehicle_beams {
+            BEAMS_CELL_CAP
+        } else {
+            VANILLA_CELL_CAP
+        };
         let squares = omsi_cfg::flags::OMSI_LIGHT_GRID_SQUARES.is_set();
         // The classic shader walks a cell until an empty slot. A light-mapped road takes no
         // light from the map's lamps, so it can stop at the first one - but spots and the
@@ -361,6 +388,7 @@ impl Renderer {
             // light's invariant data once, and the Y distance once per row.
             let radius2 = l.radius * l.radius;
             let spot = l.direction.length_squared() > 1e-6 || classic_road_light(l);
+            let wedge = spot_wedge(l);
             for y in (y0.max(0.0) as usize)..=(y1.min(side as f32 - 1.0) as usize) {
                 let row_y = origin[1] + (y as f32 + 0.5) * LIGHT_CELL;
                 let cy = (row_y - p.y).abs() - LIGHT_CELL * 0.5;
@@ -377,6 +405,10 @@ impl Renderer {
                         - LIGHT_CELL * 0.5;
                     let d2 = cx.max(0.0).powi(2) + dy2;
                     if d2 >= radius2 && !squares {
+                        continue;
+                    }
+                    let middle = [origin[0] + (x as f32 + 0.5) * LIGHT_CELL - p.x, row_y - p.y];
+                    if wedge.is_some_and(|w| outside_wedge(w, middle)) && !squares {
                         continue;
                     }
                     let cell = y * side + x;

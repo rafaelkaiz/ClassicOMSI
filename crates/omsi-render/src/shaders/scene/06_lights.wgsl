@@ -1,14 +1,17 @@
+// The fragment is the player's own vehicle, which its [spotlight] does not light.
+var<private> own_body: bool = false;
+
 // Sum of the point lights registered in the grid cell of `p`. A light is registered in
 // every cell its range touches, so the point's own cell holds every light that reaches it;
 // looking into the neighbouring cells as well counted a light up to four times, and how
 // often depended on where the cell edges fell - lamp pools brightened and dimmed as the
 // camera moved.
-// `map_k`: how much of the map's lamps a surface takes (below 0 a vehicle, which takes not even
-// those outside the light map; 0 on a light-mapped road in the
-// classic picture, whose lamps are in its light map); a vehicle's own lights (dir.x 1, see
+// `map_k`: how much of the map's lamps a surface takes (0 on a light-mapped road,
+// an object or a vehicle, which the light map lights); a vehicle's own lights (dir.x 1, see
 // lib.rs `gpu_light`) always shine - the headlights lit no road at all in vanilla.
 fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
     var sum = vec3<f32>(0.0);
+    var beams = vec3<f32>(0.0);
     let cell = camera.light_grid.z;
     let side = u32(camera.light_grid.w);
     if (cell <= 0.0 || side == 0u) {
@@ -33,9 +36,6 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
             if (map_k <= 0.0 && !(l.dir.w >= -1.5 || (l.dir.x > 0.5 && l.dir.w < -1.5))) {
                 break;
             }
-            if (map_k < 0.0 && l.dir.w < -1.5 && l.dir.y > 0.5) {
-                continue;
-            }
             let d = l.pos.xyz - p;
             let dist = length(d);
             if (dist >= l.pos.w) {
@@ -49,6 +49,18 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
                 // vehicle's [spotlight] (its range negative) is the player's alone, lit by
                 // `classic_spot` at the vertices; another - a [spotlight_2], a cookie's
                 // cone - is lit so here, its ambient light with the diffuse
+                if (camera.sky_color.w < 0.5) {
+                    if (own_body && l.extra.z < 0.0) {
+                        continue;
+                    }
+                    if (!headlight(l.color.rgb)) {
+                        let s = d3d_spot(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
+                        sum = sum + s[0] + s[1];
+                        continue;
+                    }
+                    beams = beams + beam(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
+                    continue;
+                }
                 if (l.extra.z < 0.0) {
                     continue;
                 }
@@ -72,7 +84,8 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
             sum = sum + l.color.rgb * l.color.w * att * ndl * k;
         }
     }
-    return sum;
+    // (bent, so that a bus with many lamps does not burn the road out)
+    return sum + beams / (vec3<f32>(1.0) + beams * 0.6);
 }
 
 // [interiorlight]: the light of a vehicle's saloon lamps on a mesh that names them in its
@@ -115,6 +128,20 @@ fn placed_map_light(code: f32) -> vec3<f32> {
     }
     let c = u32(code + 0.5) - 2u;
     return vec3<f32>(f32(c >> 14u), f32((c >> 7u) & 127u), f32(c & 127u)) / 127.0 * camera.sun_color.w;
+}
+
+// The light map's light made stronger than in OMSI 2 (`more` 0: as it is), bent so that the pool
+// under a lamp does not go flat white.
+fn more_map_light(l: vec3<f32>, more: f32) -> vec3<f32> {
+    return l * (1.0 + more) / (vec3<f32>(1.0) + more * l);
+}
+
+// Classic Plus and Modern: a vehicle takes the light map along its length and width instead of
+// at one point, so the side towards a lamp is lighter, and what faces up, as the dashboard, more
+// than the ceiling.
+fn vehicle_map_light(l: vec3<f32>, p: vec3<f32>, n: vec3<f32>, more: f32) -> vec3<f32> {
+    let here = srgb_encode(light_map_at(p)) * camera.sun_color.w;
+    return more_map_light(mix(l, here, 0.75), more) * (1.0 + 0.3 * n.z);
 }
 
 fn in_section(p: vec3<f32>, a: vec4<f32>, b: vec4<f32>, c: vec4<f32>) -> bool {
@@ -165,6 +192,30 @@ fn d3d_spot(p: vec3<f32>, n: vec3<f32>, source: vec3<f32>, dir: vec4<f32>, inner
     let cone = pow(clamp((rho - dir.w) / (max(inner, dir.w + 1e-4) - dir.w), 0.0, 1.0), 2.0);
     let lit = color * att * cone;
     return array<vec3<f32>, 2>(lit * 0.3 * max(dot(n, to_light / dl), 0.0), lit * 0.1);
+}
+
+// Classic Plus and Modern: a vehicle's lamp lit per pixel, reaching further than Omsi.exe's
+// spot, and lighting a road it shines along as rough asphalt sends the light back.
+fn headlight(c: vec3<f32>) -> bool {
+    return min(c.g, c.b) > 0.4 * c.r;
+}
+
+fn beam_falloff(dl: f32, rho: f32, outer: f32, inner: f32, range: f32) -> f32 {
+    let far = sqrt(clamp(range, 60.0, 500.0) / 100.0);
+    let reach = 28.0 * far;
+    let cone = pow(clamp((rho - outer) / (max(inner, outer + 1e-4) - outer), 0.0, 1.0), 2.0);
+    return cone * mix(1.0, far, 0.5) / (0.6 + dl * dl / (reach * reach));
+}
+
+fn beam(p: vec3<f32>, n: vec3<f32>, source: vec3<f32>, dir: vec4<f32>, inner: f32, range: f32, color: vec3<f32>) -> vec3<f32> {
+    // (a [tree]'s crown, its normals straight up, takes what falls on its foot, less with height)
+    let tree = material.params.y > 0.1 && material.params.y < 0.2;
+    let above = max(p.z - source.z, 0.0);
+    let to_light = source - select(p, vec3<f32>(p.xy, min(p.z, source.z)), tree);
+    let dl = max(length(to_light), 0.01);
+    let ndl = dot(n, to_light / dl);
+    let facing = select(0.4 * smoothstep(-0.05, 0.05, ndl) + 0.6 * max(ndl, 0.0), 0.5 / (1.0 + above * 0.15), tree);
+    return color * beam_falloff(dl, dot(-to_light / dl, dir.xyz), dir.w, inner, range) * 1.6 * facing;
 }
 
 // The classic picture's headlight at a vertex: Omsi.exe's one Direct3D spot light, the

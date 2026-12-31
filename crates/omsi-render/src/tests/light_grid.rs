@@ -191,3 +191,55 @@ fn full_cell_eviction_keeps_classic_road_lights_ahead_of_map_lamps() {
     assert_eq!(reds[VANILLA_CELL_CAP - 1], 0.9);
     assert!(reds[..VANILLA_CELL_CAP - 1].iter().all(|&r| r == 0.2));
 }
+
+#[test]
+fn rear_lamps_leave_the_road_ahead_to_the_headlights() {
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    descriptor.backends = wgpu::Backends::NOOP;
+    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
+    let instance = wgpu::Instance::new(descriptor);
+    let renderer = pollster::block_on(Renderer::new_with(
+        &instance,
+        None,
+        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
+        RenderOptions {
+            msaa: 1,
+            render_scale: 1.0,
+            ..Default::default()
+        },
+    ))
+    .expect("noop renderer");
+    let mut scene = renderer.new_scene();
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
+    let spot = |red: f32, y: f32| PointLight {
+        position: DVec3::new(
+            grid[0] as f64 + 10.5 * 25.0,
+            grid[1] as f64 + 10.5 * 25.0,
+            1.0,
+        ),
+        radius: 150.0,
+        color: [red, 0.0, 0.0],
+        direction: Vec3::new(0.0, y, -0.3).normalize(),
+        cone: [0.9, 0.77],
+        ..Default::default()
+    };
+    scene.lights = (0..12)
+        .map(|_| spot(0.2, -1.0))
+        .chain((0..2).map(|_| spot(0.9, 1.0)))
+        .collect();
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
+    let side = grid[3] as usize;
+    let stride = std::mem::size_of::<GpuPointLight>();
+    let color_at = std::mem::offset_of!(GpuPointLight, color);
+    let reds = |cell: usize| -> Vec<f32> {
+        (0..scene.grid_counts[cell] as usize)
+            .map(|k| {
+                let at = scene.grid_scratch[cell * LIGHT_CELL_CAP + k] as usize * stride + color_at;
+                f32::from_le_bytes(scene.last_lights[at..at + 4].try_into().unwrap())
+            })
+            .collect()
+    };
+    assert_eq!(reds(12 * side + 10), [0.9, 0.9]);
+    assert_eq!(reds(8 * side + 10), [0.2; VANILLA_CELL_CAP]);
+    assert!(reds(10 * side + 13).is_empty());
+}
