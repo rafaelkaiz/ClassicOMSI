@@ -1275,7 +1275,7 @@ impl Settings {
     }
 
     /// How strongly the reflection maps are drawn (0..1): Modern has no choice of its own, its
-    /// two nearest buses mirror the street and the rest shows them as they come.
+    /// buses that mirror the street go without them and the rest shows them as they come.
     pub fn reflections_shown(&self) -> f32 {
         if self.mirrors_street() {
             0.55

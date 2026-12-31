@@ -129,7 +129,12 @@ fn the_mirroring_and_the_own_buses_go_without_the_fixed_picture() {
         mirroring_buses: vec![(0.6, vec![at(10.0)]), (1.0, vec![at(37.25)])],
         ..Default::default()
     };
-    let (bodies, n) = bare_bodies(&lighting, DVec3::ZERO, DVec3::new(0.0, 5.0, 0.0));
+    let (bodies, n) = bare_bodies(
+        &lighting,
+        &[(0, 1.0), (1, 1.0)],
+        DVec3::ZERO,
+        DVec3::new(0.0, 5.0, 0.0),
+    );
     assert_eq!(n, 3);
     assert_eq!([bodies[1][3], bodies[3][3]], [1.0, 1.0]);
     assert!((bodies[5][3] - 0.5).abs() < 1e-3, "{}", bodies[5][3]);
@@ -174,6 +179,117 @@ fn a_coupled_bus_mirrors_in_the_section_looked_at() {
     assert_eq!(shown(0.0, away, -90.0).len(), 1);
 }
 
+fn flank(x: f64) -> Plane {
+    Plane {
+        point: DVec3::new(x, 0.0, 1.5),
+        normal: Vec3::X,
+        half: [6.0, 1.5],
+        depth: 0.5,
+        inside: None,
+    }
+}
+
+#[test]
+fn a_side_that_has_moved_on_keeps_its_picture_and_a_new_one_takes_a_free_one() {
+    let (mut held, mut waiting) = ([None; PLANES], Vec::new());
+    let side = |x: f64| (flank(x), Some(1.0));
+    choose(&mut held, &mut waiting, &[side(0.0), side(-20.0)], 0.1);
+    let sides = [side(-19.5), side(40.0), side(0.2)];
+    let used = choose(&mut held, &mut waiting, &sides, 0.1);
+    assert_eq!(used, [(0, 2), (1, 0), (2, 1)]);
+    assert!(held.iter().flatten().all(|h| h.shown == 1.0));
+}
+
+#[test]
+fn a_larger_side_relieves_a_smaller_one_gradually() {
+    let (mut held, mut waiting) = ([None; PLANES], Vec::new());
+    let sides = |fifth: f32| {
+        [
+            (0.0, 5.0),
+            (10.0, 4.0),
+            (20.0, 3.0),
+            (30.0, 1.0),
+            (40.0, fifth),
+        ]
+        .map(|(x, size)| (flank(x), Some(size)))
+    };
+    let shown = |held: &[Option<Held>; PLANES], x: f64| {
+        let of = held.iter().flatten().find(|h| h.plane.point.x == x);
+        of.map(|h| h.shown)
+    };
+    choose(&mut held, &mut waiting, &sides(0.5), 0.25);
+    assert_eq!(waiting.len(), 1);
+    choose(&mut held, &mut waiting, &sides(1.2), 0.25);
+    assert_eq!((shown(&held, 30.0), shown(&held, 40.0)), (Some(1.0), None));
+    let mut seen = Vec::new();
+    for _ in 0..8 {
+        choose(&mut held, &mut waiting, &sides(2.0), 0.25);
+        seen.push((shown(&held, 30.0), shown(&held, 40.0)));
+    }
+    let going = [0.75, 0.5, 0.25].map(|s| (Some(s), None));
+    let coming = [0.0, 0.25, 0.5, 0.75, 1.0].map(|s| (None, Some(s)));
+    assert_eq!(seen, [&going[..], &coming[..]].concat());
+}
+
+#[test]
+fn the_inside_of_the_own_bus_takes_its_pictures_at_once() {
+    let (mut held, mut waiting) = ([None; PLANES], Vec::new());
+    let street = [0.0, 10.0, 20.0, 30.0].map(|x| (flank(x), Some(1.0 + x as f32)));
+    choose(&mut held, &mut waiting, &street, 0.1);
+    let wall = Plane {
+        inside: Some((0, 1)),
+        ..flank(-3.0)
+    };
+    let sides = [&[(wall, None)][..], &street[..]].concat();
+    let used = choose(&mut held, &mut waiting, &sides, 0.1);
+    assert_eq!(used, [(0, 4), (1, 3), (2, 2), (3, 0)]);
+    assert_eq!(held[3].map(|h| h.shown), Some(1.0));
+    assert!(waiting[0].same_side(&flank(0.0)));
+}
+
+#[test]
+fn the_third_nearest_bus_mirrors_where_its_front_is_before_the_camera() {
+    let eye = camera(DVec3::new(0.0, 0.0, 1.7), 0.0, 0.0);
+    let view = eye.view_proj(1.78, eye.position);
+    let bus = |x: f64, y: f64, heading: f64| (1.0, vec![(DVec3::new(x, y, 0.0), heading, BUS.2)]);
+    let all = [
+        bus(-6.5, 8.0, 190.0),
+        bus(0.5, 14.0, 180.0),
+        bus(6.0, 7.0, 170.0),
+    ];
+    let near = mirroring_buses(&eye, all);
+    assert_eq!(near[2].1[0].0.y, 14.0);
+    let mut sides = Vec::new();
+    for (_, sections) in &near {
+        let shown = sides_shown(eye.position, view, sections);
+        sides.extend(
+            shown
+                .into_iter()
+                .map(|p| (p, Some(p.size_in(view, eye.position)))),
+        );
+    }
+    let (mut held, mut waiting) = ([None; PLANES], Vec::new());
+    choose(&mut held, &mut waiting, &sides, 0.1);
+    let front = sides_shown(eye.position, view, &near[2].1)[0];
+    assert!(front.normal.abs_diff_eq(-Vec3::Y, 1e-5));
+    assert!(held.iter().flatten().any(|h| h.plane == front));
+}
+
+#[test]
+fn the_bus_in_full_detail_stays_until_another_is_clearly_larger() {
+    let (mut held, mut waiting) = ([None; PLANES], Vec::new());
+    choose(
+        &mut held,
+        &mut waiting,
+        &[(flank(0.0), Some(1.0)), (flank(9.0), Some(1.0))],
+        0.1,
+    );
+    assert_eq!(finest(&mut held, &[(0, 0, 2.0), (1, 1, 1.0)]), Some(0));
+    assert_eq!(finest(&mut held, &[(0, 0, 1.0), (1, 1, 1.2)]), Some(0));
+    assert_eq!(finest(&mut held, &[(0, 0, 1.0), (1, 1, 1.4)]), Some(1));
+    assert_eq!(finest(&mut held, &[(0, 0, 1.2), (1, 1, 1.0)]), Some(1));
+}
+
 #[test]
 fn the_pictures_are_drawn_by_turns() {
     let side = |x: f64| Plane {
@@ -194,9 +310,6 @@ fn the_pictures_are_drawn_by_turns() {
         })
     };
     let kept = [keep(side(0.0), 9), keep(side(-20.0), 8), None, None];
-    // (a bus that has moved on keeps its picture, a new one takes a free one)
-    let places = places(&kept, &[side(-19.5), side(40.0), side(0.2)]);
-    assert_eq!(places, [1, 2, 0]);
     let used = [(0, side(0.0)), (1, side(-20.0))];
     assert_eq!(due(&kept, &used, &eye, 3, 10), [1]);
     assert_eq!(due(&kept, &used, &eye, 1, 10), [0usize; 0]);
