@@ -315,6 +315,8 @@ pub struct People {
     pub buses: HashMap<ActorId, BusState>,
     /// `AIPassFactor`, per cent.
     pub pass_factor: f32,
+    /// The stops of the people the player's bus took: they count there until it has left.
+    pub(super) handed: Vec<usize>,
     /// `TMap.version`.
     pub map_version: u32,
     first_id: u32,
@@ -424,6 +426,7 @@ impl People {
             stops: Vec::new(),
             buses: HashMap::new(),
             pass_factor: 100.0,
+            handed: Vec::new(),
             map_version,
             first_id,
         }
@@ -677,6 +680,13 @@ impl People {
                 self.remove_passengers(s);
             }
         }
+    }
+
+    /// The player's bus takes person `i`, waiting at a stop: back in the pool, but counted
+    /// at the stop while the bus is in its range (0x62d802..0x62d888).
+    pub fn hand_over(&mut self, net: &mut Network, i: usize) {
+        self.handed.extend(self.persons[i].my_station);
+        self.run_over(net, i);
     }
 
     /// §6.10 (0x62dd40..0x62de11): run over: a pedestrian loses the path, a waiting person

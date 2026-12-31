@@ -18,6 +18,15 @@ pub struct MirrorPose {
     pub waiting: Option<(i64, usize)>,
 }
 
+/// One of Omsi.exe's people our bus took over and left waiting at stop object `stop`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LeftBehind {
+    pub id: u32,
+    pub stop: i64,
+    pub spot: Option<usize>,
+    pub target: Option<String>,
+}
+
 /// The bus id (`BusId::Ai`) another LAN player's bus has among the buses here: far above
 /// the traffic's car ids.
 pub fn remote_bus_id(player: u32) -> u64 {
@@ -403,6 +412,70 @@ impl PeopleSim {
     /// game stay the host's: nothing is taken over.)
     pub fn grant(&mut self, id: u32) -> bool {
         self.grant_with(id, None)
+    }
+
+    /// Whether person `id`, waiting for `target`, takes our bus at their stop.
+    pub fn takes_our_bus(&self, id: u32, target: Option<&str>) -> bool {
+        let stop = self.mirror_wait.get(&id).map(|w| w.0);
+        let Some((id, s)) = stop.and_then(|id| Some((id, self.stops.get(&id)?))) else {
+            return false;
+        };
+        let line = target.and_then(|d| s.lines.iter().find(|(n, _)| n.trim() == d.trim()));
+        let Some((_, termini)) = line else {
+            return true;
+        };
+        let bus = self.last_buses.iter().find(|b| b.id == BusId::Player);
+        bus.is_some_and(|b| {
+            let shown = b.terminus.as_deref();
+            let shown = shown.and_then(|t| fit(id, s, target, termini, t, &b.takes));
+            let route = b.route.as_ref();
+            shown
+                .or_else(|| route.and_then(|r| r.takes_waiting_for(termini)))
+                .is_some()
+        })
+    }
+
+    /// Person `id` does not take our bus: asked again.
+    pub fn refuse(&mut self, id: u32) {
+        self.claimed.remove(&id);
+    }
+
+    /// Those who did not get on wait on without our bus once it is out of reach of their stop
+    /// (`near`: the stops it is near): Omsi.exe's people have them back (`left_behind`), a LAN
+    /// host's are gone.
+    pub(super) fn drop_left_behind(&mut self, near: &[i64]) {
+        for i in (0..self.people.len()).rev() {
+            let p = &self.people[i];
+            let State::Pax(x) = &p.state else {
+                continue;
+            };
+            let waits = x.task == Task::WaitingForBus && x.inside.is_none() && !p.remote;
+            if !waits || x.stop.is_none_or(|s| near.contains(&s)) {
+                continue;
+            }
+            let back = LeftBehind {
+                id: p.id,
+                stop: x.stop.unwrap_or_default(),
+                spot: x.spot,
+                target: x.dest.clone(),
+            };
+            self.release(i);
+            if back.id < crate::omsi_traffic::PEOPLE_FIRST_ID {
+                let p = self.people.swap_remove(i);
+                self.retire(&p);
+                continue;
+            }
+            let p = &mut self.people[i];
+            p.state = State::Idle;
+            p.remote = true;
+            p.vel = DVec2::ZERO;
+            self.omsi_shown.insert(back.id);
+            self.left_behind.push(back);
+        }
+    }
+
+    pub fn take_left_behind(&mut self) -> Vec<LeftBehind> {
+        std::mem::take(&mut self.left_behind)
     }
 
     /// [`Self::grant`] for a person who comes with the destination drawn at the stop (None

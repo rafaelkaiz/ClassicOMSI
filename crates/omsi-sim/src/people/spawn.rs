@@ -194,6 +194,7 @@ impl PeopleSim {
             remote_now: Vec::new(),
             placed_now: Vec::new(),
             claims_out: Vec::new(),
+            left_behind: Vec::new(),
             claimed: HashMap::new(),
             mirror_wait: HashMap::new(),
             comfort: RideComfort::default(),

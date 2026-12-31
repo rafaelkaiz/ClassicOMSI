@@ -56,6 +56,7 @@ pub(super) struct Town {
     pub(super) tt: Option<Timetable>,
     pub(super) tour_vehicles: Vec<TourVehicle>,
     pub(super) drawn: bool,
+    pub(super) player: Option<DVec3>,
     /// The paths of every tile, in the order of the lanes.
     pub(super) paths: Vec<Vec<PathId>>,
 }
@@ -91,6 +92,7 @@ pub(super) fn town(tiles: i32, lanes: &[SplinePathSpec], pool: usize, centre: i3
         tt: None,
         tour_vehicles: Vec::new(),
         drawn: true,
+        player: None,
         paths,
     };
     t.settle();
@@ -125,6 +127,7 @@ impl Town {
             tt: self.tt.as_ref(),
             today: day(self.time),
             tour_vehicles: &self.tour_vehicles,
+            player: self.player,
         };
         let drawn = self.drawn;
         self.people.frame(
@@ -982,4 +985,58 @@ fn the_people_walking_in_a_bus_are_told_by_the_link_they_took_last() {
     }
     people.persons[3].pt_from = None;
     assert_eq!(people.walking().get(&bus), Some(&vec![(None, 2, 3)]));
+}
+
+/// §6.7: who does not get on waits on.
+#[test]
+fn whom_the_players_bus_leaves_behind_waits_at_the_same_place_again() {
+    let mut t = stops_town(60);
+    t.player = Some(t.people.stops[0].pos);
+    t.step();
+    let waiting = |p: &Person| p.mode_ex == ModeEx::WaitingForBus && p.my_station == Some(0);
+    let i = t.people.persons.iter().position(waiting).unwrap();
+    let (seat, count) = (t.people.persons[i].seat_stn, t.people.at_stop(0));
+    let target = t.people.persons[i].target_station.clone();
+    t.people.hand_over(&mut t.net, i);
+    assert_eq!(t.people.at_stop(0), count);
+    t.run(5.0);
+    assert!(
+        t.people
+            .take_back(i, 0, seat, target.clone(), &mut DelphiRandom::new(1))
+    );
+    assert_eq!(t.people.at_stop(0), count);
+    t.player = Some(t.people.stops[0].pos + DVec3::new(0.0, 61.0, 0.0));
+    t.run(2.0);
+    let p = &t.people.persons[i];
+    assert!(waiting(p) && p.seat_stn == seat && p.target_station == target);
+    assert_eq!(t.people.at_stop(0), count);
+}
+
+/// §6.8 (0x62d802..0x62d888)
+#[test]
+fn a_stop_does_not_fill_again_for_the_players_bus_while_it_stands_there() {
+    let mut t = stops_town(60);
+    t.player = Some(t.people.stops[0].pos);
+    t.step();
+    let hand_over = |t: &mut Town| {
+        let waiting = |p: &Person| p.mode_ex == ModeEx::WaitingForBus && p.my_station == Some(0);
+        let ids: Vec<usize> = (0..t.people.persons.len())
+            .filter(|i| waiting(&t.people.persons[*i]))
+            .collect();
+        for i in &ids {
+            t.people.hand_over(&mut t.net, *i);
+        }
+        ids.len()
+    };
+    assert_eq!(hand_over(&mut t), 3);
+    for _ in 0..1200 {
+        t.step();
+        assert_eq!(hand_over(&mut t), 0);
+    }
+    assert_eq!(t.people.at_stop(0), 3);
+    t.player = Some(t.people.stops[0].pos + DVec3::new(0.0, 61.0, 0.0));
+    t.step();
+    assert!(t.people.at_stop(0) <= 1);
+    t.run(20.0);
+    assert_eq!(t.people.at_stop(0), 3);
 }

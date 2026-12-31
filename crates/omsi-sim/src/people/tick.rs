@@ -193,6 +193,10 @@ impl PeopleSim {
         // the stops: which buses stand at them (sub_61f93c), who waits there (sub_61bf94)
         let at_stops = self.register_buses(buses, dt);
         self.claim_waiting();
+        if self.mirror {
+            let near = at_stops.get(&BusId::Player).map(|r| r.near.clone());
+            self.drop_left_behind(&near.unwrap_or_default());
+        }
         self.ride_comfort(dt, bus, buses, &bus_ix, world);
         if !self.avatar_only {
             self.stops_tick(dt, world);

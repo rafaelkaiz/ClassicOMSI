@@ -528,6 +528,8 @@ pub struct PeopleSim {
     /// LAN play (client): waiting people our bus could take, to ask the host for, and when
     /// each was last asked for.
     pub claims_out: Vec<u32>,
+    /// Omsi.exe's people our bus left waiting at a stop, to go back to the traffic's.
+    pub left_behind: Vec<super::LeftBehind>,
     pub claimed: HashMap<u32, f64>,
     /// The host's people waiting at a stop (client): (stop, waiting place).
     pub mirror_wait: HashMap<u32, (i64, usize)>,
