@@ -2180,6 +2180,11 @@ entry), `_NextBusstop` = the first stop whose `trackentry` ≥ `trackEntry` (0x7
 (`target`, `linie`), `Info_Valid_Act` and `Refresh_SetPosOnNearTile`. **The vehicle starts in
 the middle of its tour, on the path where the timetable has it now.**
 
+After the clock was set, a vehicle with `AI_Scheduled_Info_Valid` that is no rail vehicle (`vehtype`
+other than 2) is left where it is, with its mode and its stop, when the tour entry, the link and
+the track entry come out as they were (0x7e71de..0x7e7292, 0x7e7362..0x7e73ba); so is one on
+station links that stands (`_AtStation` 1) at the last stop of the entry before.
+
 ### 5.4 On and off the map: `SetNewPath` for `veh_type` 1
 
 A timetable vehicle is either on a path or it has none (`path.kachel` = −1). Without a path
