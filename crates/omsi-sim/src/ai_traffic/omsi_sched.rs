@@ -368,6 +368,18 @@ impl TrafficSim {
         }
     }
 
+    /// The stops' people by the passengers setting (`AIPassFactor`, 1 = 100 %) and the
+    /// passengers' curve of the map's `extended_trafficdens.txt`, where it has one.
+    pub fn omsi_passengers(&mut self, factor: f32, extended: Option<f32>) {
+        let Some(run) = self.omsi.as_mut() else {
+            return;
+        };
+        run.game.extended_passenger = extended;
+        if let Some(people) = run.game.people.as_mut() {
+            people.pass_factor = factor * 100.0;
+        }
+    }
+
     pub fn omsi_wants_schedule(&self) -> bool {
         self.omsi
             .as_ref()

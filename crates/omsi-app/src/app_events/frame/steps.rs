@@ -226,6 +226,7 @@ pub(crate) fn humans_by_hour(
     });
     let by_hour = extended.unwrap_or_else(|| world.global.passenger_density(hour));
     h.density = by_hour * pax_density;
+    h.wanted = (pax_density, extended);
     h.time_of_day = time;
     h.delay = duty.map(|d| d.delay(time)).unwrap_or(0.0);
 }
@@ -434,6 +435,7 @@ pub(crate) fn humans_after_step(
     if let Some(t) = traffic {
         let (alighting, waiting) = h.stop_wishes();
         t.sim.omsi_start_people(h.max_people);
+        t.sim.omsi_passengers(h.wanted.0, h.wanted.1);
         omsi_stops(h, &mut t.sim, world);
         for id in h.sim.take_claims() {
             let given = t.sim.omsi_hand_over(id);

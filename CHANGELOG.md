@@ -21,6 +21,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Setting the clock no longer puts two buses on one spot**: buses due at the same stop queue 18 m apart then too, and one that stood at a stop drives on. A bus that the new time has at the same place is not moved.
 - **A bus moves up to its stop when the one ahead leaves**: a bus that had switched its engine off while it waited in the queue never started it again
   to move up, so it stayed where it was and the next bus pulled in before it.
+- **The number of passengers you set reaches the stops**: the AI traffic filled them as at 100 % whatever the setting, the server's own
+  density or the passenger curve of a map's `extended_trafficdens.txt` said.
 - **The windows of an articulated bus keep their reflection of the inside near the joint**: looking back from beside the bellows, the panes of
   the other section showed it broken up and without the seats.
 - **No small hitch every ten seconds**: with AI traffic on, the game searched the whole road network for a report in its log. The report is only made
