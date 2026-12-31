@@ -212,3 +212,17 @@ fn light_emitter_interior_reads_its_optional_lines() {
     ));
     assert_eq!(m.meshes[0].viewpoint, 2);
 }
+
+#[test]
+fn an_indented_particle_label_is_free_text() {
+    let burst = |label: &str| {
+        let text =
+            format!("[particle_emitter]\n0\n0\n0\n0\n0\n1\n{label}\n1\n0\n--PS_livetime--\n5\n0\n");
+        let model = Model::parse(&CfgFile::from_str("fireworks.sco", &text));
+        ParticleSystemDef::from_emitter(&model.particle_emitters[0])
+    };
+    let indented = burst("\t--PS_instExplosion_partcount--");
+    assert!(indented.burst.is_none());
+    assert_eq!(indented.life, burst("--PS_instExplosion_partcount--").life);
+    assert!(burst("--PS_instExplosion_partcount--").burst.is_some());
+}
