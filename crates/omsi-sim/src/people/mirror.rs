@@ -417,7 +417,7 @@ impl PeopleSim {
     /// Whether person `id`, waiting for `target`, takes our bus at their stop.
     pub fn takes_our_bus(&self, id: u32, target: Option<&str>) -> bool {
         let stop = self.mirror_wait.get(&id).map(|w| w.0);
-        let Some((id, s)) = stop.and_then(|id| Some((id, self.stops.get(&id)?))) else {
+        let Some(s) = stop.and_then(|id| self.stops.get(&id)) else {
             return false;
         };
         let line = target.and_then(|d| s.lines.iter().find(|(n, _)| n.trim() == d.trim()));
@@ -427,11 +427,7 @@ impl PeopleSim {
         let bus = self.last_buses.iter().find(|b| b.id == BusId::Player);
         bus.is_some_and(|b| {
             let shown = b.terminus.as_deref();
-            let shown = shown.and_then(|t| fit(id, s, target, termini, t, &b.takes));
-            let route = b.route.as_ref();
-            shown
-                .or_else(|| route.and_then(|r| r.takes_waiting_for(termini)))
-                .is_some()
+            !matches!(b.takes, Takes::Nobody) && shown.is_some_and(|t| fit(termini, t).is_some())
         })
     }
 

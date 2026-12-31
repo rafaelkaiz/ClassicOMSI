@@ -519,8 +519,6 @@ pub struct DutyTrip {
     pub departure: f64,
     /// Its terminus as the timetable has it: what the stops' line records list.
     pub terminus: String,
-    /// It has a line: not a works trip to or from the depot (whose stations it passes).
-    pub public: bool,
     /// Its stops in order: the object, its timetable name (what the destinations of the
     /// people waiting are made of) and whether the bus stops there.
     pub stops: Vec<(i64, String, bool)>,
@@ -542,7 +540,6 @@ impl DutyTrip {
             name: trip.name.clone(),
             departure: trip.departure,
             terminus: trip.terminus.trim().to_string(),
-            public: !trip.line.trim().is_empty(),
             stops: trip
                 .stops
                 .iter()
@@ -578,15 +575,11 @@ pub struct StopPlan {
 pub enum Takes {
     /// Those whose line record lists its terminus, as in Omsi.exe: a timetable bus.
     Terminus,
-    /// Duty fallback unless the stop identifies the sign as another service.
-    /// `next` is the stop due at; `done` means the trip reached its last stop.
-    Duty {
-        trip: Arc<DutyTrip>,
-        next: usize,
-        done: bool,
-    },
+    /// The same, for the player's bus on a duty; `done` means the trip reached its last stop,
+    /// where everybody gets off.
+    Duty { trip: Arc<DutyTrip>, done: bool },
     /// Nobody waiting: another player's bus (their game boards it), a bus the player left
-    /// standing (its riders get off as ever).
+    /// standing or one without a destination (its riders get off as ever).
     Nobody,
 }
 
@@ -600,9 +593,7 @@ pub struct SetRoute {
     /// its first stop, which is the last one too.
     pub last_stop: Option<String>,
     /// Destinations of the depot file's routes of the same line and line code that end at
-    /// the same stop: whoever waits for one of them gets on. (Bowdenham's circular shows
-    /// `B2 Apsley Circular` while its people wait for `B2 Apsley Bus Station`, where it ends
-    /// all the same.)
+    /// the same stop: a sign showing none of them is another service's.
     pub same_service: Vec<String>,
 }
 
@@ -664,18 +655,6 @@ impl SetRoute {
         })
     }
 
-    /// Whether somebody waiting for one of `termini` (their line record's) gets on for
-    /// another route of this one's service.
-    pub fn takes_waiting_for(&self, termini: &HashSet<String>) -> Option<Fit> {
-        let waited_for = |t: &String| {
-            termini.contains(t) || without_route(t).is_some_and(|bare| termini.contains(bare))
-        };
-        self.same_service
-            .iter()
-            .any(waited_for)
-            .then_some(Fit::Terminus)
-    }
-
     /// Whether the route ends at `stop` (everybody gets off).
     pub fn is_last_stop(&self, stop: &PaxStop) -> bool {
         match &self.last_stop {
@@ -709,15 +688,14 @@ pub fn at_stop(id: i64, stop: &PaxStop, terminus: Option<&str>, takes: &Takes) -
     match takes {
         Takes::Nobody => AtStop::Passes,
         // the trip's last stop is its terminus, whatever the depot file calls it
-        Takes::Duty {
-            trip, done: true, ..
-        } if !sign_is_other_service(stop, trip, t)
-            && trip
-                .stops
-                .iter()
-                .rev()
-                .find(|s| s.2)
-                .is_some_and(|(k, n, _)| *k == id || stop.is_named(n)) =>
+        Takes::Duty { trip, done: true }
+            if !sign_is_other_service(stop, trip, t)
+                && trip
+                    .stops
+                    .iter()
+                    .rev()
+                    .find(|s| s.2)
+                    .is_some_and(|(k, n, _)| *k == id || stop.is_named(n)) =>
         {
             AtStop::Empties
         }
@@ -728,8 +706,8 @@ pub fn at_stop(id: i64, stop: &PaxStop, terminus: Option<&str>, takes: &Takes) -
 /// A depot file's destination without the route in front of it: many British depot files
 /// name a row `402 Apsley Station` or `B2 Apsley Bus Station` where the timetable says
 /// `Apsley Station`. The first word is taken for a route when it is letters and digits
-/// with a digit among them. (Omsi.exe compares the whole name, and nobody got on such a
-/// bus driven without a duty.)
+/// with a digit among them. Only for where everybody gets off: who gets on compares the
+/// whole name, as Omsi.exe does (`fit`).
 fn without_route(terminus: &str) -> Option<&str> {
     let (first, rest) = terminus.trim().split_once(char::is_whitespace)?;
     let route = first.chars().all(|c| c.is_ascii_alphanumeric())
@@ -770,9 +748,6 @@ fn sign_is_other_service(stop: &PaxStop, trip: &DutyTrip, terminus: &str) -> boo
 pub enum Fit {
     /// Its terminus is on their line record (sub_61c33c: Omsi.exe's only test).
     Terminus,
-    /// The player's duty takes them where they are going: its trip's terminus is on the
-    /// record, or their destination is a later stop of the trip than theirs.
-    Duty,
     /// They have no line record: the first bus listed (sub_61c33c).
     Any,
 }
@@ -785,49 +760,10 @@ pub fn best_bus(buses: impl Iterator<Item = (BusId, Fit, f64)>) -> Option<(BusId
         .map(|b| (b.0, b.1))
 }
 
-/// Whether a bus showing `terminus` and taking `takes` is the bus of somebody waiting at stop
-/// `id` for `dest`, whose line record there lists `termini`; why.
-///
-/// Keep the duty fallback for HOF spelling differences unless the stop's records
-/// positively identify the sign as another service.
-pub fn fit(
-    id: i64,
-    stop: &PaxStop,
-    dest: Option<&str>,
-    termini: &HashSet<String>,
-    terminus: &str,
-    takes: &Takes,
-) -> Option<Fit> {
-    if termini.contains(terminus.trim())
-        || without_route(terminus).is_some_and(|t| termini.contains(t))
-    {
-        return Some(Fit::Terminus);
-    }
-    let Takes::Duty {
-        trip,
-        next,
-        done: false,
-    } = takes
-    else {
-        return None;
-    };
-    if !trip.public || sign_is_other_service(stop, trip, terminus) {
-        return None;
-    }
-    if termini.contains(&trip.terminus) {
-        return Some(Fit::Duty);
-    }
-    let dest = dest?.trim();
-    // this stop where the trip still calls at it (from the one before the stop the duty is
-    // due at: it counts a stop served 35 m on), and their destination after it
-    let here = (next.saturating_sub(1)..trip.stops.len()).find(|k| {
-        let (sid, name, stops) = &trip.stops[*k];
-        *stops && (*sid == id || stop.is_named(name))
-    })?;
-    trip.stops[here + 1..]
-        .iter()
-        .any(|(_, name, stops)| *stops && name.trim() == dest)
-        .then_some(Fit::Duty)
+/// Whether a bus showing `terminus` is the bus of somebody whose line record at their stop
+/// lists `termini`: the depot file's name is one of them (0x61c3ec).
+pub fn fit(termini: &HashSet<String>, terminus: &str) -> Option<Fit> {
+    termini.contains(terminus.trim()).then_some(Fit::Terminus)
 }
 
 /// A point of the cabin's path network with its links in the file's order: the point at
