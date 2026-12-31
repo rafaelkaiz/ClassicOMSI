@@ -95,7 +95,7 @@ impl TrafficSim {
         e.density(day, self.holidays.1, self.hour())
     }
 
-    fn has_extended(&self) -> bool {
+    pub(super) fn has_extended(&self) -> bool {
         self.extended.iter().any(Option::is_some)
     }
 
