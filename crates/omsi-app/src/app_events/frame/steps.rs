@@ -872,6 +872,7 @@ pub(crate) fn dress_lighting(
     lighting.reflection_strength = settings.reflections_shown();
     lighting.window_reflections = settings.window_reflections_level();
     lighting.interior_reflections = settings.interior_reflections;
+    lighting.hide_driver_reflection = settings.hide_driver_reflection;
     lighting.puddles = match settings.puddles.as_str() {
         "off" => 0,
         "low" => 1,

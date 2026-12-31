@@ -716,6 +716,7 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "clouds" => s.clouds,
         "windy_trees" => s.windy_trees,
         "interior_reflections" => s.interior_reflections,
+        "hide_driver_reflection" => s.hide_driver_reflection,
         "mirror_hud_every_frame" => s.mirror_hud_every_frame,
         "mirror_hud_blinkers" => s.mirror_hud_blinkers,
         "mirror_shadows" => s.mirror_shadows,
@@ -1124,6 +1125,10 @@ fn toggle_set_graphics_and_controls(
         "interior_reflections" => {
             app.settings.interior_reflections = on;
             Some(("interior_reflections", bit))
+        }
+        "hide_driver_reflection" => {
+            app.settings.hide_driver_reflection = on;
+            Some(("hide_driver_reflection", bit))
         }
         "windy_trees" => {
             app.settings.windy_trees = on;

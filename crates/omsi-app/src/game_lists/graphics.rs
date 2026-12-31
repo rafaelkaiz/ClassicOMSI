@@ -348,6 +348,7 @@ fn restore_runtime_graphics(
     target.puddles = source.puddles.clone();
     target.window_reflections = source.window_reflections.clone();
     target.interior_reflections = source.interior_reflections;
+    target.hide_driver_reflection = source.hide_driver_reflection;
     target.windy_trees = source.windy_trees.clone();
     target.vsync = source.vsync.clone();
     target.max_fps = source.max_fps.clone();
