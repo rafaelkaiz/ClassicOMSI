@@ -131,6 +131,7 @@ pub(crate) fn add_crack(
     let mats = overlay_materials(renderer, scene, render, colors);
     let id = renderer.add_mesh(scene, &data);
     let instance = renderer.add_instance(scene, id, position, local, mats);
+    renderer.set_map_lit(scene, instance);
     render.glass_cracks.push((glass.mesh, instance, id));
 }
 
@@ -220,6 +221,7 @@ fn add_scratch(
             let mats = overlay_materials(renderer, scene, render, colors);
             let id = renderer.add_mesh(scene, &fresh);
             let instance = renderer.add_instance(scene, id, position, local, mats);
+            renderer.set_map_lit(scene, instance);
             render.glass_cracks.push((s.mesh, instance, id));
             render.scratch_layers.push((instance, fresh));
         }

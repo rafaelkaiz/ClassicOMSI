@@ -206,6 +206,7 @@ impl PluginCables {
                     }
                     None => r.add_instance(scene, mesh, origin, Mat4::IDENTITY, vec![material]),
                 };
+                r.set_map_lit(scene, instance);
                 Drawn {
                     mesh,
                     instance,

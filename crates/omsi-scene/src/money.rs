@@ -84,6 +84,7 @@ pub fn place(
         };
         let local = Money::coin_place(point, var, [m.rand_f(), m.rand_f(), m.rand_f()]);
         let inst = renderer.add_instance(scene, id, DVec3::ZERO, Mat4::IDENTITY, mats);
+        renderer.set_map_lit(scene, inst);
         m.placed
             .push((inst, local, *coin, change, parent.map(str::to_string)));
     }
@@ -211,6 +212,7 @@ impl TicketBlocks {
             let data = mesh_from_o3d(&m);
             let id = renderer.add_mesh(scene, &data);
             let inst = renderer.add_instance(scene, id, DVec3::ZERO, Mat4::IDENTITY, mats);
+            renderer.set_map_lit(scene, inst);
             let local = omsi_world::map_index::attachment_matrix(&omsi_scenery::sco::Attachment {
                 ops: a.ops.clone(),
             });
@@ -378,6 +380,7 @@ impl TicketBlocks {
         let local = Money::coin_place(layered_point, var, r);
         let instance =
             renderer.add_instance(scene, *mesh, DVec3::ZERO, Mat4::IDENTITY, mats.clone());
+        renderer.set_map_lit(scene, instance);
         self.desk_tickets.push(DeskTicket {
             instance,
             ticket_type: n,
