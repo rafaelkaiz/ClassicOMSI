@@ -1060,16 +1060,13 @@ impl PeopleSim {
                     }
                     // Check cheaper service availability before sampling up to 40 ground
                     // positions and tracing a collision ray at a busy interchange.
-                    let serves = |bn: &BusNow, dest: &str, terms: &HashSet<String>| {
+                    let serves = |bn: &BusNow, terms: &HashSet<String>| {
                         !matches!(bn.takes, Takes::Nobody)
                             && !bn.route.as_ref().is_some_and(|r| r.is_last_stop(s))
-                            && bn.terminus.as_deref().is_some_and(|term| {
-                                fit(*id, s, Some(dest), terms, term, &bn.takes)
-                                    .or_else(|| {
-                                        bn.route.as_ref().and_then(|r| r.takes_waiting_for(terms))
-                                    })
-                                    .is_some()
-                            })
+                            && bn
+                                .terminus
+                                .as_deref()
+                                .is_some_and(|term| fit(terms, term).is_some())
                     };
                     let mut choices = Vec::new();
                     for (dest, weight) in &s.dests {
@@ -1089,7 +1086,7 @@ impl PeopleSim {
                                     let bn = &buses[*k];
                                     bn.speed.abs() < 1.
                                         && bn.entry_open.iter().any(|o| *o)
-                                        && serves(bn, dest, terms)
+                                        && serves(bn, terms)
                                 })
                         });
                         // A connection can wait at the very same pole for ANOTHER service.
@@ -1101,10 +1098,6 @@ impl PeopleSim {
                                     .terminus
                                     .as_deref()
                                     .is_some_and(|t| terms.contains(t.trim()))
-                                    && !origin
-                                        .route
-                                        .as_ref()
-                                        .is_some_and(|r| r.takes_waiting_for(terms).is_some())
                             });
                             if !other_service {
                                 continue;

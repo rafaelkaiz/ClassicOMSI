@@ -371,253 +371,62 @@ fn who_boards_the_players_bus() {
         dt.stops.iter().map(|s| s.1.as_str()).collect::<Vec<_>>(),
         ["Bauernhof", "Depot", "Kirche", "12"]
     );
-    let duty = |next: usize, done: bool| Takes::Duty {
+    let duty = |done: bool| Takes::Duty {
         trip: dt.clone(),
-        next,
         done,
     };
     let here = test_stop("Bauernhof Grundorf", "Bauernhof");
     let set = |t: &[&str]| t.iter().map(|x| x.to_string()).collect::<HashSet<String>>();
     let shown = "Endstation Grundorf";
 
-    // on the duty with the destination shown: at the stop, and on the line record
-    // whatever spelling the depot file has
+    // on a duty as without one: the depot file's terminus on the record, or nothing
     assert_eq!(
-        at_stop(10, &here, Some(shown), &duty(0, false)),
+        at_stop(10, &here, Some(shown), &duty(false)),
         AtStop::Serves
     );
+    assert_eq!(fit(&set(&["Endstation"]), shown), None);
     assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            shown,
-            &duty(0, false)
-        ),
-        Some(Fit::Duty)
-    );
-    // a record that does not list the trip's terminus at all (made of another variant's
-    // trips): the trip goes to their stop all the same
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        Some(Fit::Duty)
-    );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("12"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        Some(Fit::Duty)
-    );
-    // ... but not somebody whose stop the trip does not go to, nor one it only passes
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Waldweg"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        None
-    );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Depot"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        None
-    );
-    // nor at a stop the trip has left behind, or does not call at
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(3, false)
-        ),
-        None
-    );
-    assert_eq!(
-        fit(
-            20,
-            &test_stop("Am Teich", "Am Teich"),
-            Some("Kirche"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        None
-    );
-    // another platform of the stop's name will do
-    assert_eq!(
-        fit(
-            14,
-            &test_stop("Bauernhof 2", "Bauernhof"),
-            Some("Kirche"),
-            &set(&["Waldweg"]),
-            shown,
-            &duty(0, false)
-        ),
-        Some(Fit::Duty)
-    );
-    // the depot file's terminus on the record: the bus is theirs as in Omsi.exe
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation Grundorf"]),
-            shown,
-            &duty(0, false)
-        ),
+        fit(&set(&["Waldweg", "Endstation Grundorf"]), shown),
         Some(Fit::Terminus)
     );
 
-    // free drive: nobody waiting gets on, the riders get off at their stops
+    // another player's bus: nobody waiting gets on, the riders get off at their stops
     assert_eq!(
         at_stop(10, &here, Some(shown), &Takes::Nobody),
         AtStop::Passes
     );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            shown,
-            &Takes::Nobody
-        ),
-        None
-    );
     // no destination shown (or "Nicht einsteigen"): it empties and takes nobody, duty or not
-    assert_eq!(at_stop(10, &here, None, &duty(0, false)), AtStop::Empties);
+    assert_eq!(at_stop(10, &here, None, &duty(false)), AtStop::Empties);
     assert_eq!(at_stop(10, &here, None, &Takes::Nobody), AtStop::Empties);
     // at the trip's last stop it empties too, whatever the depot file calls it ...
     let end = test_stop("Endstation Grundorf Wendeschleife", "12");
-    assert_eq!(
-        at_stop(12, &end, Some(shown), &duty(3, true)),
-        AtStop::Empties
-    );
-    assert_eq!(
-        at_stop(12, &end, Some(shown), &duty(3, false)),
-        AtStop::Serves
-    );
+    assert_eq!(at_stop(12, &end, Some(shown), &duty(true)), AtStop::Empties);
+    assert_eq!(at_stop(12, &end, Some(shown), &duty(false)), AtStop::Serves);
     // ... and as at the terminus it shows
     assert_eq!(
         at_stop(
             12,
             &test_stop("Endstation Grundorf", ""),
             Some(shown),
-            &duty(3, false)
+            &duty(false)
         ),
         AtStop::Empties
     );
-    // a finished trip takes nobody by the duty, nor a works trip from the depot
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            shown,
-            &duty(0, true)
-        ),
-        None
-    );
-    let works = Takes::Duty {
-        trip: Arc::new(DutyTrip::of(
-            &TripPlan {
-                line: String::new(),
-                ..planned.clone()
-            },
-            Some(&names),
-        )),
-        next: 0,
-        done: false,
-    };
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            shown,
-            &works
-        ),
-        None
-    );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation Grundorf"]),
-            shown,
-            &works
-        ),
-        Some(Fit::Terminus)
-    );
-
-    // a timetable bus: as in Omsi.exe, the terminus on the record or nothing
     assert_eq!(
         at_stop(10, &here, Some("Endstation"), &Takes::Terminus),
         AtStop::Serves
     );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            "Endstation",
-            &Takes::Terminus
-        ),
-        Some(Fit::Terminus)
-    );
-    assert_eq!(
-        fit(
-            10,
-            &here,
-            Some("Kirche"),
-            &set(&["Endstation"]),
-            "Endstation Grundorf",
-            &Takes::Terminus
-        ),
-        None
-    );
 
-    // two buses at the stop: the one whose terminus is on the record, though further
+    // two buses at the stop: the one whose terminus is on the record, though further, and
+    // the nearer of two
     let (ai, me) = (BusId::Ai(5), BusId::Player);
     assert_eq!(
-        best_bus([(me, Fit::Duty, 5.0), (ai, Fit::Terminus, 30.0)].into_iter()),
+        best_bus([(me, Fit::Any, 5.0), (ai, Fit::Terminus, 30.0)].into_iter()),
         Some((ai, Fit::Terminus))
     );
     assert_eq!(
         best_bus([(ai, Fit::Terminus, 30.0), (me, Fit::Terminus, 5.0)].into_iter()),
         Some((me, Fit::Terminus))
-    );
-    assert_eq!(
-        best_bus([(me, Fit::Duty, 5.0)].into_iter()),
-        Some((me, Fit::Duty))
     );
     assert_eq!(best_bus(std::iter::empty()), None);
 }
@@ -790,16 +599,15 @@ pub fn routes_follow_the_link_order_and_one_way_links() {
 }
 
 /// A British depot file's row names the route in front of the destination (`402 Apsley
-/// Station`, `B2 Apsley Station`): the people waiting for Apsley Station take the bus, and
-/// at Apsley Station it empties. A name that only begins the same stays another.
+/// Station`, `B2 Apsley Station`): at Apsley Station it empties, but only the whole name takes
+/// the people waiting for Apsley Station. A name that only begins the same stays another.
 #[test]
-fn a_route_in_front_of_the_terminus_is_not_part_of_its_name() {
-    let here = test_stop("Market", "");
+fn a_route_in_front_of_the_terminus_counts_for_who_gets_on() {
     let termini: HashSet<String> = ["Apsley Station".to_string()].into_iter().collect();
     for shown in ["402 Apsley Station", "B2 Apsley Station", "Apsley Station"] {
         assert_eq!(
-            fit(1, &here, None, &termini, shown, &Takes::Terminus),
-            Some(Fit::Terminus),
+            fit(&termini, shown).is_some(),
+            shown == "Apsley Station",
             "{shown}"
         );
         assert_eq!(
@@ -814,11 +622,7 @@ fn a_route_in_front_of_the_terminus_is_not_part_of_its_name() {
         );
     }
     for shown in ["402 Apsley Bus Station", "Via Apsley Station", "402"] {
-        assert_eq!(
-            fit(1, &here, None, &termini, shown, &Takes::Terminus),
-            None,
-            "{shown}"
-        );
+        assert_eq!(fit(&termini, shown), None, "{shown}");
         assert_ne!(
             at_stop(
                 2,
@@ -915,11 +719,10 @@ fn everybody_leaves_at_the_last_stop_of_the_ibis_route() {
     assert_eq!(SetRoute::from_depot(&hof, 3, None), None, "no such route");
 }
 
-/// A bus on the loop takes the people waiting for the station: the depot file's route of
-/// the same line and line code ending at the same stop goes there. Not those waiting for
-/// the hospital, nor for a route of another line ending at the station.
+/// The signs of a loop's service: those of the depot file's routes of the same line and line
+/// code that end at the same stop.
 #[test]
-fn a_circular_takes_the_people_waiting_for_where_it_ends() {
+fn a_circular_belongs_to_the_service_ending_where_it_ends() {
     let mut hof = route_test_hof();
     hof.termini.push(omsi_vehicle::hof::Terminus {
         code: 20,
@@ -934,29 +737,10 @@ fn a_circular_takes_the_people_waiting_for_where_it_ends() {
     });
     hof.info_busstop_lists
         .push(vec!["Hospital Gate".into(), "Station".into()]);
-    let set = |names: &[&str]| -> HashSet<String> { names.iter().map(|s| s.to_string()).collect() };
     let loop_ = SetRoute::from_depot(&hof, 2, Some(1)).unwrap();
-    assert_eq!(
-        loop_.takes_waiting_for(&set(&["7 Station"])),
-        Some(Fit::Terminus)
-    );
-    assert_eq!(
-        loop_.takes_waiting_for(&set(&["Station"])),
-        Some(Fit::Terminus),
-        "the route's number in front"
-    );
-    assert_eq!(loop_.takes_waiting_for(&set(&["07HOSPITAL"])), None);
-    assert_eq!(
-        loop_.takes_waiting_for(&set(&["9 Station"])),
-        None,
-        "another line"
-    );
-    assert_eq!(
-        SetRoute::from_depot(&hof, 0, None)
-            .unwrap()
-            .takes_waiting_for(&set(&["7 Station"])),
-        None
-    );
+    assert_eq!(loop_.same_service, ["7 Station", "7 Town Loop"]);
+    let out = SetRoute::from_depot(&hof, 0, None).unwrap();
+    assert_eq!(out.same_service, ["07HOSPITAL"]);
 }
 
 /// The people waiting at a stop, and walking back to their place, keep the floor of that

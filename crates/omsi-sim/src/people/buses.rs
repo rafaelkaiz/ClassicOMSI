@@ -363,10 +363,11 @@ impl PeopleSim {
             };
             // Free drive still boards by the displayed terminus (Omsi.exe's sub_61c33c);
             // requiring a duty left everyone waiting with the doors open (#1627).
+            // Without a row of the depot file set, nobody (0x7d70e9).
             let takes = match &self.duty {
-                Some((trip, next, done)) => Takes::Duty {
+                _ if b.terminus.is_none() => Takes::Nobody,
+                Some((trip, _, done)) => Takes::Duty {
                     trip: trip.clone(),
-                    next: *next,
                     done: *done,
                 },
                 None => Takes::Terminus,

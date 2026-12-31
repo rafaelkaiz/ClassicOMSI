@@ -69,7 +69,6 @@ fn trip() -> Arc<DutyTrip> {
         name: "100".into(),
         departure: 0.0,
         terminus: "Scunthorpe Bus Station".into(),
-        public: true,
         stops: vec![
             (1, "Ashby".into(), true),
             (2, "Brumby".into(), true),
