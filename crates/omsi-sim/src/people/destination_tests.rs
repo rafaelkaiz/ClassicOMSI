@@ -338,3 +338,47 @@ fn destination_boarding_reads_display_before_ibis_and_rejects_blank_or_missing_r
     vehicle.set_var("target_index_int", 999.0);
     assert_eq!(people.player_bus_view(&vehicle).terminus, Some(None));
 }
+
+/// Omsi.exe's people go over to the player's bus when it goes where they want, and who did
+/// not get on is gone with it.
+#[test]
+fn only_those_the_players_bus_serves_are_taken_and_nobody_is_left_behind() {
+    let (mut people, view) = setup("claims");
+    let world = crate::world_data::WorldData::default();
+    let buses = people.gather_buses(&world, Some(&view), None);
+    people.register_buses(&buses, 0.0);
+    people.last_buses = Arc::new(buses);
+    people.mirror_wait.insert(9, (42, 0));
+    assert!(people.takes_our_bus(9, Some("M29 stop")));
+    assert!(!people.takes_our_bus(9, Some("X10 stop")));
+    assert!(people.takes_our_bus(9, None));
+    assert!(!people.takes_our_bus(8, Some("M29 stop")));
+
+    let before = people.people.len();
+    people.stops.get_mut(&42).unwrap().buses.clear();
+    people.drop_left_behind(&[42]);
+    assert_eq!(
+        people.people.len(),
+        before,
+        "another sign, but still at the stop"
+    );
+    let mut other = setup("claims_omsi").0;
+    people.drop_left_behind(&[]);
+    assert_eq!(people.people.len(), before - 1);
+    assert!(people.take_left_behind().is_empty());
+
+    let id = crate::omsi_traffic::PEOPLE_FIRST_ID + 3;
+    let (before, i) = (other.people.len(), 0);
+    let dest = other.pax_mut(i).unwrap().dest.clone();
+    other.people[i].id = id;
+    other.drop_left_behind(&[]);
+    assert_eq!(
+        other.people.len(),
+        before,
+        "still drawn, as the same person"
+    );
+    assert!(other.people[i].remote && other.omsi_shown.contains(&id));
+    let back = other.take_left_behind();
+    assert_eq!((back.len(), back[0].id, back[0].stop), (1, id, 42));
+    assert_eq!(back[0].target, dest);
+}

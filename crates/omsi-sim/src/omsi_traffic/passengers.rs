@@ -185,6 +185,8 @@ pub struct PeopleFrame<'a> {
     pub tt: Option<&'a Timetable>,
     pub today: Today,
     pub tour_vehicles: &'a [TourVehicle],
+    /// Where the player's bus is.
+    pub player: Option<DVec3>,
 }
 
 impl PeopleFrame<'_> {
@@ -272,7 +274,8 @@ impl People {
     /// The people counting for stop `s` (`passcount_real`).
     pub fn at_stop(&self, s: usize) -> usize {
         let of = |p: &&Person| p.my_station == Some(s);
-        self.persons.iter().filter(of).count()
+        let handed = self.handed.iter().filter(|h| **h == s).count();
+        self.persons.iter().filter(of).count() + handed
     }
 
     /// §6.6 `StationsSearchBus` (0x61f9ec): which stops each train is in range of, which
@@ -344,6 +347,12 @@ impl People {
         let names: Vec<String> = self.stops.iter().map(|s| s.name.clone()).collect();
         let aussteiger: Vec<f32> = self.stops.iter().map(|s| s.preset_aussteiger).collect();
         let lines = f.tt.filter(|tt| !tt.lines.is_empty());
+        let stops = &self.stops;
+        self.handed.retain(|s| {
+            let stop = stops.get(*s).filter(|s| near.is_near(s.tile));
+            stop.zip(f.player)
+                .is_some_and(|(s, at)| at.distance(s.pos) < RANGE as f64)
+        });
         for s in 0..self.stops.len() {
             let stop = &mut self.stops[s];
             let was = stop.active;
@@ -458,9 +467,49 @@ impl People {
             return false;
         }
         self.give_back(i);
+        let destination = self.stops[s].draw_destination(rng).map(|d| d.0);
+        self.wait_at(i, s, seat, destination, rng);
+        true
+    }
+
+    /// Person `i`, whom the player's bus took from stop `s` and left behind, waits there on, in
+    /// place `seat` when it is still free.
+    pub fn take_back(
+        &mut self,
+        i: usize,
+        s: usize,
+        seat: Option<usize>,
+        target: Option<String>,
+        rng: &mut DelphiRandom,
+    ) -> bool {
+        if let Some(k) = self.handed.iter().position(|h| *h == s) {
+            self.handed.swap_remove(k);
+        }
+        if self.persons[i].mode_ex == ModeEx::DrivingBus {
+            return false;
+        }
+        self.give_back(i);
+        let stop = &mut self.stops[s];
+        let same = seat.filter(|k| stop.taken.get(*k) == Some(&false));
+        let Some(seat) = same.or_else(|| stop.random_free_place(rng)) else {
+            self.persons[i].walk_on_street();
+            return false;
+        };
+        stop.taken[seat] = true;
+        self.wait_at(i, s, seat, target, rng);
+        true
+    }
+
+    fn wait_at(
+        &mut self,
+        i: usize,
+        s: usize,
+        seat: usize,
+        destination: Option<String>,
+        rng: &mut DelphiRandom,
+    ) {
         let stop = &self.stops[s];
         let place = stop.places[seat];
-        let destination = stop.draw_destination(rng);
         let p = &mut self.persons[i];
         p.walk_on_street();
         p.my_station = Some(s);
@@ -474,7 +523,7 @@ impl People {
         p.way_to_go = 1.0 + 19.0 * rng.unit();
         p.pre_reached = false;
         p.termini_index = None;
-        p.target_station = destination.map(|d| d.0);
+        p.target_station = destination;
         if let Some(name) = &p.target_station {
             if let Some(k) = stop.termini.iter().position(|t| &t.target == name) {
                 p.termini_index = Some(k);
@@ -482,7 +531,6 @@ impl People {
                 p.pre_dist = stop.termini[k].pretargetdist;
             }
         }
-        true
     }
 
     /// "Reset Passengers..." after the clock is set (0x61ee44, 0x61c030): every stop gives

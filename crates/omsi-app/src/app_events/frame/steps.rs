@@ -438,6 +438,11 @@ pub(crate) fn humans_after_step(
         t.sim.omsi_passengers(h.wanted.0, h.wanted.1);
         omsi_stops(h, &mut t.sim, world);
         for id in h.sim.take_claims() {
+            let target = t.sim.omsi_waits_for(id);
+            if target.is_some_and(|t| !h.sim.takes_our_bus(id, t)) {
+                h.sim.refuse(id);
+                continue;
+            }
             let given = t.sim.omsi_hand_over(id);
             log::info!(
                 "omsi traffic: the player's bus asks for person {id} waiting at its stop: given {}",
@@ -446,6 +451,9 @@ pub(crate) fn humans_after_step(
             if let Some(target) = given {
                 h.sim.grant_with(id, Some(target));
             }
+        }
+        for left in h.sim.take_left_behind() {
+            t.sim.omsi_take_back(left);
         }
         for id in h.sim.take_omsi_knocked() {
             t.sim.omsi_run_over(id);

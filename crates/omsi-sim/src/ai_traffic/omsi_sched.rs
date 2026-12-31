@@ -586,6 +586,14 @@ impl TrafficSim {
         }
     }
 
+    /// Where person `id` waiting at a stop wants to go; None when they do not wait.
+    pub fn omsi_waits_for(&self, id: u32) -> Option<Option<&str>> {
+        let people = self.omsi.as_ref()?.game.people.as_ref()?;
+        let p = people.persons.iter().find(|p| p.id().0 == id)?;
+        let waits = p.mode_ex == crate::omsi_traffic::ModeEx::WaitingForBus;
+        waits.then_some(p.target_station.as_deref())
+    }
+
     /// The player's bus takes a person waiting at a stop of Omsi.exe's people: they are back
     /// in its pool. False when they no longer wait there.
     pub fn omsi_hand_over(&mut self, id: u32) -> Option<Option<String>> {
@@ -597,8 +605,26 @@ impl TrafficSim {
             return None;
         }
         let target = people.persons[i].target_station.clone();
-        people.run_over(&mut game.net, i);
+        people.hand_over(&mut game.net, i);
         Some(target)
+    }
+
+    /// The player's bus left without this person: they wait at their stop again.
+    pub fn omsi_take_back(&mut self, left: crate::people::LeftBehind) -> bool {
+        let Some(run) = self.omsi.as_mut() else {
+            return false;
+        };
+        let game = &mut run.game;
+        let Some(people) = game.people.as_mut() else {
+            return false;
+        };
+        let stop = |s: &crate::omsi_traffic::Stop| s.id_code as i64 == left.stop;
+        let s = people.stops.iter().position(stop);
+        let i = people.persons.iter().position(|p| p.id().0 == left.id);
+        let (Some(s), Some(i)) = (s, i) else {
+            return false;
+        };
+        people.take_back(i, s, left.spot, left.target, &mut game.rng)
     }
 
     /// `AI_Scheduled_AtStation` and the side of the stop of timetable vehicle `id` (1 open

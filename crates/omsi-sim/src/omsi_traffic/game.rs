@@ -947,6 +947,7 @@ impl Game {
                     time: tick.hour as f64 * 3600.0,
                 }),
                 tour_vehicles: &tour_vehicles,
+                player: player.map(|p| p.centre),
             };
             if self.people_fill && self.traffic.near.renew(net, &self.traffic.dens) {
                 self.people_fill = false;
