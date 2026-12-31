@@ -220,7 +220,6 @@ fn blended_items(
     for (rank, _, i) in keyed {
         let inst = &scene.instances[i];
         let cull = culls_back_faces(scene, inst);
-        let surface_no_write = world_surface_phase(inst.render_phase) && !inst.presurface;
         let target = if rank == 2 {
             &mut *cab_items
         } else {
@@ -250,9 +249,8 @@ fn blended_items(
             {
                 continue;
             }
-            // Ground blends use the C++ handler's no-write composition;
-            // their opaque coverage is committed after OnSurface. Other
-            // materials retain [matl_noZwrite] (glass, rain, dirt) semantics.
+            // Only [matl_noZwrite] keeps a blend out of the depth, on the ground as
+            // elsewhere (Omsi.exe 0x7fd6c4).
             // [matl_noZcheck] marks a decal that must win over the surface it lies
             // on (a bus's shadow blob, the digits on a counter): the original draws
             // it without a depth test right after that surface, in model order. With
@@ -264,7 +262,7 @@ fn blended_items(
             let kind = if mat.alpha != AlphaMode::Blend && !mat.no_z_check {
                 // (a model drawn in order: its opaque and cut-out slots too)
                 kind_of(mat.alpha)
-            } else if no_write || surface_no_write {
+            } else if no_write {
                 PIPE_BLEND_NO_WRITE
             } else {
                 PIPE_BLEND
