@@ -58,6 +58,7 @@ impl Renderer {
             changed_mark: Vec::new(),
             origin_moved: false,
             origin_moved_z: false,
+            map_light_revision: 0,
             cache_bounds: !omsi_cfg::flags::OMSI_NO_BOUNDS_CACHE.is_set(),
             bounds_meshes: Vec::new(),
             bounds_known: Vec::new(),
@@ -185,6 +186,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             shelter: None,
+            map_light: None,
         });
         let idx = scene.instances.len() - 1;
         if scene.bounds_known.get(mesh).copied().unwrap_or(false) {
@@ -261,6 +263,7 @@ impl Renderer {
             shadow_owner: None,
             roof: None,
             shelter: None,
+            map_light: None,
         });
         let idx = scene.instances.len() - 1;
         if scene.bounds_known.get(mesh).copied().unwrap_or(false) {

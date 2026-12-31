@@ -180,6 +180,9 @@ pub struct Instance {
     /// The roof over a person riding in a vehicle (m above the instance's origin): what is
     /// under it stays dry, as under a vehicle part's `roof`.
     pub shelter: Option<f32>,
+    /// What the tile's light map throws on the vehicle this belongs to, packed for the
+    /// shader (`vehicle_light.rs`); None: no light maps are loaded.
+    pub(crate) map_light: Option<u32>,
     /// Drawn with every slot in model order among the blended draws, as Omsi.exe draws a
     /// model: mesh after mesh, each material subset with its own states and depth write
     /// (0x7c32c4 -> 0x7fd6c4, DrawSubset), not its opaque parts first. Set on the models
@@ -317,6 +320,8 @@ pub struct Scene {
     pub(crate) origin_moved: bool,
     /// ... and up or down: the vehicles' roof heights in their parameters are redone too.
     pub(crate) origin_moved_z: bool,
+    /// The light maps the vehicles' light was last taken from (`light_vehicles`).
+    pub(crate) map_light_revision: u64,
     pub(crate) cache_bounds: bool,
     pub(crate) bounds_meshes: Vec<bool>,
     /// The meshes ever reshaped (skinned), and the instances drawing one of them, so that a

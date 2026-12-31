@@ -332,6 +332,10 @@ top row. It is added to the terrain at night.
   `[no_generateTerrLightMaps]`). ClassicOMSI bakes it the same way.
 - A texel takes each lamp's colour × min(1, (radius / distance)²), added up, held at 1. A lamp
   more than 15.96 radii away along x or y adds nothing.
+- A road vehicle is lit by the colour the light map has where the vehicle stands (Omsi.exe 0x61383c),
+  as ambient light: one colour for all of it, inside and out, and for the people in it. No lamp
+  lights a vehicle by itself, so none shines through its roof.
+- The roads take the same light map as the terrain, in every graphics mode.
 
 ### Street names
 
