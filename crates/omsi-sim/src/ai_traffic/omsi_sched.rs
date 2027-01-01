@@ -433,7 +433,6 @@ impl TrafficSim {
         })
     }
 
-    /// Omsi.exe's traffic runs and has no timetable yet.
     /// The clock was set: the timetable's vehicles are placed anew next frame.
     pub fn omsi_time_set(&mut self) {
         let Some(run) = self.omsi.as_mut() else {
@@ -459,13 +458,13 @@ impl TrafficSim {
         }
     }
 
+    /// Omsi.exe's traffic runs and has no timetable yet.
     pub fn omsi_wants_schedule(&self) -> bool {
         self.omsi
             .as_ref()
             .is_some_and(|run| run.game.schedule.is_none())
     }
 
-    /// The car to make for the timetable vehicle `id`, if it is one.
     /// The stations are placed anew when the loaded tiles are another set than `generation`
     /// (a stop's object has a place only while its tile is loaded).
     pub fn omsi_place_stations(

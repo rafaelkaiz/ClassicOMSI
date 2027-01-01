@@ -287,9 +287,7 @@ impl Navigator {
                 continue;
             }
             // (a bus at its stop, or a car standing as part of the furniture)
-            if c.bus.as_ref().is_some_and(|b| {
-                !matches!(b.phase, omsi_sim::ai_traffic::bus_service::Phase::Running)
-            }) {
+            if c.bus.as_ref().is_some_and(|b| b.at_station) {
                 continue;
             }
             let Some(l) = t.net.lanes.get(c.state.lane) else {

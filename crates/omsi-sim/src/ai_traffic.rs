@@ -38,7 +38,7 @@ use crate::ai_motion::AiBody;
 use crate::traffic::{AiState, LaneKind, Network, TrafficLightController};
 use crate::vehicle::AiFrame;
 use crate::{VehicleInstance, VehicleType};
-use bus_service::{BusService, Phase};
+use bus_service::BusService;
 use glam::{DVec2, DVec3};
 use hashbrown::HashMap;
 use std::path::Path;

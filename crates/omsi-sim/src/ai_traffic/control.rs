@@ -248,8 +248,6 @@ impl TrafficSim {
             .map(|c| (c.vehicle.position, c.vehicle.heading))
     }
 
-    /// Keep a scheduled bus at its stop for at least `secs` more with the doors open:
-    /// passengers are still queueing at a door or stepping in.
     /// The passengers' wishes for the timetable buses' next stops (see `stop_wishes`).
     pub fn set_stop_wishes(
         &mut self,
@@ -259,6 +257,8 @@ impl TrafficSim {
         self.stop_wishes = Some((alighting, waiting));
     }
 
+    /// Keep a scheduled bus at its stop for at least `secs` more with the doors open:
+    /// passengers are still queueing at a door or stepping in.
     pub fn hold_boarding(&mut self, id: u64, stop: Option<i64>, secs: f32) {
         if let Some(c) = self.cars.iter_mut().find(|c| c.id == id) {
             if let Some(b) = c.bus.as_mut() {

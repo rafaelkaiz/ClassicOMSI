@@ -132,6 +132,18 @@ pub fn stop_enter_with(strings: &[String], numbers: StopNumbers) -> (f32, f32) {
     )
 }
 
+/// A bus stop's length (m), string 4 of its timetable data; 30 m when the map says nothing.
+pub fn stop_length(strings: &[String]) -> f32 {
+    strings
+        .get(4)
+        .map(|s| s.trim())
+        .filter(|s| !s.is_empty())
+        .and_then(|s| s.replace(',', ".").parse::<f64>().ok())
+        .filter(|v| v.is_finite())
+        .map(|v| v as f32)
+        .unwrap_or(30.0)
+}
+
 /// The side a bus stop's platform lies on, as Omsi.exe reads it off the stop object's
 /// *timetable data* strings: string 5 (0-based, after name and the entering/exiting
 /// numbers), 0 = the right of the way the map lays the road down, 1 = the other side.
@@ -145,17 +157,6 @@ pub fn stop_enter_with(strings: &[String], numbers: StopNumbers) -> (f32, f32) {
 /// `bss1\*.jpg` entry-point signs carry flag 7 too) land on the same default. A value past
 /// 1 (OMSI's door scripts test `= 1`, so their other branch covers everything else) is kept
 /// as it stands, up to the two a script that knows the sides can tell apart.
-pub fn stop_length(strings: &[String]) -> f32 {
-    strings
-        .get(4)
-        .map(|s| s.trim())
-        .filter(|s| !s.is_empty())
-        .and_then(|s| s.replace(',', ".").parse::<f64>().ok())
-        .filter(|v| v.is_finite())
-        .map(|v| v as f32)
-        .unwrap_or(30.0)
-}
-
 pub fn stop_side(strings: &[String]) -> f32 {
     strings
         .get(5)

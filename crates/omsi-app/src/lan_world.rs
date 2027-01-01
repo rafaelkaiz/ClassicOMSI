@@ -1351,11 +1351,7 @@ impl Mirror {
             car.state.blinker = c.blinker as i32;
             car.state.braking = c.brake;
             if let Some(b) = car.bus.as_mut() {
-                b.phase = if c.at_station == 1 {
-                    crate::bus_service::Phase::Boarding
-                } else {
-                    crate::bus_service::Phase::Running
-                };
+                b.at_station = c.at_station == 1;
             }
             car.body.steer = c.steer as f32;
             shown.push((*i, *id));

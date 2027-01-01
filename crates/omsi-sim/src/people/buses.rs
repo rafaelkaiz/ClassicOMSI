@@ -455,7 +455,7 @@ impl PeopleSim {
                 // can belong to the other side of the road or a BRT platform across the
                 // median, and must not replace the service's actual stop (#3123).
                 let served = if boarding {
-                    c.bus.as_ref().and_then(|b| b.stops.front()).map(|s| s.id)
+                    c.bus.as_ref().and_then(|b| b.stop).map(|(id, _)| id)
                 } else {
                     None
                 };
@@ -507,8 +507,8 @@ impl PeopleSim {
                     next_stop: c
                         .bus
                         .as_ref()
-                        .and_then(|bus| bus.stops.front())
-                        .and_then(|stop| self.request_stop(stop.id, None, None)),
+                        .and_then(|bus| bus.stop)
+                        .and_then(|(id, _)| self.request_stop(id, None, None)),
                     walk_open,
                     places_off: places_off(&c.vehicle, &cabin),
                     served,
