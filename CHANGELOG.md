@@ -42,6 +42,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   ahead could keep the traffic from changing lane past a nearer one, and the hazard lights of a vehicle at a junction counted as an indicator.
 - **A bus that is switched off no longer lights the road**, as in OMSI 2: a bus just placed, such as the C2, could shine its high beam
   until its electrics had been on once.
+- **People no longer take a bus that does not go their way on maps with an empty stop list**, as in OMSI 2: on maps such as Novi Sad
+  or Berlin 186, whose `Busstops.cfg` does not name the stops, everybody at a stop got on whatever the destination said. A bus that shows
+  the name of the stop they want, or of a later one of the trip, takes them too.
 - **You can no longer press a switch through what covers it**, as in OMSI 2: from the driver's seat a click went through panels, seats and glass and worked a
   switch behind them. The nearest part under the cursor now takes the click.
 - **OpenGL and DirectX 11 stay chosen with AMD FSR or NVIDIA DLSS on**: the game started on DirectX 12 instead. Those upscalers do not run there and stay off.

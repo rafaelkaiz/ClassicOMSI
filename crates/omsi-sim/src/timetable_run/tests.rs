@@ -1159,3 +1159,35 @@ fn a_trip_asks_for_more_of_a_stops_people_as_it_draws_near() {
     assert_eq!(pax_share(-40.0 * 60.0), 0.0);
     assert_eq!(pax_share(-60.0 * 60.0), 0.0);
 }
+
+/// Maps with an empty `Busstops.cfg` (Novi Sad) name their stops in the trip files only. Under
+/// its number the stop was no destination of anybody, and everybody took any bus.
+#[test]
+fn a_stop_missing_from_the_list_has_the_name_of_its_trip() {
+    let record = |id: &str, name: &str| vec![id.to_string(), "1".to_string(), name.to_string()];
+    let trip = omsi_timetable::Trip {
+        terminus: "Centar 17".into(),
+        stations_legacy: vec![
+            record("10", "BIG"),
+            record("20", "Centar - 17"),
+            record("30", "Depo"),
+        ],
+        ..Default::default()
+    };
+    let listed = omsi_timetable::BusStopEntry {
+        object_id: 10,
+        name: "Shopping".into(),
+        ..Default::default()
+    };
+    let names = stop_names(&[listed], std::slice::from_ref(&trip));
+    assert_eq!(names[&10], "Shopping");
+    assert_eq!(names[&20], "Centar - 17");
+    let stations = [(trip.station_ids(), trip.terminus.clone())];
+    let targets = station_targets(stations.into_iter(), |id| names[&id].clone());
+    assert_eq!(targets[&10][0].0, "Centar - 17");
+    for shown in ["Centar 17", "Centar - 17", "Depo"] {
+        assert!(targets[&10][0].1.contains(shown), "{shown}");
+    }
+    assert!(!targets[&10][1].1.contains("Centar - 17"));
+    assert!(!targets[&10][0].1.contains("Novi Sad 300"));
+}
