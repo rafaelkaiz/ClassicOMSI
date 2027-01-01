@@ -243,3 +243,46 @@ fn rear_lamps_leave_the_road_ahead_to_the_headlights() {
     assert_eq!(reds(8 * side + 10), [0.2; VANILLA_CELL_CAP]);
     assert!(reds(10 * side + 13).is_empty());
 }
+
+#[test]
+fn a_cell_takes_the_beams_of_four_queues_at_a_junction() {
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    descriptor.backends = wgpu::Backends::NOOP;
+    descriptor.backend_options.noop = wgpu::NoopBackendOptions { enable: true };
+    let instance = wgpu::Instance::new(descriptor);
+    let renderer = pollster::block_on(Renderer::new_with(
+        &instance,
+        None,
+        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
+        RenderOptions {
+            msaa: 1,
+            render_scale: 1.0,
+            ..Default::default()
+        },
+    ))
+    .expect("noop renderer");
+    let mut scene = renderer.new_scene();
+    scene.vehicle_beams = true;
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
+    let junction = [grid[0] as f64 + 10.5 * 25.0, grid[1] as f64 + 10.5 * 25.0];
+    let lamp = |car: usize, lane: usize, side: f64| PointLight {
+        position: DVec3::new(
+            junction[0] + lane as f64 * 3.5 + side,
+            junction[1] - 5.0 - car as f64 * 6.0,
+            0.7,
+        ),
+        radius: 75.0,
+        color: [1.0; 3],
+        intensity: 0.15,
+        direction: Vec3::new(0.0, 1.0, -0.2).normalize(),
+        cone: [0.976, 0.843],
+        ..Default::default()
+    };
+    scene.lights = (0..12)
+        .flat_map(|car| (0..2).map(move |lane| (car, lane)))
+        .flat_map(|(car, lane)| [lamp(car, lane, -0.6), lamp(car, lane, 0.6)])
+        .collect();
+    let grid = renderer.prepare_lights(&mut scene, Vec3::ZERO);
+    let side = grid[3] as usize;
+    assert_eq!(scene.grid_counts[10 * side + 10], 48);
+}

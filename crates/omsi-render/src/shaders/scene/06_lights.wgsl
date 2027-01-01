@@ -58,7 +58,8 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
                         sum = sum + s[0] + s[1];
                         continue;
                     }
-                    beams = beams + beam(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
+                    let ends = 1.0 - smoothstep(0.7 * l.pos.w, l.pos.w, dist);
+                    beams = beams + ends * beam(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
                     continue;
                 }
                 if (l.extra.z < 0.0) {
