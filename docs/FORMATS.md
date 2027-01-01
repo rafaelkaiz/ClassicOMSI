@@ -336,6 +336,9 @@ top row. It is added to the terrain at night.
   (Omsi.exe 0x61383c), as ambient light: one colour for all of it, for a bus inside and out. No
   `[maplight]` lights them by itself, so none shines through a roof. The `[tree]`s stay dark, and an
   object with `[LightMapMapping]` takes the light map itself.
+- In Classic Plus and Modern every object of the ground layer (`[rendertype]` `presurface`, `surface` or
+  `on_surface`) takes the light map itself too, unless it has `[nomaplighting]`: OMSI lights a junction
+  without `[LightMapMapping]` with one colour, which ends in a straight edge at the next road.
 - The roads take the same light map as the terrain, in every graphics mode.
 
 ### Street names

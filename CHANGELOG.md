@@ -12,6 +12,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   the destination and that the bus uses the depot file of the map.
 - **The lit lamps of your bus light its whole inside in Modern**: the seats, the floor and the poles catch their light too, where only the ceiling
   and the few parts that name a lamp did. Classic and Classic Plus keep the light of OMSI 2.
+- **No straight edge of light between a junction and its road in Classic Plus and Modern**: a junction whose author left out `[LightMapMapping]` takes
+  the light of the street lamps as the roads around it do. OMSI 2 lights such a junction with one colour all over, and Classic keeps that.
 - **More light from the street lamps in Classic Plus and Modern**: at night the roads, the objects and the vehicles under a lamp are lighter than in
   Classic, and a bus is lit along its length: the side towards the lamp and the dashboard more than the ceiling. Classic keeps the light of OMSI 2.
 - **Headlights that light the road in Classic Plus and Modern**: each headlamp of a bus throws a beam of its own, stronger and further than in OMSI 2,

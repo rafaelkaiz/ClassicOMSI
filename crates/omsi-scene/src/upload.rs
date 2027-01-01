@@ -1,6 +1,17 @@
 //! Textures, object types and the ground on the GPU; the tile upload pipeline.
 use super::*;
 
+/// `[LightMapMapping]`, and outside Classic every road and ground object without
+/// `[nomaplighting]`: lit by one colour, a junction differs along a straight line from the
+/// road it meets.
+fn takes_light_map(sco: &omsi_scenery::sco::SceneryObject, classic: bool) -> bool {
+    sco.light_map_mapping || (!classic && sco.render_type.is_ground_layer() && !sco.no_map_lighting)
+}
+
+#[cfg(test)]
+#[path = "upload_light_tests.rs"]
+mod light_tests;
+
 /// How much of the reflection the map's water shows, and how far its waves move it, as
 /// Omsi.exe sets them (0x78a9b2, 0x78aa54).
 const WATER_REFLECTION: f32 = 0.5;
@@ -583,7 +594,9 @@ impl World {
         }
         let address = tex_addressing(overrides.iter().filter(for_slot));
         renderer.address_next.set(address);
-        renderer.light_map_next.set(ot.sco.light_map_mapping);
+        renderer
+            .light_map_next
+            .set(takes_light_map(&ot.sco, renderer.options.classic_only));
         // OMSI_DEBUG_OBJMAT=<part of the object's file name>: how its slots are made
         if let Some(f) = omsi_cfg::flags::OMSI_DEBUG_OBJMAT.var() {
             if ot
@@ -656,7 +669,9 @@ impl World {
             it_extra.no_z_check |= extra.no_z_check;
             it_extra.glass |= extra.glass;
             renderer.address_next.set(address);
-            renderer.light_map_next.set(ot.sco.light_map_mapping);
+            renderer
+                .light_map_next
+                .set(takes_light_map(&ot.sco, renderer.options.classic_only));
             let it_light = match items.iter().find_map(|o| o.lightmap.clone()) {
                 Some((name, _)) => tex_of(gpu, scene, &name, &mut t).or(light),
                 None => match glow_mask(&items) {
