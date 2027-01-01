@@ -36,6 +36,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   switch behind them. The nearest part under the cursor now takes the click.
 - **Street lamps no longer shine through the roof of a bus**: at a lamp the ceiling was lit brightly down to a straight edge, and all below
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
+- **Grass on traffic islands lit like the street around it**: where a street model reaches into the next tile, as in Berlin 300, its grass stayed
+  dark at night with a straight edge beside lit asphalt.
 - **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where
   they were almost black.
 - **Fireworks only when the map sets them off**: every load of Berlin-Spandau began with a volley of rockets, on any day of the year. They wait for
