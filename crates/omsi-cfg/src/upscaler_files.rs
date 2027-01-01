@@ -267,8 +267,14 @@ pub fn quality_word(s: &str) -> &'static str {
 }
 
 /// The graphics interface to ask for first with DLSS or FSR 3: Vulkan where that is the choice
-/// and the upscaler's DLLs for it are in `dir`, else DirectX 12.
+/// and the upscaler's DLLs for it are in `dir`, OpenGL and DirectX 11 where they are the choice
+/// (neither runs there), else DirectX 12.
 pub fn first_api(chosen: &str, upscaler: &str, dir: &Path) -> &'static str {
+    match chosen.trim().to_ascii_lowercase().as_str() {
+        "gl" | "opengl" | "gles" => return "gl",
+        "angle" | "dx11" | "d3d11" => return "angle",
+        _ => {}
+    }
     let vulkan = missing(dir, upscaler, Api::Vulkan).is_empty();
     if vulkan
         && (chosen.trim().eq_ignore_ascii_case("vulkan")
@@ -413,6 +419,8 @@ mod tests {
         }
         assert_eq!(first_api("auto", "fsr", &dir), "dx12");
         assert_eq!(first_api("vulkan", "dlss", &dir), "dx12");
+        assert_eq!(first_api("gl", "fsr", &dir), "gl");
+        assert_eq!(first_api("dx11", "dlss", &dir), "angle");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
