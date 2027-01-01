@@ -209,8 +209,10 @@ const CORONA_RANGE: f64 = 1500.0;
 /// A vehicle out of the view (`VehicleInstance::ai_visuals`) shines only this close to the camera.
 const UNSEEN_LIGHT_RANGE: f64 = 120.0;
 /// Classic Plus and Modern: how many other vehicles light the road, and how near they are (m).
-const TRAFFIC_BEAMS: usize = 128;
-const TRAFFIC_BEAM_RANGE: f64 = 500.0;
+/// One beam each, they all fit in one cell of the light grid (64) beside the player's own and
+/// the street lamps; the rest keep their glow alone, as in OMSI 2.
+const TRAFFIC_BEAMS: usize = 48;
+const TRAFFIC_BEAM_RANGE: f64 = 300.0;
 
 /// Which of the vehicles `d` metres away light the road, nearest first, and how strongly:
 /// a beam grows out of nothing as its vehicle comes nearer instead of being switched on.
@@ -476,9 +478,9 @@ pub fn collect(
             );
         }
     }
-    for (d, k, fade) in beams_by_distance(beams) {
+    for (_, k, fade) in beams_by_distance(beams) {
         let start = scene.lights.len();
-        vehicle::traffic_beams(&vehicles[k], d > 60.0, fade, &mut scene.lights);
+        vehicle::traffic_beams(&vehicles[k], fade, &mut scene.lights);
         scale_traffic_headlights(&mut [], &mut scene.lights[start..], traffic_headlights);
     }
     crate::puddles::keep_out_of_cab(vehicles, camera_pos, &mut scene.smoke, vehicle_smoke);
@@ -1229,7 +1231,7 @@ mod beam_tests {
             .collect();
         let kept = beams_by_distance(full);
         assert_eq!(kept.len(), TRAFFIC_BEAMS);
-        assert!(kept[TRAFFIC_BEAMS - 1].2 < 0.001);
+        assert!(kept[TRAFFIC_BEAMS - 1].2 < 0.01);
         assert!(kept.windows(2).all(|w| w[0].2 >= w[1].2));
     }
 }

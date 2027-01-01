@@ -74,6 +74,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No straight edge in the light on a road**: a lamp whose post can be knocked over lit the roads twice, by the light map and by itself, but not the
   junctions beside them, so the light stopped dead at the joint. It lights both once now, as in OMSI 2.
   The ground was lit twice in the same way, with a green tint under some lamps, and is lit once too.
+- **No squares of light where many cars wait**: at a junction with two queues, Classic Plus and Modern ran out of room for the headlights and left
+  some out of a square of the road, whose edge was seen. There is room for twice as many, a beam fades out towards
+  its end, and every vehicle but your bus throws one beam instead of two. In a long jam the 48 nearest light the road; the others keep the glow
+  of their headlamps, as in OMSI 2.
 - **Trees light up in the headlights in Classic**: the crowns stayed black beside a lit pavement, and take the light of the beam as in OMSI 2 now.
 - **The lamps of a bus light its ceiling evenly**: each lamp drew a bright ring on the ceiling and the walls. Their light spreads across every panel
   from its corners now, as in OMSI 2.
