@@ -298,6 +298,7 @@ pub(crate) fn world_surface_phase(phase: RenderPhase) -> bool {
         RenderPhase::PreSurface
             | RenderPhase::Surface
             | RenderPhase::Spline
+            | RenderPhase::SplinePaint
             | RenderPhase::OnSurface
     )
 }
@@ -360,7 +361,7 @@ pub(crate) fn surface_instance_code(
     } else if surface && !ground_layer {
         if decal { 0.95 } else { 0.9 }
     } else if paint && surface && surface_bias && !decal {
-        // a road's painted lines (`RenderPhase::BeforeNormal` spline paint): pulled a little
+        // a road's painted lines (`RenderPhase::SplinePaint`): pulled a little
         // more than the surface objects, so that a crossing laid over the road - drawn after
         // them, and losing the depth test to the paint a millimetre over the road in
         // Omsi.exe - does not cover the lines it overlaps (#1694)

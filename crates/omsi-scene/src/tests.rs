@@ -1089,7 +1089,7 @@ fn painted_spline_stays_above_roads_and_below_raised_surfaces() {
             Mat4::IDENTITY,
             vec![blue, red],
         );
-        scene.instances[line].render_phase = RenderPhase::BeforeNormal;
+        scene.instances[line].render_phase = RenderPhase::SplinePaint;
         scene.instances[line].blend_sort_origin = Some(DVec3::new(0.0, 0.01, 0.0));
         let bridge = renderer.add_surface_instance(
             &mut scene,
@@ -1155,7 +1155,7 @@ fn only_flat_blended_ground_strips_draw_after_the_roads() {
         }],
         ..Default::default()
     };
-    assert_eq!(spline_render_phase(&line), RenderPhase::BeforeNormal);
+    assert_eq!(spline_render_phase(&line), RenderPhase::SplinePaint);
     let mut road = line.clone();
     road.profiles[0].points[0].x = -4.3;
     road.profiles[0].points[1].x = 4.3;
@@ -1169,7 +1169,7 @@ fn only_flat_blended_ground_strips_draw_after_the_roads() {
     for p in &mut dashes.profiles[0].points {
         p.z = 0.002;
     }
-    assert_eq!(spline_render_phase(&dashes), RenderPhase::BeforeNormal);
+    assert_eq!(spline_render_phase(&dashes), RenderPhase::SplinePaint);
     let mut kerb_top = dashes.clone();
     for p in &mut kerb_top.profiles[0].points {
         p.z = 0.15;
@@ -1194,7 +1194,7 @@ fn only_flat_blended_ground_strips_draw_after_the_roads() {
             z0: 0.1,
             z1: 0.1,
         });
-    assert_eq!(spline_render_phase(&raised), RenderPhase::BeforeNormal);
+    assert_eq!(spline_render_phase(&raised), RenderPhase::SplinePaint);
     // a surface that does not reach under the whole strip does not count
     let mut narrow = raised.clone();
     narrow.height_profiles[0].x1 = 0.0;
@@ -1226,7 +1226,7 @@ fn only_flat_blended_ground_strips_draw_after_the_roads() {
     unused.textures.push(SplineTexture::default());
     assert_eq!(
         spline_render_phase(&unused),
-        RenderPhase::BeforeNormal,
+        RenderPhase::SplinePaint,
         "an unused opaque texture does not change a painted strip"
     );
     assert_eq!(spline_render_phase(&Spline::default()), RenderPhase::Spline);
@@ -1256,6 +1256,14 @@ fn mixed_spline_keeps_asphalt_and_painted_ranges_apart() {
         one_sided: true,
     };
     let (road, paint) = split_spline_paint(&src, &def);
+    let (cut_out, blended) = split_cut_out(paint.clone(), &def);
+    assert!(cut_out.ranges.is_empty());
+    assert_eq!(blended.ranges, paint.ranges);
+    let mut dashes = def.clone();
+    dashes.textures[1].alpha = 1;
+    let (cut_out, blended) = split_cut_out(paint.clone(), &dashes);
+    assert_eq!(cut_out.ranges, paint.ranges);
+    assert!(blended.ranges.is_empty());
     assert_eq!(road.ranges.iter().map(|r| r.2).collect::<Vec<_>>(), vec![0]);
     assert_eq!(
         paint.ranges.iter().map(|r| r.2).collect::<Vec<_>>(),

@@ -478,7 +478,7 @@ fn declared_transmap_ignores_slot_alpha() {
 fn omsi_render_phases_are_monotonic_and_complete() {
     assert_eq!(
         RenderPhase::DRAW_ORDER.map(|phase| phase as usize),
-        [0, 1, 2, 3, 4, 5, 6, 7, 8]
+        [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     );
     assert_eq!(RenderPhase::default(), RenderPhase::Normal);
 }
@@ -630,6 +630,9 @@ fn surface_depth_coverage_excludes_glass_and_terrain_masks() {
         false
     ));
     let order = RenderPhase::DRAW_ORDER;
+    let painted = order.iter().position(|p| *p == RenderPhase::SplinePaint);
+    assert!(painted > order.iter().position(|p| *p == RenderPhase::Surface));
+    assert!(painted < order.iter().position(|p| *p == RenderPhase::OnSurface));
     assert!(
         order
             .iter()

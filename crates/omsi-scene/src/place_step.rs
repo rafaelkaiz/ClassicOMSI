@@ -567,16 +567,18 @@ impl World {
         });
         let src = textured.as_ref().unwrap_or(src);
         let (road, paint) = split_spline_paint(src, &st.def);
+        let (cut_out, blended) = split_cut_out(paint, &st.def);
         // Drawn where the map puts it and drawn over the ground by the surfaces'
         // depth bias, as a road wins over flush ground in Omsi.exe. Lifted 8 cm
         // instead, it stood over the ground the editor had aligned to it (the
         // footways of Spandau's Hansastr. lie at the ground's height), and under
         // every kerb and footway edge one saw into the hole cut beneath it (#823).
-        for (data, phase) in [
-            (road, RenderPhase::Spline),
-            (paint, RenderPhase::BeforeNormal),
+        for (data, phase, over) in [
+            (road, RenderPhase::Spline, 0),
+            (cut_out, RenderPhase::Spline, 1),
+            (blended, RenderPhase::SplinePaint, 1),
         ] {
-            if data.is_empty() {
+            if data.ranges.is_empty() {
                 continue;
             }
             let id = gpu.add_mesh(renderer, scene, &data);
@@ -589,8 +591,7 @@ impl World {
                 inst.render_phase = phase;
                 inst.blend_sort_origin = Some(*sort_origin);
             }
-            let paint = (phase == RenderPhase::BeforeNormal) as u8;
-            renderer.set_ground_step(scene, si, *step + paint);
+            renderer.set_ground_step(scene, si, *step + over);
             // Preserve the deck's shadow geometry after splitting its slots.
             if *casts_shadow {
                 renderer.set_casts_shadow(scene, si, true);
