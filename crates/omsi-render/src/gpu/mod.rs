@@ -395,7 +395,11 @@ pub(crate) fn camera_layout_entries(path: ArrayPath) -> Vec<wgpu::BindGroupLayou
         camera_entries.push(array_layout_entry_on(
             path,
             3,
-            wgpu::ShaderStages::FRAGMENT,
+            if path == ArrayPath::Storage {
+                wgpu::ShaderStages::VERTEX_FRAGMENT
+            } else {
+                wgpu::ShaderStages::FRAGMENT
+            },
             true,
         ));
         camera_entries.push(array_layout_entry_on(
