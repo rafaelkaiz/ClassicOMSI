@@ -19,8 +19,9 @@ struct FsIn {
     spot_diffuse: vec3<f32>,
     spot_ambient: vec3<f32>,
     local: vec3<f32>,
+    saloon: vec3<f32>,
 };
-// Nine full-width locations instead of twelve partly occupied ones. All float
+// Nine full-width locations and the saloon's light instead of thirteen partly occupied ones. All float
 // components retain their precision and perspective interpolation; instance data stays flat.
 struct VsOut {
     // Match the depth prepass exactly, including the position's invariant decoration.
@@ -34,6 +35,7 @@ struct VsOut {
     @location(6) wipe_spot_x: vec4<f32>,
     @location(7) ambient_spot_y: vec4<f32>,
     @location(8) local_spot_z: vec4<f32>,
+    @location(9) saloon: vec3<f32>,
 };
 // GLSL cannot put the vertex-only invariant decoration on gl_FragCoord.
 struct SceneInput {
@@ -47,20 +49,21 @@ struct SceneInput {
     @location(6) wipe_spot_x: vec4<f32>,
     @location(7) ambient_spot_y: vec4<f32>,
     @location(8) local_spot_z: vec4<f32>,
+    @location(9) saloon: vec3<f32>,
 };
 
 fn pack_scene_varyings(v: FsIn) -> VsOut {
     return VsOut(v.clip, vec4<f32>(v.world, v.spec_sun.x), vec4<f32>(v.normal, v.spec_sun.y),
         vec4<f32>(v.uv, v.env_uv), v.params, v.params2, vec4<f32>(v.spec_sky, v.spec_sun.z),
         vec4<f32>(v.wipe_uv, v.spot_diffuse.x), vec4<f32>(v.spot_ambient, v.spot_diffuse.y),
-        vec4<f32>(v.local, v.spot_diffuse.z));
+        vec4<f32>(v.local, v.spot_diffuse.z), v.saloon);
 }
 
 fn unpack_scene_varyings(v: SceneInput) -> FsIn {
     return FsIn(v.clip, v.world_sun_x.xyz, v.normal_sun_y.xyz, v.uv_env.xy, v.params, v.params2,
         vec3<f32>(v.world_sun_x.w, v.normal_sun_y.w, v.sky_sun_z.w), v.sky_sun_z.xyz,
         v.uv_env.zw, v.wipe_spot_x.xyz, vec3<f32>(v.wipe_spot_x.w, v.ambient_spot_y.w, v.local_spot_z.w),
-        v.ambient_spot_y.xyz, v.local_spot_z.xyz);
+        v.ambient_spot_y.xyz, v.local_spot_z.xyz, v.saloon);
 }
 
 // Direct3D's D3DTSS_TCI_SPHEREMAP, by which Omsi.exe's environment stage reads the sphere
@@ -367,6 +370,7 @@ fn scene_vertex(in: VsIn) -> FsIn {
             out.spot_ambient = spot[1];
         }
     }
+    out.saloon = interior_lamps(wp.xyz, out.normal, params2.z);
     out.env_uv = vec2<f32>(0.5);
     if (material.params2.y > 0.0) {
         if (is_water()) {
@@ -461,6 +465,7 @@ fn vs_puddle_vehicle(in: VsIn) -> VsOut {
     out.spec_sky = vec3<f32>(0.0);
     out.spot_diffuse = vec3<f32>(0.0);
     out.spot_ambient = vec3<f32>(0.0);
+    out.saloon = interior_lamps(out.world, out.normal, out.params2.z);
     let plane = vehicle_reflection.plane;
     // the sphere map from the reflected eye fs_puddle_vehicle shades the vehicle from
     out.env_uv = sphere_map_uv(out.world, out.normal, camera.cam_pos.xyz - 2.0 * plane.xyz * (dot(plane.xyz, camera.cam_pos.xyz) - plane.w));

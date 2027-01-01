@@ -236,7 +236,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // at 2 of 255 instead of 8.)
     let classic = camera.sky_color.w > 0.5;
     if (classic && material.params.y < 0.5) {
-        var v = clamp(material.emissive.rgb + mat_light + material.color.rgb * interior_lamps(in.world, n, in.params2.z), vec3<f32>(0.0), vec3<f32>(1.0));
+        var v = clamp(material.emissive.rgb + mat_light + material.color.rgb * in.saloon, vec3<f32>(0.0), vec3<f32>(1.0));
         if (light_mapped) {
             let lm = srgb_encode(textureSampleBias(t_light, s_diffuse, buv, camera.lod.x).rgb) * clamp(in.params2.x, 0.0, 1.0);
             v = v + lm * (vec3<f32>(1.0) - v);
@@ -253,7 +253,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
         // saloon lamps lit a cabin twice over, flat white where the map was full; and the
         // material's colour took the map down with it.)
         let lm = srgb_encode(textureSampleBias(t_light, s_diffuse, buv, camera.lod.x).rgb) * clamp(in.params2.x, 0.0, 1.0);
-        let v = clamp(material.emissive.rgb + mat_light + material.color.rgb * interior_lamps(in.world, n, in.params2.z), vec3<f32>(0.0), vec3<f32>(1.0));
+        let v = clamp(material.emissive.rgb + mat_light + material.color.rgb * in.saloon, vec3<f32>(0.0), vec3<f32>(1.0));
         let w = clamp(v + srgb_encode(cabin_light(in.world, n) * ao) * (1.0 - clamp(in.params2.x, 0.0, 1.0)), vec3<f32>(0.0), vec3<f32>(1.0));
         lit = srgb_decode(srgb_encode(albedo) * (w + lm * (vec3<f32>(1.0) - w)));
     }
@@ -274,7 +274,7 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // [interiorlight]: the saloon lamps on the meshes and passengers they illuminate (in
     // a light-mapped material's vertex light already, above)
     if (!light_mapped && !classic) {
-        lit = lit + tex.rgb * (interior_lamps(in.world, n, in.params2.z) + cabin_light(in.world, n) * ao);
+        lit = lit + tex.rgb * (in.saloon + cabin_light(in.world, n) * ao);
     }
     if (material.extra.w > 0.5 && !terrain_map) {
         // [matl_nightmap]: self-illumination that fades in with the night

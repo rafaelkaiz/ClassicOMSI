@@ -4699,3 +4699,5 @@
 "Welcome to ClassicOMSI": "Boas-vindas ao ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Conduza os autocarros e mapas do seu OMSI 2 com um novo motor. Três perguntas curtas vão ajustar o ClassicOMSI ao seu PC."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Se precisar de ajuda ou encontrar um problema, fale connosco no Discord e no GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "A placa gráfica ficou sem memória e o jogo pode ter soluços. Nas definições gráficas do launcher, ative: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "A placa gráfica ficou sem memória e o jogo pode ter soluços. Nas definições gráficas do launcher, reduza: {what}."

@@ -1023,6 +1023,7 @@ fn message_kind(msg: &str) -> crate::ui::NoticeKind {
         "failed",
         "error",
         "cannot",
+        "out of memory",
     ]
     .iter()
     .any(|w| m.contains(w))

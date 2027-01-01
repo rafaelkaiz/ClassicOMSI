@@ -240,3 +240,97 @@ fn classic_spot_preserves_vertex_lit_pool() {
         );
     }
 }
+
+/// A saloon lamp near the middle of a ceiling panel lights it from its corners, as Direct3D
+/// does, without a bright disc where the light is at its limit.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn saloon_lamps_light_a_panel_from_its_corners() {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let mut renderer = pollster::block_on(Renderer::new_with(
+        &instance,
+        None,
+        Some(wgpu::TextureFormat::Rgba8UnormSrgb),
+        RenderOptions {
+            msaa: 1,
+            ssao: false,
+            shadow_size: 1024,
+            fxaa: false,
+            render_scale: 1.0,
+            ..Default::default()
+        },
+    ))
+    .expect("test renderer");
+    let mut scene = renderer.new_scene();
+    let material = renderer.add_material(&mut scene, None, AlphaMode::Opaque, [1.0; 4], false);
+    let mesh = renderer.add_mesh(
+        &mut scene,
+        &MeshData {
+            positions: vec![
+                Vec3::new(-4.0, 4.0, -4.0),
+                Vec3::new(4.0, 4.0, -4.0),
+                Vec3::new(4.0, 4.0, 4.0),
+                Vec3::new(-4.0, 4.0, 4.0),
+            ],
+            normals: vec![-Vec3::Y; 4],
+            uvs: vec![glam::Vec2::ZERO; 4],
+            ranges: vec![(0, 6, 0)],
+            indices: vec![0, 1, 2, 0, 2, 3],
+            one_sided: false,
+        },
+    );
+    let id = renderer.add_instance(
+        &mut scene,
+        mesh,
+        DVec3::ZERO,
+        Mat4::IDENTITY,
+        vec![material],
+    );
+    let slot = renderer.alloc_interior_lights(&mut scene, 1);
+    renderer.set_interior_light(
+        &mut scene,
+        slot,
+        PointLight {
+            position: DVec3::new(0.0, 2.0, 0.0),
+            radius: 100.0,
+            color: [1.0; 3],
+            intensity: 1.0,
+            core: 3.0,
+            ..Default::default()
+        },
+    );
+    renderer.set_interior_lamps(&mut scene, id, slot, 1);
+    let camera = Camera {
+        position: DVec3::ZERO,
+        yaw: 0.0,
+        pitch: 0.0,
+        roll: 0.0,
+        fov_deg: 80.0,
+        near: 0.1,
+        far: 100.0,
+    };
+    for classic in [true, false] {
+        let lighting = Lighting {
+            sun_intensity: 0.0,
+            sun_color: Vec3::ZERO,
+            secondary: Vec3::ZERO,
+            ambient: Vec3::ZERO,
+            shadows: false,
+            fog_density: 0.0,
+            detail: false,
+            classic,
+            ..Default::default()
+        };
+        let image = renderer
+            .render_to_image(&mut scene, 64, 64, &camera, &lighting)
+            .unwrap();
+        let at = |x: usize, y: usize| image[(y * 64 + x) * 4];
+        assert!(at(32, 32) > 5, "the lamp must light the panel");
+        assert!(
+            at(32, 32).abs_diff(at(6, 6)) <= 3,
+            "middle {} and corner {} must be alike, classic={classic}",
+            at(32, 32),
+            at(6, 6)
+        );
+    }
+}

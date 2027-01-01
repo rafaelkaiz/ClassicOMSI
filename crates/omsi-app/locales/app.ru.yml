@@ -4704,3 +4704,5 @@
 "Welcome to ClassicOMSI": "Добро пожаловать в ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Водите автобусы по картам вашей OMSI 2 на новом движке. Три коротких вопроса настроят ClassicOMSI под ваш ПК."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Если нужна помощь или вы нашли проблему, пишите нам в Discord и на GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Видеокарте не хватает памяти, и игра может подтормаживать. В настройках графики лаунчера включите: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Видеокарте не хватает памяти, и игра может подтормаживать. В настройках графики лаунчера уменьшите: {what}."

@@ -3578,3 +3578,5 @@
 "Welcome to ClassicOMSI": "ClassicOMSI'ye hoş geldiniz"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "OMSI 2'nizdeki otobüsleri ve haritaları yeni bir motorla sürün. Üç kısa soru ClassicOMSI'yi bilgisayarınıza göre ayarlayacak."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Yardıma ihtiyacınız olursa veya bir sorun bulursanız bize Discord ve GitHub'dan ulaşabilirsiniz."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Ekran kartının belleği doldu ve oyun takılabilir. Başlatıcının grafik ayarlarında açın: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Ekran kartının belleği doldu ve oyun takılabilir. Başlatıcının grafik ayarlarında düşürün: {what}."

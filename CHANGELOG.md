@@ -15,8 +15,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **More light from the street lamps in Classic Plus and Modern**: at night the roads, the objects and the vehicles under a lamp are lighter than in
   Classic, and a bus is lit along its length: the side towards the lamp and the dashboard more than the ceiling. Classic keeps the light of OMSI 2.
 - **Headlights that light the road in Classic Plus and Modern**: each headlamp of a bus throws a beam of its own, stronger and further than in OMSI 2,
-  dipped and high beam differ, the vehicles around you light the road softly, and a road without lamps is a little less black. Classic keeps the night
-  and the headlights of OMSI 2.
+  dipped and high beam differ, every vehicle around you lights the road softly, and a road without lamps is a little less black. Classic keeps the night
+  and the headlights of OMSI 2. `[headlight_beam]` in a vehicle file says whether that vehicle lights the road.
 - **Rain films hide what OMSI 2 hides behind them**: the `regen.tga` layer of a pane without `[matl_noZwrite]` covers the parts the model lists after it,
   in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
@@ -27,6 +27,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Changing between Classic and the other graphics modes asks for a restart**: Classic cannot turn into Classic Plus or Modern, or back, while the
   game runs, and the picture stayed the same with only a short note about it. The window that confirms the change says so now, and saves it for the next
   start or ends the session.
+- **The game says when the graphics card runs out of memory**: after two minutes over what the card can hold, a note names the setting to change, such as the
+  compression of the textures. Until now the game only slowed down, to a few frames a second at worst.
 - **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in
   that frame, such as displays or the destination. The log names the variable, the file and the line; adding it to a varlist of the bus puts it right.
 
@@ -34,6 +36,7 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 - **You can no longer press a switch through what covers it**, as in OMSI 2: from the driver's seat a click went through panels, seats and glass and worked a
   switch behind them. The nearest part under the cursor now takes the click.
+- **OpenGL and DirectX 11 stay chosen with AMD FSR or NVIDIA DLSS on**: the game started on DirectX 12 instead. Those upscalers do not run there and stay off.
 - **Street lamps no longer shine through the roof of a bus**: at a lamp the ceiling was lit brightly down to a straight edge, and all below
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Grass on traffic islands lit like the street around it**: where a street model reaches into the next tile, as in Berlin 300, its grass stayed
@@ -68,6 +71,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   junctions beside them, so the light stopped dead at the joint. It lights both once now, as in OMSI 2.
   The ground was lit twice in the same way, with a green tint under some lamps, and is lit once too.
 - **Trees light up in the headlights in Classic**: the crowns stayed black beside a lit pavement, and take the light of the beam as in OMSI 2 now.
+- **The lamps of a bus light its ceiling evenly**: each lamp drew a bright ring on the ceiling and the walls. Their light spreads across every panel
+  from its corners now, as in OMSI 2.
 - **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
   OMSI 2. It joins the traffic now, however many vehicles the settings allow.
 - **Traffic again after leaving a multiplayer room**: whoever had joined a room and left it stood on empty roads until the map was loaded again, without

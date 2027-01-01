@@ -3282,3 +3282,5 @@
 "Welcome to ClassicOMSI": "ยินดีต้อนรับสู่ ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "ขับรถบัสและแผนที่จาก OMSI 2 ของคุณด้วยเอนจินใหม่ คำถามสั้น ๆ สามข้อจะตั้งค่า ClassicOMSI ให้เหมาะกับพีซีของคุณ"
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "หากต้องการความช่วยเหลือหรือพบปัญหา ติดต่อเราได้ทาง Discord และ GitHub"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "หน่วยความจำของการ์ดจอไม่พอ และเกมอาจกระตุก ในการตั้งค่ากราฟิกของตัวเปิดเกม ให้เปิด: {what}"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "หน่วยความจำของการ์ดจอไม่พอ และเกมอาจกระตุก ในการตั้งค่ากราฟิกของตัวเปิดเกม ให้ลด: {what}"
