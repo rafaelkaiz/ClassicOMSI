@@ -1121,35 +1121,42 @@ goes to the "ahead on the lane" test instead and is ignored there. Then:
   for traffic on the lane beside.
 
 **Ahead on the lane** (0x7198a3..0x719e89). The gap is from the vehicle's front to B's rear
-(`B.zmin − z − z_F`, mirrored against the path). For an oncoming B (driving the other way) the
-gap is cut by B's length. The gap is then scaled by the closing factor
-`TTrafficPathManager` 0x7156e0 (below) and compared with the free distance:
+(`B.zmin − z − z_F`, mirrored against the path). For an oncoming B (driving the other way) a
+gap above 0 is cut by B's length, to 0 at the least (0x719950..0x719a16). The gap is then scaled
+by the closing factor `TTrafficPathManager` 0x7156e0 (below). **A scaled gap beyond the free
+distance found so far changes nothing**, on the sides neither (0x719a9d). Otherwise:
 
-- gap > 0 and B in the way at the present x: `freedist` = gap, `kolltype` 1 (following).
-  The other three free distances are set to the gap where B is in the way there; the left one
-  also when B is not indicating right (3), the right one when B is not indicating left (2):
+- gap > 0: where B is in the way at the present x, `freedist` = gap and `kolltype` 1
+  (following). The left free distance is set to the gap when B is in the way there or is not
+  indicating right (3), the right one when B is in the way there or is not indicating left (2),
+  whether or not B is in the way at the present x; the centre one when B is in the way there. So
   a vehicle ahead blocks moving round it on a side unless it is itself moving away from that
   side.
-- −1 < gap ≤ 0 (overlapping already) → **"Parallel … Blockade!"**: `freedist` = −1, and
-  `kolltype` 1 if B's ID is lower than the vehicle's, else 0.
+- −1 < gap ≤ 0 (overlapping already) → **"Parallel … Blockade!"**: where B is in the way at the
+  present x, `freedist` = −1 and `kolltype` 1 if B's ID is lower than the vehicle's, else 0; the
+  other three −1 where B is in the way there.
 
 **Closing factor `0x7156e0(myrev, otherrev, v_other, v_me)`.** With `s` = +1 for the same
 direction, −1 against: `closing = v_me − s × v_other`; `f = v_me / closing`, at most 10
 (when `closing ≤ 0.1 × v_me`); below 5 m/s of either speed `f` is blended toward 1
 (`f := (1 − v/5) + (v/5) × f`, first for `v_me`, then for `v_other`); `f` = 1 when either
-stands. The effective gap `gap × f` is the distance the vehicle covers before it catches B
+stands or goes backwards. The effective gap `gap × f` is the distance the vehicle covers before it catches B
 up: a vehicle ahead going nearly as fast is as good as far away; an oncoming one counts
 nearer.
 
 **Bodies on crossing paths** (0x719e8e..0x71a52a). For a body on a path that crosses S
 (`GetCrossing`) and is itself in the crossing stretch (`on_crossing`), not the vehicle
 itself: from both world matrices the relative position (`D3DX` calls). The gap is the
-distance minus B's `radius`, the vehicle's `drehpunkt` and its `z_F`. It is skipped when the
+distance minus B's `radius`, the vehicle's `drehpunkt` and its `z_F`. It is skipped when it is
+beyond the free distance found so far, when the
 vehicle is ahead of B in B's frame, or when B lies beyond the vehicle's left side + B's
-radius + 0.5 m (right side) and the vehicle is not indicating left (right). The gap is scaled
-by `0x7156e0` with B's speed toward the vehicle. If B is ahead (z > 0 in the vehicle's frame):
-`freedist` = gap and the others at most that, `kolltype` 1. If B is not ahead, the gap is < 0,
-B's ID is lower and they move toward each other: `freedist` = −1, `kolltype` 0.
+radius + 0.5 m (right side) and the vehicle's `blinker` is not 2 (3); the hazard lights, 4, do
+not count here. The gap is scaled
+by `0x7156e0` with B's speed toward the vehicle: as the vehicle is behind B, that is above 0, and
+the factor other than 1, only while B goes backwards (0x71a0d7..0x71a145). If B is ahead (z > 0 in
+the vehicle's frame): `freedist` = gap and the others at most that, `kolltype` 1. If B is behind,
+the scaled gap is < 0, B's ID is lower and the two places, each in the other's frame, have a dot
+product below 0 (0x71a3f8): all four free distances −1, `kolltype` 0.
 
 **Emergency vehicles push on** (0x719b84, 0x71a291). When an emergency vehicle is within
 50 m behind B, B's `getrieben_von_einsatz` = the gap and its time = now; a vehicle that is

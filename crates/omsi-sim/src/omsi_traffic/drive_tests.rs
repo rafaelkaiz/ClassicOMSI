@@ -374,6 +374,65 @@ fn an_oncoming_body_counts_nearer_by_its_length() {
     assert_eq!(all[0].freedist, 42.0);
 }
 
+/// What `all[0]` sees of the others, everybody on the network.
+fn seen(w: &mut World, all: &mut [Vehicle]) -> LookAhead {
+    w.net.clear_occupancy();
+    for v in all.iter_mut() {
+        w.net.add_occupancy(&mut v.info);
+    }
+    let infos: Vec<PathInfo> = all.iter().map(|v| v.info.clone()).collect();
+    player_look(&mut w.env(0.05), &infos[..], &mut infos[0].clone(), false)
+}
+
+/// §3.4 (0x719950..0x719a16)
+#[test]
+fn an_oncoming_body_nearer_than_its_length_stops_the_vehicle() {
+    let (net, p) = straight();
+    let mut w = World::new(net);
+    let mut all = [car(&w.net, 8, p, 100.0), car(&w.net, 16, p, 106.0)];
+    all[1].info.reverse = true;
+    w.pai(&mut all, 0);
+    assert_eq!((all[0].freedist, all[0].kolltype), (-1.0, 0));
+}
+
+/// §3.4 (0x719a9d)
+#[test]
+fn a_body_beyond_the_nearest_one_takes_no_room_on_the_sides() {
+    let (net, p) = straight();
+    let mut w = World::new(net);
+    let mut all = [
+        car(&w.net, 8, p, 100.0),
+        car(&w.net, 16, p, 150.0),
+        car(&w.net, 24, p, 180.0),
+    ];
+    all[1].info.path_pos.x = 1.6;
+    all[1].info.blinker = 3;
+    let out = seen(&mut w, &mut all);
+    assert_eq!((out.freedist, out.free_left), (46.0, 500.0));
+}
+
+/// §3.4 (0x719c88..0x719d4e)
+#[test]
+fn a_body_at_the_edge_of_the_lane_takes_the_side_it_does_not_indicate_away_from() {
+    let (net, p) = straight();
+    let mut w = World::new(net);
+    let mut all = [car(&w.net, 8, p, 100.0), car(&w.net, 16, p, 150.0)];
+    all[1].info.path_pos.x = 2.2;
+    let out = seen(&mut w, &mut all);
+    assert_eq!(out.freedist, 500.0);
+    assert_eq!((out.free_left, out.free_right), (46.0, 46.0));
+    all[1].info.blinker = 3;
+    let out = seen(&mut w, &mut all);
+    assert_eq!((out.free_left, out.free_right), (500.0, 46.0));
+}
+
+/// §3.4 (0x7156e0)
+#[test]
+fn the_gap_counts_as_it_is_when_either_goes_backwards() {
+    assert_eq!(closing_factor(true, -3.0, 10.0), 1.0);
+    assert_eq!(closing_factor(false, 10.0, -3.0), 1.0);
+}
+
 /// §3.4
 #[test]
 fn a_body_overlapping_the_vehicle_is_a_collision() {
