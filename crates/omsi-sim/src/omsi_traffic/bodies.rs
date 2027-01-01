@@ -148,32 +148,46 @@ pub fn bodies_on_path(
         } else {
             occ.zmin - my_z - me.z_f
         };
-        if !same_way {
-            gap -= occ.zmax - occ.zmin;
+        // (0x719950..0x719a16: one that comes the other way is not taken below 0 by it)
+        if !same_way && gap > 0.0 {
+            gap = (gap - (b.z_f - b.z_b)).max(0.0);
         }
         let eff = gap * closing_factor(same_way, b.veloc, me.veloc);
-        if gap > 0.0 {
+        // (0x719a9d: what lies beyond the free distance changes nothing)
+        if eff > out.freedist {
+            continue;
+        }
+        if eff > 0.0 {
             if present {
-                if eff < out.freedist {
-                    out.freedist = eff;
-                    out.kolltype = 1;
-                    out.held_by = ("body ahead", b.id.0);
-                }
+                out.freedist = eff;
+                out.kolltype = 1;
+                out.held_by = ("body ahead", b.id.0);
                 push_on(me, b, gap, st);
             }
-            if left || (present && b.blinker != 3) {
-                out.free_left = out.free_left.min(eff);
+            if left || b.blinker != 3 {
+                out.free_left = eff;
             }
-            if right || (present && b.blinker != 2) {
-                out.free_right = out.free_right.min(eff);
+            if right || b.blinker != 2 {
+                out.free_right = eff;
             }
             if mid {
-                out.free_centre = out.free_centre.min(eff);
+                out.free_centre = eff;
             }
-        } else if gap > -1.0 && present {
-            out.freedist = -1.0;
-            out.kolltype = if b.id < me.id { 1 } else { 0 };
-            out.held_by = ("body touching", b.id.0);
+        } else if eff > -1.0 {
+            if present {
+                out.freedist = -1.0;
+                out.kolltype = if b.id < me.id { 1 } else { 0 };
+                out.held_by = ("body touching", b.id.0);
+            }
+            if left {
+                out.free_left = -1.0;
+            }
+            if right {
+                out.free_right = -1.0;
+            }
+            if mid {
+                out.free_centre = -1.0;
+            }
         }
     }
     st.seen_group = Some(seg.group);
@@ -227,38 +241,36 @@ fn push_on(me: &PathInfo, b: &PathInfo, gap: f32, st: &mut BodiesState) {
 /// §3.4 a body on a crossing path, in that path's crossing stretch (0x719e8e..0x71a52a).
 fn crossing_body(me: &PathInfo, b: &PathInfo, st: &mut BodiesState, out: &mut LookAhead) {
     let (bx, bz) = me.pose.local(b.pose.pos);
-    let (_, mz) = b.pose.local(me.pose.pos);
+    let (mx, mz) = b.pose.local(me.pose.pos);
+    // (0x71a3f8: each one's place in the other's frame, multiplied)
+    let facing = bx * mx + bz * mz;
     let dist = (bx * bx + bz * bz).sqrt() as f32;
     let (bx, bz, mz) = (bx as f32, bz as f32, mz as f32);
-    if mz > 0.0 {
+    let gap = dist - b.radius - me.drehpunkt - me.z_f;
+    if gap > out.freedist || mz > 0.0 {
         return;
     }
     if st.ped && (dist == 0.0 || mz / dist >= -0.5) {
         return;
     }
-    if bx < me.x_l - b.radius - 0.5 && !indicates_left(me.blinker) {
+    if bx < me.x_l - b.radius - 0.5 && me.blinker != 2 {
         return;
     }
-    if bx > me.x_r + b.radius + 0.5 && !indicates_right(me.blinker) {
+    if bx > me.x_r + b.radius + 0.5 && me.blinker != 3 {
         return;
     }
-    let gap = dist - b.radius - me.drehpunkt - me.z_f;
-    // (B's speed along the line to the vehicle; it leaves, the vehicle being behind it)
-    let away = if dist > 0.0 {
-        b.veloc * -mz / dist
-    } else {
-        0.0
-    };
-    let eff = gap * closing_factor(true, away, me.veloc);
+    // (0x71a0d7..0x71a145: B's speed toward the vehicle, which is behind it: above 0 only
+    // while B goes backwards)
+    let toward = if dist > 0.0 { b.veloc * mz / dist } else { 0.0 };
+    let eff = gap * closing_factor(true, toward, me.veloc);
     if bz > 0.0 {
-        if eff < out.freedist {
-            out.lower_all(eff);
-            out.kolltype = 1;
-            out.held_by = ("body on another path", b.id.0);
-        }
+        out.freedist = eff;
+        out.lower_all(eff);
+        out.kolltype = 1;
+        out.held_by = ("body on another path", b.id.0);
         push_on(me, b, gap, st);
-    } else if gap < 0.0 && b.id < me.id {
-        out.freedist = -1.0;
+    } else if bz < 0.0 && eff < 0.0 && b.id < me.id && facing < 0.0 {
+        out.lower_all(-1.0);
         out.kolltype = 0;
         out.held_by = ("body on another path touching", b.id.0);
     }

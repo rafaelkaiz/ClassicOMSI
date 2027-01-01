@@ -70,10 +70,9 @@ pub fn normbrakedist(tacho: f32, ai_stdbrems: f32) -> f32 {
 }
 
 /// §3.4 the closing factor (0x7156e0): how much further than the gap the vehicle drives
-/// before it catches the other up. Speeds in m/s.
+/// before it catches the other up; 1 when either stands or goes backwards. Speeds in m/s.
 pub fn closing_factor(same_way: bool, v_other: f32, v_me: f32) -> f32 {
-    let (v_me, v_other) = (v_me.abs(), v_other.abs());
-    if v_me == 0.0 || v_other == 0.0 {
+    if v_me <= 0.0 || v_other <= 0.0 {
         return 1.0;
     }
     let closing = if same_way {

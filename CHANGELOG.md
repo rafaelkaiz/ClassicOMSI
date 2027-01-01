@@ -36,6 +36,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **The traffic judges the vehicles around it as in OMSI 2**: a vehicle coming the other way that was nearer than its own length was not seen at all, one far
+  ahead could keep the traffic from changing lane past a nearer one, and the hazard lights of a vehicle at a junction counted as an indicator.
 - **A bus that is switched off no longer lights the road**, as in OMSI 2: a bus just placed, such as the C2, could shine its high beam
   until its electrics had been on once.
 - **You can no longer press a switch through what covers it**, as in OMSI 2: from the driver's seat a click went through panels, seats and glass and worked a
