@@ -1164,8 +1164,6 @@ impl Game {
         ) + &starts_note
     }
 
-    /// Figures of the rail for the log: rail paths, switches, routes (those with every path
-    /// loaded, those set, those open).
     /// The other players' vehicles for the log: how many are on a path, and the gap from
     /// each one's middle to the nearest vehicle of the traffic.
     pub fn guests_report(&self) -> String {
@@ -1195,6 +1193,8 @@ impl Game {
         )
     }
 
+    /// Figures of the rail for the log: rail paths, switches, routes (those with every path
+    /// loaded, those set, those open).
     pub fn rail_report(&self) -> String {
         let rail = self
             .net
@@ -1421,8 +1421,6 @@ pub fn locate(net: &Network, centre: (i32, i32), pos: DVec3, heading_deg: f64) -
     best.map(|b| b.1)
 }
 
-/// The doors of a timetable vehicle are the game's script's: it answers the request to
-/// close them by storing 0 (§5.7), which the game carries back with `Game::bus_mut`.
 /// The people as the buses ask after them (§5.6, §5.7), told from outside each frame: the
 /// buses somebody aboard wants out of, the stations somebody waits at or walks to, and the
 /// buses somebody is still getting on or off.
@@ -1465,6 +1463,8 @@ impl Passengers for Riders<'_> {
     }
 }
 
+/// The doors of a timetable vehicle are the game's script's: it answers the request to
+/// close them by storing 0 (§5.7), which the game carries back with `Game::bus_mut`.
 struct GameDoors;
 
 impl VehicleScript for GameDoors {

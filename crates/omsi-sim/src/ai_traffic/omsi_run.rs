@@ -60,10 +60,10 @@ fn omsi_cabin(c: &crate::people::cabin::Cabin) -> OmsiCabin {
     }
 }
 
-/// What the map and the options give the traffic of Omsi.exe when a session starts.
 /// `AIMaxCountRandom` with the setting at its end, "all": Omsi.exe's own slider ends there.
 const NO_CAP: usize = 1000;
 
+/// What the map and the options give the traffic of Omsi.exe when a session starts.
 pub struct OmsiStart {
     pub lht: bool,
     pub map_version: u32,
@@ -87,9 +87,9 @@ pub struct OmsiRun {
     /// The vehicles made that have no car yet: id and model (its place in
     /// `TrafficSim::types`), oldest first.
     pub wanted: Vec<(u64, usize)>,
-    /// Where the depot vehicles start in the AI list, and their files in that order.
     /// The players' tours as last told to the timetable.
     pub player_tours: Vec<(String, String)>,
+    /// Where the depot vehicles start in the AI list, and their files in that order.
     pub sched_base: usize,
     pub sched_types: Vec<super::omsi_sched::SchedType>,
     /// The files of the cars behind the leading cars of the trains, each with the model of
@@ -1048,25 +1048,9 @@ impl TrafficSim {
             let odometer = run.odometer.entry(c.id).or_insert(0.0);
             *odometer += v.moving.abs();
             if let Some((at, _, side, _, stop, _)) = station {
-                let b = c
-                    .bus
-                    .get_or_insert_with(|| Box::new(BusService::new(Vec::new())));
-                b.phase = if at == 1 {
-                    Phase::Boarding
-                } else {
-                    Phase::Running
-                };
-                if b.stops.front().map(|s| s.id) != Some(stop as i64) {
-                    b.stops.clear();
-                    b.stops.push_back(bus_service::Stop::from_tuple((
-                        0,
-                        0.0,
-                        0.0,
-                        0.0,
-                        stop as i64,
-                        side as f32,
-                    )));
-                }
+                let b = c.bus.get_or_insert_with(Box::default);
+                b.at_station = at == 1;
+                b.stop = Some((stop as i64, side as f32));
                 if let Some((_, terminus)) = &sign {
                     b.terminus = terminus.clone();
                 }
@@ -1078,7 +1062,7 @@ impl TrafficSim {
             }
             if let Some((key, new, next)) = sheet {
                 if let Some(t) = new {
-                    t.install(&mut car.host, None);
+                    t.install(&mut car.host);
                     run.sched_trip.insert(c.id, key);
                 }
                 let last = car.host.tt_stops.len().saturating_sub(1);
@@ -1307,7 +1291,7 @@ mod kind_tests {
             let i = t.push_outside_car(1, vehicle, bus);
             assert_eq!(t.cars[i].is_rail(), rail, "{file}");
             assert_eq!(t.cars[i].state.veh_type, veh_type, "{file}");
-            let (vehicle, bus) = made(Some(Box::new(BusService::new(Vec::new()))));
+            let (vehicle, bus) = made(Some(Box::default()));
             let i = t.push_outside_car(2, vehicle, bus);
             assert_eq!(t.cars[i].state.veh_type, -1, "{file}");
         }

@@ -1885,25 +1885,11 @@ it walks on. After the call (0x62a85c..0x62a8c5) a pedestrian with a free distan
 0.15 m and `kolltype` 2 is set standing (+0x64c and +0x6a4 = 0, *inferred* to be its speed targets); the rest of
 that code is the pedestrian part. Pedestrians request their light like vehicles (§4.6).
 
-### 4.8 Where ClassicOMSI differs
+### 4.8 In ClassicOMSI
 
-ClassicOMSI's lights are `crates/omsi-sim/src/traffic/lights.rs` (the program and its clock)
-and `crates/omsi-sim/src/ai_traffic/lights.rs` (requests, where a car stops). They were
-already written against this code (the addresses in their comments are the other build's) and
-agree on the phase bands, the closed rule (`light_holds`), yellow as red, the 10 m default
-`[approachdist]` and rail paths asking at any distance.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| Start of the clock | 0 when the object's tile is built; per object, never the time of day | from the time of day plus an offset (`TrafficLightController::start`), so equal cycles run in step |
-| Other programs by time of day | none | `[traffic_light_time]`, a line of its own (`TimedProgram`) |
-| A junction without lamps | never runs: all its paths open | runs |
-| Stops | each stop judged on its own light, in file order; the first failure ends the scan | stops sharing time and jump are judged together (`stop_active`); no hold inside a red-and-yellow changeover (`hold_instant`) |
-| Request | `d` < `approachdist`, or a rail path; lasts 8 frames after the last look ahead that made it | the same, plus anyone standing within 3 m of the line asks (`WAITING_AT_LINE`) |
-| Reaction | every eighth frame for random traffic | every step |
-| Green | no right of way: the crossing rules still apply | to be checked against the new crossing code (part 1) |
-| Light off / dark | an unsignalled junction | `allows_go` (dark = go); the same in effect |
-| Lamp variables | `TrafficLightPhase` / `TrafficLightApproach` bound by pointer to the parent junction's light; no parent = 0 | `light_vars`, `UNLINKED_PHASE` 0: the same |
+The programs, their clocks, the requests and the closed paths of this part are `lights.rs` in
+`crates/omsi-sim/src/omsi_traffic`; `ai_traffic/omsi_run.rs` gives the lamps their
+`TrafficLightPhase` and `TrafficLightApproach`.
 
 ## 5. Timetable vehicles
 
@@ -3011,47 +2997,19 @@ stop behind, and turn away from somebody face to face.
 | Greetings, complaints, statistics | yes ([0x8595F4] = the player's vehicle index) | no |
 | Taken for another stop while riding | never | when the bus is on a tile not drawn |
 
-### 6.12 Where ClassicOMSI differs
+### 6.12 In ClassicOMSI
 
-ClassicOMSI's people are `crates/omsi-sim/src/people/`. The passenger states (`pax.rs`,
-`pax_task.rs`, `pax_stops.rs`, `populate.rs`) were already written from this code and cite
-it by the addresses of another build (for example `sub_62a6a0` for 0x62a750): they follow
-§6.5 to §6.9 closely. The pedestrians (`pednet.rs`, `walk.rs`) are ClassicOMSI's own. The
-comparison is by the modules' descriptions and named constants, not line by line.
-
-| Topic | Omsi.exe | ClassicOMSI |
-|---|---|---|
-| The footpath network | the shared path network: ends joined at 0.2 m and 66°, same `typ` (§1.4); a pavement corner that does not meet that is not joined | `PedNet`: path ends closer than 1 m are one junction whatever their heading (`pednet.rs`) |
-| Where a pedestrian can go | only along joined paths; at a fork the emptiest path line; a two-way dead end turns them round, a one-way end takes them off | a stroll over the junction graph, at random when the legs run out, not back the way they came unless it is a dead end |
-| Crossing a road | the reservation rule of §1.6/§1.7 on the footpath's crossings inside an object, and the footpath's own traffic light as a closed path; footpaths on splines cross nothing | its own rule (`walk.rs`): green and enough time left on a pedestrian light, or no car about to pass; cars stop for people near a crossing (§1.10) |
-| Placing pedestrians | at footpath starts on the edge of the 3 × 3 tiles and on newly near tiles, limited by the path line's density × passenger density, half the pool at most | the same half-pool and density draw are cited (`populate.rs`), plus out-of-sight tests (`SEEN_REACH` 230 m) |
-| Taking pedestrians off | path lost (one-way end, off the near tiles, tile unloaded, run over); never by time or sight | also after walking in place 120 s (`STUCK_GONE_S`), and people who got off with no pavement in reach walk 3 s and go after 10 s (Omsi.exe: at once) |
-| Lateral place | a random offset across the path, kept for life | a keep-right offset |
-| People meeting | pedestrians ignore each other except a body ahead going the same way | a crowd step moves people apart; walls and scenery stop them |
-| Speed | 0.9..1.3 m/s per person, 5 m/s² | not compared |
-| People late for the bus | none: nobody walks up to a stop | `runners.rs` puts people on the pavement who run for the bus, and a timetable bus waits for them |
-| People at stops | appear on their waiting place; 10..15 s then one per frame | the same rule is cited; stops in view fill with people walking up |
-| Free drive | a map without timetable lines fills by the presets alone; with lines only stops where a bus is due | fills also on a free drive or when no trip is due anywhere (`free_drive.rs`), by a setting |
-| Collisions inside walls | none | checked (`OMSI_CHECK_WALLS`) |
-
-**The Beijing junction** (people crossing on the road where Omsi.exe's use the footbridge)
-is most likely the first two rows: Omsi.exe's pedestrians cannot leave the chain of joined
-footpaths, and they walk at the height of the path's own spline or object, so the bridge's
-paths carry them over; a junction made of every end within a metre gives them ways the
-original network does not have *(inferred; the map's paths were not checked)*.
-
-**One passenger boarding** has several candidate causes in the rules above, each of which
-Omsi.exe applies per person: the count wanted at the stop (§6.5: presets × factor ×
-density × the time factor, capped by the waiting places), the terminus text the bus shows
-against the destinations drawn (§6.6), a free place for each (§6.7), and the door variable
-of the nearest entry above 0.5. Which of them ClassicOMSI got wrong in the reported case
-was not investigated here.
+The pool of people, the pedestrians and the passengers of the stops and of the timetable buses are
+`people.rs` and `passengers.rs` in `crates/omsi-sim/src/omsi_traffic`. The people who take the
+player's bus are handed over to `crates/omsi-sim/src/people` while it serves their stop
+(`TrafficSim::omsi_hand_over`) and come back to their stop when it leaves without them
+(`omsi_take_back`): there they buy tickets, use the doors and the cabin's paths and ride.
 
 ## 7. Summary
 
 The rules ClassicOMSI's traffic (`crates/omsi-sim/src/omsi_traffic`) implements, by part.
 Everything here is Omsi.exe's behaviour as documented above; where ClassicOMSI does something
-else, the "where ClassicOMSI differs" section of each part lists it.
+else, the "In ClassicOMSI" section of each part lists it.
 
 **Part 1, paths and reservations**
 
@@ -3495,8 +3453,8 @@ the integer at [0x8591f8]; contact shoes and `third_rails`, rail
 joints (sound and scripts only: the traffic code does not read them); the couplings'
 `coupling_front_character`.
 
-### 8.10 Where ClassicOMSI differs
+### 8.10 In ClassicOMSI
 
-The old rail code (`crates/omsi-sim/src/rail`) is a model of its own: chains of cars on a
-track graph with its own braking, block and signal logic. The new module follows the rules
-above instead.
+The switches, the signal routes, the trains and the bogies of this part are `rail.rs`, `train.rs`
+and `bogie.rs` in `crates/omsi-sim/src/omsi_traffic`. `crates/omsi-sim/src/rail` is the rail vehicle
+the player drives.

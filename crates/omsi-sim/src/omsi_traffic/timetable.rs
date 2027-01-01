@@ -268,10 +268,6 @@ impl Timetable {
         self.lines.get(line)?.tours.get(tour)
     }
 
-    pub fn tour_mut(&mut self, line: usize, tour: usize) -> Option<&mut Tour> {
-        self.lines.get_mut(line)?.tours.get_mut(tour)
-    }
-
     pub fn entry(&self, line: usize, tour: usize, entry: usize) -> Option<&TourEntry> {
         self.tour(line, tour)?.entries.get(entry)
     }

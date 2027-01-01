@@ -79,7 +79,7 @@ impl Traffic {
         }
         vehicle.position = pos;
         vehicle.heading = heading;
-        let bus = (context.active > 0.5).then(|| Box::new(BusService::new(Vec::new())));
+        let bus = (context.active > 0.5).then(|| Box::<BusService>::default());
         self.sim.push_outside_car(id, vehicle, bus);
         self.looks.forget(id);
         self.events.push(TrafficEvent::Spawned {

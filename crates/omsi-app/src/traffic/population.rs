@@ -105,7 +105,7 @@ impl Traffic {
         }
         if let Some(b) = &bus {
             host.hof = b.hof.clone();
-            b.timetable.install(&mut host, b.stops.first());
+            b.timetable.install(&mut host);
         }
         // random paint scheme / advert (its number there for the scripts' {init})
         let scheme = match scheme {

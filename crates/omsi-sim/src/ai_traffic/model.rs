@@ -5,7 +5,6 @@ use super::*;
 
 /// What makes a new car a timetable bus (`Traffic::create_car`).
 pub struct BusSetup {
-    pub stops: Vec<super::bus_service::Stop>,
     /// Fleet number and registration (`number`, `ident` string variables).
     pub number: Option<(String, String)>,
     pub hof: Option<Arc<omsi_vehicle::Hof>>,
@@ -25,8 +24,7 @@ pub struct AiCar {
     /// Seconds this car has been standing still without a stop of its own: a red light or
     /// a queue is seconds, a jam that never clears grows without bound.
     pub stopped: f32,
-    /// A timetable bus: its trip's stops, the doors, the layover, the people aboard (see
-    /// `bus_service`). Everything else about it is this car's.
+    /// A timetable bus (see `bus_service`). Everything else about it is this car's.
     pub bus: Option<Box<BusService>>,
     /// Half the vehicle's width (m).
     pub half_width: f32,
@@ -53,7 +51,7 @@ impl AiCar {
 
     /// Boarding at a stop: the script is told to open the doors (`AI_Scheduled_AtStation`).
     pub fn at_station(&self) -> bool {
-        self.bus.as_ref().map(|b| b.at_station()).unwrap_or(false)
+        self.bus.as_ref().is_some_and(|b| b.at_station)
     }
 
     /// The side's doors to open at the stop it is boarding at (`AI_Scheduled_AtStation_Side`).
@@ -61,28 +59,6 @@ impl AiCar {
         self.bus
             .as_ref()
             .map(|b| b.at_station_side())
-            .unwrap_or(0.0)
-    }
-
-    /// Standing at one of its stops (doors open, waiting for the departure, pulling out).
-    pub fn at_stop(&self) -> bool {
-        self.bus.as_ref().map(|b| b.at_stop()).unwrap_or(false)
-    }
-
-    pub fn trip_done(&self) -> bool {
-        self.bus.as_ref().map(|b| b.trip_done()).unwrap_or(false)
-    }
-
-    /// The next stop: (route index, distance along that lane).
-    pub fn next_stop(&self) -> Option<(usize, f32)> {
-        self.bus.as_ref()?.stops.front().map(|s| (s.ri, s.s))
-    }
-
-    /// Seconds it will still stand at its stop.
-    pub fn standing_for(&self, day_time: f64) -> f32 {
-        self.bus
-            .as_ref()
-            .map(|b| b.standing_for(day_time))
             .unwrap_or(0.0)
     }
 }
