@@ -73,7 +73,7 @@ impl Renderer {
                         i.decal,
                         i.surface,
                         i.surface_bias,
-                        i.render_phase == RenderPhase::BeforeNormal,
+                        i.render_phase == RenderPhase::SplinePaint,
                         effective_render_phase(i),
                     )
                 },
@@ -557,6 +557,7 @@ pub(crate) fn draw_order_level(i: &Instance, slot: usize) -> f32 {
     let ground = matches!(
         i.render_phase,
         RenderPhase::Spline
+            | RenderPhase::SplinePaint
             | RenderPhase::BeforeNormal
             | RenderPhase::Surface
             | RenderPhase::OnSurface

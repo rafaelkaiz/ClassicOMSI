@@ -61,21 +61,23 @@ pub enum RenderPhase {
     Terrain = 1,
     Surface = 2,
     Spline = 3,
-    OnSurface = 4,
-    BeforeNormal = 5,
+    SplinePaint = 4,
+    OnSurface = 5,
+    BeforeNormal = 6,
     #[default]
-    Normal = 6,
-    AfterNormal = 7,
-    AfterVehicles = 8,
+    Normal = 7,
+    AfterNormal = 8,
+    AfterVehicles = 9,
 }
 
 impl RenderPhase {
-    pub(crate) const COUNT: usize = 9;
+    pub(crate) const COUNT: usize = 10;
     pub(crate) const DRAW_ORDER: [Self; Self::COUNT] = [
         Self::PreSurface,
         Self::Terrain,
         Self::Surface,
         Self::Spline,
+        Self::SplinePaint,
         Self::OnSurface,
         Self::BeforeNormal,
         Self::Normal,

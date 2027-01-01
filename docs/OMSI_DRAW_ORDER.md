@@ -129,7 +129,7 @@ the model's order; so does a wet film, whose drops are drawn over the finished p
 | D3 | Painted ground is the terrain mesh drawn again, same depth, always wins | Painted ground is a separate mesh pass at the terrain's depth, not pulled | Where the paint and the terrain do not coincide to the bit, the base texture can win (not seen yet on a map) |
 | D4 | No distance sort at all for map objects and splines, also blended ones | Blended draws sorted by distance | Blended map layers (glass, foliage cards, decals with `[matl_alpha] 2`) can overlap in another order than in OMSI 2 |
 | D5 | A spline draws all its subsets in its own turn, blended ones too | A spline's blended parts wait until the opaque parts of every spline are drawn | A later spline that covers an earlier one's blended part is covered by it instead (not seen yet on a map) |
-| D5 | Order: terrain → splines → surface objects → on-surface objects | The same | Nothing known |
+| D5 | Order: terrain → splines → surface objects → on-surface objects | The same, but the blended painted lines of splines come after the surface objects | A blended line over a junction object blends with its asphalt, where OMSI 2 blends it with what lies below |
 | D6 | 24-bit fixed depth: 5 mm apart fight past ~100 m | Float depth, far finer | Far away ClassicOMSI is steadier than OMSI 2; up close the pull can push a lower layer over a higher one |
 
 ## 6. Case: GE-Buerer Straße (Ruhrgebiet)

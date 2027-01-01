@@ -8,8 +8,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 ### Fixes
 
 - **Road lines under arrows and lettering no longer shine white or vanish**: where the clear part of a symbol such as an arrow or BUS LANE lay over a
-  painted line, the line was missing and the sky showed through the road, as in the bus lanes of London. The lines are drawn in their turn among the
-  roads now, before the symbols, as in OMSI 2.
+  painted line, the line was missing and the sky showed through the road, as in the bus lanes of London. The lines are drawn
+  before the symbols now, as in OMSI 2.
 
 ## 1.0.11 (1.0 beta 12)
 

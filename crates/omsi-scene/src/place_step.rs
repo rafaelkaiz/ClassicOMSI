@@ -546,7 +546,7 @@ impl World {
                     vec![mat],
                 ));
                 if let Some(inst) = scene.instances.get_mut(terrain_instance) {
-                    inst.render_phase = RenderPhase::Spline;
+                    inst.render_phase = spline_render_phase(&st.def);
                     inst.blend_sort_origin = Some(*sort_origin);
                 }
                 renderer.set_ground_step(scene, terrain_instance, *step);
@@ -567,13 +567,18 @@ impl World {
         });
         let src = textured.as_ref().unwrap_or(src);
         let (road, paint) = split_spline_paint(src, &st.def);
+        let (cut_out, blended) = split_cut_out(paint, &st.def);
         // Drawn where the map puts it and drawn over the ground by the surfaces'
         // depth bias, as a road wins over flush ground in Omsi.exe. Lifted 8 cm
         // instead, it stood over the ground the editor had aligned to it (the
         // footways of Spandau's Hansastr. lie at the ground's height), and under
         // every kerb and footway edge one saw into the hole cut beneath it (#823).
-        for (data, over) in [(road, 0), (paint, 1)] {
-            if data.is_empty() {
+        for (data, phase, over) in [
+            (road, RenderPhase::Spline, 0),
+            (cut_out, RenderPhase::Spline, 1),
+            (blended, RenderPhase::SplinePaint, 1),
+        ] {
+            if data.ranges.is_empty() {
                 continue;
             }
             let id = gpu.add_mesh(renderer, scene, &data);
@@ -583,7 +588,7 @@ impl World {
                 scene, id, p.origin, Mat4::IDENTITY, mats.clone()
             ));
             if let Some(inst) = scene.instances.get_mut(si) {
-                inst.render_phase = RenderPhase::Spline;
+                inst.render_phase = phase;
                 inst.blend_sort_origin = Some(*sort_origin);
             }
             renderer.set_ground_step(scene, si, *step + over);

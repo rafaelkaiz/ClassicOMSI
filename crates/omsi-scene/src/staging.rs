@@ -774,7 +774,9 @@ pub(super) fn paint_at_foot(
 }
 
 pub(super) fn spline_paint_slots(def: &omsi_scenery::sli::Spline) -> Vec<usize> {
-    // A stripe can share a spline with asphalt, so each of its textures is judged alone.
+    // Painted profiles compose after the roads commit depth, like plain-object
+    // paint. A stripe can share a spline with asphalt: classifying the whole
+    // cross-section left those edge lines in the camera-dependent blend sort.
     if !def.paths.is_empty() || !def.rail_enh.is_empty() || !def.third_rail.is_empty() {
         return Vec::new();
     }
@@ -836,6 +838,15 @@ pub(super) fn spline_paint_slots(def: &omsi_scenery::sli::Spline) -> Vec<usize> 
     slots
 }
 
+pub(super) fn spline_render_phase(def: &omsi_scenery::sli::Spline) -> RenderPhase {
+    let slots = spline_paint_slots(def);
+    if !def.profiles.is_empty() && def.profiles.iter().all(|p| slots.contains(&p.texture)) {
+        RenderPhase::SplinePaint
+    } else {
+        RenderPhase::Spline
+    }
+}
+
 pub(super) fn split_spline_paint(
     src: &MeshData,
     def: &omsi_scenery::sli::Spline,
@@ -877,6 +888,23 @@ pub(super) fn split_spline_paint(
         out
     };
     (part(false), part(true))
+}
+
+/// A spline's paint as its cut-out and its blended lines: a blended one waits for the asphalt of a
+/// junction object it lies on, a cut-out one is drawn with the roads.
+pub(super) fn split_cut_out(
+    mut paint: MeshData,
+    def: &omsi_scenery::sli::Spline,
+) -> (MeshData, MeshData) {
+    let mut cut_out = paint.clone();
+    let is_cut_out = |slot: u32| {
+        def.textures
+            .get(slot as usize)
+            .is_some_and(|t| t.alpha == 1)
+    };
+    cut_out.ranges.retain(|r| is_cut_out(r.2));
+    paint.ranges.retain(|r| !is_cut_out(r.2));
+    (cut_out, paint)
 }
 
 pub(super) fn scenery_render_phase(kind: omsi_scenery::sco::RenderType) -> RenderPhase {
