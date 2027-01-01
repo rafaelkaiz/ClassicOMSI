@@ -774,9 +774,7 @@ pub(super) fn paint_at_foot(
 }
 
 pub(super) fn spline_paint_slots(def: &omsi_scenery::sli::Spline) -> Vec<usize> {
-    // Painted profiles compose after the roads commit depth, like plain-object
-    // paint. A stripe can share a spline with asphalt: classifying the whole
-    // cross-section left those edge lines in the camera-dependent blend sort.
+    // A stripe can share a spline with asphalt, so each of its textures is judged alone.
     if !def.paths.is_empty() || !def.rail_enh.is_empty() || !def.third_rail.is_empty() {
         return Vec::new();
     }
@@ -836,15 +834,6 @@ pub(super) fn spline_paint_slots(def: &omsi_scenery::sli::Spline) -> Vec<usize> 
         }
     }
     slots
-}
-
-pub(super) fn spline_render_phase(def: &omsi_scenery::sli::Spline) -> RenderPhase {
-    let slots = spline_paint_slots(def);
-    if !def.profiles.is_empty() && def.profiles.iter().all(|p| slots.contains(&p.texture)) {
-        RenderPhase::BeforeNormal
-    } else {
-        RenderPhase::Spline
-    }
 }
 
 pub(super) fn split_spline_paint(

@@ -3,6 +3,14 @@
 ClassicOMSI is a fork of [openOMSI](https://github.com/openOMSI-org/openOMSI). The first section is what
 ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are openOMSI's own changelog, as it was.
 
+## 1.0.12 (1.0 beta 13)
+
+### Fixes
+
+- **Road lines under arrows and lettering no longer shine white or vanish**: where the clear part of a symbol such as an arrow or BUS LANE lay over a
+  painted line, the line was missing and the sky showed through the road, as in the bus lanes of London. The lines are drawn in their turn among the
+  roads now, before the symbols, as in OMSI 2.
+
 ## 1.0.11 (1.0 beta 12)
 
 ### Changes

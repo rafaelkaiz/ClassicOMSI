@@ -546,7 +546,7 @@ impl World {
                     vec![mat],
                 ));
                 if let Some(inst) = scene.instances.get_mut(terrain_instance) {
-                    inst.render_phase = spline_render_phase(&st.def);
+                    inst.render_phase = RenderPhase::Spline;
                     inst.blend_sort_origin = Some(*sort_origin);
                 }
                 renderer.set_ground_step(scene, terrain_instance, *step);
@@ -572,10 +572,7 @@ impl World {
         // instead, it stood over the ground the editor had aligned to it (the
         // footways of Spandau's Hansastr. lie at the ground's height), and under
         // every kerb and footway edge one saw into the hole cut beneath it (#823).
-        for (data, phase) in [
-            (road, RenderPhase::Spline),
-            (paint, RenderPhase::BeforeNormal),
-        ] {
+        for (data, over) in [(road, 0), (paint, 1)] {
             if data.is_empty() {
                 continue;
             }
@@ -586,11 +583,10 @@ impl World {
                 scene, id, p.origin, Mat4::IDENTITY, mats.clone()
             ));
             if let Some(inst) = scene.instances.get_mut(si) {
-                inst.render_phase = phase;
+                inst.render_phase = RenderPhase::Spline;
                 inst.blend_sort_origin = Some(*sort_origin);
             }
-            let paint = (phase == RenderPhase::BeforeNormal) as u8;
-            renderer.set_ground_step(scene, si, *step + paint);
+            renderer.set_ground_step(scene, si, *step + over);
             // Preserve the deck's shadow geometry after splitting its slots.
             if *casts_shadow {
                 renderer.set_casts_shadow(scene, si, true);

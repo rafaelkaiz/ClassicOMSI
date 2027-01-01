@@ -1137,3 +1137,35 @@ fn a_surface_object_level_with_the_road_is_seen() {
         "{r} pixels of the road, {g} of the object"
     );
 }
+
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_painted_line_is_seen_through_the_clear_part_of_a_symbol() {
+    let mut renderer = renderer();
+    let mut scene = renderer.new_scene();
+    let layers = [
+        (
+            RenderPhase::Surface,
+            AlphaMode::Opaque,
+            [1.0, 0.0, 0.0, 1.0],
+        ),
+        (RenderPhase::Spline, AlphaMode::Test, [0.0, 1.0, 0.0, 1.0]),
+        (
+            RenderPhase::OnSurface,
+            AlphaMode::Blend,
+            [0.0, 0.0, 1.0, 0.0],
+        ),
+    ];
+    for (k, (phase, alpha, color)) in layers.into_iter().enumerate() {
+        let mat = renderer.add_material(&mut scene, None, alpha, color, true);
+        let mesh = renderer.add_mesh(&mut scene, &grid(0.0, 0.0, 0.0, 110.0, 1, 0.0, true));
+        let at = DVec3::new(0.0, 0.0, 0.005 * k as f64);
+        let i = renderer.add_surface_instance(&mut scene, mesh, at, Mat4::IDENTITY, vec![mat]);
+        scene.instances[i].render_phase = phase;
+    }
+    let [r, g, b] = count(&mut renderer, &mut scene);
+    assert!(
+        g > 3_000 && r == 0 && b == 0,
+        "{r} pixels of the road, {g} of the line, {b} of the symbol"
+    );
+}
