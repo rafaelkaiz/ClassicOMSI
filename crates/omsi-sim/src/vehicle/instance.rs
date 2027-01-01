@@ -138,6 +138,9 @@ impl VehicleInstance {
             state.vars[*i as usize] = host.schedule_active;
         }
         vm.run_init(&program, &mut state, &mut host);
+        if let Some(i) = var_index.get("spot_select") {
+            state.vars[*i as usize] = -1.0;
+        }
         let paint_base = unpainted_values(&program, before_paint, &var_index, &state.vars);
         let scheme = host.paint_scheme.flatten();
         if let Some(s) = scheme.and_then(|i| ty.paint_schemes.get(i)) {

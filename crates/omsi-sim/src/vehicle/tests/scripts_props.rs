@@ -631,3 +631,32 @@ fn road_vehicle_variables_are_known_without_the_program_folder_and_in_any_case()
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn no_headlight_is_lit_until_a_script_picks_one() {
+    let dir = std::env::temp_dir().join(format!("omsi_spot_select_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (script, list) = (dir.join("t.osc"), dir.join("t_varlist.txt"));
+    std::fs::write(
+        &script,
+        "{init}\n0 (S.L.Spot_Select)\n{end}\n{frame}\n(L.L.Dipped)\n{if}\n1 (S.L.Spot_Select)\n{endif}\n{end}\n",
+    )
+    .unwrap();
+    std::fs::write(&list, "Dipped").unwrap();
+    let program = omsi_script::compile(&omsi_script::CompileInput {
+        builtin_vars: vec!["Spot_Select".into()],
+        varlists: vec![list],
+        scripts: vec![script],
+        ..Default::default()
+    });
+    let _ = std::fs::remove_dir_all(&dir);
+    assert!(program.errors.is_empty(), "{:?}", program.errors);
+    let mut ty = super::coupling_test_type(None);
+    Arc::get_mut(&mut ty).unwrap().program = Arc::new(program);
+    let mut v = VehicleInstance::new(ty, VehicleHost::new(crate::SimClock::default()));
+    v.update(1.0 / 30.0);
+    assert_eq!(v.var("Spot_Select"), Some(-1.0));
+    v.set_var("Dipped", 1.0);
+    v.update(1.0 / 30.0);
+    assert_eq!(v.var("Spot_Select"), Some(1.0));
+}
