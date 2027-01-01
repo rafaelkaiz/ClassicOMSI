@@ -111,8 +111,8 @@ else is **batched** by material and sorted by distance, with these depth tricks:
 | Trick | What it does | Where |
 |---|---|---|
 | Reversed-Z float depth, near 0.1 m | Far more precision than 24 bits far away | `view.rs` |
-| Surface pull | Splines, surface objects, paint and shadow blobs are pulled towards the eye along the line of sight: 0.3 % of the distance (capped at 5 cm on upright faces). Surface objects, decals and road paint no longer take a fixed amount more by kind (`surface_instance_code` 0.9), so their heights and the order decide among them; a shadow blob keeps its 1.8 cm | `03_vertex.wgsl` (`scene_clip`), `frame_plan.rs` |
-| Not pulled | Terrain, and **painted ground layers** (code 0.75) | same |
+| Level ground | Of two ground surfaces at exactly one height the later one of section 2 is seen: the terrain and its paint are put a depth step further from the eye, objects before the terrain two; surface objects come one step nearer than the splines, those on surfaces two; a spline exactly level with an earlier one of its tile over at least 0.05 m² comes a step nearer than that one (`spline_ties.rs`), its paint one more. A step is about 0.3 mm of height at 10 m from the driver's seat, and 2 mm at 100 m | `03_vertex.wgsl` (`scene_clip`), `frame_plan.rs`, `place_step.rs` |
+| Shadow blobs | Pulled towards the eye along the line of sight, by 0.46 % of the distance and 1.8 cm | same |
 | Draw order depth step | Of two surfaces of one model in one plane, the later one is brought nearer by up to 3 steps | `upload.rs` (`draw_order_level`) |
 | Blended draws | Sorted by distance, those of the ground in the map's order; the player's vehicle last | `passes/batch.rs` |
 
@@ -125,7 +125,7 @@ the model's order; so does a wet film, whose drops are drawn over the finished p
 | # | Omsi.exe | ClassicOMSI | Seen on screen |
 |---|---|---|---|
 | D1 | Splines of a tile in list order after the whole terrain; later wins ties | The same; short segments of one material within 48 m still share a draw | Nothing known |
-| D2 | Roads and terrain at their true depth | Roads pulled 0.3 % towards the eye, terrain and painted ground not | A road under the terrain or under painted ground comes through it from afar, more the further away |
+| D2 | Roads and terrain at their true depth | The same, but for the steps of §4 | Nothing known |
 | D3 | Painted ground is the terrain mesh drawn again, same depth, always wins | Painted ground is a separate mesh pass at the terrain's depth, not pulled | Where the paint and the terrain do not coincide to the bit, the base texture can win (not seen yet on a map) |
 | D4 | No distance sort at all for map objects and splines, also blended ones | Blended draws sorted by distance | Blended map layers (glass, foliage cards, decals with `[matl_alpha] 2`) can overlap in another order than in OMSI 2 |
 | D5 | A spline draws all its subsets in its own turn, blended ones too | A spline's blended parts wait until the opaque parts of every spline are drawn | A later spline that covers an earlier one's blended part is covered by it instead (not seen yet on a map) |

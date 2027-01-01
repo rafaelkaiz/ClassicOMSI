@@ -903,6 +903,15 @@ pub(super) fn scenery_render_phase(kind: omsi_scenery::sco::RenderType) -> Rende
     }
 }
 
+/// The depth step of a surface object over the splines, which Omsi.exe draws before it.
+pub(super) fn ground_object_step(phase: RenderPhase) -> u8 {
+    match phase {
+        RenderPhase::Surface => 1,
+        RenderPhase::OnSurface => 2,
+        _ => 0,
+    }
+}
+
 /// Does every profile of the spline hang `SPLINE_OVERHEAD` or more over its line?
 pub(super) fn overhead_only(def: &omsi_scenery::sli::Spline) -> bool {
     !def.profiles.is_empty()
@@ -1110,8 +1119,8 @@ pub struct Prepared {
     pub(super) water: Option<[f32; 4]>,
     /// Spline meshes are local to the tile origin.
     /// Spline meshes (local to the tile origin), their type, whether they cast a shadow,
-    /// their blend sort origin.
-    pub(super) splines: Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3)>,
+    /// their blend sort origin and their depth step (`spline_ties`).
+    pub(super) splines: Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3, u8)>,
     pub(super) objects: Vec<PlacedObject>,
     /// (type, texture, position, height, width, heading)
     pub(super) trees: Vec<(Arc<ObjectType>, String, DVec3, f64, f64, f64)>,

@@ -5,17 +5,17 @@ use super::*;
 /// Their coordinates, material order, terrain mapping and shadow flag stay intact; long segments retain
 /// their own culling bounds. The original meshes remain in the staging/collision data.
 pub(super) fn batch_static_splines(
-    splines: Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3)>,
-) -> Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3)> {
+    splines: Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3, u8)>,
+) -> Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3, u8)> {
     if omsi_cfg::flags::OMSI_NO_SPLINE_BATCHING.is_set() {
         return splines;
     }
-    let mut groups: Vec<(Vec<Arc<MeshData>>, Arc<SplineType>, bool, DVec3)> = Vec::new();
+    let mut groups: Vec<(Vec<Arc<MeshData>>, Arc<SplineType>, bool, DVec3, u8)> = Vec::new();
     let mut cells = HashMap::new();
     let mut signatures = HashMap::new();
     let mut type_materials = HashMap::new();
     let material_batching = !omsi_cfg::flags::OMSI_NO_MATERIAL_SPLINE_BATCHING.is_set();
-    for (mesh, ty, casts, sort_origin) in splines {
+    for (mesh, ty, casts, sort_origin, step) in splines {
         let (lo, hi) = mesh.positions.iter().fold(
             (
                 glam::Vec3::splat(f32::INFINITY),
@@ -70,22 +70,23 @@ pub(super) fn batch_static_splines(
                 casts,
                 mesh.one_sided,
                 slots,
+                step,
             );
             *cells.entry(key).or_insert_with(|| {
                 let i = groups.len();
-                groups.push((Vec::new(), ty.clone(), casts, sort_origin));
+                groups.push((Vec::new(), ty.clone(), casts, sort_origin, step));
                 i
             })
         } else {
             let i = groups.len();
-            groups.push((Vec::new(), ty, casts, sort_origin));
+            groups.push((Vec::new(), ty, casts, sort_origin, step));
             i
         };
         groups[group].0.push(mesh);
     }
     groups
         .into_iter()
-        .map(|(mut meshes, ty, casts, sort_origin)| {
+        .map(|(mut meshes, ty, casts, sort_origin, step)| {
             let mesh = if meshes.len() == 1 {
                 meshes.pop().unwrap()
             } else {
@@ -93,7 +94,7 @@ pub(super) fn batch_static_splines(
                     &meshes.iter().map(AsRef::as_ref).collect::<Vec<_>>(),
                 ))
             };
-            (mesh, ty, casts, sort_origin)
+            (mesh, ty, casts, sort_origin, step)
         })
         .collect()
 }

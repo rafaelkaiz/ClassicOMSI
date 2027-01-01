@@ -47,6 +47,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Grass on traffic islands lit like the street around it**: where a street model reaches into the next tile, as in Berlin 300, its grass stayed
   dark at night with a straight edge beside lit asphalt.
+- **Grass no longer covers a road that is level with it**: where a map gives the ground and the road the same height, the grass won in patches that
+  moved with the camera, as in Hainleiteweg in Berlin-Spandau. The road is seen whole, as in OMSI 2, and so
+  are paths and car parks level with the grass, a road laid level on another and a junction level with its roads. Road markings are sharp far
+  away again with little anisotropic filtering. In the betas since beta 10.
 - **Streets lit at night in Classic Plus and Modern**: the roads and the ground take the light of the street lamps as they do in Classic, where
   they were almost black.
 - **Fireworks only when the map sets them off**: every load of Berlin-Spandau began with a volley of rockets, on any day of the year. They wait for
@@ -78,6 +82,10 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **No straight edge in the light on a road**: a lamp whose post can be knocked over lit the roads twice, by the light map and by itself, but not the
   junctions beside them, so the light stopped dead at the joint. It lights both once now, as in OMSI 2.
   The ground was lit twice in the same way, with a green tint under some lamps, and is lit once too.
+- **No squares of light where many cars wait**: at a junction with two queues, Classic Plus and Modern ran out of room for the headlights and left
+  some out of a square of the road, whose edge was seen. There is room for twice as many, a beam fades out towards
+  its end, and every vehicle but your bus throws one beam instead of two. In a long jam the 48 nearest light the road; the others keep the glow
+  of their headlamps, as in OMSI 2.
 - **Trees light up in the headlights in Classic**: the crowns stayed black beside a lit pavement, and take the light of the beam as in OMSI 2 now.
 - **The lamps of a bus light its ceiling evenly**: each lamp drew a bright ring on the ceiling and the walls. Their light spreads across every panel
   from its corners now, as in OMSI 2.

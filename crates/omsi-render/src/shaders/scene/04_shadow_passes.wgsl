@@ -4,7 +4,7 @@
 // under a railway, the ground a ramp touches down on) is no darker for it, while the ground
 // metres below a deck gets its shadow.
 fn shadow_caster_pos(e: u32, wp: vec4<f32>) -> vec4<f32> {
-    if (abs(inst_params[e * 2u + 1u].w - 1.0) < 0.01) {
+    if (abs(inst_params[e * 2u + 1u].w - 0.9) < 0.02) {
         return vec4<f32>(wp.xyz - camera.sun_dir.xyz * 0.5, wp.w);
     }
     return wp;

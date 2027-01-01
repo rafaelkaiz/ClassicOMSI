@@ -481,20 +481,14 @@ pub(super) fn headlights_lit(v: &VehicleInstance) -> bool {
 }
 
 /// The beam of another vehicle's lit headlamps, for the pictures that go beyond OMSI 2's one
-/// spot light, one a headlamp or, far away (`one`), a single one. None while they are off.
-pub(super) fn traffic_beams(
-    v: &VehicleInstance,
-    one: bool,
-    fade: f32,
-    lights: &mut Vec<PointLight>,
-) {
-    let mut lamps = lit_lamps(v);
+/// spot light: a single one from between them, as only the player's bus has one a headlamp.
+/// None while they are off.
+pub(super) fn traffic_beams(v: &VehicleInstance, fade: f32, lights: &mut Vec<PointLight>) {
+    let lamps = lit_lamps(v);
     if lamps.is_empty() {
         return;
     }
-    if one {
-        lamps = vec![lamps.iter().sum::<Vec3>() / lamps.len() as f32];
-    }
+    let at = lamps.iter().sum::<Vec3>() / lamps.len() as f32;
     let body = v.body_rotation();
     let d = body
         .transform_vector3(Vec3::new(0.0, 1.0, -0.2))
@@ -504,20 +498,10 @@ pub(super) fn traffic_beams(
     ];
     let bus = v.ty.def.bounding_box.is_some_and(|bb| bb[1] > 8.0);
     let share = fade * if bus { 0.7 } else { 0.3 };
-    for at in &lamps {
-        let source = v.position + body.transform_point3(*at + Vec3::Y * 0.1).as_dvec3();
-        push_classic_spot(
-            lights,
-            source,
-            d,
-            &vals,
-            share / lamps.len() as f32,
-            source,
-            false,
-        );
-        if let Some(l) = lights.last_mut() {
-            l.radius = TRAFFIC_BEAM_REACH;
-        }
+    let source = v.position + body.transform_point3(at + Vec3::Y * 0.1).as_dvec3();
+    push_classic_spot(lights, source, d, &vals, share, source, false);
+    if let Some(l) = lights.last_mut() {
+        l.radius = TRAFFIC_BEAM_REACH;
     }
 }
 

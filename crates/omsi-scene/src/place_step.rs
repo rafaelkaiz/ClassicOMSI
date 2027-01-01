@@ -421,7 +421,7 @@ impl World {
         ground_mat: MaterialId,
     ) {
         let images: &HashMap<PathBuf, Arc<TextureData>> = &p.images;
-        let (mesh, st, casts_shadow, sort_origin) = &p.splines[pl.next];
+        let (mesh, st, casts_shadow, sort_origin, step) = &p.splines[pl.next];
         pl.next += 1;
         let skey = Arc::as_ptr(st) as usize;
         if !gpu.splines.contains_key(&skey) {
@@ -549,7 +549,7 @@ impl World {
                     inst.render_phase = spline_render_phase(&st.def);
                     inst.blend_sort_origin = Some(*sort_origin);
                 }
-                renderer.clear_spline_steps(scene, terrain_instance);
+                renderer.set_ground_step(scene, terrain_instance, *step);
             }
         }
         let rest = (!terrain.is_empty()).then(|| terrain_rest(mesh, &terrain));
@@ -589,7 +589,8 @@ impl World {
                 inst.render_phase = phase;
                 inst.blend_sort_origin = Some(*sort_origin);
             }
-            renderer.clear_spline_steps(scene, si);
+            let paint = (phase == RenderPhase::BeforeNormal) as u8;
+            renderer.set_ground_step(scene, si, *step + paint);
             // Preserve the deck's shadow geometry after splitting its slots.
             if *casts_shadow {
                 renderer.set_casts_shadow(scene, si, true);
@@ -1093,6 +1094,9 @@ impl World {
                 inst.decal = true;
                 inst.surface_bias = true;
             }
+        }
+        if surface {
+            renderer.set_ground_step(scene, inst, ground_object_step(render_phase));
         }
         // Scenery signs use [matl_freetex] with a string from the map
         // object's [object] / [splineAttachement] record. The type's

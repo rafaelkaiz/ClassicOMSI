@@ -125,7 +125,7 @@ fn mapped_splines_and_objects_use_uncut_base_while_ground_keeps_paint() {
         paint: vec![(1, TextureData::from_image(Image::solid([255; 4])), 1.0)],
         wall_paint: vec![(1, TextureData::from_image(Image::solid([255; 4])))],
         water: None,
-        splines: vec![(Arc::new(triangle(1.0)), spline, false, DVec3::ZERO)],
+        splines: vec![(Arc::new(triangle(1.0)), spline, false, DVec3::ZERO, 0)],
         objects: vec![PlacedObject {
             ot: object,
             pos: DVec3::ZERO,

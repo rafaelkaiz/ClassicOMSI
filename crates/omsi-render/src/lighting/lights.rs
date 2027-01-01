@@ -211,8 +211,8 @@ impl Default for Corona {
 pub(crate) const LIGHT_CELL: f32 = 25.0;
 
 pub(crate) const LIGHT_GRID_SIDE: usize = 64;
-/// (32: a depot or a bus interior with many lamps lost the farthest past 16 in a cell)
-pub(crate) const LIGHT_CELL_CAP: usize = 32;
+/// (64: four queues at a junction throw some fifty beams over one cell)
+pub(crate) const LIGHT_CELL_CAP: usize = 64;
 /// The lights a cell holds for the classic picture: Omsi.exe lights a draw with at most the
 /// eight Direct3D lights nearest it, and the classic shader working through a cell's 32
 /// for every pixel of a city at night halved the frame rate on small graphics chips (#1467).

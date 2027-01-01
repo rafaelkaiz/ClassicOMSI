@@ -819,23 +819,24 @@ fn spline_batches_keep_materials_cells_shadows_and_long_segments_separate() {
         })
     };
     let batched = batch_static_splines(vec![
-        (mesh(1.0, 2.0), ty.clone(), false, DVec3::ZERO),
-        (mesh(5.0, 2.0), ty.clone(), false, DVec3::ZERO),
-        (mesh(9.0, 2.0), compatible, false, DVec3::ZERO),
-        (mesh(49.0, 2.0), ty.clone(), false, DVec3::ZERO),
-        (mesh(1.0, 2.0), other, false, DVec3::ZERO),
-        (mesh(1.0, 2.0), other_dir, false, DVec3::ZERO),
-        (mesh(1.0, 2.0), tested, false, DVec3::ZERO),
-        (mesh(1.0, 2.0), ty.clone(), true, DVec3::ZERO),
-        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO),
-        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO),
+        (mesh(1.0, 2.0), ty.clone(), false, DVec3::ZERO, 0),
+        (mesh(5.0, 2.0), ty.clone(), false, DVec3::ZERO, 0),
+        (mesh(9.0, 2.0), compatible, false, DVec3::ZERO, 0),
+        (mesh(49.0, 2.0), ty.clone(), false, DVec3::ZERO, 0),
+        (mesh(1.0, 2.0), other, false, DVec3::ZERO, 0),
+        (mesh(1.0, 2.0), other_dir, false, DVec3::ZERO, 0),
+        (mesh(1.0, 2.0), tested, false, DVec3::ZERO, 0),
+        (mesh(1.0, 2.0), ty.clone(), true, DVec3::ZERO, 0),
+        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO, 0),
+        (mesh(1.0, 100.0), ty.clone(), false, DVec3::ZERO, 0),
         (
             mesh(1.0, 2.0),
             blended.clone(),
             false,
             DVec3::new(1.0, 2.0, 3.0),
+            0,
         ),
-        (mesh(5.0, 2.0), blended, false, DVec3::new(4.0, 5.0, 6.0)),
+        (mesh(5.0, 2.0), blended, false, DVec3::new(4.0, 5.0, 6.0), 0),
     ]);
     assert_eq!(batched.len(), 10);
     assert_eq!(batched[8].0.indices.len(), 3);
