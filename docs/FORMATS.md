@@ -983,7 +983,8 @@ alpha. OMSI lets puffs fall through the road, so the road cuts them off in a str
 - `[light_enh_2]`: position, direction, up, omni, rotating, rgb, size, cone inner/outer,
   variable, factor, z offset, parameters, cone, time constant, bitmap.
 - `[spotlight]` (vehicle): position, direction, rgb, range, inner, outer. The active one is
-  chosen by `Spot_Select` (negative = none).
+  chosen by `Spot_Select` (negative = none). It is -1 once `{init}` has run (Omsi.exe 0x7d1f36), whatever `{init}`
+  wrote: no headlight is lit until a script picks one.
 - `[interiorlight] variable range r g b x y z`.
 - `[maplight] x y z r g b radius` (scenery): a light on the light map at night (see Night light maps), full within `radius`,
   inverse-square beyond, out of range at six times it. The colour is the brightness: a petrol
