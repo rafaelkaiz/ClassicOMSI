@@ -3333,3 +3333,5 @@
 "Welcome to ClassicOMSI": "ClassicOMSI에 오신 것을 환영합니다"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "가지고 계신 OMSI 2의 버스와 맵을 새 엔진으로 운전하세요. 짧은 질문 세 개로 ClassicOMSI를 PC에 맞게 설정합니다."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "도움이 필요하거나 문제를 발견하면 Discord와 GitHub에서 알려 주세요."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "그래픽 카드 메모리가 부족하여 게임이 끊길 수 있습니다. 런처의 그래픽 설정에서 켜기: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "그래픽 카드 메모리가 부족하여 게임이 끊길 수 있습니다. 런처의 그래픽 설정에서 낮추기: {what}."

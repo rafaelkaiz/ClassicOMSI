@@ -36,6 +36,10 @@ launcher marks them **Heavy**.
 *Automatic* is nine tenths of the card. Big maps stay within it through compressed textures and
 tiles that free everything when they unload.
 
+When the card holds more than the driver allows for two minutes, a note on screen names the setting to change
+first. The usual cause is **Keep already compressed textures compressed** being off: textures then take 4 to 8
+times the memory, and the game can fall to a few frames a second, even standing still.
+
 For exact measurements, see [Command line](COMMAND_LINE.md#measuring-performance).
 
 ## A version does not start

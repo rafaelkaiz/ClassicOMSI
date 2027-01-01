@@ -9455,3 +9455,7 @@ _version: 2
   en: "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC."
 "If you need help or find a problem, you can reach us on Discord and GitHub.":
   en: "If you need help or find a problem, you can reach us on Discord and GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.":
+  en: "The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.":
+  en: "The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}."

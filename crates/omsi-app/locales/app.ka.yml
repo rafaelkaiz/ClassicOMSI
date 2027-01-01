@@ -4697,3 +4697,5 @@
 "Welcome to ClassicOMSI": "კეთილი იყოს თქვენი მობრძანება ClassicOMSI-ში"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "მართეთ თქვენი OMSI 2-ის ავტობუსები და რუკები ახალი ძრავით. სამი მოკლე კითხვა ClassicOMSI-ს თქვენს კომპიუტერს მოარგებს."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "თუ დახმარება გჭირდებათ ან პრობლემა იპოვეთ, მოგვწერეთ Discord-სა და GitHub-ზე."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "ვიდეობარათს მეხსიერება აღარ ჰყოფნის და თამაში შეიძლება შეფერხდეს. გამშვების გრაფიკის პარამეტრებში ჩართეთ: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "ვიდეობარათს მეხსიერება აღარ ჰყოფნის და თამაში შეიძლება შეფერხდეს. გამშვების გრაფიკის პარამეტრებში შეამცირეთ: {what}."

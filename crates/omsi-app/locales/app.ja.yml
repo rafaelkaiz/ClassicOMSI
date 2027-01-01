@@ -3618,3 +3618,5 @@
 "Welcome to ClassicOMSI": "ClassicOMSIへようこそ"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "お持ちのOMSI 2のバスとマップを新しいエンジンで運転できます。3つの短い質問で、ClassicOMSIをお使いのPCに合わせます。"
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "お困りのときや問題を見つけたときは、DiscordとGitHubでご連絡ください。"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "グラフィックカードのメモリが不足しており、ゲームがカクつくことがあります。ランチャーのグラフィック設定でオンにしてください: {what}。"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "グラフィックカードのメモリが不足しており、ゲームがカクつくことがあります。ランチャーのグラフィック設定で下げてください: {what}。"

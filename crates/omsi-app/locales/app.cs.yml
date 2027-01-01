@@ -3580,3 +3580,5 @@
 "Welcome to ClassicOMSI": "Vítejte v ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Jezděte s autobusy a mapami svého OMSI 2 na novém enginu. Tři krátké otázky teď nastaví ClassicOMSI pro váš PC."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Pokud potřebujete pomoc nebo narazíte na problém, najdete nás na Discordu a GitHubu."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Grafické kartě došla paměť a hra se může zasekávat. V nastavení grafiky v launcheru zapněte: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Grafické kartě došla paměť a hra se může zasekávat. V nastavení grafiky v launcheru snižte: {what}."

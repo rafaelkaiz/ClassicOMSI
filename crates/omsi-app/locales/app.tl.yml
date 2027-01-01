@@ -3281,3 +3281,5 @@
 "Welcome to ClassicOMSI": "Maligayang pagdating sa ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Imaneho ang mga bus at mapa ng iyong OMSI 2 gamit ang bagong engine. Tatlong maikling tanong ang mag-aayos ng ClassicOMSI para sa PC mo."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Kung kailangan mo ng tulong o may nakitang problema, nasa Discord at GitHub kami."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Naubusan ng memorya ang graphics card at maaaring maputol-putol ang laro. Sa mga setting ng graphics ng launcher, i-on ang: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Naubusan ng memorya ang graphics card at maaaring maputol-putol ang laro. Sa mga setting ng graphics ng launcher, babaan ang: {what}."

@@ -3563,3 +3563,5 @@
 "Welcome to ClassicOMSI": "ClassicOMSI-ге қош келдіңіз"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "OMSI 2 автобустары мен карталарын жаңа қозғалтқышпен жүргізіңіз. Үш қысқа сұрақ ClassicOMSI-ді сіздің ДК-ге баптайды."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Көмек керек болса немесе ақау тапсаңыз, бізге Discord пен GitHub арқылы жазыңыз."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Бейнекарта жады толды, ойын кідіруі мүмкін. Лаунчердің графика баптауларында қосыңыз: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Бейнекарта жады толды, ойын кідіруі мүмкін. Лаунчердің графика баптауларында азайтыңыз: {what}."

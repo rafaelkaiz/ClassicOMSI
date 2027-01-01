@@ -3282,3 +3282,5 @@
 "Welcome to ClassicOMSI": "Chào mừng đến với ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Lái xe buýt trên các bản đồ OMSI 2 của bạn với engine mới. Ba câu hỏi ngắn sẽ thiết lập ClassicOMSI cho máy của bạn."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Nếu cần trợ giúp hoặc gặp sự cố, hãy liên hệ với chúng tôi trên Discord và GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Card đồ họa đã hết bộ nhớ và trò chơi có thể bị giật. Trong cài đặt đồ họa của trình khởi chạy, hãy bật: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Card đồ họa đã hết bộ nhớ và trò chơi có thể bị giật. Trong cài đặt đồ họa của trình khởi chạy, hãy giảm: {what}."

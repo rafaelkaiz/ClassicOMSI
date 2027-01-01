@@ -3931,3 +3931,5 @@
 "Welcome to ClassicOMSI": "Welkom bij ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Rijd met de bussen en kaarten van je OMSI 2 op een nieuwe engine. Drie korte vragen stellen ClassicOMSI nu in voor jouw pc."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Heb je hulp nodig of vind je een probleem? Je bereikt ons op Discord en GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "De videokaart heeft geen geheugen meer en het spel kan haperen. Ga naar de grafische instellingen van de launcher en zet aan: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "De videokaart heeft geen geheugen meer en het spel kan haperen. Ga naar de grafische instellingen van de launcher en verlaag: {what}."

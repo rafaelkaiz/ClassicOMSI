@@ -27,6 +27,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **Changing between Classic and the other graphics modes asks for a restart**: Classic cannot turn into Classic Plus or Modern, or back, while the
   game runs, and the picture stayed the same with only a short note about it. The window that confirms the change says so now, and saves it for the next
   start or ends the session.
+- **The game says when the graphics card runs out of memory**: after two minutes over what the card can hold, a note names the setting to change, such as the
+  compression of the textures. Until now the game only slowed down, to a few frames a second at worst.
 - **A script stops at a variable it does not declare**, as in OMSI 2: a bus whose varlists lack a name its scripts use loses what comes after it in
   that frame, such as displays or the destination. The log names the variable, the file and the line; adding it to a varlist of the bus puts it right.
 
