@@ -33,6 +33,8 @@ mod train;
 mod vehicle;
 
 #[cfg(test)]
+mod bus_arrival_tests;
+#[cfg(test)]
 mod bus_tests;
 #[cfg(test)]
 mod drive_tests;

@@ -2270,7 +2270,8 @@ are inferred from these uses; the values are the file's)*.
    - while approaching, **the right indicator is on and the left one off** (`blinker` = 3,
      0x7db548..0x7db5ca; right also on left-hand maps, as read), and the steering takes the
      lateral error and the target heading directly (0x7dc11d, 0x7dcabd; summarised).
-6. **Arrived** (0x7db108..0x7db1ca), one of:
+6. **Arrived** (0x7daece..0x7db1ca), only while `Dist_Min` < `D` and, for a road vehicle, the
+   headings agree, one of:
    - `Dist_Min` < **5 m**;
    - `Dist_Min` < 0.9 × `D`, the lateral place within 2 m of the target, `freedist` ≤ 5 m and
      `PAI_Stop` set: **standing behind something inside the stop's reach counts as arrived.**

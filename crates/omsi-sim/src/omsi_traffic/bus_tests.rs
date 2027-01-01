@@ -218,7 +218,7 @@ impl Sim {
 
 /// Track 0 of eight paths; stops on entries 0, 3 and 7, the middle one due at 200 s and
 /// leaving at 230 s with this `stopping`; the tour starts at 1000 s.
-fn middle_stop(stopping: u8) -> Timetable {
+pub(super) fn middle_stop(stopping: u8) -> Timetable {
     let mut tt = Timetable {
         tracks: vec![track(0, 8)],
         ..Timetable::default()
@@ -238,7 +238,7 @@ fn middle_stop(stopping: u8) -> Timetable {
     tt
 }
 
-const FAR_AWAY: (i32, i32) = (0, 100);
+pub(super) const FAR_AWAY: (i32, i32) = (0, 100);
 
 /// §5.2, §5.3, §5.4
 #[test]
@@ -539,7 +539,7 @@ fn a_bus_loses_its_path_with_its_tile_and_is_not_removed_for_it() {
     assert!(!sim.bus().has_path());
 }
 
-fn at_middle_stop(sim: &Sim) -> bool {
+pub(super) fn at_middle_stop(sim: &Sim) -> bool {
     sim.standing() && sim.bus().next_busstop == 1
 }
 

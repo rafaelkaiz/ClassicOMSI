@@ -39,6 +39,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **You can no longer press a switch through what covers it**, as in OMSI 2: from the driver's seat a click went through panels, seats and glass and worked a
   switch behind them. The nearest part under the cursor now takes the click.
 - **OpenGL and DirectX 11 stay chosen with AMD FSR or NVIDIA DLSS on**: the game started on DirectX 12 instead. Those upscalers do not run there and stay off.
+- **A timetable bus in a queue beside a stop no longer opens its doors there**: it has arrived only once it is within the stop's reach and heads the way the
+  stop does, as in OMSI 2. One that waited behind another around a corner, or at a stop with a reach under 5 m, could stop for its passengers too early.
 - **Street lamps no longer shine through the roof of a bus**: at a lamp the ceiling was lit brightly down to a straight edge, and all below
   it stayed black. A vehicle now takes one soft light from the lamps around it, inside and out, as in OMSI 2.
 - **Grass on traffic islands lit like the street around it**: where a street model reaches into the next tile, as in Berlin 300, its grass stayed
