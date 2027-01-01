@@ -87,6 +87,16 @@ pub(crate) fn compares_without_gather(src: &str) -> String {
     out
 }
 
+/// The saloon's lamps worked out per pixel, where the vertex shader cannot read the lamps.
+fn saloon_lamps_per_pixel(src: &str) -> String {
+    let at_vertex = "interior_lamps(wp.xyz, out.normal, params2.z)";
+    let puddle = "interior_lamps(out.world, out.normal, out.params2.z)";
+    assert!(src.contains(at_vertex) && src.contains(puddle) && src.contains("in.saloon"));
+    src.replace(at_vertex, "vec3<f32>(0.0)")
+        .replace(puddle, "vec3<f32>(0.0)")
+        .replace("in.saloon", "interior_lamps(in.world, n, in.params2.z)")
+}
+
 /// The scene module with its arrays read as `path` has them (see `ArrayPath`): each
 /// storage array the device cannot read becomes a texture and its `name[i]` a function
 /// that loads texel `i`; without storage at all the point lights are textures or none.
@@ -95,7 +105,7 @@ pub(crate) fn arrays_as_textures(src: &str, path: ArrayPath) -> String {
         return src.to_string();
     }
     let w = ARRAY_TEX_WIDTH;
-    let mut out = src.to_string();
+    let mut out = saloon_lamps_per_pixel(src);
     let mut swap = |decl: &str, with: String, name: &str, call: &str| {
         assert!(out.contains(decl), "scene shader: {decl} not found");
         out = out.replace(decl, &with);

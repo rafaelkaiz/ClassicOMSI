@@ -66,6 +66,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   junctions beside them, so the light stopped dead at the joint. It lights both once now, as in OMSI 2.
   The ground was lit twice in the same way, with a green tint under some lamps, and is lit once too.
 - **Trees light up in the headlights in Classic**: the crowns stayed black beside a lit pavement, and take the light of the beam as in OMSI 2 now.
+- **The lamps of a bus light its ceiling evenly**: each lamp drew a bright ring on the ceiling and the walls. Their light spreads across every panel
+  from its corners now, as in OMSI 2.
 - **Cars a plugin puts on the road drive again**: `omsi.traffic.spawn` left its car standing where it appeared since the traffic follows
   OMSI 2. It joins the traffic now, however many vehicles the settings allow.
 - **Traffic again after leaving a multiplayer room**: whoever had joined a room and left it stood on empty roads until the map was loaded again, without

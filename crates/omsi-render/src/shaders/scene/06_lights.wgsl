@@ -94,7 +94,8 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
 // `lights` times 64 plus how many; below 1 it is a plain brightness (a passenger standing in
 // a lit bus). Each lamp is OMSI's Direct3D point light: attenuation
 // 1 / (d² / core²) with `core` the lamp's [interiorlight] range, no cut-off short of 100 m,
-// times N·L; the sum saturates, as Direct3D's vertex colour does.
+// times N·L; the sum saturates, as Direct3D's vertex colour does. Worked out at the vertices, as
+// Direct3D does: per pixel a ceiling showed a ring where the sum reached its limit.
 fn interior_lamps(p: vec3<f32>, n: vec3<f32>, code: f32) -> vec3<f32> {
     if (code < 1.0) {
         return vec3<f32>(1.0, 0.96, 0.84) * clamp(code, 0.0, 1.0);
