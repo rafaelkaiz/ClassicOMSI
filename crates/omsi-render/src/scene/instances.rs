@@ -379,16 +379,17 @@ impl Renderer {
         }
     }
 
-    /// A spline takes no depth step: the order its tile lists it in decides what is seen, as
-    /// in Omsi.exe (see `draw_order_level`).
-    pub fn clear_spline_steps(&self, scene: &mut Scene, instance: usize) {
+    /// The depth step of a ground surface, the same for every slot, over what Omsi.exe draws
+    /// before it: of two exactly level surfaces the later one is seen (see `draw_order_level`).
+    pub fn set_ground_step(&self, scene: &mut Scene, instance: usize, step: u8) {
         if let Some(i) = scene.instances.get_mut(instance) {
-            if i.slot_levels.iter().any(|l| *l != 0)
+            let step = step.min(crate::scene::overlay::MAX_LEVEL);
+            if i.slot_levels.iter().any(|l| *l != step)
                 || i.slot_depth_caps
                     .iter()
                     .any(|caps| caps.positive.is_finite() || caps.negative.is_finite())
             {
-                i.slot_levels.iter_mut().for_each(|l| *l = 0);
+                i.slot_levels.iter_mut().for_each(|l| *l = step);
                 i.slot_depth_caps
                     .fill(crate::scene::overlay::DepthCaps::default());
                 Self::mark_changed(scene, instance);

@@ -121,7 +121,7 @@ fn road_mip_bias(surface_code: f32, terrain: bool) -> f32 {
     return select(
         0.0,
         ROAD_MIP_BIAS,
-        surface_code > 0.9 && surface_code < 1.5 && !terrain,
+        surface_code > 0.88 && surface_code < 1.5 && !terrain,
     );
 }
 

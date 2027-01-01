@@ -218,6 +218,9 @@ pub(super) fn place_object_lods(
                 x.decal = surface;
                 x.render_phase = render_phase;
             }
+            if surface {
+                renderer.set_ground_step(scene, inst, ground_object_step(render_phase));
+            }
             if let Some((lo, hi)) = range {
                 renderer.set_lod_range(scene, inst, lo, hi);
             }

@@ -36,7 +36,9 @@ impl Renderer {
         for (k, a) in i.slot_alpha.iter().enumerate() {
             let mut m = m;
             m[0][3] = draw_order_level(i, k);
-            let normal = if i.slot_levels.get(k).copied().unwrap_or(0) > 0 {
+            let normal = if i.surface && i.slot_levels.get(k).copied().unwrap_or(0) > 0 {
+                super::depth_plane::encode(Mat4::IDENTITY, Vec3::Z)
+            } else if i.slot_levels.get(k).copied().unwrap_or(0) > 0 {
                 super::depth_plane::encode(
                     normal_matrix,
                     mesh.depth_normals.get(k).copied().unwrap_or(Vec3::ZERO),
@@ -60,7 +62,7 @@ impl Renderer {
                 },
                 // the surface flag: 1 ground, 2 a vehicle's shadow blob (no snow on it),
                 // 1.25 a legacy pulled decal, 1.4 a road's painted lines, 0.9 an OMSI-ordered surface (weather
-                // classification without view-space pull), 0.75 a painted ground layer;
+                // classification without view-space pull), 0.85 the terrain, 0.75 a painted ground layer;
                 // below -500 a vehicle part, -(5000 + the roof height relative to origin)
                 if let Some(code) = Self::roof_code(i, ro) {
                     code
@@ -72,6 +74,7 @@ impl Renderer {
                         i.surface,
                         i.surface_bias,
                         i.render_phase == RenderPhase::BeforeNormal,
+                        effective_render_phase(i),
                     )
                 },
             ]);
@@ -531,9 +534,9 @@ impl Renderer {
 /// model mesh by mesh and subset by subset (0x7c32c4) with LESSEQUAL. Only a slot lying on
 /// an earlier surface of its object takes a step (`Instance::slot_levels`, at most 3), and no
 /// more than any surface lying just off its plane takes, so that the step never decides
-/// between surfaces that are apart (#2790); everything else, and the ground, the roads and
-/// what lies on them, keep their depth: a tile's splines are drawn in its order, as in
-/// Omsi.exe, and the later one is seen (`Renderer::clear_spline_steps`).
+/// between surfaces that are apart (#2790); everything else keeps its depth, and the ground, the roads and
+/// what lies on them take the step their place in Omsi.exe's order gives them
+/// (`Renderer::set_ground_step`).
 /// `OMSI_ZFIGHT_PROBE` swaps the steps of the slots that have one for a hash (1) or its
 /// reverse (2), `OMSI_NO_DRAW_ORDER_DEPTH` turns them off.
 pub(crate) fn draw_order_level(i: &Instance, slot: usize) -> f32 {
@@ -551,10 +554,16 @@ pub(crate) fn draw_order_level(i: &Instance, slot: usize) -> f32 {
         }
     });
     let level = i.slot_levels.get(slot).copied().unwrap_or(0);
-    let spline = i.surface && i.render_phase == crate::scene::RenderPhase::Spline;
+    let ground = matches!(
+        i.render_phase,
+        RenderPhase::Spline
+            | RenderPhase::BeforeNormal
+            | RenderPhase::Surface
+            | RenderPhase::OnSurface
+    );
     if mode == 3
         || level == 0
-        || (i.surface && !spline)
+        || (i.surface && !ground)
         || i.render_phase == crate::scene::RenderPhase::Terrain
     {
         return 0.0;

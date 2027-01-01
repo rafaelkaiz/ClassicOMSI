@@ -930,13 +930,26 @@ impl World {
     /// The tile's spline meshes for the GPU: their `[terrainmapping]` faces pooled apart,
     /// the rest batched.
     #[allow(clippy::type_complexity)]
-    fn tile_splines(&self, st: &StagedTile) -> Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3)> {
+    fn tile_splines(
+        &self,
+        st: &StagedTile,
+    ) -> Vec<(Arc<MeshData>, Arc<SplineType>, bool, DVec3, u8)> {
         // the whole spline meshes go to the GPU from here (a later load reads the tile again)
         let meshes = st.meshes.lock().take().unwrap_or_default();
+        let steps = crate::spline_ties::spline_steps(
+            &meshes.iter().map(|m| m.as_ref()).collect::<Vec<_>>(),
+        );
+        if omsi_cfg::flags::OMSI_DEBUG_SPLINES.is_set() {
+            for (step, m) in steps.iter().zip(&meshes).filter(|(s, _)| **s > 0) {
+                let at = st.origin + m.positions.first().copied().unwrap_or_default().as_dvec3();
+                log::info!("spline step {step} at {:.1}, {:.1}", at.x, at.y);
+            }
+        }
         let splines: Vec<_> = meshes
             .into_iter()
             .zip(st.splines.iter())
-            .map(|(m, sp)| (m, sp.ty.clone(), sp.casts_shadow, sp.sort_origin))
+            .zip(steps)
+            .map(|((m, sp), step)| (m, sp.ty.clone(), sp.casts_shadow, sp.sort_origin, step))
             .collect();
         batch_static_splines(splines)
     }

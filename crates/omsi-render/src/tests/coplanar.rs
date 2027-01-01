@@ -85,6 +85,10 @@ fn slotted(grids: Vec<MeshData>) -> MeshData {
 
 /// Pixels of each colour (red, green, blue) from a low, a grazing, a steep and a high camera.
 fn count(renderer: &mut Renderer, scene: &mut Scene) -> [usize; 3] {
+    count_at(renderer, scene, 128)
+}
+
+fn count_at(renderer: &mut Renderer, scene: &mut Scene, size: u32) -> [usize; 3] {
     let lighting = Lighting {
         shadows: false,
         fog_density: 0.0,
@@ -103,7 +107,7 @@ fn count(renderer: &mut Renderer, scene: &mut Scene) -> [usize; 3] {
         };
         scene.dirty = true;
         let rgba = renderer
-            .render_to_image(scene, 128, 128, &camera, &lighting)
+            .render_to_image(scene, size, size, &camera, &lighting)
             .unwrap();
         for p in rgba.chunks(4) {
             for (k, n) in n.iter_mut().enumerate() {
@@ -1042,4 +1046,94 @@ fn a_blended_barrier_is_not_covered_by_the_road_drawn_after_it() {
         assert!(barrier > 100 && road > 100, "{phase:?}: {barrier} {road}");
         assert_eq!(seen(true, phase)[0], 0, "{phase:?}");
     }
+}
+
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_road_level_with_the_ground_is_not_covered_by_it() {
+    let mut renderer = renderer();
+    let mut scene = renderer.new_scene();
+    let red = renderer.add_material(
+        &mut scene,
+        None,
+        AlphaMode::Opaque,
+        [1.0, 0.0, 0.0, 1.0],
+        true,
+    );
+    let green = renderer.add_material(
+        &mut scene,
+        None,
+        AlphaMode::Opaque,
+        [0.0, 1.0, 0.0, 1.0],
+        true,
+    );
+    let ground = renderer.add_mesh(&mut scene, &grid(0.0, 0.0, 0.1, 80.0, 27, 0.0, false));
+    let i = renderer.add_instance(
+        &mut scene,
+        ground,
+        DVec3::new(0.0, 0.0, -0.1),
+        Mat4::IDENTITY,
+        vec![red],
+    );
+    scene.instances[i].render_phase = RenderPhase::Terrain;
+    let road = renderer.add_mesh(&mut scene, &grid(0.0, 0.0, 0.0, 110.0, 1, 17.2, true));
+    let i =
+        renderer.add_surface_instance(&mut scene, road, DVec3::ZERO, Mat4::IDENTITY, vec![green]);
+    scene.instances[i].render_phase = RenderPhase::Spline;
+    let [r, g, _] = count_at(&mut renderer, &mut scene, 1024);
+    assert!(
+        g > 3_000 && r == 0,
+        "{r} pixels of ground through the road, {g} of the road"
+    );
+}
+
+fn level_surfaces(below: RenderPhase, above: RenderPhase) -> [usize; 3] {
+    let mut renderer = renderer();
+    let mut scene = renderer.new_scene();
+    let red = renderer.add_material(
+        &mut scene,
+        None,
+        AlphaMode::Opaque,
+        [1.0, 0.0, 0.0, 1.0],
+        true,
+    );
+    let green = renderer.add_material(
+        &mut scene,
+        None,
+        AlphaMode::Opaque,
+        [0.0, 1.0, 0.0, 1.0],
+        true,
+    );
+    for (phase, mat, mesh) in [
+        (below, red, grid(0.0, 0.0, 0.1, 40.0, 9, 0.0, false)),
+        (above, green, grid(0.0, 0.0, 0.1, 60.0, 7, 17.2, true)),
+    ] {
+        let mesh = renderer.add_mesh(&mut scene, &mesh);
+        renderer.begin_object(&mut scene);
+        let i =
+            renderer.add_surface_instance(&mut scene, mesh, DVec3::ZERO, Mat4::IDENTITY, vec![mat]);
+        scene.instances[i].render_phase = phase;
+        renderer.set_ground_step(&mut scene, i, (mat == green) as u8);
+    }
+    count_at(&mut renderer, &mut scene, 1024)
+}
+
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_later_spline_level_with_an_earlier_one_is_seen() {
+    let [r, g, _] = level_surfaces(RenderPhase::Spline, RenderPhase::Spline);
+    assert!(
+        g > 3_000 && r == 0,
+        "{r} pixels of the first, {g} of the later"
+    );
+}
+
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_surface_object_level_with_the_road_is_seen() {
+    let [r, g, _] = level_surfaces(RenderPhase::Spline, RenderPhase::Surface);
+    assert!(
+        g > 3_000 && r == 0,
+        "{r} pixels of the road, {g} of the object"
+    );
 }

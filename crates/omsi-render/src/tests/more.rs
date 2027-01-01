@@ -486,28 +486,44 @@ fn omsi_render_phases_are_monotonic_and_complete() {
 #[test]
 fn metric_lifted_surfaces_keep_shading_class_without_view_space_pull() {
     assert_eq!(
-        surface_instance_code(false, false, false, true, false, false),
+        surface_instance_code(false, false, false, true, true, false, RenderPhase::Terrain),
+        0.85
+    );
+    assert_eq!(
+        surface_instance_code(
+            false,
+            false,
+            false,
+            false,
+            false,
+            false,
+            RenderPhase::Terrain
+        ),
+        0.85
+    );
+    assert_eq!(
+        surface_instance_code(false, false, false, true, false, false, RenderPhase::Spline),
         0.9
     );
     assert_eq!(
-        surface_instance_code(false, false, false, true, true, false),
+        surface_instance_code(false, false, false, true, true, false, RenderPhase::Spline),
         0.9
     );
     assert_eq!(
-        surface_instance_code(false, false, true, false, false, false),
+        surface_instance_code(false, false, true, false, false, false, RenderPhase::Spline),
         0.9
     );
     assert_eq!(
-        surface_instance_code(false, true, false, true, false, false),
+        surface_instance_code(false, true, false, true, false, false, RenderPhase::Terrain),
         0.75
     );
     assert_eq!(
-        surface_instance_code(false, false, false, true, true, true),
+        surface_instance_code(false, false, false, true, true, true, RenderPhase::Spline),
         0.9
     );
     assert_eq!(
-        surface_instance_code(false, false, true, true, true, true),
-        0.9
+        surface_instance_code(false, false, true, true, true, true, RenderPhase::Spline),
+        0.95
     );
 }
 

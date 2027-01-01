@@ -58,6 +58,7 @@ mod place_step;
 mod props;
 mod scripted;
 mod sound_probe;
+mod spline_ties;
 mod stage;
 mod staging;
 mod terrain_paint;

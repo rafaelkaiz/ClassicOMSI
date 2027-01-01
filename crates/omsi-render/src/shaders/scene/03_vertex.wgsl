@@ -241,7 +241,7 @@ fn scene_clip(e: u32, wp: vec4<f32>, nw: vec3<f32>) -> vec4<f32> {
     // the pull; painted ground (0.75) stays put.
     let surf = inst_params[e * 2u + 1u].w;
     var cp = wp.xyz;
-    if (surf > 0.9) {
+    if (surf > 1.0) {
         let to = wp.xyz - camera.cam_pos.xyz;
         let d = length(to);
         // The same share of the way to the eye at every vertex (0.3 %, a few millimetres of
@@ -295,6 +295,12 @@ fn scene_clip(e: u32, wp: vec4<f32>, nw: vec3<f32>) -> vec4<f32> {
     // (The plane's distance is at least 5 % of the vertex's own: the edge of a curved mesh,
     // whose tangent plane runs through the eye, is not pulled metres forward.)
     let clip = camera.view_proj * vec4<f32>(cp, 1.0);
+    let under = select(select(0.0, 1.0, surf > 0.7 && surf < 0.88), 2.0, abs(surf + 1.0) < 0.01 || abs(surf - 0.8) < 0.01);
+    if (under > 0.0) {
+        let eye = (camera.view_proj * vec4<f32>(camera.cam_pos.xyz, 1.0)).z;
+        let height = max(abs(cp.z - camera.cam_pos.z), 0.05 * length(cp - camera.cam_pos.xyz));
+        return vec4<f32>(clip.xy, clip.z * (1.0 - under * 1e-5) - under * 2e-5 * eye * clip.w / height, clip.w);
+    }
     let encoded_level = models[e * 4u].w;
     let level_code = u32(round(abs(encoded_level)));
     var level = f32(level_code & 3u);
