@@ -199,6 +199,8 @@ pub struct Vehicle {
     pub friendly_name_inv: Vec<String>,
     pub description: String,
     pub ai_veh_type: i32,
+    /// `[headlight_beam]`: 0 never lights the road as traffic, 1 always does.
+    pub headlight_beam: Option<bool>,
     pub number_file: Option<String>,
     /// `[registration_automatic]`: prefix and postfix around the fleet number.
     pub registration_automatic: Option<(String, String)>,
@@ -551,6 +553,7 @@ impl Vehicle {
                 }
                 "description" => v.description = r.until("[end]").join("\n"),
                 "ai_veh_type" => v.ai_veh_type = r.i32(),
+                "headlight_beam" => v.headlight_beam = Some(r.i32() != 0),
                 "number" => v.number_file = Some(r.str().to_string()),
                 // Omsi.exe (TRoadVehicle.LoadFromFile 0x7cddf5, 0x7cde6e) reads these lines
                 // as they come, whatever they say: the automatic mode's prefix and postfix
@@ -1106,6 +1109,14 @@ mod tests {
             ([0.9, -1.0, 2.6], 70.0, 90.0, -40.0, None)
         );
         assert_eq!(c[2].extra, Some(0.2));
+    }
+
+    #[test]
+    fn a_vehicle_can_say_whether_it_lights_the_road() {
+        let beam = |text: &str| Vehicle::parse(&CfgFile::from_str("x.ovh", text)).headlight_beam;
+        assert_eq!(beam("[headlight_beam]\n0\n"), Some(false));
+        assert_eq!(beam("[headlight_beam]\n1\n"), Some(true));
+        assert_eq!(beam("[type]\n0\n"), None);
     }
 
     #[test]

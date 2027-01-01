@@ -68,6 +68,7 @@ Each keyword is described in a section below or on its own page.
 | `[suspension]` | Leaf, air or progressive springs per axle | [Suspension](SUSPENSION.md) |
 | `[vehicle_script]` | A Lua or `.oop` script that belongs to the vehicle | [Plugins](PLUGINS.md) |
 | `[damage_off]`, `[damage_stiffness]`, `[damage_max_depth]`, `[damage_no_scratches]`, `[damage_rigid]`, `[damage_glass]`, `[damage_engine]`, `[damage_engine_none]`, `[damage_engine_toughness]`, `[damage_smoke]` | How the vehicle takes realistic damage | [Damage](#damage) |
+| `[headlight_beam]` | Whether the vehicle lights the road when the traffic drives it | [Lights](#headlight-beam-of-the-traffic) |
 | `[trolley_pole]`, `[trolley_rheostat]`, `[trolley_async]` | Trolley poles and electric drive | [Trolleybuses](TROLLEYBUS.md) |
 | `[rail_class]`, `[rail_power]`, `[rail_traction]`, `[rail_brake]`, `[rail_coupler]`, `[rail_body_osc]`, `[pantograph_var]`, `[pantograph_trigger]` | Rail vehicle behaviour | [Rail](RAIL.md) |
 
@@ -368,6 +369,37 @@ A script can, for example, switch on a warning lamp above `Damage_Engine` 0.5, c
 engine when it reaches 1, or let the driver mend the bus with a key.
 
 ## Lights
+
+### Headlight beam of the traffic
+
+In Classic Plus and Modern a vehicle of the traffic lights the road in front of it. In OMSI 2, and in Classic, it
+only shows its lamps. `[headlight_beam]` in the `.ovh` or `.bus` file decides it for one vehicle:
+
+```
+[headlight_beam]
+0
+```
+
+| Value | What it does | When to use it |
+|---|---|---|
+| `0` | The vehicle never lights the road. Its lamps still glow | A ship, an aircraft or a fairground ride that throws a beam like a car |
+| `1` | It lights the road from any white front lamp that is lit, whatever its size, type or height | A road vehicle whose headlamps are on but leave the road dark, such as a very wide special transport |
+| Not there | The game decides | Nearly every vehicle: leave it out |
+
+**Why it exists.** OMSI files do not say what a vehicle is, only which kind of path it follows (`[type]`: 2 rails,
+3 air). A ship is a car on an invisible road, so the game has to guess. It takes the white `[light_enh_2]` lamps at
+the front for headlamps and leaves out:
+
+- aircraft (`[type]` 3);
+- anything wider than 3.5 m in `[boundingbox]`, which no road vehicle is but most ships are;
+- lamps higher than 2.2 m;
+- parking lights and emergency flashes, by the name of their variable (`stand`, `blaulicht`, `blink`).
+
+A small ship with low lamps, or a file without a width, can still fool it. The keyword settles those cases without
+waiting for a new version of the game.
+
+It does not switch lamps on, and a vehicle without white front lamps has no beam to give. It has no effect on the
+bus you drive. OMSI 2 skips the keyword, so the vehicle works there as before.
 
 ### Extra spotlights
 
