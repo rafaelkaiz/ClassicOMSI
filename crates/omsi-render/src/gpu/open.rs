@@ -226,7 +226,7 @@ impl Renderer {
             label: Some("omsi"),
             required_features,
             required_limits: limits,
-            // (the allocator's small blocks, 8-64 MB, for every card: a block goes back
+            // (the allocator's small blocks, 8-16 MB, for every card: a block goes back
             // to the driver only once it is empty, and with the scenery's thousands of
             // textures coming and going a 128-256 MB block of the performance hint hardly
             // ever was. They left hundreds of MB reserved and unused, 2 GB cards lost the
@@ -234,7 +234,9 @@ impl Renderer {
             // budget, #332, #295, and a 12 GB card held 13 GB in 63 blocks for 8 GB of
             // textures and buffers and paged, #2295. A few hundred blocks are well under
             // a driver's allocation limit, NVIDIA's 4096.)
-            memory_hints: wgpu::MemoryHints::MemoryUsage,
+            memory_hints: wgpu::MemoryHints::Manual {
+                suballocated_device_memory_block_size: (8 << 20)..(16 << 20),
+            },
             ..Default::default()
         };
         let mut options = options;
