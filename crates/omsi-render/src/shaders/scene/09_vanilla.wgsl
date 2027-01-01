@@ -217,7 +217,10 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     // on the asphalt (#847). Omsi.exe's `[maplight]`s only bake the map (0x7903e0).
     var ground_light = vec3<f32>(0.0);
     if (terrain_map) {
-        ground_light = srgb_encode(night_sample.rgb) * camera.sun_color.w * clamp(in.params2.y, 0.0, 1.0);
+        // (a part of an object reaching past its tile takes the light of the tile it lies on)
+        let own_tile = all(in.uv >= vec2<f32>(0.0)) && all(in.uv <= vec2<f32>(1.0));
+        let tile_light = select(light_map_at(in.world), night_sample.rgb, own_tile);
+        ground_light = srgb_encode(tile_light) * camera.sun_color.w * clamp(in.params2.y, 0.0, 1.0);
     } else if (lm_only) {
         ground_light = srgb_encode(light_map_at(in.world)) * camera.sun_color.w;
     }
