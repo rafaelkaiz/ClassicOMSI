@@ -53,7 +53,7 @@ impl ScheduleSim {
     }
 
     /// Omsi.exe's station targets (0x61cb18): per bus stop, the stops the timetable's trips
-    /// go on to from there, each with the termini of the trips that do. A passenger waiting
+    /// go on to from there, each with the names a bus going there shows. A passenger waiting
     /// at the stop wants one of these targets and boards a bus whose terminus is among its
     /// termini (0x61c33c); the names compare exactly.
     pub fn stop_targets(&self) -> HashMap<i64, Vec<(String, HashSet<String>)>> {
@@ -93,14 +93,9 @@ impl ScheduleSim {
     /// The name each bus stop object has in the timetable (`Busstops.cfg`, the first entry
     /// of an object id): what [`Schedule::stop_targets`] calls it. The map object's own
     /// label can read otherwise (renamed in the editor, another code page than the tiles').
+    /// A stop that list lacks has the name of the trip files, as in Omsi.exe.
     pub fn stop_names(&self) -> HashMap<i64, String> {
-        let mut names = HashMap::new();
-        for b in &self.data.bus_stops {
-            names
-                .entry(b.object_id)
-                .or_insert_with(|| b.name.trim().to_string());
-        }
-        names
+        stop_names(&self.data.bus_stops, &self.data.trips)
     }
 
     pub fn ai_timetable(&self, i: usize) -> crate::ai_traffic::bus_service::AiTimetable {

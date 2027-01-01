@@ -105,7 +105,8 @@ impl TripTimes {
 /// The stations a trip calls at: its `[station_typ2]` objects, or the objects of the older
 /// `[station]` records the trains, the ferry and the U-Bahn of Spandau still use (their first
 /// line is the object id).
-/// The station targets of [`Schedule::stop_targets`] from the trips' stops and termini.
+/// The station targets of [`Schedule::stop_targets`] from the trips' stops and termini: a bus
+/// goes to a stop when it shows the trip's terminus, that stop or one after it (0x61cbc8).
 /// A stop is never a target of itself or of another stop of the same name (the platforms
 /// of one station, the first and last stop of a circular line): somebody waiting there who
 /// drew it got in, found the bus at their stop and got straight off again, over and over,
@@ -119,21 +120,42 @@ pub fn station_targets(
         for (k, from) in stations.iter().enumerate() {
             let here = name_of(*from);
             let targets = named.entry(*from).or_default();
-            for to in &stations[k + 1..] {
-                let to = name_of(*to);
-                if to == here {
+            let later: Vec<String> = stations[k + 1..].iter().map(|id| name_of(*id)).collect();
+            for (i, to) in later.iter().enumerate() {
+                if *to == here {
                     continue;
                 }
-                match targets.iter_mut().find(|t| t.0 == to) {
-                    Some(t) => {
-                        t.1.insert(terminus.clone());
-                    }
-                    None => targets.push((to, HashSet::from_iter([terminus.clone()]))),
+                let termini = std::iter::once(&terminus).chain(&later[i..]).cloned();
+                match targets.iter_mut().find(|t| t.0 == *to) {
+                    Some(t) => t.1.extend(termini),
+                    None => targets.push((to.clone(), termini.collect())),
                 }
             }
         }
     }
     named
+}
+
+/// The names of [`Schedule::stop_names`]: those of `Busstops.cfg`, then those the trips give
+/// their own stations.
+pub fn stop_names(
+    bus_stops: &[omsi_timetable::BusStopEntry],
+    trips: &[omsi_timetable::Trip],
+) -> HashMap<i64, String> {
+    let listed = bus_stops.iter().map(|b| (b.object_id, b.name.as_str()));
+    let of_trips = trips
+        .iter()
+        .filter(|t| t.stations.is_empty())
+        .flat_map(|t| &t.stations_legacy)
+        .filter_map(|r| Some((r.first()?.trim().parse().ok()?, r.get(2)?.as_str())));
+    let mut names = HashMap::new();
+    for (id, name) in listed.chain(of_trips) {
+        let name = name.trim();
+        if !name.is_empty() {
+            names.entry(id).or_insert_with(|| name.to_string());
+        }
+    }
+    names
 }
 
 pub fn trip_stations(trip: &omsi_timetable::Trip) -> Vec<i64> {
