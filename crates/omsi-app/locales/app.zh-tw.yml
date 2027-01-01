@@ -4697,3 +4697,5 @@
 "Welcome to ClassicOMSI": "歡迎使用 ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "用全新引擎駕駛您 OMSI 2 中的巴士與地圖。接下來三個簡短的問題會為您的電腦設定好 ClassicOMSI。"
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "如果需要協助或發現問題，可以在 Discord 和 GitHub 上聯絡我們。"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "顯示卡記憶體不足，遊戲可能會卡頓。請在啟動器的圖形設定中開啟：{what}。"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "顯示卡記憶體不足，遊戲可能會卡頓。請在啟動器的圖形設定中調低：{what}。"

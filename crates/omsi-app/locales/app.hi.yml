@@ -3565,3 +3565,5 @@
 "Welcome to ClassicOMSI": "ClassicOMSI में आपका स्वागत है"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "अपने OMSI 2 की बसें और मानचित्र नए इंजन के साथ चलाएँ। तीन छोटे सवाल ClassicOMSI को आपके PC के लिए तैयार करेंगे।"
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "मदद चाहिए या कोई समस्या मिले, तो हम Discord और GitHub पर मिलेंगे।"
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "ग्राफ़िक्स कार्ड की मेमोरी भर गई है और गेम अटक सकता है। लॉन्चर की ग्राफ़िक्स सेटिंग्स में चालू करें: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "ग्राफ़िक्स कार्ड की मेमोरी भर गई है और गेम अटक सकता है। लॉन्चर की ग्राफ़िक्स सेटिंग्स में कम करें: {what}."

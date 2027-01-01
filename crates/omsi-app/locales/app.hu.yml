@@ -3566,3 +3566,5 @@
 "Welcome to ClassicOMSI": "Üdvözli a ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Vezesse az OMSI 2 buszait és térképeit egy új motorral. Három rövid kérdés beállítja a ClassicOMSI-t az Ön gépéhez."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Ha segítségre van szüksége vagy hibát talál, elér minket a Discordon és a GitHubon."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "A videokártya memóriája betelt, a játék akadozhat. Az indító grafikai beállításaiban kapcsold be: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "A videokártya memóriája betelt, a játék akadozhat. Az indító grafikai beállításaiban csökkentsd: {what}."

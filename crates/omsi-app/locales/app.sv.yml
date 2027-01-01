@@ -4148,3 +4148,5 @@
 "Welcome to ClassicOMSI": "Välkommen till ClassicOMSI"
 "Drive the buses and maps of your OMSI 2 with a new engine. Three short questions now set up ClassicOMSI for your PC.": "Kör bussarna och kartorna i ditt OMSI 2 med en ny motor. Tre korta frågor ställer nu in ClassicOMSI för din dator."
 "If you need help or find a problem, you can reach us on Discord and GitHub.": "Behöver du hjälp eller hittar ett problem når du oss på Discord och GitHub."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, turn on: {what}.": "Grafikkortets minne är slut och spelet kan hacka. I startprogrammets grafikinställningar, slå på: {what}."
+"The graphics card is out of memory and the game may stutter. In the launcher's graphics settings, lower: {what}.": "Grafikkortets minne är slut och spelet kan hacka. I startprogrammets grafikinställningar, sänk: {what}."
