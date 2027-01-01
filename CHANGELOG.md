@@ -47,6 +47,8 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
   they were almost black.
 - **Fireworks only when the map sets them off**: every load of Berlin-Spandau began with a volley of rockets, on any day of the year. They wait for
   their dates now, such as New Year's Eve, as in OMSI 2.
+- **Less memory of the graphics card held for nothing**: after the textures of an area were let go, the game could keep much of their room for itself
+  on maps with large textures. It now hands it back in smaller pieces.
 - **Road arrows, bus shelters and signs lit at night**: an object of the map takes the light of the ground it stands on, as in OMSI 2. The
   arrows were black on a lit road, and a shelter's roof was bright under a lamp and black beside it.
 - **Buildings and cars keep their look from afar**: the simpler model OMSI draws of a distant object had only its plain picture, so lit windows went
