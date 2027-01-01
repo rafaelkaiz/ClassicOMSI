@@ -829,23 +829,22 @@ impl Bus {
             cap = cap.max(1.0);
         }
         v.soll.v = v.soll.v.min(cap);
-        let mut lateral_ok = true;
-        if dist < d && aligned {
-            if !rail {
-                let inward = v.params.stop_inset - 0.3;
-                let mirrored = net.lht != v.info.reverse;
-                let lane = net.path(v.info.path).map_or(0.0, |s| s.offset_x);
-                let x = lane + stop_target(stop.x_path, inward, mirrored);
-                v.approach_x = Some(x);
-                v.info.blinker = 3;
-                lateral_ok = (v.info.path_pos.x - x).abs() < ARRIVED_LATERAL;
-            } else {
-                v.approach_x = Some(v.info.path_pos.x);
-            }
+        if dist >= d || !(aligned || rail) {
+            return;
         }
-        let arrived = dist < ARRIVED_DIST
-            || (dist < ARRIVED_BEHIND * d && lateral_ok && v.freedist <= 5.0 && v.stop);
-        if arrived {
+        let x = if rail {
+            v.info.path_pos.x
+        } else {
+            let inward = v.params.stop_inset - 0.3;
+            let mirrored = net.lht != v.info.reverse;
+            let lane = net.path(v.info.path).map_or(0.0, |s| s.offset_x);
+            v.info.blinker = 3;
+            lane + stop_target(stop.x_path, inward, mirrored)
+        };
+        v.approach_x = Some(x);
+        let lateral_ok = (v.info.path_pos.x - x).abs() < ARRIVED_LATERAL;
+        let queued = dist < ARRIVED_BEHIND * d && lateral_ok && v.freedist <= 5.0 && v.stop;
+        if dist < ARRIVED_DIST || queued {
             v.mode = PaiMode::Standing;
             v.soll.v = 0.0;
             self.pai_timer = now;
