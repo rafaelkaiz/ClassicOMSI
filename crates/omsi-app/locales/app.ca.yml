@@ -4354,6 +4354,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Tots els modes gràfics: activa o desactiva les ombres del sol"
 "Traffic headlight brightness": "Brillantor dels fars del trànsit"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Tots els modes gràfics: la resplendor blanca dels fars dels altres vehicles i la llum que projecten a la calçada; no l'autobús del jugador ni els fanals"
+"Other vehicles light the road": "Els altres vehicles il·luminen la carretera"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus i Modern: els fars dels vehicles del teu voltant il·luminen la carretera. Desactivat, només brillen, com a Classic, i els carrers amb cues llargues van més ràpid de nit."
 "Apply graphics changes...": "Aplica els canvis gràfics..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Aplica al joc les opcions gràfiques compatibles. El mode de renderització i els formats del dispositiu requereixen reiniciar."
 "No vehicle loaded": "Cap vehicle carregat"

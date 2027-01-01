@@ -312,6 +312,7 @@ pub fn collect(
     smoke_mode: VehicleSmoke,
     player_first: bool,
     traffic_headlights: f32,
+    traffic_beams: bool,
     classic: bool,
 ) {
     scene.vehicle_beams = !classic;
@@ -442,6 +443,7 @@ pub fn collect(
             &world.cookie_fades,
         );
         if !classic
+            && traffic_beams
             && !(player_first && k == 0)
             && scene.lights.len() == light_start
             && vehicle::headlights_lit(v)

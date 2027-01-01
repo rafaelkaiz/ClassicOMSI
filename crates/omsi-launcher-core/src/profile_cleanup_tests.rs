@@ -270,11 +270,18 @@ fn the_reflections_are_a_strength_and_older_files_read_as_on_or_off() {
 
 #[test]
 fn traffic_brightness_survives_launcher_roundtrip_and_profiles() {
-    let mut settings = settings_from_text(Some("traffic_headlights=1.6\n"));
+    assert_eq!(settings_from_text(None)["traffic_beams"], true);
+    assert_eq!(settings_from_text(None)["traffic_beams_plus"], false);
+    let mut settings = settings_from_text(Some(
+        "traffic_headlights=1.6\ntraffic_beams=0\ntraffic_beams_plus=1\n",
+    ));
+    assert_eq!(settings["traffic_beams"], false);
     assert_eq!(settings["traffic_headlights"], 1.6);
     let saved = settings_to_text(&settings, None);
     let again = settings_from_text(Some(&saved));
     assert_eq!(again["traffic_headlights"], 1.6);
+    assert_eq!(again["traffic_beams"], false);
+    assert_eq!(again["traffic_beams_plus"], true);
     let profile = settings.clone();
     settings["traffic_headlights"] = json!(2.0);
     apply_graphics_profile(&profile, &mut settings);

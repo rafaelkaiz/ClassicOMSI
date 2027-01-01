@@ -9381,6 +9381,10 @@ _version: 2
   en: "Traffic headlight brightness"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights":
   en: "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights"
+"Other vehicles light the road":
+  en: "Other vehicles light the road"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.":
+  en: "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night."
 "Apply graphics changes...":
   en: "Apply graphics changes..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.":

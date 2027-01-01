@@ -311,6 +311,7 @@ The tables below give each setting's name in the file in brackets.
 | OMSI's shadow meshes (`shadow_blobs`) | the flat shadow under a vehicle | on |
 | Reflective objects reflect (`reflections`; not in Modern) | strength of the reflection maps, Off to 100 % | 100 % |
 | Traffic headlight brightness (`traffic_headlights`) | other vehicles' headlamps, 0–200 % | 100 % |
+| Other vehicles light the road (`traffic_beams` in Modern, `traffic_beams_plus` in Classic Plus) | the headlamps of the vehicles around you light the road; off, they only glow. Each of the two modes keeps its own choice | on in Modern, off in Classic Plus |
 | Rain quality (`rain_quality`) | High, Medium, Low (as OMSI 2) | Medium |
 | Vehicle smoke (`vehicle_smoke`) | All vehicles, Player only, Off | All vehicles |
 | Puddles (`puddles`) | wet-road reflections: High, Low, Off | High |

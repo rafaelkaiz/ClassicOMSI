@@ -4659,6 +4659,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Tous les modes graphiques : active ou désactive les ombres du soleil"
 "Traffic headlight brightness": "Luminosité des phares du trafic"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Tous les modes graphiques : la lueur blanche des phares des autres véhicules et l'éclairage de la chaussée ; pas le bus du joueur ni les réverbères"
+"Other vehicles light the road": "Les autres véhicules éclairent la route"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus et Modern : les phares des véhicules autour de vous éclairent la route. Désactivé, ils brillent seulement, comme en Classic, et les rues avec de longues files sont plus fluides la nuit."
 "Apply graphics changes...": "Appliquer les changements graphiques..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Applique en jeu les options graphiques compatibles. Le mode de rendu et les formats du périphérique demandent un redémarrage."
 "No vehicle loaded": "Aucun véhicule chargé"

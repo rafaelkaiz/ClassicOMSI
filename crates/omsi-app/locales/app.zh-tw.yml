@@ -4659,6 +4659,8 @@
 "All graphics modes: enables/disables the sun's shadows": "所有圖形模式:開啟或關閉太陽陰影"
 "Traffic headlight brightness": "交通車輛頭燈亮度"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "所有圖形模式:其他車輛頭燈的白色光暈及照在路面上的光;不包括玩家的公車和路燈"
+"Other vehicles light the road": "其他車輛照亮道路"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus 與 Modern：你周圍車輛的頭燈會照亮道路。關閉後，它們只會像 Classic 一樣發光，車龍較長的街道在夜間執行得更快。"
 "Apply graphics changes...": "套用圖形變更..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "在遊戲中套用相容的圖形選項。算繪模式和裝置格式需要重新啟動。"
 "No vehicle loaded": "未載入車輛"

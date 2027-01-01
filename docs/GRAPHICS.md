@@ -22,7 +22,7 @@ maps in every mode, as in OMSI 2 (see [Night light maps](FORMATS.md#night-light-
 stronger, and light a vehicle along its length instead of evenly.
 
 In Classic only your own bus lights the road, with the weak beam of OMSI 2, and a road without lamps is nearly black. Classic Plus
-and Modern light it from each headlamp, stronger and further, let the vehicles near you light the road softly with one beam each, and brighten the night a little.
+and Modern light it from each headlamp, stronger and further, and brighten the night a little. In Modern the vehicles near you light the road softly too, with one beam each; in Classic Plus a switch does it.
 Only the 48 nearest within 300 m do, fading in as they come nearer; the headlamps of the others glow, as in OMSI 2.
 
 **Sun shadows** (`shadows`) are a separate switch in every mode: they can be turned on in Classic. The
@@ -62,6 +62,9 @@ settings are saved first; **Restore my previous settings** brings them back.
   old `br=` in custom weather is still read and written, but no longer sets the brightness.
 - **Traffic headlight brightness** (`traffic_headlights`, 0–200 %): other vehicles' headlamp
   glow and beams on the road, in every mode. Your bus and street lamps are not changed.
+- **Other vehicles light the road** (`traffic_beams` in Modern, on by default; `traffic_beams_plus` in
+  Classic Plus, off by default): off, the headlamps of the vehicles around you only glow, as in Classic. A vehicle whose file has lights
+  of its own for the road (`[spotlight_2]`, `[spotlight_cookie]`) keeps them.
 - **OMSI's shadow meshes** (`shadow_blobs`): the flat blob under a vehicle (`[isshadow]`), laid
   on the road. Off, only the sun shadow map shades under a vehicle.
 - **Shadows cast by** (`shadow_casters`): every solid mesh, or only the `[shadow]` meshes as in

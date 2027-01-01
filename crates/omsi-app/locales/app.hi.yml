@@ -3527,6 +3527,8 @@
 "All graphics modes: enables/disables the sun's shadows": "सभी ग्राफ़िक्स मोड: सूरज की छायाएँ चालू या बंद करता है"
 "Traffic headlight brightness": "ट्रैफ़िक हेडलाइट की चमक"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "सभी ग्राफ़िक्स मोड: दूसरे वाहनों की हेडलाइट की सफ़ेद चमक और सड़क पर उनकी रोशनी; खिलाड़ी की बस या स्ट्रीट लाइटें नहीं"
+"Other vehicles light the road": "अन्य वाहन सड़क को रोशन करते हैं"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus और Modern: आपके आसपास के वाहनों की हेडलाइट सड़क को रोशन करती हैं। बंद होने पर वे केवल चमकती हैं, जैसे Classic में, और लंबी कतारों वाली सड़कें रात में तेज़ चलती हैं।"
 "Apply graphics changes...": "ग्राफ़िक्स बदलाव लागू करें..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "संगत ग्राफ़िक्स विकल्प खेल के भीतर लागू करता है। रेंडरर मोड और डिवाइस फ़ॉर्मैट के लिए पुनः आरंभ ज़रूरी है।"
 "No vehicle loaded": "कोई वाहन लोड नहीं है"

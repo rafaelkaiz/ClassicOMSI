@@ -3244,6 +3244,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Semua mod grafik: menghidupkan atau mematikan bayang-bayang matahari"
 "Traffic headlight brightness": "Kecerahan lampu hadapan lalu lintas"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Semua mod grafik: cahaya putih lampu hadapan kenderaan lain dan sinarannya di jalan; bukan bas pemain atau lampu jalan"
+"Other vehicles light the road": "Kenderaan lain menerangi jalan"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus dan Modern: lampu hadapan kenderaan di sekeliling anda menerangi jalan. Jika dimatikan, lampu hanya bercahaya seperti dalam Classic, dan jalan dengan barisan panjang berjalan lebih lancar pada waktu malam."
 "Apply graphics changes...": "Gunakan perubahan grafik..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Menggunakan pilihan grafik yang serasi dalam permainan. Mod pemaparan dan format peranti memerlukan mula semula."
 "No vehicle loaded": "Tiada kenderaan dimuatkan"

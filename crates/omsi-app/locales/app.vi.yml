@@ -3244,6 +3244,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Mọi chế độ đồ họa: bật hoặc tắt bóng đổ của mặt trời"
 "Traffic headlight brightness": "Độ sáng đèn pha của xe cộ"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Mọi chế độ đồ họa: quầng sáng trắng từ đèn pha của các xe khác và ánh sáng chúng rọi xuống đường; không gồm xe buýt của người chơi hay đèn đường"
+"Other vehicles light the road": "Xe khác chiếu sáng mặt đường"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus và Modern: đèn pha của các xe quanh bạn chiếu sáng mặt đường. Khi tắt, đèn chỉ phát sáng như trong Classic, và những con phố có hàng xe dài chạy nhanh hơn vào ban đêm."
 "Apply graphics changes...": "Áp dụng thay đổi đồ họa..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Áp dụng các tùy chọn đồ họa tương thích ngay trong trò chơi. Chế độ kết xuất và định dạng thiết bị cần khởi động lại."
 "No vehicle loaded": "Chưa tải xe nào"

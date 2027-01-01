@@ -4659,6 +4659,8 @@
 "All graphics modes: enables/disables the sun's shadows": "ყველა გრაფიკული რეჟიმი: მზის ჩრდილების ჩართვა ან გამორთვა"
 "Traffic headlight brightness": "მოძრაობის ფარების სიკაშკაშე"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "ყველა გრაფიკული რეჟიმი: სხვა მანქანების ფარების თეთრი ნათება და მათი შუქი გზაზე; არა მოთამაშის ავტობუსი და არა ქუჩის ლამპიონები"
+"Other vehicles light the road": "სხვა მანქანები გზას ანათებენ"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus და Modern: თქვენ გარშემო მყოფი მანქანების ფარები გზას ანათებს. გამორთვისას ისინი მხოლოდ თავად ნათობს, როგორც Classic-ში, და გრძელი რიგებიანი ქუჩები ღამით უფრო სწრაფად მუშაობს."
 "Apply graphics changes...": "გრაფიკის ცვლილებების გამოყენება..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "იყენებს თავსებად გრაფიკულ პარამეტრებს თამაშში. რენდერის რეჟიმი და მოწყობილობის ფორმატები გადატვირთვას საჭიროებს."
 "No vehicle loaded": "ტრანსპორტი არ არის ჩატვირთული"
