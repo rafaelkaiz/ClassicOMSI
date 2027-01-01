@@ -432,8 +432,9 @@ fn lit_front(
     model: &omsi_model::Model,
     fades: &[f32],
     value_of: &dyn Fn(&str) -> f32,
+    lamps: Lamps,
 ) -> Vec<Vec3> {
-    let mut lamps = white_front_lamps(model, fades, value_of);
+    let mut lamps = white_front_lamps(model, fades, value_of, lamps);
     lamps.retain(|l| l.4 >= 0.5);
     let Some(front) = lamps.iter().map(|l| l.0.y).reduce(f32::max) else {
         return Vec::new();
@@ -449,12 +450,30 @@ fn lit_front(
         .collect()
 }
 
+/// An aircraft, or wider than anything on a road: a ship has no type of its own.
+fn off_the_road(kind: omsi_vehicle::VehicleKind, size: Option<[f32; 6]>) -> bool {
+    kind == omsi_vehicle::VehicleKind::Other(3) || size.is_some_and(|s| s[0] > 3.5)
+}
+
+/// The white front lamps that light no road: parking lights and emergency flashes.
+fn no_headlamp(variable: &str) -> bool {
+    let v = variable.trim().to_ascii_lowercase();
+    v.contains("stand") || v.contains("blaulicht") || v.contains("blink")
+}
+
 fn lit_lamps(v: &VehicleInstance) -> Vec<Vec3> {
+    let def = &v.ty.def;
+    let lamps = match def.headlight_beam {
+        Some(false) => return Vec::new(),
+        Some(true) => Lamps::Told,
+        None if off_the_road(def.kind, def.bounding_box) => return Vec::new(),
+        None => Lamps::Traffic,
+    };
     let value_of = |name: &str| -> f32 {
         let t = name.trim();
         t.parse().unwrap_or_else(|_| v.var(t).unwrap_or(0.0))
     };
-    lit_front(&v.ty.model, &v.light_fade, &value_of)
+    lit_front(&v.ty.model, &v.light_fade, &value_of, lamps)
 }
 
 pub(super) fn headlights_lit(v: &VehicleInstance) -> bool {
@@ -502,11 +521,28 @@ pub(super) fn traffic_beams(
     }
 }
 
+/// Which white front lamps count as headlamps: those that shine straight ahead, also those AI
+/// cars carry (lit all round, or turned outwards and up), or any the vehicle has, where its file
+/// says it lights the road.
+#[derive(Clone, Copy, PartialEq)]
+enum Lamps {
+    Ahead,
+    Traffic,
+    Told,
+}
+
 fn white_front_lamps(
     model: &omsi_model::Model,
     fades: &[f32],
     value_of: &dyn Fn(&str) -> f32,
+    lamps: Lamps,
 ) -> Vec<FrontLamp> {
+    let any_make = lamps != Lamps::Ahead;
+    let (ahead, top) = match lamps {
+        Lamps::Ahead => (0.8, 1.6),
+        Lamps::Traffic => (0.45, 2.2),
+        Lamps::Told => (0.45, f32::MAX),
+    };
     let mut found = Vec::new();
     let mut li = 0usize;
     for md in &model.meshes {
@@ -523,8 +559,12 @@ fn white_front_lamps(
                 l.color.iter().copied().fold(f32::MAX, f32::min),
             );
             let pos = Vec3::from(l.pos);
-            if l.omni || dir.y < 0.8 || hi < 150.0 || lo < 0.6 * hi || !(0.2..1.6).contains(&pos.z)
+            let kind = if any_make { pos.y > 0.0 } else { !l.omni };
+            if !kind || dir.y < ahead || hi < 150.0 || lo < 0.6 * hi || !(0.2..top).contains(&pos.z)
             {
+                continue;
+            }
+            if lamps == Lamps::Traffic && no_headlamp(&l.variable) {
                 continue;
             }
             let lit = if lit.is_nan() { 0.0 } else { lit };
@@ -556,7 +596,7 @@ fn spot_headlamps(
     fades: &[f32],
     value_of: &dyn Fn(&str) -> f32,
 ) -> Vec<(Vec3, f32)> {
-    let mut found = white_front_lamps(model, fades, value_of);
+    let mut found = white_front_lamps(model, fades, value_of, Lamps::Ahead);
     let Some(front) = found.iter().map(|f| f.0.y).reduce(f32::max) else {
         return Vec::new();
     };
@@ -769,6 +809,7 @@ mod spot_tests {
     }
     #[test]
     fn other_vehicles_shine_from_their_lit_headlamps_alone() {
+        use super::Lamps;
         use glam::Vec3;
         let lamp = |x: f32, y: f32| omsi_model::LightEnh2 {
             pos: [x, y, 0.7],
@@ -785,11 +826,47 @@ mod spot_tests {
             }],
             ..Default::default()
         };
-        assert!(super::lit_front(&model, &[], &|_| 0.0).is_empty());
+        assert!(super::lit_front(&model, &[], &|_| 0.0, Lamps::Traffic).is_empty());
         assert_eq!(
-            super::lit_front(&model, &[], &|_| 1.0),
+            super::lit_front(&model, &[], &|_| 1.0, Lamps::Traffic),
             [Vec3::new(-0.6, 2.0, 0.7), Vec3::new(0.6, 2.0, 0.7)]
         );
+        let shone = |change: &dyn Fn(&mut omsi_model::LightEnh2)| {
+            let mut model = model.clone();
+            model.meshes[0].light_enh_2.iter_mut().for_each(change);
+            super::lit_front(&model, &[], &|_| 1.0, Lamps::Traffic).len()
+        };
+        assert_eq!(shone(&|l| l.omni = true), 2, "lit all round");
+        assert_eq!(
+            shone(&|l| l.dir = [0.3, 0.7 * l.dir[1], 0.5]),
+            2,
+            "turned outwards"
+        );
+        assert_eq!(shone(&|l| l.pos[2] = 1.7), 2, "a tractor's");
+        assert_eq!(shone(&|l| l.pos[2] = 8.0), 0, "a ship's");
+        assert_eq!(
+            shone(&|l| l.variable = "lights_stand".into()),
+            0,
+            "parking lights"
+        );
+        assert_eq!(shone(&|l| l.variable = "Blaulicht_3".into()), 0, "flashes");
+        assert_eq!(
+            shone(&|l| l.variable = "AI_Light_EMS".into()),
+            2,
+            "an ambulance"
+        );
+        let mut high = model.clone();
+        high.meshes[0].light_enh_2[0].pos[2] = 3.0;
+        high.meshes[0].light_enh_2[1].pos[2] = 3.0;
+        let told = super::lit_front(&high, &[], &|_| 1.0, Lamps::Told);
+        assert_eq!(told.len(), 2, "[headlight_beam] 1");
+        use omsi_vehicle::VehicleKind::Other;
+        let wide = |w| Some([w, 12.0, 3.0, 0.0, 0.0, 1.5]);
+        assert!(super::off_the_road(Other(3), None), "a helicopter");
+        assert!(super::off_the_road(Other(0), wide(4.0)), "a small ship");
+        assert!(!super::off_the_road(Other(0), wide(2.64)), "a truck");
+        assert!(!super::off_the_road(Other(0), None), "a car");
+        assert_eq!(shone(&|l| l.color = [255.0, 140.0, 0.0]), 0, "indicators");
     }
     #[test]
     fn a_spotlight_shines_from_its_headlamps() {
