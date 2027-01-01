@@ -3295,6 +3295,8 @@
 "All graphics modes: enables/disables the sun's shadows": "모든 그래픽 모드: 태양 그림자를 켜거나 끕니다"
 "Traffic headlight brightness": "교통 차량 전조등 밝기"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "모든 그래픽 모드: 다른 차량 전조등의 흰 빛과 도로를 비추는 빛. 플레이어 버스와 가로등은 제외"
+"Other vehicles light the road": "다른 차량이 도로를 비춤"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus 및 Modern: 주변 차량의 전조등이 도로를 비춥니다. 끄면 Classic처럼 전조등만 빛나며, 긴 차량 행렬이 있는 밤거리가 더 빠르게 실행됩니다."
 "Apply graphics changes...": "그래픽 변경 적용..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "호환되는 그래픽 옵션을 게임 안에서 적용합니다. 렌더러 모드와 장치 형식은 재시작이 필요합니다."
 "No vehicle loaded": "불러온 차량 없음"

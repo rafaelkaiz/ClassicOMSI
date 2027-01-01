@@ -3528,6 +3528,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Minden grafikus mód: a nap árnyékainak be- és kikapcsolása"
 "Traffic headlight brightness": "A forgalom fényszóróinak fényereje"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Minden grafikus mód: más járművek fényszóróinak fehér fénye és az úttestre vetett fényük; nem a játékos busza és nem az utcai lámpák"
+"Other vehicles light the road": "A többi jármű megvilágítja az utat"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus és Modern: a körülötted lévő járművek fényszórói megvilágítják az utat. Kikapcsolva csak világítanak, mint a Classic módban, és a hosszú sorokkal teli utcák éjjel gyorsabban futnak."
 "Apply graphics changes...": "Grafikai változtatások alkalmazása..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "A kompatibilis grafikai beállításokat játék közben alkalmazza. A renderelési mód és az eszközformátumok újraindítást igényelnek."
 "No vehicle loaded": "Nincs betöltött jármű"

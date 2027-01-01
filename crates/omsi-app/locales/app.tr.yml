@@ -3540,6 +3540,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Tüm grafik modları: güneş gölgelerini açar veya kapatır"
 "Traffic headlight brightness": "Trafik farlarının parlaklığı"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Tüm grafik modları: diğer araçların farlarının beyaz parıltısı ve yola düşen ışıkları; oyuncunun otobüsü ve sokak lambaları değil"
+"Other vehicles light the road": "Diğer araçlar yolu aydınlatır"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus ve Modern: çevrenizdeki araçların farları yolu aydınlatır. Kapalıyken yalnızca Classic'teki gibi parlar ve uzun kuyrukların olduğu sokaklar gece daha hızlı çalışır."
 "Apply graphics changes...": "Grafik değişikliklerini uygula..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Uyumlu grafik seçeneklerini oyun içinde uygular. İşleme modu ve aygıt biçimleri yeniden başlatma gerektirir."
 "No vehicle loaded": "Yüklü araç yok"

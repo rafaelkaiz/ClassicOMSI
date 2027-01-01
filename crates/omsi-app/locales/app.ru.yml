@@ -4667,6 +4667,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Все графические режимы: включает или выключает тени от солнца"
 "Traffic headlight brightness": "Яркость фар в потоке"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Все графические режимы: белое свечение фар других машин и их свет на дороге; не автобус игрока и не уличные фонари"
+"Other vehicles light the road": "Другие машины освещают дорогу"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus и Modern: фары машин вокруг вас освещают дорогу. Если выключено, они только светятся, как в Classic, а улицы с длинными очередями ночью работают быстрее."
 "Apply graphics changes...": "Применить изменения графики..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Применяет совместимые настройки графики в игре. Режим рендеринга и форматы устройства требуют перезапуска."
 "No vehicle loaded": "Транспорт не загружен"

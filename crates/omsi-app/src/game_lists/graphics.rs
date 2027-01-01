@@ -420,6 +420,8 @@ fn restore_runtime_graphics(
     target.shadow_blobs = source.shadow_blobs.clone();
     target.reflections = source.reflections.clone();
     target.traffic_headlights = source.traffic_headlights.clone();
+    target.traffic_beams = source.traffic_beams;
+    target.traffic_beams_plus = source.traffic_beams_plus;
     target.clouds = source.clouds.clone();
     target.rain_quality = source.rain_quality.clone();
     target.vehicle_smoke = source.vehicle_smoke.clone();

@@ -4659,6 +4659,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Svi grafički režimi: uključuje ili isključuje senke od sunca"
 "Traffic headlight brightness": "Jačina farova u saobraćaju"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Svi grafički režimi: beli sjaj farova drugih vozila i njihovo svetlo na kolovozu; ne autobus igrača niti ulične svetiljke"
+"Other vehicles light the road": "Druga vozila osvetljavaju put"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus i Modern: farovi vozila oko vas osvetljavaju put. Kada je isključeno, samo sijaju, kao u režimu Classic, a ulice sa dugim kolonama noću rade brže."
 "Apply graphics changes...": "Primeni grafičke izmene..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Primenjuje kompatibilne grafičke opcije u igri. Režim iscrtavanja i formati uređaja zahtevaju ponovno pokretanje."
 "No vehicle loaded": "Nijedno vozilo nije učitano"

@@ -15,12 +15,14 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 - **More light from the street lamps in Classic Plus and Modern**: at night the roads, the objects and the vehicles under a lamp are lighter than in
   Classic, and a bus is lit along its length: the side towards the lamp and the dashboard more than the ceiling. Classic keeps the light of OMSI 2.
 - **Headlights that light the road in Classic Plus and Modern**: each headlamp of a bus throws a beam of its own, stronger and further than in OMSI 2,
-  dipped and high beam differ, every vehicle around you lights the road softly, and a road without lamps is a little less black. Classic keeps the night
+  dipped and high beam differ, in Modern every vehicle around you lights the road softly, and a road without lamps is a little less black. Classic keeps the night
   and the headlights of OMSI 2. `[headlight_beam]` in a vehicle file says whether that vehicle lights the road.
 - **Rain films hide what OMSI 2 hides behind them**: the `regen.tga` layer of a pane without `[matl_noZwrite]` covers the parts the model lists after it,
   in dry weather too, as in OMSI 2. A bus that loses its window frames or stickers this way needs that line in its `model.cfg`.
 - **Hide the driver in the reflections**: a new switch of Modern leaves your driver out of what the windows of your bus mirror of its inside.
   It is off by default, and the driver is still seen everywhere else.
+- **A switch for the light of the traffic's headlamps**: *Other vehicles light the road*, on by default in Modern and off in Classic Plus. Off,
+  the headlamps of the vehicles around you only glow, as in Classic, and streets with long queues run faster at night.
 - **The lowest rain quality says it is OMSI 2's**: it is called *Low (as OMSI 2)* in the launcher and the game menu.
 - **The server setting `ai_drive_through_parked` is gone**: it did nothing since the traffic follows OMSI 2, where parked cars are
   scenery the traffic drives past. A `server.cfg` that still has it works as before.

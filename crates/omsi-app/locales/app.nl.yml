@@ -3893,6 +3893,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Alle grafische modi: zet de zonneschaduwen aan of uit"
 "Traffic headlight brightness": "Helderheid van de koplampen in het verkeer"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Alle grafische modi: de witte gloed van de koplampen van andere voertuigen en hun licht op de weg; niet de bus van de speler of de straatlantaarns"
+"Other vehicles light the road": "Andere voertuigen verlichten de weg"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus en Modern: de koplampen van de voertuigen om je heen verlichten de weg. Uitgeschakeld gloeien ze alleen, zoals in Classic, en straten met lange rijen draaien 's nachts sneller."
 "Apply graphics changes...": "Grafische wijzigingen toepassen..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Past compatibele grafische opties in het spel toe. De rendermodus en apparaatformaten vereisen een herstart."
 "No vehicle loaded": "Geen voertuig geladen"

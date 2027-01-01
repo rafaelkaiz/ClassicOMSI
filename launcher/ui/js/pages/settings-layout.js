@@ -2,7 +2,7 @@ const groups = {
   graphics: [
     ['display', 'Display', 'fullscreen fullscreen_resolution resolution vsync max_fps graphics_api sim_thread'],
     ['quality', 'Quality', 'graphics @preset @questions msaa upscaler @nvidia_dlss_install upscale_quality fsr_quality fsr_sharpness dlss_sharpness render_scale anisotropy detail_textures'],
-    ['lighting', 'Lighting', 'shadow_size ssao shadows shadow_casters shadow_distance brightness shadow_blobs reflections traffic_headlights puddles window_reflections interior_reflections hide_driver_reflection'],
+    ['lighting', 'Lighting', 'shadow_size ssao shadows shadow_casters shadow_distance brightness shadow_blobs reflections traffic_headlights traffic_beams traffic_beams_plus puddles window_reflections interior_reflections hide_driver_reflection'],
     ['weather', 'Weather & effects', 'clouds rain_quality vehicle_smoke windy_trees'],
     ['mirrors', 'Mirrors', 'mirror_*'],
     ['resources', 'World & memory', '#World_&_memory neighbour_tiles max_obj_dist min_obj_size video_memory texture_vram_saver texture_compression gpu_texture_compression @optimise'],

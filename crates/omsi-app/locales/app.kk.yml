@@ -3525,6 +3525,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Барлық графикалық режимдер: күн көлеңкелерін қосады немесе өшіреді"
 "Traffic headlight brightness": "Көлік ағынындағы фаралардың жарықтығы"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Барлық графикалық режимдер: басқа көліктер фараларының ақ жарқылы және олардың жолға түсетін жарығы; ойыншының автобусы мен көше шамдары емес"
+"Other vehicles light the road": "Басқа көліктер жолды жарықтандырады"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus және Modern: айналаңыздағы көліктердің фаралары жолды жарықтандырады. Өшірілсе, олар Classic режиміндегідей тек жарқырайды, ал ұзын кезегі бар көшелер түнде жылдамырақ жұмыс істейді."
 "Apply graphics changes...": "Графика өзгерістерін қолдану..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Үйлесімді графика параметрлерін ойын ішінде қолданады. Рендеринг режимі мен құрылғы пішімдері қайта іске қосуды қажет етеді."
 "No vehicle loaded": "Көлік жүктелмеген"

@@ -3243,6 +3243,8 @@
 "All graphics modes: enables/disables the sun's shadows": "Lahat ng graphics mode: binubuksan o pinapatay ang mga anino ng araw"
 "Traffic headlight brightness": "Liwanag ng headlight ng trapiko"
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Lahat ng graphics mode: ang puting sinag ng headlight ng ibang sasakyan at ang ilaw nila sa kalsada; hindi ang bus ng manlalaro o ang mga ilaw-poste"
+"Other vehicles light the road": "Iniilawan ng ibang sasakyan ang kalsada"
+"Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus at Modern: iniilawan ng mga headlight ng mga sasakyan sa paligid mo ang kalsada. Kapag naka-off, kumikinang lang ang mga ito gaya sa Classic, at mas mabilis sa gabi ang mga kalyeng may mahahabang pila."
 "Apply graphics changes...": "Ilapat ang mga pagbabago sa graphics..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Inilalapat sa laro ang mga katugmang opsyon sa graphics. Kailangang mag-restart para sa renderer mode at mga format ng device."
 "No vehicle loaded": "Walang naka-load na sasakyan"
