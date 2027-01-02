@@ -482,15 +482,15 @@ pub(crate) fn record_bundles(
     reuse: &[Option<wgpu::RenderBundle>],
     pp: &PassPipelines,
     camera: &wgpu::BindGroup,
-    format: wgpu::TextureFormat,
+    target: PictureTarget,
     samples: u32,
 ) -> Vec<Option<wgpu::RenderBundle>> {
-    let color_formats = [Some(format), Some(MASK_FORMAT)];
+    let color_formats = [Some(target.format), Some(MASK_FORMAT)];
     let record = |chunk: &[Batch]| -> wgpu::RenderBundle {
         let mut bundle =
             device.create_render_bundle_encoder(&wgpu::RenderBundleEncoderDescriptor {
                 label: Some("main pass part"),
-                color_formats: &color_formats[..if format != HDR_FORMAT { 1 } else { 2 }],
+                color_formats: &color_formats[..if target.masked { 2 } else { 1 }],
                 depth_stencil: Some(wgpu::RenderBundleDepthStencil {
                     format: DEPTH_FORMAT,
                     depth_read_only: false,

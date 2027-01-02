@@ -86,6 +86,19 @@ pub(crate) fn hot_concat(compiled: &'static str, parts: &[&str]) -> &'static str
 }
 
 /// The scene module's part as the renderer takes it (see [`hot_concat`]).
+/// `colour.wgsl`; on OpenGL the picture's target encodes and blends by itself.
+pub(crate) fn colour_part(gl: bool) -> String {
+    let source = hot_wgsl(include_str!("colour.wgsl"), "colour.wgsl");
+    if gl {
+        source.replace(
+            "const ENCODED_PICTURE: bool = true;",
+            "const ENCODED_PICTURE: bool = false;",
+        )
+    } else {
+        source.to_string()
+    }
+}
+
 pub(crate) fn scene_part() -> &'static str {
     hot_concat(SCENE, &SCENE_PARTS)
 }
@@ -230,6 +243,6 @@ mod tests {
     #[test]
     fn the_assembled_scene_shader_is_the_recorded_one() {
         let scene = super::SCENE.replace("\r\n", "\n");
-        assert_eq!((scene.len(), fnv1a(&scene)), (193320, 6444648894416809829));
+        assert_eq!((scene.len(), fnv1a(&scene)), (193718, 10545811808501055732));
     }
 }

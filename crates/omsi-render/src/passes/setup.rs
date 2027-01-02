@@ -231,9 +231,11 @@ impl Renderer {
         let masked_frame = reflection_frame;
         // (the classic picture with the puddles' reflections has its films drawn on its own
         // HDR target and copied from there: the window takes it straight from its present)
+        // (the window and a headset's image give no view of their encoded numbers)
+        let encoded = (with_overlays || xr_view) && picture_format(self.format) != self.format;
         let scaled = (width, height) != (full_w, full_h)
             || vanilla_fxaa
-            || (glass_on && !masked_frame)
+            || ((glass_on || encoded) && !masked_frame)
             || temporal_frame
             || blur > 0.0;
         let scene_target = self.frame_scene_target(temporal_frame, scaled, width, height);
@@ -288,16 +290,7 @@ impl Renderer {
             self.hdr_targets(width, height);
         }
         if glass_on {
-            self.prepare_glass_behind(
-                scene,
-                width,
-                height,
-                if masked_frame {
-                    HDR_FORMAT
-                } else {
-                    self.format
-                },
-            );
+            self.prepare_glass_behind(scene, width, height, self.format);
         }
         let dt = {
             let now = std::time::Instant::now();

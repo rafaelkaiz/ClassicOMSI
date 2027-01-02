@@ -170,15 +170,14 @@ impl Body {
 
 /// The water's colour for the smoke shading, which lights a puff with the weather's ambient
 /// light and a share of the sun's in every graphics mode alike, and how much of what is
-/// behind a puff it covers (a factor on its opacity). Classic writes it into a picture whose
-/// other colours are OMSI's encoded ones, so it would come out far too light there; and the
-/// many puffs over one another stack up to a strong plume. The grey and the opacity are chosen
-/// so that the light the mist adds to the road behind a car is about a third of the road's own
+/// behind a puff it covers (a factor on its opacity). The grey is an encoded colour, as
+/// Omsi.exe's smoke has it; the many puffs over one another stack up to a strong plume. The
+/// grey and the opacity are chosen so that the light the mist adds to the road behind a car is about a third of the road's own
 /// in each mode, and the light it is given scales it from there - darker at dusk and at night.
 fn spray_look(graphics: crate::host::GraphicsKind) -> ([f32; 3], f32) {
     let (grey, opacity) = match graphics {
-        crate::host::GraphicsKind::Classic => (0.32, 0.26),
-        crate::host::GraphicsKind::ClassicPlus => (0.65, 0.42),
+        crate::host::GraphicsKind::Classic => (0.60, 0.26),
+        crate::host::GraphicsKind::ClassicPlus => (0.83, 0.42),
     };
     ([grey, grey * 1.02, grey * 1.06], opacity)
 }

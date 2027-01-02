@@ -102,9 +102,10 @@ impl Renderer {
             if let Some(mips) = self.targets.glass_mips.as_ref() {
                 mips.encode(encoder);
             }
+            let drawn = picture_view(view);
             let colours = [
                 Some(wgpu::RenderPassColorAttachment {
-                    view,
+                    view: &drawn,
                     depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {

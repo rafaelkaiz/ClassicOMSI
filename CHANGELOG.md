@@ -14,6 +14,9 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ### Fixes
 
+- **Smoked glass and other see-through parts are no longer too pale**: everything with `[matl_alpha]`, such as tinted lamps and windows, dirt and painted
+  shadows, and the glow of the lamps and the smoke are mixed with what lies behind them as in OMSI 2, in every graphics mode.
+  They came out lighter than their author made them. OpenGL keeps the old mixing.
 - **Road lines under arrows and lettering no longer shine white or vanish**: where the clear part of a symbol such as an arrow or BUS LANE lay over a
   painted line, the line was missing and the sky showed through the road, as in the bus lanes of London. The lines are drawn
   before the symbols now, as in OMSI 2.

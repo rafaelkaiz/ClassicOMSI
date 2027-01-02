@@ -120,6 +120,16 @@ A vehicle's slot that is faded out, such as the rain film on a dry day, puts onl
 the model's order; so does a wet film, whose drops are drawn over the finished picture. With
 `[matl_noZwrite]` neither hides anything.
 
+**Blending.** Omsi.exe never sets `D3DRS_SRGBWRITEENABLE` (0xC2), so Direct3D 9 mixes the encoded
+colours: grey 200 under black at half is 100. ClassicOMSI draws the scene through a view of its
+picture that is not sRGB (`picture_format`) and its shaders write encoded colours
+(`picture_colour` in `colour.wgsl`), so every blend, the lamps' glow and the multisampling mix the same
+numbers; what reads the picture afterwards still gets linear light. Mixed in linear light the same
+grey came out 146. Effects OMSI 2 does not have - falling rain, drops, mirrored streets - keep
+the look of light through `picture_alpha`. OpenGL has no such view: it blends linear light, with an
+estimate of what lies behind for the materials where that shows most (`encoded_blend_alpha`,
+`encoded_pane_alpha`).
+
 ## 5. Differences, and what each shows on screen
 
 | # | Omsi.exe | ClassicOMSI | Seen on screen |

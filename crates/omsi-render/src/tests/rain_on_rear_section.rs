@@ -82,7 +82,7 @@ fn changed_by_rain(inside: bool, rear: Option<[f32; 6]>) -> usize {
     let (dry, wet) = (shot(0.0), shot(1.0));
     dry.chunks_exact(4)
         .zip(wet.chunks_exact(4))
-        .filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 8))
+        .filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > 4))
         .count()
 }
 
