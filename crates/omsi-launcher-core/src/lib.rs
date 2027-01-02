@@ -3287,11 +3287,16 @@ pub fn graphics_presets() -> [(&'static str, Value); 6] {
             "ai_priority_scheduled": priority[i], "ai_parked_percent": 50, "ai_max_humans": people[i],
             "ai_reduced_list": i < 2,
         });
-        if !low && !modern {
-            preset["traffic_beams_plus"] = json!(false);
+        if !low {
+            let traffic = if modern {
+                "traffic_beams"
+            } else {
+                "traffic_beams_plus"
+            };
+            preset[traffic] = json!(false);
+            preset["own_beams"] = json!(false);
         }
         if modern {
-            preset["traffic_beams"] = json!(true);
             preset["window_reflections"] = json!("high");
             preset["interior_reflections"] = json!(true);
             preset["hide_driver_reflection"] = json!(false);
@@ -3519,8 +3524,9 @@ fn graphics_and_interface_defaults(v: &mut Value) {
     v["window_reflections"] = json!("high");
     v["interior_reflections"] = json!(true);
     v["hide_driver_reflection"] = json!(false);
-    v["traffic_beams"] = json!(true);
+    v["traffic_beams"] = json!(false);
     v["traffic_beams_plus"] = json!(false);
+    v["own_beams"] = json!(false);
     v["shadow_distance"] = json!("normal");
     v["vehicle_smoke"] = json!("all");
 }
@@ -4481,6 +4487,7 @@ pub fn settings_from_text(text: Option<&str>) -> Value {
             | "hide_driver_reflection"
             | "traffic_beams"
             | "traffic_beams_plus"
+            | "own_beams"
             | "texture_vram_saver"
             | "mirror_hud_every_frame"
             | "mirror_hud_blinkers"
@@ -5255,12 +5262,13 @@ pub fn settings_to_text(v: &Value, old: Option<&str>) -> String {
         f("perf_size", 1.0).clamp(0.6, 2.0)
     ));
     text.push_str(&format!(
-        "windy_trees={}\ninterior_reflections={}\nhide_driver_reflection={}\ntraffic_beams={}\ntraffic_beams_plus={}\n",
+        "windy_trees={}\ninterior_reflections={}\nhide_driver_reflection={}\ntraffic_beams={}\ntraffic_beams_plus={}\nown_beams={}\n",
         b("windy_trees", true),
         b("interior_reflections", true),
         b("hide_driver_reflection", false),
-        b("traffic_beams", true),
-        b("traffic_beams_plus", false)
+        b("traffic_beams", false),
+        b("traffic_beams_plus", false),
+        b("own_beams", false)
     ));
     text.push_str(&format!(
         "realistic_damage={}\nsim_thread={}\nrear_door_boarding={}\ntexture_vram_saver={}\n",

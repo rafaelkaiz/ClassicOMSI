@@ -3,7 +3,7 @@
 
 use crate::{LightSwitch, World};
 use glam::{DVec3, Vec3};
-use omsi_render::{Corona, Lighting, PointLight, Scene};
+use omsi_render::{Beam, Corona, Lighting, PointLight, Scene};
 
 use omsi_sim::{Daylight, VehicleInstance};
 
@@ -301,6 +301,14 @@ fn scale_traffic_headlights(coronas: &mut [Corona], lights: &mut [PointLight], g
     }
 }
 
+/// Whose headlamps light the road beyond OMSI 2's one spot light, in the pictures that go beyond
+/// it: each of the player's bus, one beam for every other vehicle.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Beams {
+    pub own: bool,
+    pub traffic: bool,
+}
+
 /// Fill the scene's lights for this frame, the lamps' cones in the weather `cone`.
 pub fn collect(
     world: &World,
@@ -312,7 +320,7 @@ pub fn collect(
     smoke_mode: VehicleSmoke,
     player_first: bool,
     traffic_headlights: f32,
-    traffic_beams: bool,
+    headlamps: Beams,
     classic: bool,
 ) {
     scene.vehicle_beams = !classic;
@@ -434,24 +442,31 @@ pub fn collect(
         }
         let corona_start = scene.coronas.len();
         let light_start = scene.lights.len();
+        let own = player_first && k == 0;
+        let beam = !classic && (headlamps.own || !own);
         vehicle_lights(
             v,
             &mut scene.coronas,
             &mut scene.lights,
-            player_first && k == 0,
-            classic,
+            own,
+            beam,
             &world.cookie_fades,
         );
+        if beam {
+            for light in &mut scene.lights[light_start..] {
+                light.beam.get_or_insert(Beam::Whole);
+            }
+        }
         if !classic
-            && traffic_beams
-            && !(player_first && k == 0)
+            && headlamps.traffic
+            && !own
             && scene.lights.len() == light_start
             && vehicle::headlights_lit(v)
         {
             beams.push((d, k));
         }
         // Never scale the driven bus, stationary lamps or colored brake/indicator lamps.
-        if !(player_first && k == 0) {
+        if !own {
             scale_traffic_headlights(
                 &mut scene.coronas[corona_start..],
                 &mut scene.lights[light_start..],
@@ -462,7 +477,7 @@ pub fn collect(
         // traffic must not be mistaken for it when no bus is driven locally.
         let vehicle_smoke_enabled = match smoke_mode {
             VehicleSmoke::All => true,
-            VehicleSmoke::PlayerOnly => player_first && k == 0,
+            VehicleSmoke::PlayerOnly => own,
             VehicleSmoke::Off => false,
         };
         particle_sprites_filtered(
@@ -604,6 +619,9 @@ pub fn flashlight_toward(scene: &mut Scene, cam: &omsi_render::Camera, dir: Vec3
     let right = dir.cross(Vec3::Z).normalize_or(cam.right());
     let mut torch = Vec::with_capacity(2);
     flashlight(&mut torch, cam.position, dir, right, right.cross(dir));
+    torch
+        .iter_mut()
+        .for_each(|l| l.beam = scene.vehicle_beams.then_some(Beam::Whole));
     scene.lights.splice(0..0, torch);
 }
 
@@ -616,6 +634,9 @@ pub fn flashlight_ahead(scene: &mut Scene, cam: &omsi_render::Camera) {
         cam.right(),
         cam.up(),
     );
+    torch
+        .iter_mut()
+        .for_each(|l| l.beam = scene.vehicle_beams.then_some(Beam::Whole));
     // (first of the lights: they are sorted by distance and a grid cell holds a few)
     scene.lights.splice(0..0, torch);
 }

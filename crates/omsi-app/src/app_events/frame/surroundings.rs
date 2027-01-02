@@ -103,7 +103,7 @@ pub(super) fn lights(mut cx: LightsCx, dt: f32, daylight: omsi_sim::Daylight, be
             lights::VehicleSmoke::from_setting(&cx.common.settings.vehicle_smoke),
             cx.player.player.is_some(),
             cx.common.settings.traffic_headlights,
-            cx.common.settings.beams_of_traffic(),
+            cx.common.settings.headlamp_beams(),
             cx.weather.sky.look.classic,
         );
         drop(vehicles);

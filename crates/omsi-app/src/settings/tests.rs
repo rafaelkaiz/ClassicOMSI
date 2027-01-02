@@ -975,17 +975,18 @@ fn graphics_brightness_defaults_clamp_and_roundtrip() {
         (defaults.traffic_headlights, defaults.brightness),
         (1.0, 1.0)
     );
-    assert!(defaults.traffic_beams && !defaults.traffic_beams_plus);
+    assert!(!defaults.traffic_beams && !defaults.traffic_beams_plus && !defaults.own_beams);
     let value = Settings::from_text(
-        "traffic_headlights=1.75\nbrightness=0.6\ntraffic_beams=0\ntraffic_beams_plus=1\n",
+        "traffic_headlights=1.75\nbrightness=0.6\ntraffic_beams=1\ntraffic_beams_plus=0\nown_beams=1\n",
     );
-    assert!(!value.traffic_beams && value.traffic_beams_plus);
+    assert!(value.traffic_beams && !value.traffic_beams_plus && value.own_beams);
     for graphics in ["classic_plus", "modern"] {
         let s = Settings {
             graphics: graphics.into(),
-            ..Default::default()
+            ..value.clone()
         };
-        assert_eq!(s.beams_of_traffic(), s.mirrors_street());
+        let beams = s.headlamp_beams();
+        assert_eq!((beams.own, beams.traffic), (true, s.mirrors_street()));
     }
     assert_eq!(value.traffic_headlights, 1.75);
     assert!((value.brightness - 0.6).abs() < 0.0001);

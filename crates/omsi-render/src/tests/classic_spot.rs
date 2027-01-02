@@ -70,8 +70,9 @@ fn classic_spot_does_not_light_its_own_vehicle() {
         inside: Some((DVec3::ZERO, 0.0, [2.5, 12.0, 3.0, 0.0, 0.0, 1.5])),
         ..Default::default()
     };
-    for classic in [true, false] {
+    for (classic, beam) in [(true, false), (false, false), (false, true)] {
         lighting.classic = classic;
+        scene.lights[0].beam = beam.then_some(crate::Beam::Whole);
         for (position, yaw) in [
             (DVec3::new(0.0, 2.0, 1.0), 0.0),
             (DVec3::new(0.0, 8.0, 1.0), 180.0),
@@ -100,8 +101,8 @@ fn classic_spot_does_not_light_its_own_vehicle() {
                         pixels[0].abs_diff(pixels[1]) <= 2,
                         "own vehicle lit by its headlight: {pixels:?}, classic={classic}, camera={position}"
                     );
-                } else if classic {
-                    // (the other modes shine from the lamps, `position`, ahead of this mesh)
+                } else if !beam {
+                    // (a beam shines from the lamp, `position`, ahead of this mesh)
                     assert!(
                         pixels[1] > pixels[0] + 20,
                         "non-vehicle receivers must still take the beam: {pixels:?}"
@@ -169,8 +170,9 @@ fn classic_spot_preserves_vertex_lit_pool() {
     });
     // The coarse mesh has no vertices inside the cone; subdividing adds a lit centre.
     // The resulting difference is intentional, matching the fixed-function road pool.
-    for classic in [true, false] {
+    for (classic, beam) in [(true, false), (false, false), (false, true)] {
         lighting.classic = classic;
+        scene.lights[0].beam = beam.then_some(crate::Beam::Whole);
         let mut images = Vec::new();
         for cells in [1u32, 2] {
             let mut positions = Vec::new();
@@ -219,7 +221,7 @@ fn classic_spot_preserves_vertex_lit_pool() {
         }
         let centre = (32 * 64 + 32) * 4;
         let outside_cone = (32 * 64 + 50) * 4;
-        if !classic {
+        if beam {
             assert!(
                 images[0][centre] > 30 && images[0][centre].abs_diff(images[1][centre]) <= 2,
                 "the beam must not depend on the vertices"

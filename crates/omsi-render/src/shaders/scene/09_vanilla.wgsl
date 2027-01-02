@@ -816,15 +816,15 @@ fn plain_lamp_specular(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, 
         if (l.dir.w >= -1.5 && l.extra.z != 0.0) {
             // a Direct3D spot of the classic picture (`d3d_spot`): the player's own is lit at
             // the vertices, and has no highlight here
-            let strong = camera.sky_color.w < 0.5 && headlight(l.color.rgb);
-            if (l.extra.z < 0.0 && camera.sky_color.w > 0.5) {
+            let strong = l.extra.y > 0.5 && headlight(l.color.rgb);
+            if (l.extra.z < 0.0 && l.extra.y < 0.5) {
                 continue;
             }
             let range = abs(l.extra.z);
             let att = 1.0 / (0.2 + dist / range + 40.0 * dist * dist / (range * range));
             let rho = dot(-ld, l.dir.xyz);
             let cone = pow(clamp((rho - l.dir.w) / (max(l.extra.x, l.dir.w + 1e-4) - l.dir.w), 0.0, 1.0), 2.0);
-            c = l.color.rgb * l.color.w * select(att * cone, beam_falloff(dist, rho, l.dir.w, l.extra.x, range), strong) * 0.3;
+            c = l.color.rgb * l.color.w * select(att * cone, beam_falloff(dist, rho, l.dir.w, l.extra.x, beam_range(l.extra)) * beam_limit(-ld, l.dir.xy, l.extra.y), strong) * 0.3;
         } else {
             let r0 = l.pos.w * 0.125;
             let att = min(1.0, (r0 * r0) / max(dist * dist, 0.01)) * clamp(1.0 - dist / l.pos.w, 0.0, 1.0) * 3.75;

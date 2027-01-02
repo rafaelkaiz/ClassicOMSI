@@ -3544,6 +3544,8 @@
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Všechny grafické režimy: bílá záře světlometů ostatních vozidel a jejich světlo na vozovce; ne autobus hráče ani pouliční lampy"
 "Other vehicles light the road": "Ostatní vozidla osvětlují silnici"
 "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus a Modern: světlomety vozidel kolem vás osvětlují silnici. Když je vypnuto, jen září jako v režimu Classic a ulice s dlouhými kolonami běží v noci rychleji."
+"Stronger headlights on your bus": "Silnější světlomety vašeho autobusu"
+"Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.": "Classic Plus a Modern: každý světlomet vašeho autobusu osvětluje silnici jasněji a dál než v OMSI 2. Když je vypnuto, má autobus světlomety z OMSI 2."
 "Apply graphics changes...": "Použít změny grafiky..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Použije ve hře kompatibilní grafické volby. Režim vykreslování a formáty zařízení vyžadují restart."
 "No vehicle loaded": "Žádné vozidlo není načteno"

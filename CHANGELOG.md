@@ -5,6 +5,13 @@ ClassicOMSI changes over openOMSI 0.3.60; the sections from 0.3.60 down are open
 
 ## 1.0.12 (1.0 beta 13)
 
+### Changes
+
+- **Your bus has the headlights of OMSI 2 again in Classic Plus and Modern**: a new switch, *Stronger headlights on your bus*, brings back the beam of each
+  headlamp that lights the road brighter and further, now with a dipped beam that stays low and a high beam that lights less
+  above the road. It is off by default. *Other vehicles light the road* is off by default in Modern too;
+  a choice already saved stays as it is.
+
 ### Fixes
 
 - **Smoked glass and other see-through parts are no longer too pale**: everything with `[matl_alpha]`, such as tinted lamps and windows, dirt and painted

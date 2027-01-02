@@ -4661,6 +4661,8 @@
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Todos los modos gráficos: el resplandor blanco de los faros de los demás vehículos y la luz que echan a la calzada; no el autobús del jugador ni las farolas"
 "Other vehicles light the road": "Los coches alumbran la calle"
 "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus y Modern: los faros de los vehículos de tu alrededor alumbran la calle. Desactivado, solo brillan, como en Classic, y las calles con colas largas van más rápidas de noche."
+"Stronger headlights on your bus": "Faros más potentes en tu autobús"
+"Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.": "Classic Plus y Modern: cada faro de tu autobús alumbra la calle con más fuerza y más lejos que en OMSI 2. Desactivado, tu autobús lleva los faros de OMSI 2."
 "Apply graphics changes...": "Aplicar cambios gráficos..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Aplica en el juego las opciones gráficas compatibles. El modo de renderizado y los formatos del dispositivo necesitan reiniciar."
 "No vehicle loaded": "Ningún vehículo cargado"

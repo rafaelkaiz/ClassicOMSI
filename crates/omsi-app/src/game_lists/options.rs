@@ -719,6 +719,7 @@ pub(super) fn toggle_now(app: &App, id: &str) -> Option<bool> {
         "hide_driver_reflection" => s.hide_driver_reflection,
         "traffic_beams" => s.traffic_beams,
         "traffic_beams_plus" => s.traffic_beams_plus,
+        "own_beams" => s.own_beams,
         "mirror_hud_every_frame" => s.mirror_hud_every_frame,
         "mirror_hud_blinkers" => s.mirror_hud_blinkers,
         "mirror_shadows" => s.mirror_shadows,
@@ -1139,6 +1140,10 @@ fn toggle_set_graphics_and_controls(
         "traffic_beams_plus" => {
             app.settings.traffic_beams_plus = on;
             Some(("traffic_beams_plus", bit))
+        }
+        "own_beams" => {
+            app.settings.own_beams = on;
+            Some(("own_beams", bit))
         }
         "windy_trees" => {
             app.settings.windy_trees = on;
