@@ -87,7 +87,7 @@ impl SkyPipelineBase {
     pub(crate) fn pipeline_for(
         &self,
         device: &wgpu::Device,
-        f: wgpu::TextureFormat,
+        f: PictureTarget,
         fs: &str,
         msaa: u32,
     ) -> wgpu::RenderPipeline {
@@ -136,7 +136,7 @@ impl SkyPipelineBase {
 
 pub(crate) fn shader_source() -> String {
     [
-        crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
+        &crate::shaders::colour_part(gl_backend()),
         crate::shaders::hot_wgsl(include_str!("../sky.wgsl"), "sky.wgsl"),
     ]
     .join("\n")

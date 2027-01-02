@@ -279,13 +279,21 @@ fn dx12_classic_fragments(source: &str) -> String {
     let start = source.find(signature).expect("classic shading helper");
     let end = start + source[start..].find("\n}").expect("classic shading body");
     let body = &source[start + signature.len()..end];
-    let main = "    return shade_vanilla(in, &unused, camera.cam_pos.xyz);";
+    // The only early return is the rain film, before any of the lighting loops.
+    let early = "return glass_film_classic(in, film_water);";
+    let final_return = "return vec4<f32>(rgb, a);";
+    let main = "    return picture_pixel(shade_vanilla(in, &unused, camera.cam_pos.xyz));";
     assert_eq!(source.matches(main).count(), 1);
     let mut out = source.replace(
         main,
         &format!(
             "    let eye = camera.cam_pos.xyz;{}",
             body.replace("*puddle_weight", "unused")
+                .replace(
+                    early,
+                    "return picture_pixel(glass_film_classic(in, film_water));"
+                )
+                .replace(final_return, "return picture_pixel(vec4<f32>(rgb, a));")
         ),
     );
     let weight_declaration = "var weight = 0.0;\n    let c = shade_vanilla";
@@ -299,9 +307,6 @@ fn dx12_classic_fragments(source: &str) -> String {
     let end = start + out[start..].find("\n}").expect("reflection entry point");
     let tail = out[start + reflection.len()..end].replace("weight", "dx12_puddle_weight");
     let reflected = body.replace("*puddle_weight", "dx12_puddle_weight");
-    // The only early return is the rain film, before any of the lighting loops.
-    let early = "return glass_film_classic(in, film_water);";
-    let final_return = "return vec4<f32>(rgb, a);";
     assert_eq!(reflected.matches("return ").count(), 2);
     assert_eq!(reflected.matches(early).count(), 1);
     assert_eq!(reflected.matches(final_return).count(), 1);
@@ -345,11 +350,7 @@ fn scene_shader_forms_with_scene(
     multisampled_shading: bool,
     scene: &str,
 ) -> String {
-    let src = [
-        crate::shaders::hot_wgsl(include_str!("../colour.wgsl"), "colour.wgsl"),
-        scene,
-    ]
-    .join("\n");
+    let src = [crate::shaders::colour_part(gl).as_str(), scene].join("\n");
     let src = if basic_pipelines() {
         lean_scene(src)
     } else {
@@ -430,6 +431,7 @@ pub(crate) fn roof_as_float(src: String) -> String {
 
 pub(crate) fn precip_shader_source(own: &str) -> String {
     let src = [
+        &crate::shaders::colour_part(gl_backend()),
         crate::shaders::hot_wgsl(include_str!("../precip_common.wgsl"), "precip_common.wgsl"),
         own,
     ]
@@ -496,7 +498,11 @@ pub(crate) fn rainfall_drops(r: f32, quality: u8) -> [u32; 4] {
 
 /// The light coronas and the smoke.
 pub(crate) fn corona_shader_source() -> String {
-    crate::shaders::hot_wgsl(include_str!("../corona.wgsl"), "corona.wgsl").to_string()
+    [
+        &crate::shaders::colour_part(gl_backend()),
+        crate::shaders::hot_wgsl(include_str!("../corona.wgsl"), "corona.wgsl"),
+    ]
+    .join("\n")
 }
 
 #[cfg(test)]

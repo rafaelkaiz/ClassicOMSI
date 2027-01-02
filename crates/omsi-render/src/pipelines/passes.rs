@@ -92,12 +92,7 @@ fn take(made: &mut impl Iterator<Item = Made>) -> PassPipelines {
 }
 
 impl PassKit<'_> {
-    fn pass<'s>(
-        &'s self,
-        f: wgpu::TextureFormat,
-        fs: PassShaders<'s>,
-        jobs: &mut Vec<Job<'s, Made>>,
-    ) {
+    fn pass<'s>(&'s self, f: PictureTarget, fs: PassShaders<'s>, jobs: &mut Vec<Job<'s, Made>>) {
         let device = self.device;
         // (the second set draws the rain films, `encode_rain_film`)
         for (film, samples) in [(false, self.msaa), (true, 1)] {
@@ -148,16 +143,15 @@ impl PassKit<'_> {
         }));
     }
 
-    pub(crate) fn build(
-        &self,
-        format: wgpu::TextureFormat,
-        hdr_format: wgpu::TextureFormat,
-        options: &RenderOptions,
-    ) -> Passes {
+    pub(crate) fn build(&self, format: wgpu::TextureFormat, options: &RenderOptions) -> Passes {
+        let format = picture_format(format);
         let reflections = reflections_wanted(options);
         let mut jobs: Vec<Job<Made>> = Vec::new();
         self.pass(
-            format,
+            PictureTarget {
+                format,
+                masked: false,
+            },
             PassShaders {
                 scene: "fs_main",
                 corona: "fs_main",
@@ -172,7 +166,10 @@ impl PassKit<'_> {
 
         if reflections {
             self.pass(
-                hdr_format,
+                PictureTarget {
+                    format,
+                    masked: true,
+                },
                 PassShaders {
                     scene: "fs_vanilla_reflections",
                     corona: "fs_main",

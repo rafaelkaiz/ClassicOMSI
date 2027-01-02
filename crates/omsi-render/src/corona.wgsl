@@ -331,7 +331,8 @@ fn corona_shape(in: CoronaOut) -> vec3<f32> {
 
 @fragment
 fn fs_main(in: CoronaOut) -> @location(0) vec4<f32> {
-    var shape = corona_shape(in);
+    // (Direct3D multiplies the lamp's colour and strength into the encoded bitmap)
+    var shape = picture_colour(corona_shape(in));
     if (in.kind < 0.5 && in.beam < 0.5) {
         // A lamp's glare ends softly at its sprite's edge whatever its bitmap does there: a
         // glow picture whose border is not quite black (a model's own, some a few levels
@@ -350,8 +351,14 @@ fn smoke_color(in: CoronaOut) -> vec4<f32> {
     // upside up, as the sprite's own picture above
     let t = textureSample(t_corona, s_corona, vec2<f32>(in.uv.x, 1.0 - in.uv.y));
     let light = min(camera.ambient.rgb + camera.sun_color.rgb * 0.6, vec3<f32>(1.2));
+    // (Omsi.exe multiplies the light into the encoded colour, 0x5a3643)
+    let lit = select(srgb_encode(light), light, camera.sky_color.w > 0.5);
+    var rgb = in.color.rgb * srgb_encode(t.rgb) * lit;
+    if (!ENCODED_PICTURE) {
+        rgb = srgb_decode(rgb);
+    }
     let over_ground = select(1.0, smoothstep(0.0, in.ground.y, in.ground.x), in.ground.y > 0.0);
-    return vec4<f32>(in.color.rgb * t.rgb * light, clamp(t.a * in.color.a * over_ground, 0.0, 1.0));
+    return vec4<f32>(rgb, clamp(t.a * in.color.a * over_ground, 0.0, 1.0));
 }
 
 @fragment

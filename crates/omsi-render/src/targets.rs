@@ -51,7 +51,6 @@ impl Renderer {
             return t.clone();
         }
         self.evict_targets();
-        let raw_formats = [self.format.remove_srgb_suffix()];
         let tex = self.device.tracked_texture(&wgpu::TextureDescriptor {
             label: Some("scaled scene"),
             size: wgpu::Extent3d {
@@ -66,12 +65,7 @@ impl Renderer {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT
                 | wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_SRC,
-            // (FSR 1 may read it as stored, `shaders::fsr1_raw_input`)
-            view_formats: if crate::shaders::fsr1_raw_input(self.format) {
-                &raw_formats
-            } else {
-                &[]
-            },
+            view_formats: &picture_view_formats(self.format),
         });
         let view = tex.create_view(&Default::default());
         let bg = self.picture_group(&view);
@@ -373,7 +367,7 @@ impl Renderer {
                     mip_level_count: 1,
                     sample_count: self.options.msaa,
                     dimension: wgpu::TextureDimension::D2,
-                    format: self.format,
+                    format: picture_format(self.format),
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
                     view_formats: &[],
                 })
@@ -403,7 +397,7 @@ impl Renderer {
         t
     }
 
-    /// The HDR colour targets of the pictures with puddle reflections for this size.
+    /// The colour targets of the pictures with puddle reflections for this size.
     pub(crate) fn hdr_targets(&mut self, w: u32, h: u32) -> bool {
         self.targets
             .target_use
@@ -412,7 +406,6 @@ impl Renderer {
             return false;
         }
         self.evict_targets();
-        let fmt = wgpu::TextureFormat::Rgba16Float;
         let target = |label: &str, tw: u32, th: u32, format: wgpu::TextureFormat, samples: u32| {
             let usage = if samples > 1 {
                 wgpu::TextureUsages::RENDER_ATTACHMENT
@@ -434,13 +427,24 @@ impl Renderer {
                     dimension: wgpu::TextureDimension::D2,
                     format,
                     usage,
-                    view_formats: &[],
+                    view_formats: &if format.is_srgb() {
+                        picture_view_formats(format)
+                    } else {
+                        Vec::new()
+                    },
                 })
                 .create_view(&Default::default())
         };
-        let msaa_view =
-            (self.options.msaa > 1).then(|| target("hdr msaa", w, h, fmt, self.options.msaa));
-        let view = target("hdr", w, h, fmt, 1);
+        let msaa_view = (self.options.msaa > 1).then(|| {
+            target(
+                "reflections msaa",
+                w,
+                h,
+                picture_format(self.format),
+                self.options.msaa,
+            )
+        });
+        let view = target("picture with reflections", w, h, self.format, 1);
         let mask_msaa = (self.options.msaa > 1)
             .then(|| target("screen mask msaa", w, h, MASK_FORMAT, self.options.msaa));
         let mask = target("screen mask", w, h, MASK_FORMAT, 1);

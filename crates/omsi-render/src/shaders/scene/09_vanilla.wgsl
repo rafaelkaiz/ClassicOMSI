@@ -8,11 +8,15 @@ struct ReflectionOut {
     @location(1) mask: vec4<f32>,
 };
 
+fn picture_pixel(c: vec4<f32>) -> vec4<f32> {
+    return vec4<f32>(picture_colour(c.rgb), c.a);
+}
+
 @fragment
 fn fs_main(packed: SceneInput) -> @location(0) vec4<f32> {
     let in = unpack_scene_varyings(packed);
     var unused = 0.0;
-    return shade_vanilla(in, &unused, camera.cam_pos.xyz);
+    return picture_pixel(shade_vanilla(in, &unused, camera.cam_pos.xyz));
 }
 
 // Shared with the wheel splash mask: pools spread as the road soaks.
@@ -34,7 +38,7 @@ fn fs_vanilla_reflections(packed: SceneInput) -> ReflectionOut {
     let c = shade_vanilla(in, &weight, camera.cam_pos.xyz);
     let coverage = select(c.a, 0.0, in.params2.w > 1.5);
     var out: ReflectionOut;
-    out.color = c;
+    out.color = picture_pixel(c);
     out.mask = vec4<f32>(0.0, weight * 0.49, weight, coverage);
     return out;
 }
@@ -449,9 +453,9 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     if (!RICH || !is_snow_pane()) {
         a = a * clamp(film_water, 0.0, 1.0);
     }
-    if (mode > 1.5 && min(material.emissive.r, min(material.emissive.g, material.emissive.b)) > 0.99 && material.emissive.w < 1.5) {
+    if (!ENCODED_PICTURE && mode > 1.5 && min(material.emissive.r, min(material.emissive.g, material.emissive.b)) > 0.99 && material.emissive.w < 1.5) {
         a = encoded_blend_alpha(rgb, a, light);
-    } else if (mode > 1.5 && material.params2.y > 0.0 && !is_water() && inside_vehicle(eye) < 0.5) {
+    } else if (!ENCODED_PICTURE && mode > 1.5 && material.params2.y > 0.0 && !is_water() && inside_vehicle(eye) < 0.5) {
         a = encoded_pane_alpha(rgb, a, light);
     }
     //WR if (mode > 1.5 && material.params2.y > 0.0 && material.params.y < 0.5 && material.extra.x < 0.5 && material.bump.w < 0.5 && material.emissive.w < 1.5) {
@@ -463,9 +467,10 @@ fn shade_vanilla(in: FsIn, puddle_weight: ptr<function, f32>, eye: vec3<f32>) ->
     //WR }
     //WR if (window_refl.info.x > 0.5 && mode > 1.5 && material.params.y < 0.5 && material.extra.x < 0.5 && material.bump.w < 0.5 && material.emissive.w < 1.5 && (material.params2.y > 0.0 || material.emissive.w > 0.5) && a > 0.5 / 255.0) {
     //WR     let mirrored = window_reflection(in.world, geo_n, eye, 0.05, 0.55, 0.0);
-    //WR     let share = mirrored.a * (1.0 - clamp(f, 0.0, 1.0));
+    //WR     let beyond = srgb_decode(light * select(BLEND_CABIN_ENCODED, BLEND_GROUND_ENCODED, inside_vehicle(eye) > 0.5));
+    //WR     let share = picture_alpha(mirrored.rgb, mirrored.a * (1.0 - clamp(f, 0.0, 1.0)), beyond);
     //WR     let whole = 1.0 - (1.0 - a) * (1.0 - share);
-    //WR     rgb = (rgb * a * (1.0 - share) + mirrored.rgb * share) / max(whole, 1e-4);
+    //WR     rgb = srgb_decode((srgb_encode(rgb) * a * (1.0 - share) + srgb_encode(mirrored.rgb) * share) / max(whole, 1e-4));
     //WR     a = whole;
     //WR }
     //WR if (window_refl.info.x > 0.5 && mode < 1.5 && material.params2.y > 0.0 && material.extra.x < 0.5) {
@@ -646,7 +651,7 @@ fn glass_film_classic(in: FsIn, water: f32) -> vec4<f32> {
         return vec4<f32>(0.0);
     }
     let col = (drop_col * a_drop + under * a_under * (1.0 - a_drop)) / a;
-    return vec4<f32>(min(col, vec3<f32>(1.5)), a);
+    return vec4<f32>(min(col, vec3<f32>(1.5)), picture_alpha(col, a, behind));
 }
 
 // --- PBR in Classic Plus (Classic bypasses this lighting model): a PBR set beside the diffuse texture

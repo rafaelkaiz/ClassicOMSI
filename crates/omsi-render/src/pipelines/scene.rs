@@ -141,7 +141,7 @@ impl SceneBase {
     fn pipeline(
         &self,
         device: &wgpu::Device,
-        format: wgpu::TextureFormat,
+        format: PictureTarget,
         fs: &str,
         blend: Option<wgpu::BlendState>,
         depth_write: bool,
@@ -254,7 +254,7 @@ impl SceneBase {
     pub(crate) fn pipeline_at_for(
         &self,
         device: &wgpu::Device,
-        f: wgpu::TextureFormat,
+        f: PictureTarget,
         fs: &str,
         samples: u32,
         index: usize,

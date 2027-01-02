@@ -364,3 +364,45 @@ fn a_faded_out_film_hides_what_its_model_draws_behind_it_later() {
         }
     }
 }
+
+/// Omsi.exe never turns `D3DRS_SRGBWRITEENABLE` on: Direct3D mixes a blended layer with what
+/// is behind it on the encoded numbers. Mixed in linear light a smoked glass came out pale.
+#[test]
+#[ignore = "requires a graphics adapter; run with --ignored on a GPU host"]
+fn a_blended_layer_mixes_the_encoded_colours() {
+    let layer = |shade: u8, alpha: u8| {
+        invisible_pane_scene(
+            |r, s| {
+                let t = r.add_texture(
+                    s,
+                    &omsi_texture::Image {
+                        width: 1,
+                        height: 1,
+                        rgba: vec![shade, shade, shade, alpha],
+                        has_alpha: true,
+                    },
+                    false,
+                );
+                r.add_material(s, Some(t), AlphaMode::Blend, [1.0; 4], true)
+            },
+            false,
+            false,
+            true,
+        )
+    };
+    for shade in [0, 255] {
+        let whole = layer(shade, 255);
+        let half = layer(shade, 128);
+        for ((behind, case), ((over, _), (c, _))) in
+            layer(shade, 0).into_iter().zip(whole.into_iter().zip(half))
+        {
+            for i in 0..3 {
+                let want = (behind[i] as i32 + over[i] as i32) / 2;
+                assert!(
+                    (c[i] as i32 - want).abs() <= 3,
+                    "{behind:?} under {over:?} at half: {c:?}; {case}"
+                );
+            }
+        }
+    }
+}

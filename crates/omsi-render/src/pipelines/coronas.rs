@@ -138,7 +138,7 @@ impl Coronas {
     pub(crate) fn pipeline_for(
         &self,
         device: &wgpu::Device,
-        f: wgpu::TextureFormat,
+        f: PictureTarget,
         fs: &str,
         blend: wgpu::BlendState,
         msaa: u32,
@@ -315,7 +315,7 @@ impl Precip {
     pub(crate) fn pipeline_for(
         &self,
         device: &wgpu::Device,
-        f: wgpu::TextureFormat,
+        f: PictureTarget,
         fs: &str,
         msaa: u32,
     ) -> wgpu::RenderPipeline {
