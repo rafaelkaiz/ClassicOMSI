@@ -83,6 +83,8 @@ impl Renderer {
             // the sky's.
             let sky = if self.window_reflections.only.is_some() {
                 glam::Vec3::ZERO
+            } else if lighting.classic == (picture_format(self.format) != self.format) {
+                lighting.sky_color
             } else if lighting.classic {
                 lighting.sky_color.map(|v| {
                     if v <= 0.04045 {
@@ -92,7 +94,13 @@ impl Renderer {
                     }
                 })
             } else {
-                lighting.sky_color
+                lighting.sky_color.map(|v| {
+                    if v <= 0.0031308 {
+                        v * 12.92
+                    } else {
+                        1.055 * v.powf(1.0 / 2.4) - 0.055
+                    }
+                })
             };
             let msaa_color = targets.as_ref().and_then(|t| t.0.as_ref());
             let depth_view: &wgpu::TextureView = match &targets {
@@ -105,12 +113,12 @@ impl Renderer {
             } else {
                 None
             };
-            let scene_view = f.scene_view();
+            let scene_view = &picture_view(hdr.map_or(f.scene_view(), |h| &h.view));
             let (draw_view, resolve_view): (&wgpu::TextureView, Option<&wgpu::TextureView>) =
                 match hdr {
                     Some(h) => match &h.msaa_view {
-                        Some(m) => (m, Some(&h.view)),
-                        None => (&h.view, None),
+                        Some(m) => (m, Some(scene_view)),
+                        None => (scene_view, None),
                     },
                     None => {
                         if single {

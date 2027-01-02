@@ -107,6 +107,7 @@ impl Pipelines {
         scene_shader: &wgpu::ShaderModule,
         camera_layout: &wgpu::BindGroupLayout,
         material_layout: &wgpu::BindGroupLayout,
+        picture: wgpu::TextureFormat,
     ) -> Self {
         let texture = |binding, sample_type, view_dimension| wgpu::BindGroupLayoutEntry {
             binding,
@@ -172,7 +173,7 @@ impl Pipelines {
             bind_group_layouts: &[Some(&layout)],
             immediate_size: 0,
         });
-        let pipeline = |entry| {
+        let pipeline = |entry, format| {
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(entry),
                 layout: Some(&pipeline_layout),
@@ -192,7 +193,7 @@ impl Pipelines {
                     module: &shader,
                     entry_point: Some(entry),
                     targets: &[Some(wgpu::ColorTargetState {
-                        format: HDR_FORMAT,
+                        format,
                         blend: None,
                         write_mask: wgpu::ColorWrites::ALL,
                     })],
@@ -365,11 +366,11 @@ impl Pipelines {
             cache: crate::pipeline_cache::get(device).as_ref(),
         });
         Self {
-            trace: pipeline("fs_trace"),
-            blur_x: pipeline("fs_blur_x"),
-            blur_y: pipeline("fs_blur_y"),
-            accumulate: pipeline("fs_accumulate"),
-            resolve: pipeline("fs_resolve"),
+            trace: pipeline("fs_trace", HDR_FORMAT),
+            blur_x: pipeline("fs_blur_x", HDR_FORMAT),
+            blur_y: pipeline("fs_blur_y", HDR_FORMAT),
+            accumulate: pipeline("fs_accumulate", HDR_FORMAT),
+            resolve: pipeline("fs_resolve", picture),
             glass,
             vehicle,
             chassis,
@@ -456,7 +457,7 @@ impl Targets {
             view_formats: &[],
         });
         let hit_depth_view = hit_depth.create_view(&Default::default());
-        let target = |label, (width, height)| {
+        let target = |label, (width, height), format: wgpu::TextureFormat| {
             r.device
                 .tracked_texture(&wgpu::TextureDescriptor {
                     label: Some(label),
@@ -468,16 +469,16 @@ impl Targets {
                     mip_level_count: 1,
                     sample_count: 1,
                     dimension: wgpu::TextureDimension::D2,
-                    format: HDR_FORMAT,
+                    format,
                     usage: wgpu::TextureUsages::RENDER_ATTACHMENT
                         | wgpu::TextureUsages::TEXTURE_BINDING
                         | wgpu::TextureUsages::COPY_SRC,
-                    view_formats: &[],
+                    view_formats: &picture_view_formats(format),
                 })
                 .create_view(&Default::default())
         };
-        let trace = target("puddle reflection rays", size);
-        let vehicle_view = target("puddle player vehicle", size);
+        let trace = target("puddle reflection rays", size, HDR_FORMAT);
+        let vehicle_view = target("puddle player vehicle", size, HDR_FORMAT);
         let vehicle_depth = r
             .device
             .tracked_texture(&wgpu::TextureDescriptor {
@@ -495,13 +496,13 @@ impl Targets {
                 view_formats: &[],
             })
             .create_view(&Default::default());
-        let blur = target("puddle reflection horizontal filter", size);
-        let filtered = target("puddle reflection filtered", size);
+        let blur = target("puddle reflection horizontal filter", size, HDR_FORMAT);
+        let filtered = target("puddle reflection filtered", size, HDR_FORMAT);
         let history = [
-            target("puddle reflection history", size),
-            target("puddle reflection history", size),
+            target("puddle reflection history", size, HDR_FORMAT),
+            target("puddle reflection history", size, HDR_FORMAT),
         ];
-        let view = target("scene with puddle reflections", (w, h));
+        let view = target("scene with puddle reflections", (w, h), r.format);
         let binding = |binding, view| wgpu::BindGroupEntry {
             binding,
             resource: wgpu::BindingResource::TextureView(view),

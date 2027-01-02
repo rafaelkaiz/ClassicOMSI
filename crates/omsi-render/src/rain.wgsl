@@ -204,8 +204,8 @@ fn streak_alpha(in: RainOut) -> f32 {
 // water lit as the scene is (envir.cfg's ambient and sun light)
 @fragment
 fn fs_rain(in: RainOut) -> @location(0) vec4<f32> {
-    let a = streak_alpha(in);
     let light = min(camera.ambient.rgb + camera.sky_color.rgb * 0.5 + camera.sun_color.rgb * 0.3, vec3<f32>(1.0)) * vec3<f32>(0.68, 0.7, 0.75);
-    return vec4<f32>(light * a, a);
+    let a = picture_alpha(light, streak_alpha(in), light * 0.2);
+    return vec4<f32>(picture_colour(light) * a, a);
 }
 

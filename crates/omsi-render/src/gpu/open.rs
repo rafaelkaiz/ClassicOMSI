@@ -873,7 +873,6 @@ impl Renderer {
         let errors = errors::install(&device, format, &options);
 
         let scene = scene::SceneBase::new(&device, &adapter_name, &options);
-        let hdr_format = wgpu::TextureFormat::Rgba16Float;
         let (shadows, options) = build_shadow_maps(&device, &scene, options);
         let defaults = defaults::build(&device, &queue, options.anisotropy);
         let (coronas, corona_texture) = coronas::Coronas::new(&device, &queue, &scene);
@@ -893,7 +892,7 @@ impl Renderer {
             sky: &sky_pipelines,
             msaa,
         };
-        let passes = kit.build(format, hdr_format, &options);
+        let passes = kit.build(format, &options);
         report(2);
         let (sky_sampler, sky_mesh) = sky::dome(&device, &queue);
         let overlays = overlays::Overlays::new(&device, format, msaa);
@@ -920,7 +919,7 @@ impl Renderer {
         };
         let gpu_timers = GpuTimers::for_views(&device, false);
         // GLES cannot reliably read the depth buffer (the same limitation as SSAO).
-        let puddles = build_puddle_pipelines(&device, &scene, &options);
+        let puddles = build_puddle_pipelines(&device, &scene, &options, format);
         let window_reflections = crate::window_reflections::WindowReflections::new(&device, format);
         report(4);
         Renderer {
@@ -1164,6 +1163,7 @@ fn build_puddle_pipelines(
     device: &wgpu::Device,
     scene: &pipelines::scene::SceneBase,
     options: &RenderOptions,
+    format: wgpu::TextureFormat,
 ) -> Option<puddles::Pipelines> {
     pipelines::passes::reflections_wanted(options).then(|| {
         puddles::Pipelines::new(
@@ -1171,6 +1171,7 @@ fn build_puddle_pipelines(
             &scene.shader,
             &scene.camera_layout,
             &scene.material_layout,
+            format,
         )
     })
 }

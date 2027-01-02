@@ -107,8 +107,8 @@ fn flake_alpha(in: SnowOut) -> f32 {
 // white, lit as the scene is (envir.cfg's ambient and sun light)
 @fragment
 fn fs_snow(in: SnowOut) -> @location(0) vec4<f32> {
-    let a = flake_alpha(in);
     let light = min(camera.ambient.rgb + camera.sun_color.rgb * 0.5, vec3<f32>(1.0));
-    return vec4<f32>(light * 0.9 * a, a);
+    let a = picture_alpha(light * 0.9, flake_alpha(in), light * 0.2);
+    return vec4<f32>(picture_colour(light * 0.9) * a, a);
 }
 

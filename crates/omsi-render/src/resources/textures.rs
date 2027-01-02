@@ -1174,7 +1174,7 @@ impl Renderer {
                 format: self.format,
                 usage: wgpu::TextureUsages::RENDER_ATTACHMENT
                     | wgpu::TextureUsages::TEXTURE_BINDING,
-                view_formats: &[],
+                view_formats: &picture_view_formats(self.format),
             },
         )?;
         let view = texture.create_view(&Default::default());
@@ -1210,7 +1210,7 @@ impl Renderer {
             usage: wgpu::TextureUsages::RENDER_ATTACHMENT
                 | wgpu::TextureUsages::TEXTURE_BINDING
                 | wgpu::TextureUsages::COPY_SRC,
-            view_formats: &[],
+            view_formats: &picture_view_formats(self.format),
         });
         let view = texture.create_view(&Default::default());
         // (its depth buffer is the pass's own, see `msaa_targets`)

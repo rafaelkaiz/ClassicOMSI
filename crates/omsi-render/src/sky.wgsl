@@ -368,5 +368,5 @@ fn fs_main(in: VsOut) -> @location(0) vec4<f32> {
     let gy = clamp(dpdy(suv), vec2<f32>(-0.25), vec2<f32>(0.25));
     let c = vanilla_clouds_3d(d, fog, suv, t_shell, gx, gy);
     col = mix(col, c.rgb, c.a);
-    return vec4<f32>(srgb_decode(col), 1.0);
+    return vec4<f32>(picture_colour(srgb_decode(col)), 1.0);
 }

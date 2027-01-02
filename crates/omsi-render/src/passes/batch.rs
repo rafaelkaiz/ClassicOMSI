@@ -823,10 +823,9 @@ impl Renderer {
         // more GPU time than it saved on the CPU.)
         if !f.env.no_bundles {
             let pp = self.main_pass(f.reflection_frame);
-            let format = if f.masked_frame {
-                HDR_FORMAT
-            } else {
-                self.format
+            let target = PictureTarget {
+                format: picture_format(self.format),
+                masked: f.masked_frame,
             };
             let batches = &plan.main_batches;
             let camera = scene.camera_bind_group.as_ref().expect("camera bind group");
@@ -843,7 +842,13 @@ impl Renderer {
             let mirror = (!f.with_overlays && !f.second_eye)
                 .then_some(f.exclude_texture)
                 .flatten();
-            let mode = (false, f.reflection_frame, format, self.options.msaa, false);
+            let mode = (
+                false,
+                f.reflection_frame,
+                target.format,
+                self.options.msaa,
+                false,
+            );
             let chunks = bundle_chunks(self.encoding_pool.as_ref(), batches);
             let mut reuse: Vec<Option<wgpu::RenderBundle>> = vec![None; chunks.len()];
             // (what a part binds is kept once its batches repeat: while driving they change every frame)
@@ -890,7 +895,7 @@ impl Renderer {
                 &reuse,
                 pp,
                 camera,
-                format,
+                target,
                 self.options.msaa,
             );
             // (not when a part could not be recorded: it would be left out frame after frame;

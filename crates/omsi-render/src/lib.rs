@@ -416,11 +416,47 @@ const MASK_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
 const HDR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
 
+/// What the main pass's pipelines draw into.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) struct PictureTarget {
+    pub format: wgpu::TextureFormat,
+    /// With the mask of the puddles' reflections beside it (`MASK_FORMAT`).
+    pub masked: bool,
+}
+
+/// The format a picture of `format` is drawn through: its encoded numbers as they are, which
+/// Omsi.exe's Direct3D 9 blends. OpenGL has no such view of an sRGB texture.
+pub(crate) fn picture_format(format: wgpu::TextureFormat) -> wgpu::TextureFormat {
+    if gl_backend() {
+        format
+    } else {
+        format.remove_srgb_suffix()
+    }
+}
+
+/// The formats a texture the scene is drawn into needs views of.
+pub(crate) fn picture_view_formats(format: wgpu::TextureFormat) -> Vec<wgpu::TextureFormat> {
+    let drawn = picture_format(format);
+    (drawn != format).then_some(drawn).into_iter().collect()
+}
+
+/// The view of a picture the scene is drawn through (`picture_format`).
+pub(crate) fn picture_view(view: &wgpu::TextureView) -> wgpu::TextureView {
+    if gl_backend() {
+        return view.clone();
+    }
+    let texture = view.texture();
+    texture.create_view(&wgpu::TextureViewDescriptor {
+        format: Some(texture.format().remove_srgb_suffix()),
+        ..Default::default()
+    })
+}
+
 /// The colour targets of a pipeline drawing into `format`: the puddle
-/// shading draws into `HDR_FORMAT` with the mask beside it,
+/// shading draws with the mask beside it,
 /// written by the scene's own shader only (`mask`), coverage-blended where the colour is.
 fn color_targets_for(
-    format: wgpu::TextureFormat,
+    PictureTarget { format, masked }: PictureTarget,
     blend: Option<wgpu::BlendState>,
     write: wgpu::ColorWrites,
     mask: bool,
@@ -430,7 +466,7 @@ fn color_targets_for(
         blend,
         write_mask: write,
     })];
-    if format == HDR_FORMAT {
+    if masked {
         v.push(Some(wgpu::ColorTargetState {
             format: MASK_FORMAT,
             blend: blend.map(|_| wgpu::BlendState {
