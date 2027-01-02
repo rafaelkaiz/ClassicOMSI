@@ -47,6 +47,27 @@ pub struct PointLight {
     pub core: f32,
     /// A classic-picture spot with Direct3D's attenuation (the player's is vertex-lit).
     pub d3d_spot: Option<D3dSpot>,
+    /// That spot is lit per pixel, stronger and further than Omsi.exe's.
+    pub beam: Option<Beam>,
+}
+
+/// What of a per-pixel beam's cone is lit. `slope`: how steeply the vehicle stands (the sine, up
+/// is positive), which its headlamps' height limit follows.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Beam {
+    Whole,
+    High { slope: f32 },
+    Dipped { slope: f32 },
+}
+
+impl Beam {
+    fn code(self) -> f32 {
+        match self {
+            Beam::Whole => 1.0,
+            Beam::High { slope } => 4.0 + slope,
+            Beam::Dipped { slope } => 8.0 + slope,
+        }
+    }
 }
 
 /// A classic spot's source can lie inside the bus while `PointLight::position` stays at
@@ -73,6 +94,7 @@ impl Default for PointLight {
             over_light_map: false,
             core: 0.0,
             d3d_spot: None,
+            beam: None,
         }
     }
 }
@@ -282,7 +304,7 @@ pub(crate) fn gpu_light(l: &PointLight, p: Vec3) -> GpuPointLight {
     let extra = match l.d3d_spot.filter(|_| spot) {
         Some(s) => [
             l.cone[0],
-            0.0,
+            l.beam.map_or(0.0, Beam::code),
             if s.player { -s.range } else { s.range },
             l.radius,
         ],

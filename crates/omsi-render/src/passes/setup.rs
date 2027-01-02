@@ -632,7 +632,7 @@ fn part_box(part: Option<&(DVec3, f64, [f32; 6])>, ro: DVec3) -> [[f32; 4]; 3] {
 fn classic_spot(lights: &[crate::PointLight], ro: DVec3) -> [[f32; 4]; 4] {
     let spot = lights.iter().find_map(|l| {
         let s = l.d3d_spot?;
-        (s.player && l.intensity > 0.0).then_some((l, s))
+        (s.player && l.beam.is_none() && l.intensity > 0.0).then_some((l, s))
     });
     let Some((l, s)) = spot else {
         return [[0.0; 4]; 4];

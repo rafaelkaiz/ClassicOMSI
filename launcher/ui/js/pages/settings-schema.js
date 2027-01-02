@@ -129,8 +129,9 @@ const graphics = {
         { type: 'toggle', key: 'shadow_blobs', label: "OMSI's shadow meshes (under vehicles)" },
         { type: 'slider', key: 'reflections', label: 'Reflective objects reflect', min: 0, max: 1, step: 0.05, def: 1, format: (v) => (v < 0.005 ? t('Off') : pct(v)), store: snap(0.05), when: (s, p) => !mirrorsStreet(s, p) },
         { type: 'slider', key: 'traffic_headlights', label: 'Traffic headlight brightness', help: 'All graphics modes: other vehicles\' white headlamp glow and beam illumination on the road; does not change the player bus or street lamps.', min: 0, max: 2, step: 0.05, def: 1, format: pct, store: snap(0.05) },
-        { type: 'toggle', key: 'traffic_beams', label: 'Other vehicles light the road', help: 'Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.', when: mirrorsStreet },
+        { type: 'toggle', key: 'traffic_beams', label: 'Other vehicles light the road', help: 'Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.', def: false, when: mirrorsStreet },
         { type: 'toggle', key: 'traffic_beams_plus', label: 'Other vehicles light the road', help: 'Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.', def: false, when: (s, p) => !classic(s) && !mirrorsStreet(s, p) },
+        { type: 'toggle', key: 'own_beams', label: 'Stronger headlights on your bus', help: 'Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.', def: false, when: (s) => !classic(s) },
         { type: 'select', key: 'rain_quality', label: 'Rain quality', options: [['high', 'High'], ['medium', 'Medium'], ['low', 'Low (as OMSI 2)']] },
         { type: 'select', key: 'vehicle_smoke', label: 'Vehicle smoke', options: [['all', 'All vehicles'], ['player', 'Player only'], ['off', 'Off']], help: 'Controls the vehicles\' smoke particles, not scenery effects or glowing particles.' },
         // (the wet roads' reflections need these on, but in Modern)
@@ -525,7 +526,7 @@ export const SETTINGS_TABS = [graphics, driving, camera, sound, gameplay, genera
 
 /** The settings a saved graphics profile holds (`GRAPHICS_PROFILE_KEYS`). */
 export const GRAPHICS_PROFILE_KEYS = [
-  'graphics', 'msaa', 'render_scale', 'upscaler', 'upscale_quality', 'frame_generation', 'fsr_quality', 'fsr_sharpness', 'dlss_sharpness', 'anisotropy', 'shadow_size', 'ssao', 'shadows', 'shadow_casters', 'shadow_distance', 'detail_textures', 'brightness', 'shadow_blobs', 'reflections', 'traffic_headlights', 'traffic_beams', 'traffic_beams_plus', 'clouds', 'rain_quality', 'vehicle_smoke', 'puddles', 'window_reflections', 'interior_reflections', 'hide_driver_reflection', 'windy_trees',
+  'graphics', 'msaa', 'render_scale', 'upscaler', 'upscale_quality', 'frame_generation', 'fsr_quality', 'fsr_sharpness', 'dlss_sharpness', 'anisotropy', 'shadow_size', 'ssao', 'shadows', 'shadow_casters', 'shadow_distance', 'detail_textures', 'brightness', 'shadow_blobs', 'reflections', 'traffic_headlights', 'traffic_beams', 'traffic_beams_plus', 'own_beams', 'clouds', 'rain_quality', 'vehicle_smoke', 'puddles', 'window_reflections', 'interior_reflections', 'hide_driver_reflection', 'windy_trees',
   'vsync', 'max_fps', 'neighbour_tiles', 'max_obj_dist', 'min_obj_size', 'mirror_size', 'mirror_refresh', 'mirror_hud_every_frame', 'mirror_hud_blinkers', 'video_memory', 'texture_compression', 'gpu_texture_compression',
 ];
 

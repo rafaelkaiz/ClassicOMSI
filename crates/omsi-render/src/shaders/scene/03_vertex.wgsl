@@ -361,7 +361,7 @@ fn scene_vertex(in: VsIn) -> FsIn {
     out.spec_sun = sp[0];
     out.spec_sky = sp[1];
     // Never light our own body or cabin with its exterior headlamps.
-    if (camera.spot[0].w > 0.0 && camera.sky_color.w > 0.5) {
+    if (camera.spot[0].w > 0.0) {
         let own_vehicle = params2.w < -500.0 && near_player_vehicle(wp.xyz) > 0.5;
         if (!own_vehicle) {
             var spot = classic_spot(wp.xyz, out.normal);

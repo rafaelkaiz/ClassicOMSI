@@ -137,6 +137,7 @@ pub(super) fn options_pages(app: &App) -> Vec<Page> {
         slider_row(app, "reflections", "Reflective objects reflect", "Changes show at once; turned up from Off, they come back when the game starts the next time", &|v| if v < 0.005 { "Off".to_string() } else { format!("{:.0}%", v * 100.0) }).filter(|_| !s.mirrors_street()),
         slider_row(app, "traffic_headlights", "Traffic headlight brightness", "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights", &pct),
         switch_row(app, if s.mirrors_street() { "traffic_beams" } else { "traffic_beams_plus" }, "Other vehicles light the road", "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.").filter(|_| shown("traffic_beams")),
+        switch_row(app, "own_beams", "Stronger headlights on your bus", "Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.").filter(|_| shown("own_beams")),
         pick("rain_quality", "Rain quality", "Lower is faster: the drops on the glass painted less often, less spray and fewer streaks; Low shows OMSI 2's own rain on the glass (from the next start)"),
         pick("vehicle_smoke", "Vehicle smoke", "Controls the vehicles' smoke particles, not scenery effects or glowing particles."),
         pick("puddles", "Puddles", "The wet roads' reflections in the rain: Low only near the bus and in fewer rays, much cheaper; Off none (the reflections on paint and glass stay)").filter(|_| s.reflections > 0.0 || s.mirrors_street()),
@@ -957,7 +958,7 @@ fn shown_in_mode(mode: &str, key: &str) -> bool {
     let mode = crate::settings::graphics_mode(mode);
     match key {
         // (sun shadows are a separate choice in every mode, #2743)
-        "ssao" | "detail_textures" | "traffic_beams" => mode != "classic",
+        "ssao" | "detail_textures" | "traffic_beams" | "own_beams" => mode != "classic",
         _ => true,
     }
 }

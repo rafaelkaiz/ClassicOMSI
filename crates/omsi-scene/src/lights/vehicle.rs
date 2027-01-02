@@ -1,7 +1,7 @@
 //! Vehicle lamp sprites and the lights that illuminate the road.
 
 use glam::{DVec3, Vec3};
-use omsi_render::{Corona, PointLight};
+use omsi_render::{Beam, Corona, PointLight};
 use omsi_sim::VehicleInstance;
 
 /// How far the classic picture's headlight is followed (m), at most: Omsi.exe gives its
@@ -20,7 +20,8 @@ pub fn vehicle_lights(
     lights: &mut Vec<PointLight>,
     // the player's vehicle: Omsi.exe lights the road by its [spotlight] alone (light 3)
     player: bool,
-    classic: bool,
+    // a beam a headlamp, not Omsi.exe's one spot
+    beams: bool,
     fades: &parking_lot::Mutex<CookieFades>,
 ) {
     let ty = &v.ty;
@@ -94,10 +95,21 @@ pub fn vehicle_lights(
                 // `push_classic_spot`) - wherever that is: the Karosa B951's full beams stand
                 // 5 m up, over its roof
                 let total: f32 = origins.iter().map(|o| o.1).sum();
-                if !classic {
+                if beams {
+                    let slope = body.transform_vector3(Vec3::Y).z;
+                    let beam = if dl.y <= 0.3 {
+                        Beam::Whole
+                    } else if dipped(&ty.model.spotlights, &vals) {
+                        Beam::Dipped { slope }
+                    } else {
+                        Beam::High { slope }
+                    };
                     for (at, share) in &origins {
                         let at = v.position + body.transform_point3(*at).as_dvec3();
                         push_classic_spot(lights, at, d, &vals, *share, at, true);
+                        if let Some(l) = lights.last_mut() {
+                            l.beam = Some(beam);
+                        }
                     }
                 } else if total > 0.0 {
                     let face = origins.iter().map(|(at, share)| *at * *share).sum::<Vec3>() / total;
@@ -170,6 +182,12 @@ pub fn vehicle_lights(
     // [interiorlight]s light only the meshes listing them and the passengers (per-instance
     // term, see MeshProps::interior); they do not shine on the outside world.
     let _ = &ty.model.interior_lights;
+}
+
+/// The stock buses and nearly every other declare the dipped and the high beam alike but for their
+/// range: 100 to 300 and 450 or more. Up to 400 it is the dipped one, unless none is longer.
+fn dipped(spots: &[omsi_model::Spotlight], vals: &[f32; 12]) -> bool {
+    vals[9] <= 400.0 && (spots.len() == 1 || spots.iter().any(|s| s.values[9] > vals[9]))
 }
 
 fn spot_origins(
@@ -502,6 +520,7 @@ pub(super) fn traffic_beams(v: &VehicleInstance, fade: f32, lights: &mut Vec<Poi
     push_classic_spot(lights, source, d, &vals, share, source, false);
     if let Some(l) = lights.last_mut() {
         l.radius = TRAFFIC_BEAM_REACH;
+        l.beam = Some(Beam::Whole);
     }
 }
 
@@ -696,6 +715,29 @@ mod cookie_tests {
 
 #[cfg(test)]
 mod spot_tests {
+
+    #[test]
+    fn the_shorter_of_a_buss_spotlights_is_the_dipped_beam() {
+        let of = |ranges: &[f32]| -> Vec<bool> {
+            let spots: Vec<_> = ranges
+                .iter()
+                .map(|r| {
+                    let mut s = omsi_model::Spotlight::default();
+                    s.values[9] = *r;
+                    s
+                })
+                .collect();
+            spots
+                .iter()
+                .map(|s| super::dipped(&spots, &s.values))
+                .collect()
+        };
+        assert_eq!(of(&[500.0, 100.0]), [false, true]);
+        assert_eq!(of(&[300.0, 700.0, 900.0]), [true, false, false]);
+        assert_eq!(of(&[500.0, 400.0, 350.0]), [false, true, true]);
+        assert_eq!(of(&[50.0, 250.0]), [true, false]);
+        assert_eq!(of(&[250.0]), [true]);
+    }
 
     /// The classic picture's `[spotlight]` is Omsi.exe's Direct3D spot (0x708acc): one light,
     /// its colour 0..1, its range as declared for the shader's attenuation, its cone's half

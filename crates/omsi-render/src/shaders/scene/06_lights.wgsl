@@ -48,24 +48,18 @@ fn point_lights(p: vec3<f32>, n: vec3<f32>, map_k: f32) -> vec3<f32> {
                 // a Direct3D spot of the classic picture (lights.rs `push_classic_spot`): a
                 // vehicle's [spotlight] (its range negative) is the player's alone, lit by
                 // `classic_spot` at the vertices; another - a [spotlight_2], a cookie's
-                // cone - is lit so here, its ambient light with the diffuse
-                if (camera.sky_color.w < 0.5) {
-                    if (own_body && l.extra.z < 0.0) {
-                        continue;
-                    }
-                    if (!headlight(l.color.rgb)) {
-                        let s = d3d_spot(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
-                        sum = sum + s[0] + s[1];
-                        continue;
-                    }
+                // cone - is lit so here, its ambient light with the diffuse. `extra.y`: a
+                // headlamp's beam of Classic Plus and Modern, the player's too
+                if (l.extra.z < 0.0 && (own_body || l.extra.y < 0.5)) {
+                    continue;
+                }
+                if (l.extra.y > 0.5 && headlight(l.color.rgb)) {
                     let ends = 1.0 - smoothstep(0.7 * l.pos.w, l.pos.w, dist);
-                    beams = beams + ends * beam(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
+                    let limit = beam_limit(-d / max(dist, 0.01), l.dir.xy, l.extra.y);
+                    beams = beams + ends * limit * beam(p, n, l.pos.xyz, l.dir, l.extra.x, beam_range(l.extra), l.color.rgb * l.color.w);
                     continue;
                 }
-                if (l.extra.z < 0.0) {
-                    continue;
-                }
-                let s = d3d_spot(p, n, l.pos.xyz, l.dir, l.extra.x, l.extra.z, l.color.rgb * l.color.w);
+                let s = d3d_spot(p, n, l.pos.xyz, l.dir, l.extra.x, abs(l.extra.z), l.color.rgb * l.color.w);
                 sum = sum + s[0] + s[1];
                 continue;
             }
@@ -200,6 +194,22 @@ fn d3d_spot(p: vec3<f32>, n: vec3<f32>, source: vec3<f32>, dir: vec4<f32>, inner
 // spot, and lighting a road it shines along as rough asphalt sends the light back.
 fn headlight(c: vec3<f32>) -> bool {
     return min(c.g, c.b) > 0.4 * c.r;
+}
+
+// A headlamp's beam ends at a height (`Beam::code`): the dipped one just below the lamp's own, with
+// a little stray light over it, the high one fades out well above the road.
+fn beam_limit(ray: vec3<f32>, ahead: vec2<f32>, code: f32) -> f32 {
+    if (code < 2.0) {
+        return 1.0;
+    }
+    let dipped = code > 6.0;
+    let slope = code - select(4.0, 8.0, dipped);
+    let up = ray.z - slope * dot(ray.xy, ahead) / max(length(ahead), 1e-3);
+    return select(1.0 - 0.6 * smoothstep(0.04, 0.22, up), 1.0 - 0.94 * smoothstep(-0.04, 0.005, up), dipped);
+}
+
+fn beam_range(extra: vec4<f32>) -> f32 {
+    return select(abs(extra.z), min(abs(extra.z), 120.0), extra.y > 6.0);
 }
 
 fn beam_falloff(dl: f32, rho: f32, outer: f32, inner: f32, range: f32) -> f32 {

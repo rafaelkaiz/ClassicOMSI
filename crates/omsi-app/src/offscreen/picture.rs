@@ -209,7 +209,7 @@ impl Offscreen<'_> {
                 &vehicles,
                 &settings.vehicle_smoke,
                 player_ref.is_some(),
-                settings.beams_of_traffic(),
+                settings.headlamp_beams(),
                 lighting.classic,
             );
             if omsi_cfg::flags::OMSI_FLASHLIGHT.is_set() {

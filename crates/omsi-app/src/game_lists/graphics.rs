@@ -422,6 +422,7 @@ fn restore_runtime_graphics(
     target.traffic_headlights = source.traffic_headlights.clone();
     target.traffic_beams = source.traffic_beams;
     target.traffic_beams_plus = source.traffic_beams_plus;
+    target.own_beams = source.own_beams;
     target.clouds = source.clouds.clone();
     target.rain_quality = source.rain_quality.clone();
     target.vehicle_smoke = source.vehicle_smoke.clone();

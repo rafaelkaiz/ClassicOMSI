@@ -264,7 +264,7 @@ fn world_lights(
     vehicles: &[&omsi_sim::VehicleInstance],
     vehicle_smoke: &str,
     player_first: bool,
-    traffic_beams: bool,
+    headlamps: lights::Beams,
     classic: bool,
 ) {
     lights::upload_corona_textures(renderer);
@@ -279,7 +279,7 @@ fn world_lights(
         lights::VehicleSmoke::from_setting(vehicle_smoke),
         player_first,
         1.0,
-        traffic_beams,
+        headlamps,
         classic,
     );
     // (and the pictures the lights asked for first now: a picture has the one frame)

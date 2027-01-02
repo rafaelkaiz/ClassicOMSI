@@ -3582,6 +3582,8 @@
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "すべてのグラフィックモード: ほかの車両のヘッドライトの白い光と路面への照らし。プレイヤーのバスと街灯は含みません"
 "Other vehicles light the road": "他の車両が道路を照らす"
 "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus と Modern：周囲の車両のヘッドライトが道路を照らします。オフにすると Classic と同じくライトが光るだけになり、長い車列のある夜の道路が軽くなります。"
+"Stronger headlights on your bus": "自分のバスのヘッドライトを強くする"
+"Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.": "Classic Plus と Modern：自分のバスの各ヘッドライトが、OMSI 2 より明るく遠くまで道路を照らします。オフにすると OMSI 2 のヘッドライトになります。"
 "Apply graphics changes...": "グラフィックの変更を適用..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "互換性のあるグラフィック設定をゲーム内で適用します。レンダラーモードとデバイス形式は再起動が必要です。"
 "No vehicle loaded": "車両が読み込まれていません"

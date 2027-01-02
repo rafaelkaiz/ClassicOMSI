@@ -3527,6 +3527,8 @@
 "All graphics modes: other vehicles' white headlamp glow and road illumination, not the player bus or street lights": "Барлық графикалық режимдер: басқа көліктер фараларының ақ жарқылы және олардың жолға түсетін жарығы; ойыншының автобусы мен көше шамдары емес"
 "Other vehicles light the road": "Басқа көліктер жолды жарықтандырады"
 "Classic Plus and Modern: the headlamps of the vehicles around you light the road. Off, they only glow, as in Classic, and streets with long queues run faster at night.": "Classic Plus және Modern: айналаңыздағы көліктердің фаралары жолды жарықтандырады. Өшірілсе, олар Classic режиміндегідей тек жарқырайды, ал ұзын кезегі бар көшелер түнде жылдамырақ жұмыс істейді."
+"Stronger headlights on your bus": "Автобусыңыздың күштірек фаралары"
+"Classic Plus and Modern: each headlamp of your bus lights the road brighter and further than in OMSI 2. Off, your bus has the headlights of OMSI 2.": "Classic Plus және Modern: автобусыңыздың әр фарасы жолды OMSI 2-дегіден жарығырақ әрі алысырақ жарықтандырады. Өшірілсе, автобусыңызда OMSI 2 фаралары болады."
 "Apply graphics changes...": "Графика өзгерістерін қолдану..."
 "Apply compatible graphics options in-game. Renderer mode and device formats require restart.": "Үйлесімді графика параметрлерін ойын ішінде қолданады. Рендеринг режимі мен құрылғы пішімдері қайта іске қосуды қажет етеді."
 "No vehicle loaded": "Көлік жүктелмеген"
